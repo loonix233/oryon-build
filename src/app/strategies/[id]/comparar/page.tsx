@@ -17,7 +17,7 @@ import {
 } from "@/lib/persistence/queries";
 
 export const metadata = {
-  title: "Comparar — Oryon",
+  title: "Comparar",
 };
 
 type SearchParams = Promise<{ r?: string | string[] }>;

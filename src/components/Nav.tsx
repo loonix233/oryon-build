@@ -8,9 +8,6 @@ export function Nav() {
           <span className="font-display text-[23px] leading-none tracking-tight text-ink">
             oryon
           </span>
-          <span className="font-mono text-[9px] uppercase tracking-[0.28em] text-muted transition group-hover:text-accent-2">
-            build
-          </span>
         </Link>
 
         <nav className="flex items-center gap-7 text-[13px] text-muted">

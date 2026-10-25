@@ -29,7 +29,7 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 
 - Ejecución real ni gestión de credenciales de broker
 - Autenticación: hay un único espacio local (`local@oryon.local`)
-- Optimización de parámetros ni walk-forward
+- Optimización de parámetros
 - Puntuación única de "fiabilidad"
 
 ## Arrancar
@@ -89,12 +89,14 @@ src/
     strategies/[id]/comparar/page.tsx  Comparador de ejecuciones
     api/backtest/route.ts       Motor de backtest
     api/walkforward/route.ts    Análisis por tramos contiguos
+    api/ai/strategy/route.ts    Propuesta de estrategia con IA
     api/strategies/route.ts     Crear estrategia / nueva versión
     api/strategies/[id]/route.ts Borrar estrategia
     api/strategies/run/route.ts Registrar ejecución
     api/strategies/seed/route.ts Importar ejemplos
   components/
     StrategyLab.tsx       Editor + ejecución + guardado (cliente)
+    AiStrategyDialog.tsx  Prompt, propuesta validada y aplicación al editor
     ConditionEditor.tsx   Constructor de reglas (Y/O)
     EquityChart.tsx       Curva de equity en SVG
     ComparisonChart.tsx   Curvas normalizadas superpuestas
@@ -114,6 +116,7 @@ src/
     strategy/
       schema.ts           Modelo + validación (Zod)
       presets.ts          Estrategias de ejemplo
+      describe.ts         Resumen legible de condiciones
     backtest/
       engine.ts           Motor determinista
       robustness.ts       Walk-forward y Monte Carlo
@@ -180,6 +183,40 @@ Después de cada backtest, el laboratorio calcula dos comprobaciones:
   probabilidad de acabar en positivo. Mide cuánto depende el resultado del orden
   en que ocurrieron las operaciones.
 
+## Generación con IA
+
+El laboratorio incluye **Proponer con IA**: describes la estrategia en español y
+el asistente devuelve una definición JSON que se valida con el mismo esquema Zod
+que usa el editor. Nada se guarda ni se ejecuta hasta que pulsas *Aplicar al
+editor* y después guardas la versión.
+
+- La petición va a `POST /api/ai/strategy`, un route handler del servidor.
+- El modelo solo devuelve datos: no genera código ni ejecuta órdenes.
+- Si la propuesta no cumple el esquema, la respuesta incluye los errores y no se
+  aplica nada.
+- La estrategia cargada en el editor se envía como base, así que la IA conserva
+  mercado, símbolo o temporalidad cuando no pides cambiarlos.
+- El resultado es siempre revisable: la vista previa muestra reglas, indicadores
+  y riesgo antes de tocar el editor.
+
+Configuración (OpenAI o cualquier endpoint compatible):
+
+| Variable | Alternativa | Por defecto |
+| --- | --- | --- |
+| `ORYON_AI_API_KEY` | `OPENAI_API_KEY` | — (obligatoria) |
+| `ORYON_AI_BASE_URL` | `OPENAI_BASE_URL` | `https://api.openai.com/v1` |
+| `ORYON_AI_MODEL` | `OPENAI_MODEL` | `gpt-4o-mini` |
+
+```bash
+# .env
+ORYON_AI_API_KEY=sk-...
+# ORYON_AI_BASE_URL=https://api.openai.com/v1
+# ORYON_AI_MODEL=gpt-4o-mini
+```
+
+Reinicia el servidor tras cambiar `.env`. Sin clave, el botón sigue visible y
+explica qué falta; el resto del laboratorio funciona igual.
+
 ## Base de datos
 
 Por defecto se usa **SQLite** (`prisma/dev.db`), sin instalar nada:
@@ -214,7 +251,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 1. ✅ **Datos reales** — Binance (cripto) y Yahoo Finance (forex), con caché en memoria y fallback sintético avisado.
 2. ✅ **Persistencia** — estrategias, versiones inmutables y ejecuciones en base de datos, vía API routes.
 3. ✅ **Editor de condiciones** — reglas editables desde la UI, con Y/O, indicadores y valores.
-4. **Generación con IA** — prompt → definición validada → revisión humana.
+4. ✅ **Generación con IA** — prompt → definición validada → revisión humana.
 5. ✅ **Comparación** — hasta 4 ejecuciones con curvas normalizadas y métricas con diferencias.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. **Exportación a MQL5** — solo después de que el motor propio sea fiable.

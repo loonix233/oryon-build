@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
+import { AiStrategyDialog } from "@/components/AiStrategyDialog";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { EquityChart } from "@/components/EquityChart";
 import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
@@ -68,6 +69,7 @@ export function StrategyLab({
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const [saved, setSaved] = useState<SavedState | null>(initialSaved);
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(() =>
@@ -349,6 +351,16 @@ export function StrategyLab({
 
   const metrics = result?.metrics;
 
+  const applyAiStrategy = (next: Strategy) => {
+    setStrategy(cloneStrategy(next));
+    setResult(null);
+    setRobustness(null);
+    setError(null);
+    setIssues([]);
+    setRunRecord("idle");
+    setSaveMessage("");
+  };
+
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       {/* Panel de configuración */}
@@ -386,6 +398,16 @@ export function StrategyLab({
             <p className="mt-3 text-[12px] leading-[1.7] text-muted">
               {strategy.description}
             </p>
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-accent/35 bg-accent/[0.04] px-4 py-2 text-[12px] font-medium text-accent transition hover:border-accent/60 hover:bg-accent/[0.08]"
+            >
+              <span aria-hidden="true" className="text-[13px] leading-none">
+                ✦
+              </span>
+              Proponer con IA
+            </button>
             {saved && (
               <Link
                 href={`/strategies/${saved.strategyId}`}
@@ -1009,6 +1031,13 @@ export function StrategyLab({
           </div>
         </section>
       </div>
+
+      <AiStrategyDialog
+        open={aiOpen}
+        currentStrategy={strategy}
+        onClose={() => setAiOpen(false)}
+        onApply={applyAiStrategy}
+      />
     </div>
   );
 }

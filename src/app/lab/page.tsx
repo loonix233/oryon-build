@@ -4,7 +4,7 @@ import { StrategyLab } from "@/components/StrategyLab";
 import { loadStrategyForLab } from "@/lib/persistence/queries";
 
 export const metadata = {
-  title: "Laboratorio — Oryon",
+  title: "Laboratorio",
 };
 
 type LabSearchParams = Promise<{

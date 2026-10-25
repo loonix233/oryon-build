@@ -206,7 +206,7 @@ export default function Home() {
 
       <footer className="border-t border-line/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-10 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono tracking-[0.18em]">ORYON BUILD · v0.1.0</span>
+          <span className="font-mono tracking-[0.18em]">ORYON · v0.1.0</span>
           <span className="max-w-md leading-relaxed sm:text-right">
             El rendimiento pasado no garantiza resultados futuros. Herramienta de
             análisis, no asesoramiento financiero.

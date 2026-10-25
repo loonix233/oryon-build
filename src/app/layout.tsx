@@ -20,7 +20,10 @@ const serif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Oryon — Forja y mide estrategias de trading",
+  title: {
+    default: "Oryon",
+    template: "%s · Oryon",
+  },
   description:
     "Constructor de estrategias con IA y laboratorio de backtesting determinista para forex y cripto.",
 };

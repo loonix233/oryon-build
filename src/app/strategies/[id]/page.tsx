@@ -12,7 +12,7 @@ import {
 import { getStrategyDetail } from "@/lib/persistence/queries";
 
 export const metadata = {
-  title: "Estrategia — Oryon",
+  title: "Estrategia",
 };
 
 export default function StrategyPage({
