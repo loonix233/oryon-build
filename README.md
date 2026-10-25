@@ -22,6 +22,7 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 - Guardar estrategias y versiones inmutables en base de datos
 - Registrar cada backtest sobre la versión exacta que se ejecutó
 - Comparar hasta 4 ejecuciones: curvas normalizadas y métricas con diferencias
+- Analizar robustez con walk-forward y Monte Carlo
 - Servir de base para que la IA proponga definiciones revisables
 
 **No hace todavía:**
@@ -87,6 +88,7 @@ src/
     strategies/[id]/page.tsx    Historial de versiones y ejecuciones
     strategies/[id]/comparar/page.tsx  Comparador de ejecuciones
     api/backtest/route.ts       Motor de backtest
+    api/walkforward/route.ts    Análisis por tramos contiguos
     api/strategies/route.ts     Crear estrategia / nueva versión
     api/strategies/[id]/route.ts Borrar estrategia
     api/strategies/run/route.ts Registrar ejecución
@@ -97,6 +99,7 @@ src/
     EquityChart.tsx       Curva de equity en SVG
     ComparisonChart.tsx   Curvas normalizadas superpuestas
     ComparePicker.tsx     Selección de ejecuciones a comparar
+    RobustnessPanel.tsx   Walk-forward y Monte Carlo
     ImportPresetsButton.tsx
     DeleteStrategyButton.tsx
     HeroPreview.tsx       Vista previa del hero
@@ -113,6 +116,7 @@ src/
       presets.ts          Estrategias de ejemplo
     backtest/
       engine.ts           Motor determinista
+      robustness.ts       Walk-forward y Monte Carlo
       indicators.ts       SMA, EMA, RSI, ATR
       metrics.ts          Métricas agregadas
       types.ts
@@ -163,6 +167,19 @@ aunque tengan distinto capital, símbolo o número de velas. La tabla muestra la
 métricas de cada ejecución y la diferencia (Δ) frente a la primera columna:
 verde cuando mejora, rojo cuando empeora (en drawdown y costes, bajar es mejor).
 
+## Robustez
+
+Después de cada backtest, el laboratorio calcula dos comprobaciones:
+
+- **Walk-forward**: parte la muestra en 4 tramos contiguos y repite la estrategia
+  en cada uno. Sirve para detectar resultados que dependen de un único periodo.
+  Cada tramo recalcula sus indicadores, así que el primero pierde el
+  calentamiento previo.
+- **Monte Carlo**: remuestrea las operaciones cerradas (1.000 simulaciones, con
+  semilla fija) para estimar el percentil 5, la mediana, el percentil 95 y la
+  probabilidad de acabar en positivo. Mide cuánto depende el resultado del orden
+  en que ocurrieron las operaciones.
+
 ## Base de datos
 
 Por defecto se usa **SQLite** (`prisma/dev.db`), sin instalar nada:
@@ -199,7 +216,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 3. ✅ **Editor de condiciones** — reglas editables desde la UI, con Y/O, indicadores y valores.
 4. **Generación con IA** — prompt → definición validada → revisión humana.
 5. ✅ **Comparación** — hasta 4 ejecuciones con curvas normalizadas y métricas con diferencias.
-6. **Walk-forward y Monte Carlo** — antes de cualquier puntuación resumen.
+6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. **Exportación a MQL5** — solo después de que el motor propio sea fiable.
 
 ## Licencia

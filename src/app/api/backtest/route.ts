@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   );
 
   const result = runBacktest(strategy, loaded.candles, {
-    maxTradesReturned: 200,
+    maxTradesReturned: 500,
   });
 
   return Response.json({

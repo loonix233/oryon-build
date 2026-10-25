@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { EquityChart } from "@/components/EquityChart";
+import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
 import type { BacktestResult } from "@/lib/backtest/types";
+import { monteCarlo, type WalkForwardResponse } from "@/lib/backtest/robustness";
 import { formatNumber, formatPct } from "@/lib/format";
 import type {
   ConditionGroup,
@@ -61,6 +63,8 @@ export function StrategyLab({
   const [bars, setBars] = useState(1_500);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
   const [result, setResult] = useState<LabResult | null>(null);
+  const [robustness, setRobustness] = useState<RobustnessState | null>(null);
+  const runToken = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -175,6 +179,7 @@ export function StrategyLab({
     if (preset) {
       setStrategy(cloneStrategy(preset));
       setResult(null);
+      setRobustness(null);
       setError(null);
       setIssues([]);
     }
@@ -202,11 +207,50 @@ export function StrategyLab({
         setError(data.error ?? "No se pudo ejecutar el backtest.");
         setIssues(Array.isArray(data.issues) ? data.issues : []);
         setResult(null);
+        setRobustness(null);
         return;
       }
 
       const next = data as LabResult;
       setResult(next);
+
+      setRobustness({ status: "loading" });
+      const token = runToken.current + 1;
+      runToken.current = token;
+      const simulations = monteCarlo(next.trades, next.initialEquity, {
+        positionSizePct: strategy.risk.positionSizePct,
+      });
+
+      void fetch("/api/walkforward", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ strategy, bars, dataSource, folds: 4 }),
+      })
+        .then(async (analysis) => {
+          const payload = await analysis.json();
+          if (token !== runToken.current) return;
+
+          setRobustness({
+            status: "ready",
+            walkForward: analysis.ok
+              ? (payload as WalkForwardResponse)
+              : null,
+            walkForwardError: analysis.ok
+              ? undefined
+              : (payload.error ?? "No se pudo completar el walk-forward."),
+            monteCarlo: simulations,
+          });
+        })
+        .catch(() => {
+          if (token !== runToken.current) return;
+
+          setRobustness({
+            status: "ready",
+            walkForward: null,
+            walkForwardError: "No se pudo completar el walk-forward.",
+            monteCarlo: simulations,
+          });
+        });
 
       if (saved && canRecord) {
         setRunRecord("saving");
@@ -818,6 +862,8 @@ export function StrategyLab({
               points={result.equityCurve}
               initialEquity={result.initialEquity}
             />
+
+            <RobustnessPanel state={robustness} />
 
             <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
               <header className="flex items-center justify-between border-b border-line/70 px-5 py-3.5">
