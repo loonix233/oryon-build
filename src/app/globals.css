@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #08090a;
-  --color-surface: #0c0e10;
-  --color-surface-2: #111316;
-  --color-line: #1b1e23;
-  --color-line-soft: #141719;
-  --color-muted: #8b9099;
-  --color-accent: #c8b18a;
-  --color-accent-soft: #2a2419;
-  --color-up: #86b39a;
-  --color-down: #c98282;
+  --color-paper: #f7f4ee;
+  --color-ink: #17150f;
+  --color-surface: #ffffff;
+  --color-surface-2: #f2eee7;
+  --color-line: #e3dcd1;
+  --color-line-soft: #eee8de;
+  --color-muted: #6f6a60;
+  --color-accent: #1c4a3a;
+  --color-accent-2: #b45309;
+  --color-up: #157f5b;
+  --color-down: #b4453b;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -18,24 +19,22 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: var(--color-ink);
-  color: #e8e6e1;
-  font-feature-settings: "ss01" 1;
+  background: var(--color-paper);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-accent) 28%, transparent);
-  color: #fff;
+  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #23262b transparent;
+  scrollbar-color: #d6cfc3 transparent;
 }
 
 *::-webkit-scrollbar {
@@ -44,71 +43,82 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #23262b;
+  background: #d6cfc3;
   border-radius: 999px;
 }
 
-/* Halo cálido muy tenue en la parte superior. */
+/* Halo cálido del hero. */
 .hero-glow {
   background:
     radial-gradient(
-      ellipse 70% 55% at 50% -10%,
-      rgba(200, 177, 138, 0.09),
-      transparent 70%
+      ellipse 55% 50% at 12% 0%,
+      rgba(28, 74, 58, 0.09),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 45% 45% at 88% 10%,
+      rgba(180, 83, 9, 0.08),
+      transparent 65%
     );
 }
 
-.hairline {
-  border-color: var(--color-line);
+.card-shadow {
+  box-shadow:
+    0 1px 2px rgba(23, 21, 15, 0.04),
+    0 18px 40px -24px rgba(23, 21, 15, 0.28);
 }
 
-/* Regla fina que se desvanece hacia los lados. */
+.card-shadow-sm {
+  box-shadow:
+    0 1px 2px rgba(23, 21, 15, 0.04),
+    0 10px 24px -18px rgba(23, 21, 15, 0.22);
+}
+
 .rule-fade {
   height: 1px;
   background: linear-gradient(
     to right,
     transparent,
-    var(--color-line) 18%,
-    var(--color-line) 82%,
+    var(--color-line) 12%,
+    var(--color-line) 88%,
     transparent
   );
 }
 
-/* Inputs: superficie plana, foco con anillo cálido. */
 .field {
   width: 100%;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: var(--color-surface-2);
-  padding: 0.4rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding: 0.42rem 0.6rem;
   font-size: 0.8125rem;
-  color: #e8e6e1;
+  color: var(--color-ink);
   outline: none;
-  transition: border-color 150ms ease, background 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .field:hover {
-  background: #14171a;
+  border-color: #d3cab9;
 }
 
 .field:focus {
-  border-color: color-mix(in oklab, var(--color-accent) 55%, transparent);
-  background: #14171a;
+  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 12%, transparent);
 }
 
 select.field {
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #6b7079 50%),
-    linear-gradient(135deg, #6b7079 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, #8a8377 50%),
+    linear-gradient(135deg, #8a8377 50%, transparent 50%);
   background-position:
-    calc(100% - 14px) 52%,
-    calc(100% - 9px) 52%;
+    calc(100% - 15px) 52%,
+    calc(100% - 10px) 52%;
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
-  padding-right: 1.75rem;
+  padding-right: 1.85rem;
 }
 
 select.field option {
-  background: #111316;
-  color: #e8e6e1;
+  background: var(--color-surface);
+  color: var(--color-ink);
 }

@@ -11,13 +11,13 @@ export default function LabPage() {
       <Nav />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
-        <header className="mb-8 flex flex-col gap-4 border-b border-line/60 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-8 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent/60">
-              <span className="h-px w-6 bg-accent/30" />
+            <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
+              <span className="h-px w-6 bg-accent/40" />
               laboratorio
             </p>
-            <h1 className="mt-3 font-display text-[36px] leading-none tracking-tight text-white">
+            <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
               Constructor y backtest
             </h1>
           </div>

@@ -44,7 +44,7 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
 
   const finalEquity = points[points.length - 1].equity;
   const positive = finalEquity >= initialEquity;
-  const stroke = positive ? "var(--color-up)" : "var(--color-down)";
+  const stroke = positive ? "#157f5b" : "#b4453b";
 
   const drawdownMax = points.reduce(
     (worst, point) => Math.max(worst, point.drawdownPct),
@@ -52,22 +52,23 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
   );
 
   const changePct =
-    initialEquity > 0 ? ((finalEquity - initialEquity) / initialEquity) * 100 : 0;
+    initialEquity > 0
+      ? ((finalEquity - initialEquity) / initialEquity) * 100
+      : 0;
 
   return (
-    <div className="rounded-xl border border-line bg-surface">
-      <header className="flex items-baseline justify-between border-b border-line/60 px-5 py-3.5">
-        <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted/70">
+    <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
+      <header className="flex items-baseline justify-between border-b border-line/70 px-5 py-3.5">
+        <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
           Curva de equity
         </h3>
         <div className="flex items-baseline gap-5 font-mono text-[11px]">
-          <span className="text-muted/60">
+          <span className="text-muted">
             equity{" "}
-            <span className="text-white/85">{finalEquity.toFixed(0)}</span>
+            <span className="text-ink">{finalEquity.toFixed(0)}</span>
           </span>
-          <span className="text-muted/60">
-            dd máx{" "}
-            <span className="text-down">{drawdownMax.toFixed(2)}%</span>
+          <span className="text-muted">
+            dd máx <span className="text-down">{drawdownMax.toFixed(2)}%</span>
           </span>
           <span className={positive ? "text-up" : "text-down"}>
             {changePct >= 0 ? "+" : ""}
@@ -96,7 +97,7 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
             x2={WIDTH - PADDING_X}
             y1={y(initialEquity)}
             y2={y(initialEquity)}
-            stroke="var(--color-line)"
+            stroke="#e3dcd1"
             strokeDasharray="3 7"
             strokeWidth="1"
           />
@@ -114,7 +115,7 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
         </svg>
       </div>
 
-      <div className="flex justify-between border-t border-line/60 px-5 py-2.5 font-mono text-[10px] tracking-wide text-muted/50">
+      <div className="flex justify-between border-t border-line/70 px-5 py-2.5 font-mono text-[10px] tracking-wide text-muted/70">
         <span>{formatDate(points[0].time)}</span>
         <span>{formatDate(points[points.length - 1].time)}</span>
       </div>

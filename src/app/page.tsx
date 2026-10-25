@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Nav } from "@/components/Nav";
+import { HeroPreview } from "@/components/HeroPreview";
 
 const pillars = [
   {
@@ -28,6 +29,12 @@ const capabilities = [
   "Sin ejecución real ni credenciales de broker",
 ];
 
+const guarantees = [
+  { label: "Reproducible", value: "mismos datos, mismo resultado" },
+  { label: "Transparente", value: "cada coste, a la vista" },
+  { label: "Sin humo", value: "cero promesas de rentabilidad" },
+];
+
 export default function Home() {
   return (
     <>
@@ -35,58 +42,92 @@ export default function Home() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="hero-glow relative border-b border-line/60">
-          <div className="mx-auto w-full max-w-6xl px-6 pb-24 pt-28 sm:pt-36">
-            <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.32em] text-accent/70">
-              <span className="h-px w-8 bg-accent/40" />
-              MVP · forex y cripto
-            </p>
+        <section className="hero-glow relative overflow-hidden border-b border-line/70">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-16 px-6 pb-24 pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:pb-28 lg:pt-24">
+            <div>
+              <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
+                <span className="h-px w-7 bg-accent/40" />
+                MVP · forex y cripto
+              </p>
 
-            <h1 className="mt-8 max-w-4xl text-balance font-display text-[52px] leading-[0.98] tracking-[-0.02em] text-white sm:text-[76px]">
-              Forja estrategias.
-              <br />
-              <span className="italic text-white/90">Mídelas</span> antes de
-              creértelas.
-            </h1>
+              <h1 className="mt-7 text-balance font-display text-[54px] leading-[0.98] tracking-[-0.02em] text-ink sm:text-[72px]">
+                Forja estrategias.
+                <br />
+                <span className="italic text-accent">Mídelas</span> antes de
+                creértelas.
+              </h1>
 
-            <p className="mt-8 max-w-lg text-pretty text-[15px] leading-[1.75] text-muted">
-              Oryon reúne en un solo lugar el constructor de estrategias y el
-              laboratorio de backtesting. La IA propone, el editor visual ajusta
-              y el motor comprueba. Nada se valida por lo que diga un modelo.
-            </p>
+              <p className="mt-7 max-w-md text-pretty text-[15px] leading-[1.75] text-muted">
+                Oryon reúne el constructor de estrategias y el laboratorio de
+                backtesting en un solo lugar. La IA propone, el editor visual
+                ajusta y el motor comprueba.
+              </p>
 
-            <div className="mt-10 flex flex-wrap items-center gap-3">
-              <Link
-                href="/lab"
-                className="rounded-full bg-[#e8e6e1] px-6 py-2.5 text-[13px] font-medium text-ink transition hover:bg-white"
-              >
-                Abrir el laboratorio
-              </Link>
-              <Link
-                href="/strategies"
-                className="rounded-full border border-line px-6 py-2.5 text-[13px] text-white/85 transition hover:border-white/25 hover:text-white"
-              >
-                Ver estrategias
-              </Link>
+              <div className="mt-9 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/lab"
+                  className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+                >
+                  Abrir el laboratorio
+                </Link>
+                <Link
+                  href="/strategies"
+                  className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
+                >
+                  Ver estrategias
+                </Link>
+              </div>
+
+              <p className="mt-7 font-mono text-[10px] tracking-[0.14em] text-muted/80">
+                Sin ejecución real · Sin credenciales de broker
+              </p>
             </div>
+
+            <HeroPreview />
+          </div>
+        </section>
+
+        {/* Garantías */}
+        <section className="border-b border-line/70 bg-surface/60">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 divide-y divide-line/70 px-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {guarantees.map((item) => (
+              <div key={item.label} className="py-5 sm:px-6 sm:first:pl-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent-2/80">
+                  {item.label}
+                </p>
+                <p className="mt-1 text-[13px] text-ink/75">{item.value}</p>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* Pilares */}
-        <section className="border-b border-line/60">
-          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 divide-y divide-line/60 px-6 md:grid-cols-3 md:divide-x md:divide-y-0">
+        <section className="mx-auto w-full max-w-6xl px-6 py-20">
+          <div className="mb-10 flex items-end justify-between">
+            <h2 className="font-display text-[34px] leading-none text-ink">
+              Tres piezas, un flujo
+            </h2>
+            <span className="hidden font-mono text-[10px] uppercase tracking-[0.22em] text-muted sm:block">
+              describe → ajusta → mide
+            </span>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
             {pillars.map((pillar) => (
               <article
                 key={pillar.number}
-                className="py-10 md:px-8 md:py-14 md:first:pl-0 md:last:pr-0"
+                className="card-shadow-sm group rounded-xl border border-line bg-surface p-6 transition duration-200 hover:-translate-y-0.5 hover:border-accent/30"
               >
-                <p className="font-mono text-[10px] tracking-[0.3em] text-muted/70">
-                  {pillar.number}
-                </p>
-                <h2 className="mt-5 font-display text-[26px] leading-none text-white">
+                <div className="flex items-center justify-between">
+                  <p className="font-mono text-[10px] tracking-[0.3em] text-muted/70">
+                    {pillar.number}
+                  </p>
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent-2/50 transition group-hover:bg-accent-2" />
+                </div>
+                <h3 className="mt-6 font-display text-[26px] leading-none text-ink">
                   {pillar.title}
-                </h2>
-                <p className="mt-3 max-w-xs text-[13.5px] leading-[1.75] text-muted">
+                </h3>
+                <p className="mt-3 text-[13.5px] leading-[1.75] text-muted">
                   {pillar.body}
                 </p>
               </article>
@@ -94,36 +135,67 @@ export default function Home() {
           </div>
         </section>
 
+        {/* CTA */}
+        <section className="mx-auto w-full max-w-6xl px-6 pb-20">
+          <div className="relative overflow-hidden rounded-2xl bg-accent px-8 py-14 sm:px-12">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-white/10 blur-2xl"
+            />
+            <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-lg">
+                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-paper/60">
+                  empieza en un minuto
+                </p>
+                <h2 className="mt-4 font-display text-[38px] leading-[1.05] text-paper sm:text-[44px]">
+                  El motor ya está listo.
+                  <br />
+                  <span className="italic text-paper/80">Falta tu estrategia.</span>
+                </h2>
+                <p className="mt-4 max-w-md text-[13.5px] leading-[1.75] text-paper/70">
+                  Elige un preset, ajusta los parámetros y ejecuta el backtest.
+                  Sin registro, sin tarjeta, sin promesas.
+                </p>
+              </div>
+
+              <Link
+                href="/lab"
+                className="self-start rounded-full bg-paper px-7 py-3 text-[13px] font-medium text-accent transition hover:bg-white"
+              >
+                Abrir el laboratorio
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* Capacidades */}
-        <section className="mx-auto w-full max-w-6xl px-6 py-20">
-          <div className="grid gap-12 md:grid-cols-[280px_minmax(0,1fr)]">
+        <section className="border-t border-line/70 bg-surface/60">
+          <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 md:grid-cols-[300px_minmax(0,1fr)]">
             <div>
-              <h2 className="font-display text-[34px] leading-[1.05] text-white">
+              <h2 className="font-display text-[34px] leading-[1.05] text-ink">
                 Lo que el MVP
                 <br />
-                <span className="italic text-white/85">sí</span> hace
+                <span className="italic text-accent">sí</span> hace
               </h2>
-              <p className="mt-4 max-w-[240px] text-[13px] leading-[1.75] text-muted">
+              <p className="mt-4 max-w-[250px] text-[13px] leading-[1.75] text-muted">
                 Sin promesas de rentabilidad. Sin ejecución real todavía. Solo
                 definición, validación y medición.
               </p>
               <Link
                 href="/lab"
-                className="mt-6 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-accent transition hover:gap-3"
+                className="mt-6 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent transition hover:gap-3"
               >
                 probar ahora <span aria-hidden>→</span>
               </Link>
             </div>
 
-            <ul className="divide-y divide-line/60 border-y border-line/60">
+            <ul className="grid gap-px overflow-hidden rounded-xl border border-line bg-line/70 sm:grid-cols-2">
               {capabilities.map((item) => (
                 <li
                   key={item}
-                  className="flex items-baseline gap-4 py-4 text-[14px] text-white/80"
+                  className="flex items-start gap-3 bg-surface px-5 py-4 text-[13.5px] leading-relaxed text-ink/80"
                 >
-                  <span className="font-mono text-[10px] text-accent/50">
-                    ·
-                  </span>
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-2/70" />
                   {item}
                 </li>
               ))}
@@ -132,7 +204,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-line/60">
+      <footer className="border-t border-line/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-10 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <span className="font-mono tracking-[0.18em]">ORYON BUILD · v0.1.0</span>
           <span className="max-w-md leading-relaxed sm:text-right">

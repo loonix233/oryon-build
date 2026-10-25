@@ -35,7 +35,7 @@ export default function RootLayout({
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col bg-ink font-sans text-[#e8e6e1]">
+      <body className="min-h-full flex flex-col bg-paper font-sans text-ink">
         {children}
       </body>
     </html>

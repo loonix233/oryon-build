@@ -36,7 +36,7 @@ const DIRECTIONS = [
 const BAR_OPTIONS = [500, 1_500, 5_000];
 
 const SECTION_TITLE =
-  "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted/70";
+  "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted";
 
 export function StrategyLab() {
   const [strategy, setStrategy] = useState<Strategy>(() =>
@@ -133,7 +133,7 @@ export function StrategyLab() {
     <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       {/* Panel de configuración */}
       <aside className="flex flex-col gap-4">
-        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+        <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
           <div className="p-5">
             <p className={SECTION_TITLE}>Estrategia base</p>
             <select
@@ -152,7 +152,7 @@ export function StrategyLab() {
             </p>
           </div>
 
-          <div className="border-t border-line/60 p-5">
+          <div className="border-t border-line/70 p-5">
             <p className={SECTION_TITLE}>Mercado</p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -220,7 +220,7 @@ export function StrategyLab() {
             </Field>
           </div>
 
-          <div className="border-t border-line/60 p-5">
+          <div className="border-t border-line/70 p-5">
             <p className={SECTION_TITLE}>Indicadores</p>
 
             {strategy.indicators.length === 0 ? (
@@ -234,9 +234,9 @@ export function StrategyLab() {
                     key={indicator.id}
                     className="flex items-center justify-between gap-3"
                   >
-                    <span className="font-mono text-[11px] tracking-wide text-white/75">
+                    <span className="font-mono text-[11px] tracking-wide text-ink/75">
                       {indicator.kind.toUpperCase()}
-                      <span className="text-muted/70"> · {indicator.id}</span>
+                      <span className="text-muted"> · {indicator.id}</span>
                     </span>
                     <input
                       type="number"
@@ -257,7 +257,7 @@ export function StrategyLab() {
             )}
           </div>
 
-          <div className="border-t border-line/60 p-5">
+          <div className="border-t border-line/70 p-5">
             <p className={SECTION_TITLE}>Riesgo y costes</p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -316,7 +316,7 @@ export function StrategyLab() {
             </div>
           </div>
 
-          <div className="border-t border-line/60 p-5">
+          <div className="border-t border-line/70 bg-surface-2/60 p-5">
             <Field label="Velas de la muestra">
               <select
                 value={bars}
@@ -335,12 +335,12 @@ export function StrategyLab() {
               type="button"
               onClick={run}
               disabled={loading}
-              className="mt-4 w-full rounded-full bg-[#e8e6e1] px-4 py-2.5 text-[13px] font-medium text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 w-full rounded-full bg-accent px-4 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? "Ejecutando…" : "Ejecutar backtest"}
             </button>
 
-            <p className="mt-3 text-[11px] leading-[1.7] text-muted/70">
+            <p className="mt-3 text-[11px] leading-[1.7] text-muted">
               Datos sintéticos deterministas. El objetivo es validar el motor,
               no estimar rentabilidad futura.
             </p>
@@ -351,7 +351,7 @@ export function StrategyLab() {
       {/* Panel de resultados */}
       <div className="flex min-w-0 flex-col gap-4">
         {error && (
-          <div className="rounded-xl border border-down/30 bg-down/[0.04] p-4 text-[13px] text-down">
+          <div className="rounded-xl border border-down/30 bg-down/[0.05] p-4 text-[13px] text-down">
             <p className="font-medium">{error}</p>
             {issues.length > 0 && (
               <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-down/85">
@@ -365,7 +365,7 @@ export function StrategyLab() {
 
         {metrics && result ? (
           <>
-            <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+            <section className="card-shadow-sm grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line/70 sm:grid-cols-4">
               <Metric
                 label="Retorno neto"
                 value={formatPct(metrics.netProfitPct)}
@@ -414,19 +414,19 @@ export function StrategyLab() {
               initialEquity={result.initialEquity}
             />
 
-            <section className="overflow-hidden rounded-xl border border-line bg-surface">
-              <header className="flex items-center justify-between border-b border-line/60 px-5 py-3.5">
-                <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted/70">
+            <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
+              <header className="flex items-center justify-between border-b border-line/70 px-5 py-3.5">
+                <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
                   Operaciones recientes
                 </h3>
-                <span className="font-mono text-[10px] tracking-wide text-muted/60">
+                <span className="font-mono text-[10px] tracking-wide text-muted">
                   {metrics.totalTrades} en total
                 </span>
               </header>
 
               <div className="max-h-72 overflow-auto">
                 <table className="w-full text-left text-[12px]">
-                  <thead className="sticky top-0 bg-surface-2 text-muted/70">
+                  <thead className="sticky top-0 bg-surface-2 text-muted">
                     <tr>
                       <th className="px-5 py-2.5 font-normal">#</th>
                       <th className="px-5 py-2.5 font-normal">Lado</th>
@@ -454,9 +454,9 @@ export function StrategyLab() {
                         .map((trade, index) => (
                           <tr
                             key={`${trade.entryIndex}-${trade.exitIndex}-${index}`}
-                            className="border-t border-line/50"
+                            className="border-t border-line/60"
                           >
-                            <td className="px-5 py-2 text-muted/60">
+                            <td className="px-5 py-2 text-muted/70">
                               {result.trades.length - index}
                             </td>
                             <td
@@ -466,16 +466,16 @@ export function StrategyLab() {
                             >
                               {trade.side === "long" ? "largo" : "corto"}
                             </td>
-                            <td className="px-5 py-2 text-white/80">
+                            <td className="px-5 py-2 text-ink/80">
                               {trade.entryPrice.toFixed(4)}
                             </td>
-                            <td className="px-5 py-2 text-white/80">
+                            <td className="px-5 py-2 text-ink/80">
                               {trade.exitPrice.toFixed(4)}
                             </td>
-                            <td className="px-5 py-2 text-muted/70">
+                            <td className="px-5 py-2 text-muted">
                               {trade.bars}
                             </td>
-                            <td className="px-5 py-2 text-muted/70">
+                            <td className="px-5 py-2 text-muted">
                               {trade.exitReason}
                             </td>
                             <td
@@ -495,11 +495,11 @@ export function StrategyLab() {
             </section>
           </>
         ) : (
-          <section className="flex min-h-[460px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface/40 p-10 text-center">
-            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent/60">
+          <section className="card-shadow-sm flex min-h-[460px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface p-10 text-center">
+            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent-2">
               laboratorio
             </p>
-            <h2 className="mt-4 font-display text-[32px] leading-none text-white">
+            <h2 className="mt-4 font-display text-[34px] leading-none text-ink">
               Ajusta y ejecuta
             </h2>
             <p className="mt-4 max-w-sm text-[13px] leading-[1.75] text-muted">
@@ -509,13 +509,13 @@ export function StrategyLab() {
           </section>
         )}
 
-        <section className="rounded-xl border border-line bg-surface p-5">
+        <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
           <h3 className={SECTION_TITLE}>Reglas de la estrategia</h3>
 
-          <div className="grid gap-px overflow-hidden rounded-lg bg-line sm:grid-cols-2">
+          <div className="grid gap-px overflow-hidden rounded-lg bg-line/70 sm:grid-cols-2">
             {rules.map((rule) => (
-              <div key={rule.title} className="bg-surface-2 p-4">
-                <p className="mb-2 text-[11px] text-white/70">{rule.title}</p>
+              <div key={rule.title} className="bg-surface-2/70 p-4">
+                <p className="mb-2 text-[11px] text-ink/70">{rule.title}</p>
                 {rule.group ? (
                   <p className="font-mono text-[11px] leading-[1.7] text-muted">
                     {describeGroup(rule.group, strategy)}
@@ -579,7 +579,7 @@ function Field({
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-[10px] uppercase tracking-[0.14em] text-muted/60">
+      <span className="mb-1.5 block text-[10px] uppercase tracking-[0.14em] text-muted/80">
         {label}
       </span>
       {children}
@@ -633,18 +633,18 @@ function Metric({
   tone?: "up" | "down";
 }) {
   const toneClass =
-    tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-white";
+    tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-ink";
 
   return (
     <div className="bg-surface px-5 py-4">
-      <p className="text-[10px] uppercase tracking-[0.14em] text-muted/60">
+      <p className="text-[10px] uppercase tracking-[0.14em] text-muted/80">
         {label}
       </p>
       <p className={`mt-2 font-mono text-[19px] leading-none ${toneClass}`}>
         {value}
       </p>
       {hint && (
-        <p className="mt-1 font-mono text-[10px] text-muted/50">{hint}</p>
+        <p className="mt-1 font-mono text-[10px] text-muted/60">{hint}</p>
       )}
     </div>
   );
