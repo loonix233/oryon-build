@@ -35,6 +35,9 @@ const DIRECTIONS = [
 
 const BAR_OPTIONS = [500, 1_500, 5_000];
 
+const SECTION_TITLE =
+  "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted/70";
+
 export function StrategyLab() {
   const [strategy, setStrategy] = useState<Strategy>(() =>
     cloneStrategy(strategyPresets[0]),
@@ -116,22 +119,10 @@ export function StrategyLab() {
 
   const rules = useMemo(
     () => [
-      {
-        title: "Entrada en largo",
-        group: strategy.entry.long,
-      },
-      {
-        title: "Entrada en corto",
-        group: strategy.entry.short,
-      },
-      {
-        title: "Salida en largo",
-        group: strategy.exit.long,
-      },
-      {
-        title: "Salida en corto",
-        group: strategy.exit.short,
-      },
+      { title: "Entrada en largo", group: strategy.entry.long },
+      { title: "Entrada en corto", group: strategy.entry.short },
+      { title: "Salida en largo", group: strategy.exit.long },
+      { title: "Salida en corto", group: strategy.exit.short },
     ],
     [strategy],
   );
@@ -139,232 +130,231 @@ export function StrategyLab() {
   const metrics = result?.metrics;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       {/* Panel de configuración */}
       <aside className="flex flex-col gap-4">
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <label className="mb-2 block font-mono text-[11px] uppercase tracking-widest text-muted">
-            Estrategia base
-          </label>
-          <select
-            value={strategy.name}
-            onChange={(event) => loadPreset(event.target.value)}
-            className="w-full rounded-md border border-line bg-panel-2 px-3 py-2 text-sm text-white outline-none focus:border-accent/60"
-          >
-            {strategyPresets.map((preset) => (
-              <option key={preset.name} value={preset.name}>
-                {preset.name}
-              </option>
-            ))}
-          </select>
-          <p className="mt-2 text-xs leading-relaxed text-muted">
-            {strategy.description}
-          </p>
-        </section>
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="p-5">
+            <p className={SECTION_TITLE}>Estrategia base</p>
+            <select
+              value={strategy.name}
+              onChange={(event) => loadPreset(event.target.value)}
+              className="field"
+            >
+              {strategyPresets.map((preset) => (
+                <option key={preset.name} value={preset.name}>
+                  {preset.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-3 text-[12px] leading-[1.7] text-muted">
+              {strategy.description}
+            </p>
+          </div>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h3 className="mb-3 font-mono text-[11px] uppercase tracking-widest text-muted">
-            Mercado
-          </h3>
+          <div className="border-t border-line/60 p-5">
+            <p className={SECTION_TITLE}>Mercado</p>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="Mercado">
-              <select
-                value={strategy.market}
-                onChange={(event) =>
-                  update("market", event.target.value as Strategy["market"])
-                }
-                className="w-full rounded-md border border-line bg-panel-2 px-2 py-1.5 text-sm"
-              >
-                {MARKETS.map((market) => (
-                  <option key={market.value} value={market.value}>
-                    {market.label}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Mercado">
+                <select
+                  value={strategy.market}
+                  onChange={(event) =>
+                    update("market", event.target.value as Strategy["market"])
+                  }
+                  className="field"
+                >
+                  {MARKETS.map((market) => (
+                    <option key={market.value} value={market.value}>
+                      {market.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Temporalidad">
+                <select
+                  value={strategy.timeframe}
+                  onChange={(event) =>
+                    update(
+                      "timeframe",
+                      event.target.value as Strategy["timeframe"],
+                    )
+                  }
+                  className="field"
+                >
+                  {TIMEFRAMES.map((timeframe) => (
+                    <option key={timeframe} value={timeframe}>
+                      {timeframe}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+
+            <Field label="Símbolo" className="mt-2">
+              <input
+                value={strategy.symbol}
+                onChange={(event) => update("symbol", event.target.value)}
+                className="field font-mono"
+              />
             </Field>
 
-            <Field label="Temporalidad">
+            <Field label="Dirección" className="mt-2">
               <select
-                value={strategy.timeframe}
+                value={strategy.direction}
                 onChange={(event) =>
                   update(
-                    "timeframe",
-                    event.target.value as Strategy["timeframe"],
+                    "direction",
+                    event.target.value as Strategy["direction"],
                   )
                 }
-                className="w-full rounded-md border border-line bg-panel-2 px-2 py-1.5 text-sm"
+                className="field"
               >
-                {TIMEFRAMES.map((timeframe) => (
-                  <option key={timeframe} value={timeframe}>
-                    {timeframe}
+                {DIRECTIONS.map((direction) => (
+                  <option key={direction.value} value={direction.value}>
+                    {direction.label}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
 
-          <Field label="Símbolo" className="mt-2">
-            <input
-              value={strategy.symbol}
-              onChange={(event) => update("symbol", event.target.value)}
-              className="w-full rounded-md border border-line bg-panel-2 px-2 py-1.5 font-mono text-sm"
-            />
-          </Field>
+          <div className="border-t border-line/60 p-5">
+            <p className={SECTION_TITLE}>Indicadores</p>
 
-          <Field label="Dirección" className="mt-2">
-            <select
-              value={strategy.direction}
-              onChange={(event) =>
-                update("direction", event.target.value as Strategy["direction"])
-              }
-              className="w-full rounded-md border border-line bg-panel-2 px-2 py-1.5 text-sm"
-            >
-              {DIRECTIONS.map((direction) => (
-                <option key={direction.value} value={direction.value}>
-                  {direction.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </section>
+            {strategy.indicators.length === 0 ? (
+              <p className="text-[12px] text-muted">
+                Esta estrategia no usa indicadores.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {strategy.indicators.map((indicator) => (
+                  <div
+                    key={indicator.id}
+                    className="flex items-center justify-between gap-3"
+                  >
+                    <span className="font-mono text-[11px] tracking-wide text-white/75">
+                      {indicator.kind.toUpperCase()}
+                      <span className="text-muted/70"> · {indicator.id}</span>
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={500}
+                      value={indicator.period}
+                      onChange={(event) =>
+                        updateIndicatorPeriod(
+                          indicator.id,
+                          Number(event.target.value),
+                        )
+                      }
+                      className="field w-[68px] text-right font-mono"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h3 className="mb-3 font-mono text-[11px] uppercase tracking-widest text-muted">
-            Indicadores
-          </h3>
+          <div className="border-t border-line/60 p-5">
+            <p className={SECTION_TITLE}>Riesgo y costes</p>
 
-          {strategy.indicators.length === 0 ? (
-            <p className="text-xs text-muted">Esta estrategia no usa indicadores.</p>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {strategy.indicators.map((indicator) => (
-                <div
-                  key={indicator.id}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span className="font-mono text-xs text-white/80">
-                    {indicator.kind.toUpperCase()}
-                    <span className="text-muted"> · {indicator.id}</span>
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={500}
-                    value={indicator.period}
-                    onChange={(event) =>
-                      updateIndicatorPeriod(
-                        indicator.id,
-                        Number(event.target.value),
-                      )
-                    }
-                    className="w-20 rounded-md border border-line bg-panel-2 px-2 py-1 text-right font-mono text-sm"
-                  />
-                </div>
-              ))}
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Tamaño (%)">
+                <NumberInput
+                  value={strategy.risk.positionSizePct}
+                  onChange={(value) => updateRisk("positionSizePct", value)}
+                />
+              </Field>
+              <Field label="Stop loss (%)">
+                <NumberInput
+                  value={strategy.risk.stopLossPct}
+                  onChange={(value) => updateRisk("stopLossPct", value)}
+                  nullable
+                />
+              </Field>
+              <Field label="Take profit (%)">
+                <NumberInput
+                  value={strategy.risk.takeProfitPct}
+                  onChange={(value) => updateRisk("takeProfitPct", value)}
+                  nullable
+                />
+              </Field>
+              <Field label="Velas máx.">
+                <NumberInput
+                  value={strategy.risk.maxBarsInTrade}
+                  onChange={(value) => updateRisk("maxBarsInTrade", value)}
+                  nullable
+                  integer
+                />
+              </Field>
             </div>
-          )}
-        </section>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h3 className="mb-3 font-mono text-[11px] uppercase tracking-widest text-muted">
-            Riesgo y costes
-          </h3>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="Tamaño (%)">
-              <NumberInput
-                value={strategy.risk.positionSizePct}
-                onChange={(value) => updateRisk("positionSizePct", value)}
-              />
-            </Field>
-            <Field label="Stop loss (%)">
-              <NumberInput
-                value={strategy.risk.stopLossPct}
-                onChange={(value) => updateRisk("stopLossPct", value)}
-                nullable
-              />
-            </Field>
-            <Field label="Take profit (%)">
-              <NumberInput
-                value={strategy.risk.takeProfitPct}
-                onChange={(value) => updateRisk("takeProfitPct", value)}
-                nullable
-              />
-            </Field>
-            <Field label="Velas máx.">
-              <NumberInput
-                value={strategy.risk.maxBarsInTrade}
-                onChange={(value) => updateRisk("maxBarsInTrade", value)}
-                nullable
-                integer
-              />
-            </Field>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <Field label="Spread %">
+                <NumberInput
+                  value={strategy.costs.spreadPct}
+                  onChange={(value) => updateCost("spreadPct", value ?? 0)}
+                  step={0.001}
+                />
+              </Field>
+              <Field label="Comisión %">
+                <NumberInput
+                  value={strategy.costs.commissionPct}
+                  onChange={(value) => updateCost("commissionPct", value ?? 0)}
+                  step={0.001}
+                />
+              </Field>
+              <Field label="Slippage %">
+                <NumberInput
+                  value={strategy.costs.slippagePct}
+                  onChange={(value) => updateCost("slippagePct", value ?? 0)}
+                  step={0.001}
+                />
+              </Field>
+            </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Field label="Spread %">
-              <NumberInput
-                value={strategy.costs.spreadPct}
-                onChange={(value) => updateCost("spreadPct", value ?? 0)}
-                step={0.001}
-              />
+          <div className="border-t border-line/60 p-5">
+            <Field label="Velas de la muestra">
+              <select
+                value={bars}
+                onChange={(event) => setBars(Number(event.target.value))}
+                className="field"
+              >
+                {BAR_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option.toLocaleString("es-ES")} velas
+                  </option>
+                ))}
+              </select>
             </Field>
-            <Field label="Comisión %">
-              <NumberInput
-                value={strategy.costs.commissionPct}
-                onChange={(value) => updateCost("commissionPct", value ?? 0)}
-                step={0.001}
-              />
-            </Field>
-            <Field label="Slippage %">
-              <NumberInput
-                value={strategy.costs.slippagePct}
-                onChange={(value) => updateCost("slippagePct", value ?? 0)}
-                step={0.001}
-              />
-            </Field>
-          </div>
-        </section>
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <Field label="Velas de la muestra">
-            <select
-              value={bars}
-              onChange={(event) => setBars(Number(event.target.value))}
-              className="w-full rounded-md border border-line bg-panel-2 px-2 py-1.5 text-sm"
+            <button
+              type="button"
+              onClick={run}
+              disabled={loading}
+              className="mt-4 w-full rounded-full bg-[#e8e6e1] px-4 py-2.5 text-[13px] font-medium text-ink transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {BAR_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option.toLocaleString("es-ES")} velas
-                </option>
-              ))}
-            </select>
-          </Field>
+              {loading ? "Ejecutando…" : "Ejecutar backtest"}
+            </button>
 
-          <button
-            type="button"
-            onClick={run}
-            disabled={loading}
-            className="mt-3 w-full rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Ejecutando…" : "Ejecutar backtest"}
-          </button>
-
-          <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            Datos sintéticos deterministas. El objetivo es validar el motor, no
-            estimar rentabilidad futura.
-          </p>
+            <p className="mt-3 text-[11px] leading-[1.7] text-muted/70">
+              Datos sintéticos deterministas. El objetivo es validar el motor,
+              no estimar rentabilidad futura.
+            </p>
+          </div>
         </section>
       </aside>
 
       {/* Panel de resultados */}
       <div className="flex min-w-0 flex-col gap-4">
         {error && (
-          <div className="rounded-xl border border-down/40 bg-down/5 p-4 text-sm text-down">
+          <div className="rounded-xl border border-down/30 bg-down/[0.04] p-4 text-[13px] text-down">
             <p className="font-medium">{error}</p>
             {issues.length > 0 && (
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-down/90">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[12px] text-down/85">
                 {issues.map((issue) => (
                   <li key={issue}>{issue}</li>
                 ))}
@@ -375,7 +365,7 @@ export function StrategyLab() {
 
         {metrics && result ? (
           <>
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
               <Metric
                 label="Retorno neto"
                 value={formatPct(metrics.netProfitPct)}
@@ -414,7 +404,7 @@ export function StrategyLab() {
               />
               <Metric
                 label="Costes"
-                value={`${metrics.totalCosts.toFixed(2)}`}
+                value={metrics.totalCosts.toFixed(2)}
                 hint="unidades"
               />
             </section>
@@ -424,33 +414,36 @@ export function StrategyLab() {
               initialEquity={result.initialEquity}
             />
 
-            <section className="rounded-xl border border-line bg-panel">
-              <header className="flex items-center justify-between border-b border-line px-4 py-3">
-                <h3 className="font-mono text-[11px] uppercase tracking-widest text-muted">
+            <section className="overflow-hidden rounded-xl border border-line bg-surface">
+              <header className="flex items-center justify-between border-b border-line/60 px-5 py-3.5">
+                <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted/70">
                   Operaciones recientes
                 </h3>
-                <span className="font-mono text-[11px] text-muted">
+                <span className="font-mono text-[10px] tracking-wide text-muted/60">
                   {metrics.totalTrades} en total
                 </span>
               </header>
 
               <div className="max-h-72 overflow-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-panel-2 text-muted">
+                <table className="w-full text-left text-[12px]">
+                  <thead className="sticky top-0 bg-surface-2 text-muted/70">
                     <tr>
-                      <th className="px-4 py-2 font-normal">#</th>
-                      <th className="px-4 py-2 font-normal">Lado</th>
-                      <th className="px-4 py-2 font-normal">Entrada</th>
-                      <th className="px-4 py-2 font-normal">Salida</th>
-                      <th className="px-4 py-2 font-normal">Barras</th>
-                      <th className="px-4 py-2 font-normal">Motivo</th>
-                      <th className="px-4 py-2 text-right font-normal">PnL</th>
+                      <th className="px-5 py-2.5 font-normal">#</th>
+                      <th className="px-5 py-2.5 font-normal">Lado</th>
+                      <th className="px-5 py-2.5 font-normal">Entrada</th>
+                      <th className="px-5 py-2.5 font-normal">Salida</th>
+                      <th className="px-5 py-2.5 font-normal">Barras</th>
+                      <th className="px-5 py-2.5 font-normal">Motivo</th>
+                      <th className="px-5 py-2.5 text-right font-normal">PnL</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono">
                     {result.trades.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-6 text-center text-muted">
+                        <td
+                          colSpan={7}
+                          className="px-5 py-8 text-center text-muted"
+                        >
                           La estrategia no generó operaciones en esta muestra.
                         </td>
                       </tr>
@@ -461,9 +454,9 @@ export function StrategyLab() {
                         .map((trade, index) => (
                           <tr
                             key={`${trade.entryIndex}-${trade.exitIndex}-${index}`}
-                            className="border-t border-line-soft"
+                            className="border-t border-line/50"
                           >
-                            <td className="px-4 py-1.5 text-muted">
+                            <td className="px-5 py-2 text-muted/60">
                               {result.trades.length - index}
                             </td>
                             <td
@@ -473,18 +466,20 @@ export function StrategyLab() {
                             >
                               {trade.side === "long" ? "largo" : "corto"}
                             </td>
-                            <td className="px-4 py-1.5">
+                            <td className="px-5 py-2 text-white/80">
                               {trade.entryPrice.toFixed(4)}
                             </td>
-                            <td className="px-4 py-1.5">
+                            <td className="px-5 py-2 text-white/80">
                               {trade.exitPrice.toFixed(4)}
                             </td>
-                            <td className="px-4 py-1.5 text-muted">{trade.bars}</td>
-                            <td className="px-4 py-1.5 text-muted">
+                            <td className="px-5 py-2 text-muted/70">
+                              {trade.bars}
+                            </td>
+                            <td className="px-5 py-2 text-muted/70">
                               {trade.exitReason}
                             </td>
                             <td
-                              className={`px-4 py-1.5 text-right ${
+                              className={`px-5 py-2 text-right ${
                                 trade.pnl >= 0 ? "text-up" : "text-down"
                               }`}
                             >
@@ -500,40 +495,33 @@ export function StrategyLab() {
             </section>
           </>
         ) : (
-          <section className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-panel/40 p-10 text-center">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-accent/80">
+          <section className="flex min-h-[460px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface/40 p-10 text-center">
+            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent/60">
               laboratorio
             </p>
-            <h2 className="mt-3 text-xl font-medium text-white">
-              Ajusta la estrategia y ejecuta
+            <h2 className="mt-4 font-display text-[32px] leading-none text-white">
+              Ajusta y ejecuta
             </h2>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
+            <p className="mt-4 max-w-sm text-[13px] leading-[1.75] text-muted">
               El motor evaluará cada vela con las condiciones de la izquierda y
               devolverá métricas, curva de equity y operaciones.
             </p>
           </section>
         )}
 
-        <section className="rounded-xl border border-line bg-panel p-4">
-          <h3 className="mb-3 font-mono text-[11px] uppercase tracking-widest text-muted">
-            Reglas de la estrategia
-          </h3>
+        <section className="rounded-xl border border-line bg-surface p-5">
+          <h3 className={SECTION_TITLE}>Reglas de la estrategia</h3>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-px overflow-hidden rounded-lg bg-line sm:grid-cols-2">
             {rules.map((rule) => (
-              <div
-                key={rule.title}
-                className="rounded-lg border border-line-soft bg-panel-2 p-3"
-              >
-                <p className="mb-1.5 text-xs font-medium text-white/80">
-                  {rule.title}
-                </p>
+              <div key={rule.title} className="bg-surface-2 p-4">
+                <p className="mb-2 text-[11px] text-white/70">{rule.title}</p>
                 {rule.group ? (
-                  <p className="font-mono text-[11px] leading-relaxed text-muted">
+                  <p className="font-mono text-[11px] leading-[1.7] text-muted">
                     {describeGroup(rule.group, strategy)}
                   </p>
                 ) : (
-                  <p className="font-mono text-[11px] text-muted">
+                  <p className="font-mono text-[11px] text-muted/60">
                     sin condición
                   </p>
                 )}
@@ -573,7 +561,9 @@ function describeOperand(operand: Operand, strategy: Strategy): string {
       const spec = strategy.indicators.find(
         (indicator) => indicator.id === operand.indicatorId,
       );
-      return spec ? `${spec.kind.toUpperCase()}(${spec.period})` : operand.indicatorId;
+      return spec
+        ? `${spec.kind.toUpperCase()}(${spec.period})`
+        : operand.indicatorId;
     }
   }
 }
@@ -589,7 +579,9 @@ function Field({
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1 block text-[11px] text-muted">{label}</span>
+      <span className="mb-1.5 block text-[10px] uppercase tracking-[0.14em] text-muted/60">
+        {label}
+      </span>
       {children}
     </label>
   );
@@ -624,7 +616,7 @@ function NumberInput({
         if (!Number.isFinite(parsed)) return;
         onChange(integer ? Math.trunc(parsed) : parsed);
       }}
-      className="w-full rounded-md border border-line bg-panel-2 px-2 py-1.5 font-mono text-sm"
+      className="field font-mono"
     />
   );
 }
@@ -644,10 +636,16 @@ function Metric({
     tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-white";
 
   return (
-    <div className="rounded-lg border border-line bg-panel px-4 py-3">
-      <p className="text-[11px] text-muted">{label}</p>
-      <p className={`mt-1 font-mono text-lg ${toneClass}`}>{value}</p>
-      {hint && <p className="font-mono text-[10px] text-muted">{hint}</p>}
+    <div className="bg-surface px-5 py-4">
+      <p className="text-[10px] uppercase tracking-[0.14em] text-muted/60">
+        {label}
+      </p>
+      <p className={`mt-2 font-mono text-[19px] leading-none ${toneClass}`}>
+        {value}
+      </p>
+      {hint && (
+        <p className="mt-1 font-mono text-[10px] text-muted/50">{hint}</p>
+      )}
     </div>
   );
 }

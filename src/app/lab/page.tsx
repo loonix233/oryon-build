@@ -10,17 +10,18 @@ export default function LabPage() {
     <>
       <Nav />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
-        <header className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
+        <header className="mb-8 flex flex-col gap-4 border-b border-line/60 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-accent/80">
+            <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent/60">
+              <span className="h-px w-6 bg-accent/30" />
               laboratorio
             </p>
-            <h1 className="mt-1 text-2xl font-medium tracking-tight text-white">
+            <h1 className="mt-3 font-display text-[36px] leading-none tracking-tight text-white">
               Constructor y backtest
             </h1>
           </div>
-          <p className="max-w-md text-xs leading-relaxed text-muted">
+          <p className="max-w-sm text-[12px] leading-[1.75] text-muted">
             Editar aquí no sobrescribe nada: en la versión persistida, cada
             cambio genera una versión nueva de la estrategia.
           </p>

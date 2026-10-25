@@ -8,13 +8,14 @@ interface EquityChartProps {
 }
 
 const WIDTH = 1000;
-const HEIGHT = 320;
-const PADDING = 12;
+const HEIGHT = 300;
+const PADDING_X = 8;
+const PADDING_Y = 14;
 
 export function EquityChart({ points, initialEquity }: EquityChartProps) {
   if (points.length < 2) {
     return (
-      <div className="flex h-72 items-center justify-center rounded-lg border border-line bg-panel-2 text-sm text-muted">
+      <div className="flex h-72 items-center justify-center rounded-xl border border-line bg-surface text-[13px] text-muted">
         Ejecuta un backtest para ver la curva de equity.
       </div>
     );
@@ -24,19 +25,22 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
   const rawMin = Math.min(...values, initialEquity);
   const rawMax = Math.max(...values, initialEquity);
   const span = rawMax - rawMin || rawMax * 0.01 || 1;
-  const min = rawMin - span * 0.05;
-  const max = rawMax + span * 0.05;
+  const min = rawMin - span * 0.06;
+  const max = rawMax + span * 0.06;
 
   const x = (index: number) =>
-    PADDING + (index / (points.length - 1)) * (WIDTH - PADDING * 2);
+    PADDING_X + (index / (points.length - 1)) * (WIDTH - PADDING_X * 2);
   const y = (value: number) =>
-    HEIGHT - PADDING - ((value - min) / (max - min)) * (HEIGHT - PADDING * 2);
+    HEIGHT - PADDING_Y - ((value - min) / (max - min)) * (HEIGHT - PADDING_Y * 2);
 
   const line = points
-    .map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(2)},${y(point.equity).toFixed(2)}`)
+    .map(
+      (point, index) =>
+        `${index === 0 ? "M" : "L"}${x(index).toFixed(2)},${y(point.equity).toFixed(2)}`,
+    )
     .join(" ");
 
-  const area = `${line} L${x(points.length - 1).toFixed(2)},${HEIGHT - PADDING} L${x(0).toFixed(2)},${HEIGHT - PADDING} Z`;
+  const area = `${line} L${x(points.length - 1).toFixed(2)},${HEIGHT - PADDING_Y} L${x(0).toFixed(2)},${HEIGHT - PADDING_Y} Z`;
 
   const finalEquity = points[points.length - 1].equity;
   const positive = finalEquity >= initialEquity;
@@ -47,55 +51,70 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
     0,
   );
 
+  const changePct =
+    initialEquity > 0 ? ((finalEquity - initialEquity) / initialEquity) * 100 : 0;
+
   return (
-    <div className="rounded-lg border border-line bg-panel-2 p-4">
-      <div className="mb-3 flex items-center justify-between font-mono text-[11px] uppercase tracking-widest text-muted">
-        <span>curva de equity</span>
-        <span>
-          dd máx{" "}
-          <span className={drawdownMax > 0 ? "text-down" : "text-muted"}>
-            {drawdownMax.toFixed(2)}%
+    <div className="rounded-xl border border-line bg-surface">
+      <header className="flex items-baseline justify-between border-b border-line/60 px-5 py-3.5">
+        <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted/70">
+          Curva de equity
+        </h3>
+        <div className="flex items-baseline gap-5 font-mono text-[11px]">
+          <span className="text-muted/60">
+            equity{" "}
+            <span className="text-white/85">{finalEquity.toFixed(0)}</span>
           </span>
-        </span>
+          <span className="text-muted/60">
+            dd máx{" "}
+            <span className="text-down">{drawdownMax.toFixed(2)}%</span>
+          </span>
+          <span className={positive ? "text-up" : "text-down"}>
+            {changePct >= 0 ? "+" : ""}
+            {changePct.toFixed(2)}%
+          </span>
+        </div>
+      </header>
+
+      <div className="px-2 pt-3">
+        <svg
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          preserveAspectRatio="none"
+          className="h-64 w-full"
+          role="img"
+          aria-label="Curva de equity del backtest"
+        >
+          <defs>
+            <linearGradient id="equity-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={stroke} stopOpacity="0.16" />
+              <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          <line
+            x1={PADDING_X}
+            x2={WIDTH - PADDING_X}
+            y1={y(initialEquity)}
+            y2={y(initialEquity)}
+            stroke="var(--color-line)"
+            strokeDasharray="3 7"
+            strokeWidth="1"
+          />
+
+          <path d={area} fill="url(#equity-fill)" />
+          <path
+            d={line}
+            fill="none"
+            stroke={stroke}
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
       </div>
 
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        preserveAspectRatio="none"
-        className="h-72 w-full"
-        role="img"
-        aria-label="Curva de equity del backtest"
-      >
-        <defs>
-          <linearGradient id="equity-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={stroke} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={stroke} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        <line
-          x1={PADDING}
-          x2={WIDTH - PADDING}
-          y1={y(initialEquity)}
-          y2={y(initialEquity)}
-          stroke="var(--color-line)"
-          strokeDasharray="4 6"
-          strokeWidth="1"
-        />
-
-        <path d={area} fill="url(#equity-fill)" />
-        <path
-          d={line}
-          fill="none"
-          stroke={stroke}
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <div className="mt-2 flex justify-between font-mono text-[11px] text-muted">
+      <div className="flex justify-between border-t border-line/60 px-5 py-2.5 font-mono text-[10px] tracking-wide text-muted/50">
         <span>{formatDate(points[0].time)}</span>
         <span>{formatDate(points[points.length - 1].time)}</span>
       </div>
