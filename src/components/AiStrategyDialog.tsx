@@ -173,9 +173,15 @@ export function AiStrategyDialog({
             <div className="mt-4 rounded-lg border border-down/30 bg-down/[0.05] px-4 py-3 text-[12px] leading-relaxed text-down">
               <p>{error}</p>
               {code === "not_configured" && (
-                <pre className="mt-2 overflow-x-auto rounded bg-ink/[0.04] px-3 py-2 font-mono text-[10px] leading-relaxed text-ink/70">
-                  {`ORYON_AI_API_KEY=...\nORYON_AI_BASE_URL=https://api.openai.com/v1\nORYON_AI_MODEL=gpt-4o-mini`}
-                </pre>
+                <>
+                  <p className="mt-2 text-[11px] leading-relaxed text-down/85">
+                    Vale cualquier proveedor compatible con OpenAI: OpenAI,
+                    OpenRouter, Groq, Ollama o el proxy local de Copilot.
+                  </p>
+                  <pre className="mt-2 overflow-x-auto rounded bg-ink/[0.04] px-3 py-2 font-mono text-[10px] leading-relaxed text-ink/70">
+                    {`# OpenAI\nORYON_AI_API_KEY=sk-...\n\n# Copilot u Ollama en local (sin clave)\nORYON_AI_BASE_URL=http://localhost:4141/v1\nORYON_AI_MODEL=gpt-4.1`}
+                  </pre>
+                </>
               )}
               {issues.length > 0 && (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px] text-down/85">

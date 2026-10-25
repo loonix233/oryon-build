@@ -203,7 +203,7 @@ Configuración (OpenAI o cualquier endpoint compatible):
 
 | Variable | Alternativa | Por defecto |
 | --- | --- | --- |
-| `ORYON_AI_API_KEY` | `OPENAI_API_KEY` | — (obligatoria) |
+| `ORYON_AI_API_KEY` | `OPENAI_API_KEY` | — (salvo proveedor local) |
 | `ORYON_AI_BASE_URL` | `OPENAI_BASE_URL` | `https://api.openai.com/v1` |
 | `ORYON_AI_MODEL` | `OPENAI_MODEL` | `gpt-4o-mini` |
 
@@ -216,6 +216,32 @@ ORYON_AI_API_KEY=sk-...
 
 Reinicia el servidor tras cambiar `.env`. Sin clave, el botón sigue visible y
 explica qué falta; el resto del laboratorio funciona igual.
+
+### Proveedores
+
+Oryon usa el formato Chat Completions de OpenAI, así que sirve cualquier
+endpoint compatible. Si la URL es local (`localhost` o `127.0.0.1`) no hace
+falta clave.
+
+| Proveedor | `ORYON_AI_BASE_URL` | `ORYON_AI_MODEL` | Clave |
+| --- | --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` | Sí |
+| OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` | Sí |
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Sí |
+| Ollama | `http://localhost:11434/v1` | `llama3.2` | No |
+| Copilot (proxy local) | `http://localhost:4141/v1` | `gpt-4.1` | No |
+
+**Sobre Copilot:** GitHub Models cerró el 30 de julio de 2026 y la suscripción de
+Copilot no ofrece una API pública con clave para aplicaciones de terceros. Para
+reutilizarla hay proxys locales de la comunidad, por ejemplo:
+
+```bash
+npx copilot-api-node20@latest start   # autenticación por device code, puerto 4141
+```
+
+No están soportados por GitHub y pueden incumplir sus términos; úsalos solo en
+local y con poco volumen. Si buscas algo estable, una clave de OpenAI,
+OpenRouter o Groq, u Ollama en local, es la vía recomendada.
 
 ## Base de datos
 

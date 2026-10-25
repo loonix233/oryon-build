@@ -1,12 +1,23 @@
 import { validateStrategy } from "@/lib/strategy/schema";
 
-const API_KEY =
-  process.env.ORYON_AI_API_KEY ?? process.env.OPENAI_API_KEY ?? "";
 const BASE_URL = (
   process.env.ORYON_AI_BASE_URL ??
   process.env.OPENAI_BASE_URL ??
   "https://api.openai.com/v1"
 ).replace(/\/$/, "");
+
+/**
+ * Los proveedores locales (proxy de Copilot, Ollama, LM Studio) no usan clave.
+ * Para ellos basta con apuntar ORYON_AI_BASE_URL a localhost.
+ */
+const IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(
+  BASE_URL,
+);
+
+const API_KEY =
+  process.env.ORYON_AI_API_KEY ??
+  process.env.OPENAI_API_KEY ??
+  (IS_LOCAL ? "local" : "");
 const MODEL =
   process.env.ORYON_AI_MODEL ?? process.env.OPENAI_MODEL ?? "gpt-4o-mini";
 
@@ -89,7 +100,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error:
-          "La generación con IA no está configurada. Define ORYON_AI_API_KEY (o OPENAI_API_KEY) y reinicia el servidor.",
+          "La generación con IA no está configurada. Define ORYON_AI_API_KEY (o OPENAI_API_KEY) y reinicia el servidor. Si usas un proveedor local, apunta ORYON_AI_BASE_URL a localhost.",
         code: "not_configured",
       },
       { status: 503 },
@@ -138,6 +149,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Accept: "application/json",
         Authorization: `Bearer ${API_KEY}`,
       },
       body: JSON.stringify({
