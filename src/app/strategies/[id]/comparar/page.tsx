@@ -260,6 +260,12 @@ function formatDelta(diff: number, kind: MetricKind): string {
   }
 }
 
+/** Evita mostrar «±0,00» cuando la diferencia es invisible al redondear. */
+function hasVisibleDelta(diff: number, kind: MetricKind): boolean {
+  const threshold = kind === "count" ? 0.5 : 0.005;
+  return Math.abs(diff) >= threshold;
+}
+
 function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
   const first = runs[0];
 
@@ -341,7 +347,7 @@ function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
                       >
                         {formatValue(value, row.kind)}
                       </span>
-                      {diff !== null && Math.abs(diff) > 1e-9 && (
+                      {diff !== null && hasVisibleDelta(diff, row.kind) && (
                         <span
                           className={`mt-0.5 block font-mono text-[10px] ${
                             improved === null
