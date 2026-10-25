@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
+import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { EquityChart } from "@/components/EquityChart";
 import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
@@ -70,6 +71,7 @@ export function StrategyLab({
   const [issues, setIssues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const [saved, setSaved] = useState<SavedState | null>(initialSaved);
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(() =>
@@ -763,6 +765,22 @@ export function StrategyLab({
                 </div>
               </div>
             )}
+
+            <div className="mt-4 border-t border-line/70 pt-4">
+              <p className="text-[10px] uppercase tracking-[0.14em] text-muted/80">
+                Exportar
+              </p>
+              <button
+                type="button"
+                onClick={() => setExportOpen(true)}
+                className="mt-2 w-full rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                Exportar a MQL5
+              </button>
+              <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+                Genera un expert advisor desde esta definición.
+              </p>
+            </div>
           </div>
         </section>
       </aside>
@@ -1037,6 +1055,12 @@ export function StrategyLab({
         currentStrategy={strategy}
         onClose={() => setAiOpen(false)}
         onApply={applyAiStrategy}
+      />
+
+      <ExportMql5Dialog
+        open={exportOpen}
+        strategy={strategy}
+        onClose={() => setExportOpen(false)}
       />
     </div>
   );

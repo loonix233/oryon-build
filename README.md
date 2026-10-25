@@ -97,6 +97,7 @@ src/
   components/
     StrategyLab.tsx       Editor + ejecución + guardado (cliente)
     AiStrategyDialog.tsx  Prompt, propuesta validada y aplicación al editor
+    ExportMql5Dialog.tsx  Código MQL5, avisos, copiar y descargar
     ConditionEditor.tsx   Constructor de reglas (Y/O)
     EquityChart.tsx       Curva de equity en SVG
     ComparisonChart.tsx   Curvas normalizadas superpuestas
@@ -117,6 +118,7 @@ src/
       schema.ts           Modelo + validación (Zod)
       presets.ts          Estrategias de ejemplo
       describe.ts         Resumen legible de condiciones
+      mql5.ts             Generador de expert advisors MQL5
     backtest/
       engine.ts           Motor determinista
       robustness.ts       Walk-forward y Monte Carlo
@@ -182,6 +184,44 @@ Después de cada backtest, el laboratorio calcula dos comprobaciones:
   semilla fija) para estimar el percentil 5, la mediana, el percentil 95 y la
   probabilidad de acabar en positivo. Mide cuánto depende el resultado del orden
   en que ocurrieron las operaciones.
+
+## Exportación a MQL5
+
+El laboratorio puede convertir la estrategia actual en un **expert advisor**
+para MetaTrader 5 sin guardar ni ejecutar nada. El botón *Exportar a MQL5*
+genera el código en el navegador a partir del mismo JSON que usan el editor y
+el motor, y permite copiarlo o descargarlo como `.mq5`.
+
+Qué incluye el EA:
+
+- Indicadores creados con handles (`iMA`, `iRSI`, `iATR`) y buffers copiados
+  una vez por vela.
+- Señales evaluadas sobre velas cerradas (`shift` 1 y 2), entrada a mercado en
+  la apertura de la vela siguiente.
+- Stop loss y take profit en % del precio, gestionados por el bróker.
+- Una sola posición por símbolo y magic number, con reversión opcional cuando
+  llega la señal contraria.
+- Cierre por tiempo (`InpMaxBars`) y tamaño por % del equity, normalizado al
+  lote mínimo, máximo y paso del símbolo, con comprobación de margen.
+- Parámetros editables en el EA (`InpRiskPercent`, `InpStopLossPct`,
+  `InpTakeProfitPct`, `InpMaxBars`, `InpMagic`, `InpSlippagePoints`).
+
+El código se emite en **ASCII** (los acentos de comentarios y mensajes se
+transliteran) para evitar problemas de codificación en MetaEditor. Aun así, el
+EA **no es una traducción exacta del backtest**:
+
+- Oryon ejecuta al cierre de la vela de señal; el EA entra en la apertura
+  siguiente, así que el precio puede diferir por el hueco de apertura.
+- Si una vela toca stop y objetivo, el orden real depende del bróker.
+- Spread, comisión y slippage no se configuran en el EA: ajústalos en el
+  Strategy Tester o en las condiciones de tu cuenta.
+- El EA opera el símbolo del gráfico, no el símbolo fijo de la estrategia;
+  adjúntalo al equivalente exacto de tu bróker (`EURUSD.a`, etc.).
+- En cuentas pequeñas el tamaño calculado puede quedar por debajo del lote
+  mínimo y el EA no abrirá la operación.
+
+Estas diferencias se muestran como avisos en el diálogo. Compila en MetaEditor
+y pruébalo en el Strategy Tester antes de operar con dinero real.
 
 ## Generación con IA
 
@@ -287,7 +327,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 4. ✅ **Generación con IA** — prompt → definición validada → revisión humana.
 5. ✅ **Comparación** — hasta 4 ejecuciones con curvas normalizadas y métricas con diferencias.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
-7. **Exportación a MQL5** — solo después de que el motor propio sea fiable.
+7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
 
 ## Licencia
 
