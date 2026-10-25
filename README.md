@@ -13,6 +13,8 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 **Sí hace:**
 
 - Definir estrategias en un formato estructurado y validado
+- Construir reglas de entrada y salida desde la interfaz (precio, indicadores, valores)
+- Añadir y quitar indicadores (SMA, EMA, RSI, ATR) sin tocar código
 - Ejecutar backtests deterministas con costes (spread, comisión, slippage)
 - Mostrar métricas separadas: retorno, drawdown, Sharpe, profit factor, exposición
 - Versionar estrategias sin sobrescribir
@@ -77,7 +79,9 @@ src/
     api/backtest/route.ts API del motor
   components/
     StrategyLab.tsx       Editor + ejecución (cliente)
+    ConditionEditor.tsx   Constructor de reglas (Y/O)
     EquityChart.tsx       Curva de equity en SVG
+    HeroPreview.tsx       Vista previa del hero
     Nav.tsx
   lib/
     strategy/
@@ -116,7 +120,7 @@ nueva y los backtests apuntan a una versión concreta.
 
 1. **Datos reales** — proveedor de velas para forex y cripto, con caché en `Dataset`.
 2. **Persistencia** — server actions para crear estrategias y versiones.
-3. **Editor de condiciones** — construir reglas desde la UI, no solo editar parámetros.
+3. ✅ **Editor de condiciones** — reglas editables desde la UI, con Y/O, indicadores y valores.
 4. **Generación con IA** — prompt → definición validada → revisión humana.
 5. **Comparación** — varias versiones en el mismo gráfico.
 6. **Walk-forward y Monte Carlo** — antes de cualquier puntuación resumen.

@@ -1,24 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { ConditionEditor } from "@/components/ConditionEditor";
 import { EquityChart } from "@/components/EquityChart";
 import type { BacktestResult } from "@/lib/backtest/types";
 import type {
-  Comparator,
+  ConditionGroup,
   ConditionNode,
+  IndicatorSpec,
   Operand,
   Strategy,
 } from "@/lib/strategy/schema";
 import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
-
-const COMPARATOR_LABEL: Record<Comparator, string> = {
-  gt: "es mayor que",
-  gte: "es mayor o igual que",
-  lt: "es menor que",
-  lte: "es menor o igual que",
-  crossAbove: "cruza por encima de",
-  crossBelow: "cruza por debajo de",
-};
 
 const MARKETS = [
   { value: "crypto", label: "Cripto" },
@@ -78,6 +71,65 @@ export function StrategyLab() {
     }));
   };
 
+  const setGroup = (
+    section: "entry" | "exit",
+    side: "long" | "short",
+    group: ConditionGroup | null,
+  ) => {
+    setStrategy((current) => ({
+      ...current,
+      [section]: { ...current[section], [side]: group },
+    }));
+  };
+
+  const addIndicator = (kind: IndicatorSpec["kind"]) => {
+    setStrategy((current) => {
+      const defaultPeriod: Record<IndicatorSpec["kind"], number> = {
+        sma: 20,
+        ema: 20,
+        rsi: 14,
+        atr: 14,
+      };
+
+      let counter = 1;
+      let id = `${kind}_${defaultPeriod[kind]}`;
+      while (current.indicators.some((indicator) => indicator.id === id)) {
+        counter += 1;
+        id = `${kind}_${defaultPeriod[kind]}_${counter}`;
+      }
+
+      return {
+        ...current,
+        indicators: [
+          ...current.indicators,
+          {
+            id,
+            kind,
+            period: defaultPeriod[kind],
+            source: "close" as const,
+          },
+        ],
+      };
+    });
+  };
+
+  const removeIndicator = (id: string) => {
+    setStrategy((current) => ({
+      ...current,
+      indicators: current.indicators.filter(
+        (indicator) => indicator.id !== id,
+      ),
+      entry: {
+        long: stripIndicatorReferences(current.entry.long, id),
+        short: stripIndicatorReferences(current.entry.short, id),
+      },
+      exit: {
+        long: stripIndicatorReferences(current.exit.long, id),
+        short: stripIndicatorReferences(current.exit.short, id),
+      },
+    }));
+  };
+
   const loadPreset = (name: string) => {
     const preset = strategyPresets.find((item) => item.name === name);
     if (preset) {
@@ -116,16 +168,6 @@ export function StrategyLab() {
       setLoading(false);
     }
   };
-
-  const rules = useMemo(
-    () => [
-      { title: "Entrada en largo", group: strategy.entry.long },
-      { title: "Entrada en corto", group: strategy.entry.short },
-      { title: "Salida en largo", group: strategy.exit.long },
-      { title: "Salida en corto", group: strategy.exit.short },
-    ],
-    [strategy],
-  );
 
   const metrics = result?.metrics;
 
@@ -232,9 +274,9 @@ export function StrategyLab() {
                 {strategy.indicators.map((indicator) => (
                   <div
                     key={indicator.id}
-                    className="flex items-center justify-between gap-3"
+                    className="flex items-center justify-between gap-2"
                   >
-                    <span className="font-mono text-[11px] tracking-wide text-ink/75">
+                    <span className="min-w-0 truncate font-mono text-[11px] tracking-wide text-ink/75">
                       {indicator.kind.toUpperCase()}
                       <span className="text-muted"> · {indicator.id}</span>
                     </span>
@@ -249,12 +291,33 @@ export function StrategyLab() {
                           Number(event.target.value),
                         )
                       }
-                      className="field w-[68px] text-right font-mono"
+                      className="field w-[62px] shrink-0 text-right font-mono"
                     />
+                    <button
+                      type="button"
+                      onClick={() => removeIndicator(indicator.id)}
+                      className="shrink-0 px-0.5 text-[13px] leading-none text-muted/60 transition hover:text-down"
+                      aria-label={`Eliminar indicador ${indicator.id}`}
+                    >
+                      ×
+                    </button>
                   </div>
                 ))}
               </div>
             )}
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {(["sma", "ema", "rsi", "atr"] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => addIndicator(kind)}
+                  className="rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-muted transition hover:border-accent/40 hover:text-accent"
+                >
+                  + {kind.toUpperCase()}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="border-t border-line/70 p-5">
@@ -510,23 +573,45 @@ export function StrategyLab() {
         )}
 
         <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
-          <h3 className={SECTION_TITLE}>Reglas de la estrategia</h3>
+          <div className="mb-4">
+            <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+              Constructor de reglas
+            </h3>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              Combina condiciones con Y / O. Las salidas son opcionales: si no
+              defines ninguna, la posición se cierra por stop, objetivo o tiempo.
+            </p>
+          </div>
 
-          <div className="grid gap-px overflow-hidden rounded-lg bg-line/70 sm:grid-cols-2">
-            {rules.map((rule) => (
-              <div key={rule.title} className="bg-surface-2/70 p-4">
-                <p className="mb-2 text-[11px] text-ink/70">{rule.title}</p>
-                {rule.group ? (
-                  <p className="font-mono text-[11px] leading-[1.7] text-muted">
-                    {describeGroup(rule.group, strategy)}
-                  </p>
-                ) : (
-                  <p className="font-mono text-[11px] text-muted/60">
-                    sin condición
-                  </p>
-                )}
-              </div>
-            ))}
+          <div className="grid gap-3 xl:grid-cols-2">
+            <ConditionEditor
+              title="Entrada en largo"
+              hint="cuándo abrir"
+              group={strategy.entry.long}
+              indicators={strategy.indicators}
+              onChange={(group) => setGroup("entry", "long", group)}
+            />
+            <ConditionEditor
+              title="Entrada en corto"
+              hint="cuándo abrir"
+              group={strategy.entry.short}
+              indicators={strategy.indicators}
+              onChange={(group) => setGroup("entry", "short", group)}
+            />
+            <ConditionEditor
+              title="Salida en largo"
+              hint="cuándo cerrar"
+              group={strategy.exit.long}
+              indicators={strategy.indicators}
+              onChange={(group) => setGroup("exit", "long", group)}
+            />
+            <ConditionEditor
+              title="Salida en corto"
+              hint="cuándo cerrar"
+              group={strategy.exit.short}
+              indicators={strategy.indicators}
+              onChange={(group) => setGroup("exit", "short", group)}
+            />
           </div>
         </section>
       </div>
@@ -534,38 +619,25 @@ export function StrategyLab() {
   );
 }
 
-function describeGroup(
-  group: NonNullable<Strategy["entry"]["long"]>,
-  strategy: Strategy,
-): string {
-  const separator = group.mode === "all" ? " Y " : " O ";
-  return group.conditions
-    .map((node) => describeNode(node, strategy))
-    .join(separator);
-}
+function stripIndicatorReferences(
+  group: ConditionGroup | null,
+  indicatorId: string,
+): ConditionGroup | null {
+  if (!group) return null;
 
-function describeNode(node: ConditionNode, strategy: Strategy): string {
-  if ("mode" in node) {
-    return `(${describeGroup(node, strategy)})`;
-  }
-  return `${describeOperand(node.left, strategy)} ${COMPARATOR_LABEL[node.op]} ${describeOperand(node.right, strategy)}`;
-}
+  const conditions = group.conditions
+    .map((node) =>
+      "mode" in node ? stripIndicatorReferences(node, indicatorId) : node,
+    )
+    .filter((node): node is ConditionNode => node !== null)
+    .filter((node) => {
+      if ("mode" in node) return true;
+      const usesIndicator = (operand: Operand) =>
+        operand.type === "indicator" && operand.indicatorId === indicatorId;
+      return !usesIndicator(node.left) && !usesIndicator(node.right);
+    });
 
-function describeOperand(operand: Operand, strategy: Strategy): string {
-  switch (operand.type) {
-    case "constant":
-      return String(operand.value);
-    case "price":
-      return `precio ${operand.field}`;
-    case "indicator": {
-      const spec = strategy.indicators.find(
-        (indicator) => indicator.id === operand.indicatorId,
-      );
-      return spec
-        ? `${spec.kind.toUpperCase()}(${spec.period})`
-        : operand.indicatorId;
-    }
-  }
+  return conditions.length > 0 ? { ...group, conditions } : null;
 }
 
 function Field({

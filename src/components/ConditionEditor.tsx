@@ -1,0 +1,277 @@
+"use client";
+
+import type {
+  Comparator,
+  Condition,
+  ConditionGroup,
+  IndicatorSpec,
+  Operand,
+} from "@/lib/strategy/schema";
+
+const COMPARATORS: Array<{ value: Comparator; label: string }> = [
+  { value: "gt", label: ">" },
+  { value: "gte", label: "≥" },
+  { value: "lt", label: "<" },
+  { value: "lte", label: "≤" },
+  { value: "crossAbove", label: "cruza ↑" },
+  { value: "crossBelow", label: "cruza ↓" },
+];
+
+const PRICE_FIELDS = ["open", "high", "low", "close"] as const;
+
+interface ConditionEditorProps {
+  title: string;
+  hint: string;
+  group: ConditionGroup | null;
+  indicators: IndicatorSpec[];
+  onChange: (group: ConditionGroup | null) => void;
+}
+
+export function ConditionEditor({
+  title,
+  hint,
+  group,
+  indicators,
+  onChange,
+}: ConditionEditorProps) {
+  const conditions: Condition[] = group
+    ? group.conditions.filter((node): node is Condition => !("mode" in node))
+    : [];
+
+  const emit = (next: Condition[], mode: ConditionGroup["mode"]) => {
+    onChange(
+      next.length === 0 ? null : { mode, conditions: next },
+    );
+  };
+
+  const addCondition = () => {
+    const firstIndicator = indicators[0];
+    const left: Operand = firstIndicator
+      ? { type: "indicator", indicatorId: firstIndicator.id }
+      : { type: "price", field: "close" };
+    emit(
+      [
+        ...conditions,
+        { left, op: "gt", right: { type: "constant", value: 0 } },
+      ],
+      group?.mode ?? "all",
+    );
+  };
+
+  const updateCondition = (index: number, next: Condition) => {
+    emit(
+      conditions.map((condition, position) =>
+        position === index ? next : condition,
+      ),
+      group?.mode ?? "all",
+    );
+  };
+
+  const removeCondition = (index: number) => {
+    emit(
+      conditions.filter((_, position) => position !== index),
+      group?.mode ?? "all",
+    );
+  };
+
+  return (
+    <div className="flex flex-col rounded-lg border border-line bg-surface">
+      <header className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-3">
+        <div>
+          <p className="text-[12px] font-medium text-ink">{title}</p>
+          <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+            {hint}
+          </p>
+        </div>
+
+        {group && (
+          <div className="flex shrink-0 overflow-hidden rounded-full border border-line">
+            {(["all", "any"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => emit(conditions, mode)}
+                className={`px-2.5 py-1 text-[10px] transition ${
+                  group.mode === mode
+                    ? "bg-accent text-paper"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                {mode === "all" ? "todas" : "alguna"}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div className="flex flex-col gap-2 p-3">
+        {conditions.length === 0 ? (
+          <button
+            type="button"
+            onClick={addCondition}
+            className="rounded-md border border-dashed border-line py-3 text-[11px] text-muted transition hover:border-accent/40 hover:text-accent"
+          >
+            + definir condición
+          </button>
+        ) : (
+          conditions.map((condition, index) => (
+            <div
+              key={index}
+              className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-1.5"
+            >
+              <OperandEditor
+                value={condition.left}
+                indicators={indicators}
+                onChange={(left) =>
+                  updateCondition(index, { ...condition, left })
+                }
+              />
+
+              <select
+                value={condition.op}
+                onChange={(event) =>
+                  updateCondition(index, {
+                    ...condition,
+                    op: event.target.value as Comparator,
+                  })
+                }
+                className="field-sm w-[74px] text-center"
+                aria-label="Comparador"
+              >
+                {COMPARATORS.map((comparator) => (
+                  <option key={comparator.value} value={comparator.value}>
+                    {comparator.label}
+                  </option>
+                ))}
+              </select>
+
+              <OperandEditor
+                value={condition.right}
+                indicators={indicators}
+                onChange={(right) =>
+                  updateCondition(index, { ...condition, right })
+                }
+              />
+
+              <button
+                type="button"
+                onClick={() => removeCondition(index)}
+                className="px-1 text-[13px] leading-none text-muted/60 transition hover:text-down"
+                aria-label="Eliminar condición"
+              >
+                ×
+              </button>
+            </div>
+          ))
+        )}
+
+        {conditions.length > 0 && (
+          <button
+            type="button"
+            onClick={addCondition}
+            className="self-start font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent"
+          >
+            + añadir
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function OperandEditor({
+  value,
+  indicators,
+  onChange,
+}: {
+  value: Operand;
+  indicators: IndicatorSpec[];
+  onChange: (operand: Operand) => void;
+}) {
+  const switchType = (type: Operand["type"]) => {
+    if (type === "price") {
+      onChange({ type: "price", field: "close" });
+    } else if (type === "indicator") {
+      const first = indicators[0];
+      onChange(
+        first
+          ? { type: "indicator", indicatorId: first.id }
+          : { type: "price", field: "close" },
+      );
+    } else {
+      onChange({ type: "constant", value: 0 });
+    }
+  };
+
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <select
+        value={value.type}
+        onChange={(event) => switchType(event.target.value as Operand["type"])}
+        className="field-sm w-[68px] shrink-0"
+        aria-label="Tipo de operando"
+      >
+        <option value="price">precio</option>
+        <option value="indicator">ind.</option>
+        <option value="constant">valor</option>
+      </select>
+
+      {value.type === "price" && (
+        <select
+          value={value.field}
+          onChange={(event) =>
+            onChange({
+              type: "price",
+              field: event.target.value as typeof PRICE_FIELDS[number],
+            })
+          }
+          className="field-sm"
+          aria-label="Campo de precio"
+        >
+          {PRICE_FIELDS.map((field) => (
+            <option key={field} value={field}>
+              {field}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {value.type === "indicator" && (
+        <select
+          value={value.indicatorId}
+          onChange={(event) =>
+            onChange({ type: "indicator", indicatorId: event.target.value })
+          }
+          className="field-sm"
+          aria-label="Indicador"
+        >
+          {indicators.length === 0 ? (
+            <option value="">sin indicadores</option>
+          ) : (
+            indicators.map((indicator) => (
+              <option key={indicator.id} value={indicator.id}>
+                {indicator.kind.toUpperCase()}({indicator.period})
+              </option>
+            ))
+          )}
+        </select>
+      )}
+
+      {value.type === "constant" && (
+        <input
+          type="number"
+          step="0.1"
+          value={value.value}
+          onChange={(event) =>
+            onChange({
+              type: "constant",
+              value: Number(event.target.value),
+            })
+          }
+          className="field-sm min-w-0 font-mono"
+          aria-label="Valor"
+        />
+      )}
+    </div>
+  );
+}
