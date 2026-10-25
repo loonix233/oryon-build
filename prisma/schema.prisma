@@ -1,0 +1,82 @@
+// Esquema de datos de Oryon.
+//
+// Principio: una estrategia es inmutable por versión. Editar no sobrescribe:
+// crea una StrategyVersion nueva. Los backtests apuntan siempre a una versión
+// concreta, de modo que un resultado es siempre reproducible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String     @id @default(cuid())
+  email      String     @unique
+  name       String?
+  createdAt  DateTime   @default(now())
+  strategies Strategy[]
+}
+
+model Strategy {
+  id          String            @id @default(cuid())
+  userId      String
+  name        String
+  description String            @default("")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions    StrategyVersion[]
+
+  @@index([userId, updatedAt])
+}
+
+model StrategyVersion {
+  id         String        @id @default(cuid())
+  strategyId String
+  version    Int
+  /// Definición completa según src/lib/strategy/schema.ts
+  definition Json
+  /// Mensaje del autor o del generador de IA.
+  message    String        @default("")
+  createdBy  String        @default("user")
+  createdAt  DateTime      @default(now())
+  strategy   Strategy      @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  runs       BacktestRun[]
+
+  @@unique([strategyId, version])
+  @@index([strategyId, createdAt])
+}
+
+model BacktestRun {
+  id         String          @id @default(cuid())
+  versionId  String
+  status     String          @default("completed")
+  /// Métricas agregadas (BacktestMetrics).
+  metrics    Json
+  /// Curva de equity reducida para gráficos.
+  equityCurve Json?
+  dataSource String          @default("synthetic")
+  bars       Int
+  startedAt  DateTime        @default(now())
+  finishedAt DateTime?
+  version    StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId, startedAt])
+}
+
+model Dataset {
+  id        String   @id @default(cuid())
+  symbol    String
+  market    String
+  timeframe String
+  provider  String
+  from      DateTime
+  to        DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([symbol, timeframe, provider, from, to])
+}

@@ -1,0 +1,61 @@
+import { runBacktest } from "@/lib/backtest/engine";
+import { generateCandles } from "@/lib/market/synthetic";
+import { validateStrategy } from "@/lib/strategy/schema";
+
+const MAX_BARS = 20_000;
+
+function downsample<T>(items: T[], maxPoints: number): T[] {
+  if (items.length <= maxPoints) return items;
+  const step = items.length / maxPoints;
+  const out: T[] = [];
+  for (let i = 0; i < maxPoints; i += 1) {
+    out.push(items[Math.floor(i * step)]);
+  }
+  out[out.length - 1] = items[items.length - 1];
+  return out;
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json(
+      { error: "El cuerpo de la petición no es JSON válido." },
+      { status: 400 },
+    );
+  }
+
+  const payload = body as { strategy?: unknown; bars?: unknown };
+  const validation = validateStrategy(payload.strategy);
+
+  if (!validation.ok) {
+    return Response.json(
+      { error: "Estrategia no válida.", issues: validation.errors },
+      { status: 422 },
+    );
+  }
+
+  const strategy = validation.strategy;
+  const requestedBars = Number(payload.bars ?? 1_500);
+  const bars = Number.isFinite(requestedBars)
+    ? Math.min(Math.max(Math.trunc(requestedBars), 100), MAX_BARS)
+    : 1_500;
+
+  const candles = generateCandles({
+    symbol: strategy.symbol,
+    market: strategy.market,
+    timeframe: strategy.timeframe,
+    bars,
+  });
+
+  const result = runBacktest(strategy, candles, { maxTradesReturned: 200 });
+
+  return Response.json({
+    ...result,
+    equityCurve: downsample(result.equityCurve, 500),
+    barsUsed: candles.length,
+    dataSource: "synthetic",
+  });
+}

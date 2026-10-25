@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #06070a;
+  --color-panel: #0b0d12;
+  --color-panel-2: #10131a;
+  --color-line: #1b202b;
+  --color-line-soft: #141822;
+  --color-muted: #8b93a7;
+  --color-accent: #5eead4;
+  --color-accent-soft: #134e4a;
+  --color-up: #34d399;
+  --color-down: #f87171;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-ink);
+  color: #e9edf5;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 30%, transparent);
+}
+
+/* Scrollbar discreta, estilo terminal. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #232a38 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #232a38;
+  border-radius: 999px;
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
