@@ -66,7 +66,8 @@ Reglas:
 - Las condiciones solo pueden referenciar ids declarados en "indicators".
 - Si direction es "both", entry.long y entry.short son obligatorios.
 - Si direction es "long", entry.short debe ser null; si es "short", entry.long debe ser null.
-- "exit" es opcional: usa null si la salida va por stop, objetivo o tiempo.
+- "entry" y "exit" son siempre objetos con las dos claves. Si no hay salida, escribe null dentro: "exit": { "long": null, "short": null }. Nunca pongas null como valor de entry o exit.
+- Incluye siempre "risk" y "costs" completos.
 - Los porcentajes son números normales: 2 significa 2 %.
 - stopLossPct y takeProfitPct pueden ser null para desactivarlos; maxBarsInTrade es entero o null.
 - No añadas campos que no aparezcan en el formato.
@@ -78,6 +79,37 @@ Reglas:
 interface AiStrategyBody {
   prompt?: unknown;
   base?: unknown;
+}
+
+/**
+ * Corrige variaciones habituales de los modelos (exit: null, risk ausente)
+ * antes de validar. El esquema sigue siendo estricto; esto solo evita
+ * rechazar propuestas que son válidas en intención.
+ */
+function normalizeProposal(value: unknown): unknown {
+  if (!value || typeof value !== "object") return value;
+
+  const candidate = { ...(value as Record<string, unknown>) };
+
+  for (const key of ["entry", "exit"] as const) {
+    if (candidate[key] === null || candidate[key] === undefined) {
+      candidate[key] = { long: null, short: null };
+    }
+  }
+
+  if (candidate.indicators === null || candidate.indicators === undefined) {
+    candidate.indicators = [];
+  }
+
+  if (candidate.risk === null || candidate.risk === undefined) {
+    candidate.risk = {};
+  }
+
+  if (candidate.costs === null || candidate.costs === undefined) {
+    candidate.costs = {};
+  }
+
+  return candidate;
 }
 
 function extractJson(text: string): unknown {
@@ -205,7 +237,7 @@ export async function POST(request: Request) {
         ? (parsed as { strategy?: unknown }).strategy
         : parsed;
 
-    const validation = validateStrategy(candidate);
+    const validation = validateStrategy(normalizeProposal(candidate));
 
     if (!validation.ok) {
       return Response.json(
@@ -239,7 +271,12 @@ export async function POST(request: Request) {
 
     console.error("[ai/strategy] error de red:", error);
     return Response.json(
-      { error: "No se pudo contactar con el proveedor de IA." },
+      {
+        error: IS_LOCAL
+          ? "No se pudo contactar con el proveedor local. ¿Está arrancado el proxy de Copilot? Ejecuta `npm run ai:proxy`."
+          : "No se pudo contactar con el proveedor de IA.",
+        code: IS_LOCAL ? "local_unreachable" : "network_error",
+      },
       { status: 502 },
     );
   } finally {

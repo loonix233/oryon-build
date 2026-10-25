@@ -233,10 +233,17 @@ falta clave.
 
 **Sobre Copilot:** GitHub Models cerró el 30 de julio de 2026 y la suscripción de
 Copilot no ofrece una API pública con clave para aplicaciones de terceros. Para
-reutilizarla hay proxys locales de la comunidad, por ejemplo:
+reutilizarla hay proxys locales de la comunidad. Oryon incluye un atajo:
 
 ```bash
-npx copilot-api-node20@latest start   # autenticación por device code, puerto 4141
+npm run ai:proxy   # autenticación por device code, puerto 4141
+```
+
+Después, en `.env`:
+
+```bash
+ORYON_AI_BASE_URL=http://localhost:4141/v1
+ORYON_AI_MODEL=gpt-4.1
 ```
 
 No están soportados por GitHub y pueden incumplir sus términos; úsalos solo en
