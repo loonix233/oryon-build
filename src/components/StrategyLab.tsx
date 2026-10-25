@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { EquityChart } from "@/components/EquityChart";
 import type { BacktestResult } from "@/lib/backtest/types";
+import { formatNumber, formatPct } from "@/lib/format";
 import type {
   ConditionGroup,
   ConditionNode,
@@ -222,8 +223,6 @@ export function StrategyLab({
               symbol: next.symbol,
               timeframe: next.timeframe,
               bars: next.barsUsed,
-              startedAt: next.startedAt,
-              finishedAt: next.finishedAt,
             }),
           });
           setRunRecord(stored.ok ? "saved" : "error");
@@ -775,12 +774,12 @@ export function StrategyLab({
               />
               <Metric
                 label="Drawdown máx."
-                value={`${metrics.maxDrawdownPct.toFixed(2)}%`}
+                value={`${formatNumber(metrics.maxDrawdownPct)}%`}
                 tone="down"
               />
               <Metric
                 label="Win rate"
-                value={`${metrics.winRatePct.toFixed(1)}%`}
+                value={`${formatNumber(metrics.winRatePct, 1)}%`}
                 hint={`${metrics.wins}/${metrics.totalTrades}`}
               />
               <Metric
@@ -788,12 +787,16 @@ export function StrategyLab({
                 value={
                   metrics.profitFactor === null
                     ? "—"
-                    : metrics.profitFactor.toFixed(2)
+                    : formatNumber(metrics.profitFactor)
                 }
               />
               <Metric
                 label="Sharpe"
-                value={metrics.sharpe === null ? "—" : metrics.sharpe.toFixed(2)}
+                value={
+                  metrics.sharpe === null
+                    ? "—"
+                    : formatNumber(metrics.sharpe)
+                }
               />
               <Metric
                 label="Expectativa"
@@ -802,11 +805,11 @@ export function StrategyLab({
               />
               <Metric
                 label="Exposición"
-                value={`${metrics.exposurePct.toFixed(1)}%`}
+                value={`${formatNumber(metrics.exposurePct, 1)}%`}
               />
               <Metric
                 label="Costes"
-                value={metrics.totalCosts.toFixed(2)}
+                value={formatNumber(metrics.totalCosts)}
                 hint="unidades"
               />
             </section>
@@ -869,10 +872,16 @@ export function StrategyLab({
                               {trade.side === "long" ? "largo" : "corto"}
                             </td>
                             <td className="px-5 py-2 text-ink/80">
-                              {trade.entryPrice.toFixed(4)}
+                              {formatNumber(
+                                trade.entryPrice,
+                                trade.entryPrice >= 1000 ? 2 : 4,
+                              )}
                             </td>
                             <td className="px-5 py-2 text-ink/80">
-                              {trade.exitPrice.toFixed(4)}
+                              {formatNumber(
+                                trade.exitPrice,
+                                trade.exitPrice >= 1000 ? 2 : 4,
+                              )}
                             </td>
                             <td className="px-5 py-2 text-muted">
                               {trade.bars}
@@ -886,7 +895,7 @@ export function StrategyLab({
                               }`}
                             >
                               {trade.pnl >= 0 ? "+" : ""}
-                              {trade.pnl.toFixed(2)}
+                              {formatNumber(trade.pnl)}
                             </td>
                           </tr>
                         ))
@@ -1059,8 +1068,4 @@ function Metric({
       )}
     </div>
   );
-}
-
-function formatPct(value: number): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 }

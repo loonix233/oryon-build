@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { Nav } from "@/components/Nav";
-import { formatDate, formatPct } from "@/lib/format";
+import { formatDate, formatNumber, formatPct } from "@/lib/format";
 import {
   getStrategySummaries,
   type StrategySummary,
@@ -144,7 +144,7 @@ function StrategyCard({ strategy }: { strategy: StrategySummary }) {
               drawdown
             </dt>
             <dd className="mt-1 font-mono text-[13px] text-ink/85">
-              {run.maxDrawdownPct.toFixed(2)}%
+              {formatNumber(run.maxDrawdownPct)}%
             </dd>
           </div>
           <div className="bg-surface px-6 py-3">

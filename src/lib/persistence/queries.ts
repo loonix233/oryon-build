@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { EquityPoint } from "@/lib/backtest/types";
 import type { Strategy } from "@/lib/strategy/schema";
 
 /**
@@ -219,4 +220,145 @@ export async function loadStrategyForLab(
     },
   };
 }
+
+export interface RunOption {
+  id: string;
+  versionId: string;
+  version: number;
+  versionMessage: string;
+  startedAt: Date;
+  dataSource: string;
+  provider: string;
+  symbol: string;
+  timeframe: string;
+  bars: number;
+  netProfitPct: number;
+  maxDrawdownPct: number;
+  totalTrades: number;
+  winRatePct: number;
+}
+
+export interface ComparisonRun extends RunOption {
+  metrics: Record<string, number | null>;
+  equityCurve: EquityPoint[];
+}
+
+function parseMetrics(value: unknown): Record<string, number | null> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+
+  const out: Record<string, number | null> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof raw === "number" && Number.isFinite(raw)) out[key] = raw;
+    else if (raw === null) out[key] = null;
+  }
+  return out;
+}
+
+function parseCurve(value: unknown): EquityPoint[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((point) => {
+    if (!point || typeof point !== "object") return [];
+    const { time, equity, drawdownPct } = point as Record<string, unknown>;
+    if (
+      typeof time !== "number" ||
+      typeof equity !== "number" ||
+      typeof drawdownPct !== "number" ||
+      !Number.isFinite(equity)
+    ) {
+      return [];
+    }
+    return [{ time, equity, drawdownPct }];
+  });
+}
+
+/** Todas las ejecuciones de una estrategia, de la más reciente a la más antigua. */
+export async function getStrategyRuns(
+  strategyId: string,
+): Promise<RunOption[]> {
+  const user = await getLocalUser();
+
+  const rows = await prisma.backtestRun.findMany({
+    where: { version: { strategyId, strategy: { userId: user.id } } },
+    orderBy: { startedAt: "desc" },
+    select: {
+      ...runSelect,
+      versionId: true,
+      version: { select: { version: true, message: true } },
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    versionId: row.versionId,
+    version: row.version.version,
+    versionMessage: row.version.message,
+    startedAt: row.startedAt,
+    dataSource: row.dataSource,
+    provider: row.provider,
+    symbol: row.symbol,
+    timeframe: row.timeframe,
+    bars: row.bars,
+    netProfitPct: row.netProfitPct,
+    maxDrawdownPct: row.maxDrawdownPct,
+    totalTrades: row.totalTrades,
+    winRatePct: row.winRatePct,
+  }));
+}
+
+/**
+ * Carga las ejecuciones pedidas con su curva de equity. Ignora ids que no
+ * pertenezcan a la estrategia y respeta el orden solicitado.
+ */
+export async function getRunsForComparison(
+  strategyId: string,
+  runIds: string[],
+): Promise<ComparisonRun[]> {
+  if (runIds.length === 0) return [];
+
+  const user = await getLocalUser();
+
+  const rows = await prisma.backtestRun.findMany({
+    where: {
+      id: { in: runIds },
+      version: { strategyId, strategy: { userId: user.id } },
+    },
+    select: {
+      ...runSelect,
+      versionId: true,
+      metrics: true,
+      equityCurve: true,
+      version: { select: { version: true, message: true } },
+    },
+  });
+
+  const byId = new Map(rows.map((row) => [row.id, row]));
+
+  return runIds.flatMap((id) => {
+    const row = byId.get(id);
+    if (!row) return [];
+
+    return [
+      {
+        id: row.id,
+        versionId: row.versionId,
+        version: row.version.version,
+        versionMessage: row.version.message,
+        startedAt: row.startedAt,
+        dataSource: row.dataSource,
+        provider: row.provider,
+        symbol: row.symbol,
+        timeframe: row.timeframe,
+        bars: row.bars,
+        netProfitPct: row.netProfitPct,
+        maxDrawdownPct: row.maxDrawdownPct,
+        totalTrades: row.totalTrades,
+        winRatePct: row.winRatePct,
+        metrics: parseMetrics(row.metrics),
+        equityCurve: parseCurve(row.equityCurve),
+      },
+    ];
+  });
+}
+
 

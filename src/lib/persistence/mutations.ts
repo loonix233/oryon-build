@@ -140,8 +140,6 @@ export async function saveRun(input: {
   symbol: string;
   timeframe: string;
   bars: number;
-  startedAt: number;
-  finishedAt: number;
 }): Promise<SaveRunResult> {
   const user = await getLocalUser();
 
@@ -184,8 +182,8 @@ export async function saveRun(input: {
         maxDrawdownPct: number(metrics.maxDrawdownPct),
         totalTrades: Math.trunc(number(metrics.totalTrades)),
         winRatePct: number(metrics.winRatePct),
-        startedAt: new Date(number(input.startedAt) || Date.now()),
-        finishedAt: new Date(number(input.finishedAt) || Date.now()),
+        startedAt: new Date(),
+        finishedAt: new Date(),
       },
       select: { id: true },
     });

@@ -1,6 +1,7 @@
 "use client";
 
 import type { EquityPoint } from "@/lib/backtest/types";
+import { formatNumber, formatPct } from "@/lib/format";
 
 interface EquityChartProps {
   points: EquityPoint[];
@@ -65,14 +66,14 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
         <div className="flex items-baseline gap-5 font-mono text-[11px]">
           <span className="text-muted">
             equity{" "}
-            <span className="text-ink">{finalEquity.toFixed(0)}</span>
+            <span className="text-ink">{formatNumber(finalEquity, 0)}</span>
           </span>
           <span className="text-muted">
-            dd máx <span className="text-down">{drawdownMax.toFixed(2)}%</span>
+            dd máx{" "}
+            <span className="text-down">{formatNumber(drawdownMax)}%</span>
           </span>
           <span className={positive ? "text-up" : "text-down"}>
-            {changePct >= 0 ? "+" : ""}
-            {changePct.toFixed(2)}%
+            {formatPct(changePct)}
           </span>
         </div>
       </header>

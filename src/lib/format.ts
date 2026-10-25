@@ -21,5 +21,16 @@ export function formatDateTime(value: Date): string {
 }
 
 export function formatPct(value: number, digits = 2): string {
-  return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}%`;
+  const formatted = Math.abs(value).toLocaleString("es-ES", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return `${value >= 0 ? "+" : "-"}${formatted}%`;
+}
+
+export function formatNumber(value: number, digits = 2): string {
+  return value.toLocaleString("es-ES", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }

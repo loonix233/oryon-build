@@ -21,6 +21,7 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 - Mostrar métricas separadas: retorno, drawdown, Sharpe, profit factor, exposición
 - Guardar estrategias y versiones inmutables en base de datos
 - Registrar cada backtest sobre la versión exacta que se ejecutó
+- Comparar hasta 4 ejecuciones: curvas normalizadas y métricas con diferencias
 - Servir de base para que la IA proponga definiciones revisables
 
 **No hace todavía:**
@@ -84,6 +85,7 @@ src/
     lab/page.tsx                Laboratorio (carga ?s=estrategia o ?v=versión)
     strategies/page.tsx         Biblioteca
     strategies/[id]/page.tsx    Historial de versiones y ejecuciones
+    strategies/[id]/comparar/page.tsx  Comparador de ejecuciones
     api/backtest/route.ts       Motor de backtest
     api/strategies/route.ts     Crear estrategia / nueva versión
     api/strategies/[id]/route.ts Borrar estrategia
@@ -93,6 +95,8 @@ src/
     StrategyLab.tsx       Editor + ejecución + guardado (cliente)
     ConditionEditor.tsx   Constructor de reglas (Y/O)
     EquityChart.tsx       Curva de equity en SVG
+    ComparisonChart.tsx   Curvas normalizadas superpuestas
+    ComparePicker.tsx     Selección de ejecuciones a comparar
     ImportPresetsButton.tsx
     DeleteStrategyButton.tsx
     HeroPreview.tsx       Vista previa del hero
@@ -100,6 +104,7 @@ src/
   lib/
     db.ts                 Cliente Prisma (singleton)
     format.ts             Fechas y porcentajes en es-ES
+    compare.ts            Límite y colores del comparador
     persistence/
       queries.ts          Lecturas (biblioteca, detalle, carga del lab)
       mutations.ts        Escrituras (guardar, registrar, borrar, sembrar)
@@ -150,6 +155,14 @@ Los símbolos se normalizan: `BTCUSD` → `BTCUSDT` en Binance, `EURUSD` →
 - Los costes se aplican al entrar y al salir.
 - El resultado es reproducible: mismos datos + misma estrategia = mismo resultado.
 
+## Comparador
+
+En `/strategies/[id]/comparar` se eligen hasta 4 ejecuciones (por defecto, las
+dos últimas). Las curvas se normalizan a base 100, así que se pueden comparar
+aunque tengan distinto capital, símbolo o número de velas. La tabla muestra las
+métricas de cada ejecución y la diferencia (Δ) frente a la primera columna:
+verde cuando mejora, rojo cuando empeora (en drawdown y costes, bajar es mejor).
+
 ## Base de datos
 
 Por defecto se usa **SQLite** (`prisma/dev.db`), sin instalar nada:
@@ -185,7 +198,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 2. ✅ **Persistencia** — estrategias, versiones inmutables y ejecuciones en base de datos, vía API routes.
 3. ✅ **Editor de condiciones** — reglas editables desde la UI, con Y/O, indicadores y valores.
 4. **Generación con IA** — prompt → definición validada → revisión humana.
-5. **Comparación** — varias versiones en el mismo gráfico.
+5. ✅ **Comparación** — hasta 4 ejecuciones con curvas normalizadas y métricas con diferencias.
 6. **Walk-forward y Monte Carlo** — antes de cualquier puntuación resumen.
 7. **Exportación a MQL5** — solo después de que el motor propio sea fiable.
 

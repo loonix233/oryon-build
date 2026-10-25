@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { Nav } from "@/components/Nav";
-import { formatDate, formatDateTime, formatPct } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  formatPct,
+} from "@/lib/format";
 import { getStrategyDetail } from "@/lib/persistence/queries";
 
 export const metadata = {
@@ -70,6 +75,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
             >
               Abrir v{latestVersion.version}
+            </Link>
+          )}
+          {totalRuns > 0 && (
+            <Link
+              href={`/strategies/${strategy.id}/comparar`}
+              className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+            >
+              Comparar ejecuciones
             </Link>
           )}
           <DeleteStrategyButton
@@ -159,7 +172,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                       {formatPct(run.netProfitPct)}
                     </span>
                     <span className="text-muted">
-                      dd {run.maxDrawdownPct.toFixed(2)}%
+                      dd {formatNumber(run.maxDrawdownPct)}%
                     </span>
                     <span className="text-muted">
                       {run.totalTrades} operaciones
