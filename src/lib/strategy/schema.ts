@@ -100,6 +100,8 @@ export const strategySchema = z.object({
   symbol: z.string().min(1).max(24),
   timeframe: timeframeSchema,
   direction: z.enum(["long", "short", "both"]).default("both"),
+  /** Si la señal contraria cierra la posición abierta (y la invierte). */
+  reverseOnOpposite: z.boolean().default(true),
   indicators: z.array(indicatorSchema).max(16).default([]),
   entry: z.object({
     long: conditionGroupSchema.nullable().default(null),

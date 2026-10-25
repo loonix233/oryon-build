@@ -31,12 +31,19 @@ const BAR_OPTIONS = [500, 1_500, 5_000];
 const SECTION_TITLE =
   "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted";
 
+type LabResult = BacktestResult & {
+  dataSource: "real" | "synthetic";
+  provider: string;
+  barsUsed: number;
+};
+
 export function StrategyLab() {
   const [strategy, setStrategy] = useState<Strategy>(() =>
     cloneStrategy(strategyPresets[0]),
   );
   const [bars, setBars] = useState(1_500);
-  const [result, setResult] = useState<BacktestResult | null>(null);
+  const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
+  const [result, setResult] = useState<LabResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -149,7 +156,7 @@ export function StrategyLab() {
       const response = await fetch("/api/backtest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy, bars }),
+        body: JSON.stringify({ strategy, bars, dataSource }),
       });
 
       const data = await response.json();
@@ -161,7 +168,7 @@ export function StrategyLab() {
         return;
       }
 
-      setResult(data as BacktestResult);
+      setResult(data as LabResult);
     } catch {
       setError("Fallo de red al llamar al motor de backtesting.");
     } finally {
@@ -260,6 +267,18 @@ export function StrategyLab() {
                 ))}
               </select>
             </Field>
+
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+              <input
+                type="checkbox"
+                checked={strategy.reverseOnOpposite}
+                onChange={(event) =>
+                  update("reverseOnOpposite", event.target.checked)
+                }
+                className="h-3.5 w-3.5 accent-[#1c4a3a]"
+              />
+              Revertir en señal contraria
+            </label>
           </div>
 
           <div className="border-t border-line/70 p-5">
@@ -380,6 +399,26 @@ export function StrategyLab() {
           </div>
 
           <div className="border-t border-line/70 bg-surface-2/60 p-5">
+            <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-muted/80">
+              Datos
+            </p>
+            <div className="mb-4 flex overflow-hidden rounded-full border border-line">
+              {(["real", "synthetic"] as const).map((source) => (
+                <button
+                  key={source}
+                  type="button"
+                  onClick={() => setDataSource(source)}
+                  className={`flex-1 px-3 py-1.5 text-[11px] transition ${
+                    dataSource === source
+                      ? "bg-accent text-paper"
+                      : "bg-surface text-muted hover:text-ink"
+                  }`}
+                >
+                  {source === "real" ? "Reales" : "Sintéticos"}
+                </button>
+              ))}
+            </div>
+
             <Field label="Velas de la muestra">
               <select
                 value={bars}
@@ -428,6 +467,37 @@ export function StrategyLab() {
 
         {metrics && result ? (
           <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] ${
+                  result.dataSource === "real"
+                    ? "border-accent/30 bg-accent/[0.06] text-accent"
+                    : "border-accent-2/30 bg-accent-2/[0.06] text-accent-2"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    result.dataSource === "real" ? "bg-accent" : "bg-accent-2"
+                  }`}
+                />
+                {result.dataSource === "real"
+                  ? `datos reales · ${result.provider}`
+                  : "datos sintéticos"}
+              </span>
+              <span className="font-mono text-[10px] text-muted">
+                {result.symbol} · {result.timeframe} ·{" "}
+                {result.barsUsed.toLocaleString("es-ES")} velas
+              </span>
+            </div>
+
+            {result.warnings.length > 0 && (
+              <ul className="rounded-lg border border-accent-2/30 bg-accent-2/[0.05] px-4 py-3 text-[11px] leading-relaxed text-accent-2">
+                {result.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            )}
+
             <section className="card-shadow-sm grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line/70 sm:grid-cols-4">
               <Metric
                 label="Retorno neto"

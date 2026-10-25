@@ -1,5 +1,5 @@
 import { runBacktest } from "@/lib/backtest/engine";
-import { generateCandles } from "@/lib/market/synthetic";
+import { loadCandles, type DataSource } from "@/lib/market/data";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -27,7 +27,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const payload = body as { strategy?: unknown; bars?: unknown };
+  const payload = body as {
+    strategy?: unknown;
+    bars?: unknown;
+    dataSource?: unknown;
+  };
+
   const validation = validateStrategy(payload.strategy);
 
   if (!validation.ok) {
@@ -43,19 +48,29 @@ export async function POST(request: Request) {
     ? Math.min(Math.max(Math.trunc(requestedBars), 100), MAX_BARS)
     : 1_500;
 
-  const candles = generateCandles({
-    symbol: strategy.symbol,
-    market: strategy.market,
-    timeframe: strategy.timeframe,
-    bars,
-  });
+  const dataSource: DataSource =
+    payload.dataSource === "synthetic" ? "synthetic" : "real";
 
-  const result = runBacktest(strategy, candles, { maxTradesReturned: 200 });
+  const loaded = await loadCandles(
+    {
+      symbol: strategy.symbol,
+      market: strategy.market,
+      timeframe: strategy.timeframe,
+      bars,
+    },
+    dataSource,
+  );
+
+  const result = runBacktest(strategy, loaded.candles, {
+    maxTradesReturned: 200,
+  });
 
   return Response.json({
     ...result,
+    warnings: [...loaded.warnings, ...result.warnings],
     equityCurve: downsample(result.equityCurve, 500),
-    barsUsed: candles.length,
-    dataSource: "synthetic",
+    barsUsed: loaded.candles.length,
+    dataSource: loaded.source,
+    provider: loaded.provider,
   });
 }

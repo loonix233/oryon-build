@@ -248,6 +248,25 @@ export function runBacktest(
       else if (timeExit) closePosition(i, candle.close, "time");
     }
 
+    // 3b. Reversión: la señal contraria cierra la posición y, en la misma vela,
+    // el bloque de entrada de abajo abre la opuesta.
+    if (position && strategy.reverseOnOpposite) {
+      const oppositeAllowed =
+        position.side === "long"
+          ? strategy.direction !== "long"
+          : strategy.direction !== "short";
+      const oppositeGroup =
+        position.side === "long" ? strategy.entry.short : strategy.entry.long;
+
+      if (
+        oppositeAllowed &&
+        oppositeGroup !== null &&
+        evaluateGroup(oppositeGroup, candles, indicators, i)
+      ) {
+        closePosition(i, candle.close, "signal");
+      }
+    }
+
     if (!position) {
       // 4. Entrada. Solo se evalúa si no hay posición abierta.
       const canLong = strategy.direction !== "short";

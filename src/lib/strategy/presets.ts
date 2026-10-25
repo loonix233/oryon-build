@@ -1,4 +1,4 @@
-import { SCHEMA_VERSION, type Strategy } from "@/lib/strategy/schema";
+﻿import { SCHEMA_VERSION, type Strategy } from "@/lib/strategy/schema";
 
 /**
  * Estrategias de ejemplo. Se usan como punto de partida en el laboratorio y
@@ -9,11 +9,12 @@ export const emaCrossStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Cruce EMA 20/50",
   description:
-    "Entra en largo cuando la EMA rápida cruza por encima de la lenta, y en corto cuando cruza por debajo.",
+    "Entra en largo cuando la EMA rÃ¡pida cruza por encima de la lenta, y en corto cuando cruza por debajo.",
   market: "crypto",
   symbol: "BTCUSD",
   timeframe: "1h",
   direction: "both",
+  reverseOnOpposite: true,
   indicators: [
     { id: "ema_fast", kind: "ema", period: 20, source: "close" },
     { id: "ema_slow", kind: "ema", period: 50, source: "close" },
@@ -52,13 +53,14 @@ export const emaCrossStrategy: Strategy = {
 
 export const rsiMeanReversionStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
-  name: "RSI 14 · reversión a la media",
+  name: "RSI 14 Â· reversiÃ³n a la media",
   description:
-    "Compra cuando el RSI sale de sobreventa y vende cuando sale de sobrecompra. Cierra la posición al volver a la zona neutra.",
+    "Compra cuando el RSI sale de sobreventa y vende cuando sale de sobrecompra. Cierra la posiciÃ³n al volver a la zona neutra.",
   market: "forex",
   symbol: "EURUSD",
   timeframe: "1h",
   direction: "both",
+  reverseOnOpposite: true,
   indicators: [
     { id: "rsi_14", kind: "rsi", period: 14, source: "close" },
   ],

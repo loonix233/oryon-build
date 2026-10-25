@@ -16,6 +16,8 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 - Construir reglas de entrada y salida desde la interfaz (precio, indicadores, valores)
 - Añadir y quitar indicadores (SMA, EMA, RSI, ATR) sin tocar código
 - Ejecutar backtests deterministas con costes (spread, comisión, slippage)
+- Usar velas reales de Binance (cripto) y Yahoo Finance (forex), sin clave de API
+- Revertir posición en señal contraria, o ignorarla y esperar stop/objetivo
 - Mostrar métricas separadas: retorno, drawdown, Sharpe, profit factor, exposición
 - Versionar estrategias sin sobrescribir
 - Servir de base para que la IA proponga definiciones revisables
@@ -23,7 +25,7 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 **No hace todavía:**
 
 - Ejecución real ni gestión de credenciales de broker
-- Datos de mercado reales (usa un generador sintético determinista)
+- Persistencia de estrategias en base de datos (el esquema existe, falta conectarlo)
 - Optimización de parámetros ni walk-forward
 - Puntuación única de "fiabilidad"
 
@@ -60,6 +62,7 @@ type Strategy = {
   symbol: string;
   timeframe: "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
   direction: "long" | "short" | "both";
+  reverseOnOpposite: boolean;
   indicators: IndicatorSpec[];
   entry: { long: ConditionGroup | null; short: ConditionGroup | null };
   exit: { long: ConditionGroup | null; short: ConditionGroup | null };
@@ -94,16 +97,39 @@ src/
       types.ts
     market/
       types.ts            Velas, temporalidades
+      data.ts             Resolución de proveedor, caché y fallback
       synthetic.ts        Generador de datos de prueba
+      providers/
+        types.ts          Contrato de proveedor + utilidades
+        binance.ts        Cripto (klines, sin clave)
+        yahoo.ts          Forex (chart API, sin clave)
 prisma/
   schema.prisma           Modelo de persistencia
 ```
+
+## Datos de mercado
+
+| Mercado | Proveedor | Clave | Notas |
+| --- | --- | --- | --- |
+| Cripto | Binance (`/api/v3/klines`) | No | Paginado hasta 5.000 velas |
+| Forex | Yahoo Finance (chart API) | No | API no oficial; 4h se agrupa desde 60m |
+
+El laboratorio tiene un selector **Reales / Sintéticos**. Con `Reales`, si el
+proveedor falla o devuelve menos de 30 velas, el motor cae al generador
+sintético y devuelve un aviso visible en la interfaz: nunca muestra números
+como si fueran de mercado sin decirlo. Las respuestas se cachean 5 minutos en
+memoria del servidor.
+
+Los símbolos se normalizan: `BTCUSD` → `BTCUSDT` en Binance, `EURUSD` →
+`EURUSD=X` en Yahoo, y `XAUUSD`/`NAS100`/`GER40` tienen alias a futuros e
+índices.
 
 ## Reglas del motor
 
 - Las señales se evalúan con el cierre de la vela `i` y se ejecutan a ese cierre.
 - Stop y objetivo se comprueban en el rango de la vela; si ambos se tocan, gana el stop.
 - Una sola posición abierta a la vez.
+- Con `reverseOnOpposite`, la señal contraria cierra la posición y abre la opuesta en la misma vela. Sin él, la posición solo sale por stop, objetivo, tiempo o regla de salida.
 - Los costes se aplican al entrar y al salir.
 - El resultado es reproducible: mismos datos + misma estrategia = mismo resultado.
 
@@ -118,7 +144,7 @@ nueva y los backtests apuntan a una versión concreta.
 
 ## Hoja de ruta
 
-1. **Datos reales** — proveedor de velas para forex y cripto, con caché en `Dataset`.
+1. ✅ **Datos reales** — Binance (cripto) y Yahoo Finance (forex), con caché en memoria y fallback sintético avisado.
 2. **Persistencia** — server actions para crear estrategias y versiones.
 3. ✅ **Editor de condiciones** — reglas editables desde la UI, con Y/O, indicadores y valores.
 4. **Generación con IA** — prompt → definición validada → revisión humana.
