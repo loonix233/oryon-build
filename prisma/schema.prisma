@@ -3,13 +3,17 @@
 // Principio: una estrategia es inmutable por versión. Editar no sobrescribe:
 // crea una StrategyVersion nueva. Los backtests apuntan siempre a una versión
 // concreta, de modo que un resultado es siempre reproducible.
+//
+// SQLite para desarrollo local sin instalar nada. Para pasar a Postgres:
+// cambia `provider` a "postgresql" y define DATABASE_URL. Los campos JSON y
+// las relaciones son compatibles con ambos.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -60,7 +64,15 @@ model BacktestRun {
   /// Curva de equity reducida para gráficos.
   equityCurve Json?
   dataSource String          @default("synthetic")
+  provider   String          @default("")
+  symbol     String          @default("")
+  timeframe  String          @default("")
   bars       Int
+  /// Columnas desnormalizadas para listar y ordenar sin abrir el JSON.
+  netProfitPct   Float       @default(0)
+  maxDrawdownPct Float       @default(0)
+  totalTrades    Int         @default(0)
+  winRatePct     Float       @default(0)
   startedAt  DateTime        @default(now())
   finishedAt DateTime?
   version    StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)

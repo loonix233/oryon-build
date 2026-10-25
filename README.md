@@ -19,13 +19,14 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 - Usar velas reales de Binance (cripto) y Yahoo Finance (forex), sin clave de API
 - Revertir posición en señal contraria, o ignorarla y esperar stop/objetivo
 - Mostrar métricas separadas: retorno, drawdown, Sharpe, profit factor, exposición
-- Versionar estrategias sin sobrescribir
+- Guardar estrategias y versiones inmutables en base de datos
+- Registrar cada backtest sobre la versión exacta que se ejecutó
 - Servir de base para que la IA proponga definiciones revisables
 
 **No hace todavía:**
 
 - Ejecución real ni gestión de credenciales de broker
-- Persistencia de estrategias en base de datos (el esquema existe, falta conectarlo)
+- Autenticación: hay un único espacio local (`local@oryon.local`)
 - Optimización de parámetros ni walk-forward
 - Puntuación única de "fiabilidad"
 
@@ -33,17 +34,20 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 
 ```bash
 npm install
+npm run db:push   # crea prisma/dev.db (SQLite)
 npm run dev
 ```
 
-Abre http://localhost:3000. El laboratorio está en `/lab`.
+Abre http://localhost:3000. El laboratorio está en `/lab` y la biblioteca en
+`/strategies`.
 
 ## Decisiones de arquitectura
 
 | Decisión | Elección | Motivo |
 | --- | --- | --- |
 | Modelo | Motor propio, estrategia como datos | Control total sobre versiones y métricas |
-| Stack | Next.js 16 + TypeScript + Postgres | Un solo lenguaje, despliegue simple |
+| Stack | Next.js 16 + TypeScript + Prisma | Un solo lenguaje, despliegue simple |
+| Base de datos | SQLite en local, Postgres en producción | Cero instalación para desarrollar |
 | Constructor | IA + bloques visuales | La IA propone, el editor valida |
 | Mercados | Forex y cripto | Ambos desde el MVP |
 | Ejecución | Backtest y simulación | Sin riesgo legal ni operativo al inicio |
@@ -76,17 +80,29 @@ type Strategy = {
 ```
 src/
   app/
-    page.tsx              Landing
-    lab/page.tsx          Laboratorio
-    strategies/page.tsx   Biblioteca
-    api/backtest/route.ts API del motor
+    page.tsx                    Landing
+    lab/page.tsx                Laboratorio (carga ?s=estrategia o ?v=versión)
+    strategies/page.tsx         Biblioteca
+    strategies/[id]/page.tsx    Historial de versiones y ejecuciones
+    api/backtest/route.ts       Motor de backtest
+    api/strategies/route.ts     Crear estrategia / nueva versión
+    api/strategies/[id]/route.ts Borrar estrategia
+    api/strategies/run/route.ts Registrar ejecución
+    api/strategies/seed/route.ts Importar ejemplos
   components/
-    StrategyLab.tsx       Editor + ejecución (cliente)
+    StrategyLab.tsx       Editor + ejecución + guardado (cliente)
     ConditionEditor.tsx   Constructor de reglas (Y/O)
     EquityChart.tsx       Curva de equity en SVG
+    ImportPresetsButton.tsx
+    DeleteStrategyButton.tsx
     HeroPreview.tsx       Vista previa del hero
     Nav.tsx
   lib/
+    db.ts                 Cliente Prisma (singleton)
+    format.ts             Fechas y porcentajes en es-ES
+    persistence/
+      queries.ts          Lecturas (biblioteca, detalle, carga del lab)
+      mutations.ts        Escrituras (guardar, registrar, borrar, sembrar)
     strategy/
       schema.ts           Modelo + validación (Zod)
       presets.ts          Estrategias de ejemplo
@@ -105,6 +121,7 @@ src/
         yahoo.ts          Forex (chart API, sin clave)
 prisma/
   schema.prisma           Modelo de persistencia
+  dev.db                  Base local (no se versiona)
 ```
 
 ## Datos de mercado
@@ -133,19 +150,39 @@ Los símbolos se normalizan: `BTCUSD` → `BTCUSDT` en Binance, `EURUSD` →
 - Los costes se aplican al entrar y al salir.
 - El resultado es reproducible: mismos datos + misma estrategia = mismo resultado.
 
-## Base de datos (opcional en esta fase)
+## Base de datos
 
-1. Copia `.env.example` a `.env` y define `DATABASE_URL`.
-2. `npm run db:push` para crear el esquema.
-3. `npm run db:studio` para inspeccionar.
+Por defecto se usa **SQLite** (`prisma/dev.db`), sin instalar nada:
 
-El modelo ya separa `Strategy` de `StrategyVersion`: editar crea una versión
-nueva y los backtests apuntan a una versión concreta.
+```bash
+cp .env.example .env   # DATABASE_URL="file:./dev.db"
+npm run db:push
+npm run db:studio      # opcional, para inspeccionar
+```
+
+Para pasar a **Postgres**, cambia `provider` a `"postgresql"` en
+`prisma/schema.prisma` y define `DATABASE_URL` con la cadena de conexión. Los
+campos `Json` y las relaciones son compatibles con ambos motores.
+
+### Cómo se guarda
+
+- `Strategy` es el contenedor; `StrategyVersion` guarda la definición JSON
+  completa. Editar **nunca** sobrescribe: crea la versión siguiente.
+- `BacktestRun` apunta a una versión concreta y guarda métricas, curva de equity
+  reducida y columnas desnormalizadas (retorno, drawdown, operaciones, win rate)
+  para listar sin abrir el JSON.
+- Un único usuario local (`local@oryon.local`) hasta que exista autenticación;
+  el esquema ya es multiusuario.
+- Las mutaciones van por **API routes** (`POST /api/strategies`,
+  `POST /api/strategies/run`, `DELETE /api/strategies/:id`,
+  `POST /api/strategies/seed`) y el cliente refresca con `router.refresh()`.
+  Se evitó a propósito Server Actions: en este entorno la petición se ejecuta
+  pero la promesa del cliente no se resuelve.
 
 ## Hoja de ruta
 
 1. ✅ **Datos reales** — Binance (cripto) y Yahoo Finance (forex), con caché en memoria y fallback sintético avisado.
-2. **Persistencia** — server actions para crear estrategias y versiones.
+2. ✅ **Persistencia** — estrategias, versiones inmutables y ejecuciones en base de datos, vía API routes.
 3. ✅ **Editor de condiciones** — reglas editables desde la UI, con Y/O, indicadores y valores.
 4. **Generación con IA** — prompt → definición validada → revisión humana.
 5. **Comparación** — varias versiones en el mismo gráfico.

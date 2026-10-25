@@ -1,6 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
+import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { Nav } from "@/components/Nav";
-import { strategyPresets } from "@/lib/strategy/presets";
+import { formatDate, formatPct } from "@/lib/format";
+import {
+  getStrategySummaries,
+  type StrategySummary,
+} from "@/lib/persistence/queries";
 
 export const metadata = {
   title: "Estrategias — Oryon",
@@ -30,79 +37,172 @@ export default function StrategiesPage() {
           </Link>
         </header>
 
-        <div className="grid gap-5 md:grid-cols-2">
-          {strategyPresets.map((strategy) => (
-            <article
-              key={strategy.name}
-              className="card-shadow-sm group flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30"
-            >
-              <div className="flex items-start justify-between gap-4 p-6">
-                <div>
-                  <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
-                    {strategy.market} · {strategy.timeframe}
-                  </p>
-                  <h2 className="mt-2 font-display text-[25px] leading-tight text-ink">
-                    {strategy.name}
-                  </h2>
-                </div>
-                <span className="mt-1 shrink-0 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                  {strategy.symbol}
-                </span>
-              </div>
-
-              <p className="px-6 pb-6 text-[13px] leading-[1.75] text-muted">
-                {strategy.description}
-              </p>
-
-              <dl className="mt-auto grid grid-cols-3 gap-px border-t border-line/70 bg-line/70">
-                <div className="bg-surface px-6 py-3">
-                  <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
-                    símbolo
-                  </dt>
-                  <dd className="mt-1 font-mono text-[12px] text-ink/85">
-                    {strategy.symbol}
-                  </dd>
-                </div>
-                <div className="bg-surface px-6 py-3">
-                  <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
-                    temporalidad
-                  </dt>
-                  <dd className="mt-1 font-mono text-[12px] text-ink/85">
-                    {strategy.timeframe}
-                  </dd>
-                </div>
-                <div className="bg-surface px-6 py-3">
-                  <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
-                    dirección
-                  </dt>
-                  <dd className="mt-1 font-mono text-[12px] text-ink/85">
-                    {strategy.direction}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="flex items-center justify-between border-t border-line/70 px-6 py-3.5">
-                <span className="font-mono text-[10px] tracking-wide text-muted">
-                  v1 · borrador local
-                </span>
-                <Link
-                  href="/lab"
-                  className="text-[12px] text-accent transition group-hover:underline"
-                >
-                  abrir en el laboratorio →
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        <p className="mt-10 border-l-2 border-line pl-4 text-[12px] leading-[1.75] text-muted">
-          Las estrategias se guardan en base de datos cuando conectes Postgres (
-          <code className="font-mono text-ink/70">DATABASE_URL</code>) y ejecutes
-          las migraciones de Prisma. Mientras tanto, esta biblioteca muestra los
-          presets incluidos en el código.
-        </p>
+        <Suspense fallback={<LibrarySkeleton />}>
+          <Library />
+        </Suspense>
       </main>
     </>
+  );
+}
+
+async function Library() {
+  const strategies = await getStrategySummaries();
+
+  if (strategies.length === 0) {
+    return (
+      <div className="card-shadow-sm rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
+        <p className="font-display text-[26px] text-ink">
+          Todavía no hay estrategias guardadas
+        </p>
+        <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
+          Guarda una desde el laboratorio para conservar su historial de
+          versiones y ejecuciones. También puedes empezar importando los dos
+          ejemplos incluidos.
+        </p>
+        <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <ImportPresetsButton
+            label="Importar ejemplos"
+            className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+          />
+          <Link
+            href="/lab"
+            className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+          >
+            Ir al laboratorio
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const totalRuns = strategies.reduce(
+    (sum, strategy) => sum + (strategy.latestVersion?.runCount ?? 0),
+    0,
+  );
+
+  return (
+    <>
+      <div className="grid gap-5 md:grid-cols-2">
+        {strategies.map((strategy) => (
+          <StrategyCard key={strategy.id} strategy={strategy} />
+        ))}
+      </div>
+
+      <div className="mt-8 flex flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          {strategies.length}{" "}
+          {strategies.length === 1 ? "estrategia" : "estrategias"} · {totalRuns}{" "}
+          {totalRuns === 1 ? "ejecución" : "ejecuciones"} en la última versión
+        </p>
+        <ImportPresetsButton
+          label="+ importar ejemplos que falten"
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent disabled:opacity-50"
+        />
+      </div>
+    </>
+  );
+}
+
+function StrategyCard({ strategy }: { strategy: StrategySummary }) {
+  const run = strategy.latestVersion?.latestRun ?? null;
+
+  return (
+    <article className="card-shadow-sm group flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30">
+      <div className="flex items-start justify-between gap-4 p-6">
+        <div className="min-w-0">
+          <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
+            {strategy.market} · {strategy.symbol} · {strategy.timeframe}
+          </p>
+          <h2 className="mt-2 font-display text-[25px] leading-tight text-ink">
+            {strategy.name}
+          </h2>
+          <p className="mt-2 line-clamp-2 text-[13px] leading-[1.75] text-muted">
+            {strategy.description}
+          </p>
+        </div>
+        <span className="mt-1 shrink-0 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+          v{strategy.versionCount}
+        </span>
+      </div>
+
+      {run ? (
+        <dl className="grid grid-cols-3 gap-px border-t border-line/70 bg-line/70">
+          <div className="bg-surface px-6 py-3">
+            <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
+              retorno
+            </dt>
+            <dd
+              className={`mt-1 font-mono text-[13px] ${
+                run.netProfitPct >= 0 ? "text-up" : "text-down"
+              }`}
+            >
+              {formatPct(run.netProfitPct)}
+            </dd>
+          </div>
+          <div className="bg-surface px-6 py-3">
+            <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
+              drawdown
+            </dt>
+            <dd className="mt-1 font-mono text-[13px] text-ink/85">
+              {run.maxDrawdownPct.toFixed(2)}%
+            </dd>
+          </div>
+          <div className="bg-surface px-6 py-3">
+            <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
+              operaciones
+            </dt>
+            <dd className="mt-1 font-mono text-[13px] text-ink/85">
+              {run.totalTrades}
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="border-t border-line/70 px-6 py-3 text-[11px] text-muted">
+          Sin ejecuciones registradas todavía.
+        </p>
+      )}
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/70 px-6 py-3.5">
+        <span className="font-mono text-[10px] tracking-wide text-muted">
+          {run
+            ? `${run.symbol} · ${run.timeframe} · ${
+                run.dataSource === "real" ? run.provider : "sintéticos"
+              }`
+            : `actualizada ${formatDate(strategy.updatedAt)}`}
+        </span>
+        <div className="flex shrink-0 items-center gap-3">
+          <DeleteStrategyButton
+            strategyId={strategy.id}
+            name={strategy.name}
+            variant="inline"
+          />
+          <Link
+            href={`/strategies/${strategy.id}`}
+            className="text-[12px] text-muted transition hover:text-accent"
+          >
+            versiones
+          </Link>
+          <Link
+            href={`/lab?s=${strategy.id}`}
+            className="text-[12px] text-accent transition group-hover:underline"
+          >
+            abrir →
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function LibrarySkeleton() {
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      {[0, 1].map((index) => (
+        <div
+          key={index}
+          className="h-64 animate-pulse rounded-xl border border-line bg-surface-2/60"
+        />
+      ))}
+    </div>
   );
 }

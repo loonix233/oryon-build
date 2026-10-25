@@ -9,7 +9,7 @@ export const emaCrossStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Cruce EMA 20/50",
   description:
-    "Entra en largo cuando la EMA rÃ¡pida cruza por encima de la lenta, y en corto cuando cruza por debajo.",
+    "Entra en largo cuando la EMA rápida cruza por encima de la lenta, y en corto cuando cruza por debajo.",
   market: "crypto",
   symbol: "BTCUSD",
   timeframe: "1h",
@@ -53,9 +53,9 @@ export const emaCrossStrategy: Strategy = {
 
 export const rsiMeanReversionStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
-  name: "RSI 14 Â· reversiÃ³n a la media",
+  name: "RSI 14 · reversión a la media",
   description:
-    "Compra cuando el RSI sale de sobreventa y vende cuando sale de sobrecompra. Cierra la posiciÃ³n al volver a la zona neutra.",
+    "Compra cuando el RSI sale de sobreventa y vende cuando sale de sobrecompra. Cierra la posición al volver a la zona neutra.",
   market: "forex",
   symbol: "EURUSD",
   timeframe: "1h",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { EquityChart } from "@/components/EquityChart";
 import type { BacktestResult } from "@/lib/backtest/types";
@@ -37,9 +38,24 @@ type LabResult = BacktestResult & {
   barsUsed: number;
 };
 
-export function StrategyLab() {
+interface SavedState {
+  strategyId: string;
+  versionId: string;
+  version: number;
+  name: string;
+}
+
+interface StrategyLabProps {
+  initialStrategy?: Strategy;
+  initialSaved?: SavedState | null;
+}
+
+export function StrategyLab({
+  initialStrategy,
+  initialSaved = null,
+}: StrategyLabProps) {
   const [strategy, setStrategy] = useState<Strategy>(() =>
-    cloneStrategy(strategyPresets[0]),
+    cloneStrategy(initialStrategy ?? strategyPresets[0]),
   );
   const [bars, setBars] = useState(1_500);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
@@ -47,6 +63,22 @@ export function StrategyLab() {
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [saved, setSaved] = useState<SavedState | null>(initialSaved);
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(() =>
+    initialStrategy ? JSON.stringify(initialStrategy) : null,
+  );
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState(strategy.name);
+  const [saveMessage, setSaveMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveIssues, setSaveIssues] = useState<string[]>([]);
+  const [runRecord, setRunRecord] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+
+  const dirty = saved !== null && savedSnapshot !== JSON.stringify(strategy);
 
   const update = <K extends keyof Strategy>(
     key: K,
@@ -151,6 +183,10 @@ export function StrategyLab() {
     setLoading(true);
     setError(null);
     setIssues([]);
+    setRunRecord("idle");
+
+    const snapshotAtRun = JSON.stringify(strategy);
+    const canRecord = saved !== null && savedSnapshot === snapshotAtRun;
 
     try {
       const response = await fetch("/api/backtest", {
@@ -168,11 +204,103 @@ export function StrategyLab() {
         return;
       }
 
-      setResult(data as LabResult);
+      const next = data as LabResult;
+      setResult(next);
+
+      if (saved && canRecord) {
+        setRunRecord("saving");
+        try {
+          const stored = await fetch("/api/strategies/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              versionId: saved.versionId,
+              metrics: next.metrics,
+              equityCurve: next.equityCurve,
+              dataSource: next.dataSource,
+              provider: next.provider,
+              symbol: next.symbol,
+              timeframe: next.timeframe,
+              bars: next.barsUsed,
+              startedAt: next.startedAt,
+              finishedAt: next.finishedAt,
+            }),
+          });
+          setRunRecord(stored.ok ? "saved" : "error");
+        } catch {
+          setRunRecord("error");
+        }
+      }
     } catch {
       setError("Fallo de red al llamar al motor de backtesting.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openSave = () => {
+    setSaveName(strategy.name);
+    setSaveError(null);
+    setSaveIssues([]);
+    setSaveOpen(true);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setSaveError(null);
+    setSaveIssues([]);
+
+    const name = saveName.trim() || strategy.name;
+    const definition = { ...strategy, name };
+
+    try {
+      const response = await fetch("/api/strategies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          strategyId: saved?.strategyId ?? null,
+          definition,
+          name,
+          message: saveMessage,
+        }),
+      });
+
+      const stored = (await response.json()) as
+        | {
+            ok: true;
+            strategyId: string;
+            versionId: string;
+            version: number;
+            name: string;
+          }
+        | { ok: false; error: string; issues?: string[] };
+
+      if (!response.ok || !stored.ok) {
+        setSaveError(
+          stored.ok === false
+            ? stored.error
+            : "No se pudo guardar la estrategia.",
+        );
+        setSaveIssues(stored.ok === false ? (stored.issues ?? []) : []);
+        return;
+      }
+
+      const nextStrategy = { ...strategy, name: stored.name };
+      setStrategy(nextStrategy);
+      setSaved({
+        strategyId: stored.strategyId,
+        versionId: stored.versionId,
+        version: stored.version,
+        name: stored.name,
+      });
+      setSavedSnapshot(JSON.stringify(nextStrategy));
+      setSaveMessage("");
+      setSaveOpen(false);
+      setRunRecord("idle");
+    } catch {
+      setSaveError("Fallo de red al guardar la estrategia.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -184,12 +312,28 @@ export function StrategyLab() {
       <aside className="flex flex-col gap-4">
         <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
           <div className="p-5">
-            <p className={SECTION_TITLE}>Estrategia base</p>
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+                Estrategia
+              </p>
+              {saved && (
+                <span
+                  className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
+                    dirty ? "text-accent-2" : "text-accent"
+                  }`}
+                >
+                  {dirty ? "sin guardar" : `v${saved.version}`}
+                </span>
+              )}
+            </div>
             <select
               value={strategy.name}
               onChange={(event) => loadPreset(event.target.value)}
               className="field"
             >
+              {!strategyPresets.some(
+                (preset) => preset.name === strategy.name,
+              ) && <option value={strategy.name}>{strategy.name}</option>}
               {strategyPresets.map((preset) => (
                 <option key={preset.name} value={preset.name}>
                   {preset.name}
@@ -199,6 +343,14 @@ export function StrategyLab() {
             <p className="mt-3 text-[12px] leading-[1.7] text-muted">
               {strategy.description}
             </p>
+            {saved && (
+              <Link
+                href={`/strategies/${saved.strategyId}`}
+                className="mt-2 inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-accent transition hover:underline"
+              >
+                ver historial →
+              </Link>
+            )}
           </div>
 
           <div className="border-t border-line/70 p-5">
@@ -443,9 +595,109 @@ export function StrategyLab() {
             </button>
 
             <p className="mt-3 text-[11px] leading-[1.7] text-muted">
-              Datos sintéticos deterministas. El objetivo es validar el motor,
-              no estimar rentabilidad futura.
+              Con «Reales» se usan velas de Binance o Yahoo Finance. Si el
+              proveedor falla, el aviso del resultado lo indica.
             </p>
+          </div>
+
+          <div className="border-t border-line/70 p-5">
+            <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-muted/80">
+              Guardar
+            </p>
+
+            {saved ? (
+              <>
+                <p className="text-[11px] leading-[1.7] text-muted">
+                  Guardada como{" "}
+                  <span className="font-mono text-ink/80">
+                    v{saved.version}
+                  </span>
+                  . Los backtests de esta versión se registran solos.
+                </p>
+                <button
+                  type="button"
+                  onClick={openSave}
+                  className="mt-3 w-full rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+                >
+                  Guardar nueva versión
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] leading-[1.7] text-muted">
+                  Sin guardar no hay historial: el resultado se pierde al
+                  recargar.
+                </p>
+                <button
+                  type="button"
+                  onClick={openSave}
+                  className="mt-3 w-full rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+                >
+                  Guardar estrategia
+                </button>
+              </>
+            )}
+
+            {saveOpen && (
+              <div className="mt-3 rounded-lg border border-line bg-surface-2/70 p-3">
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-muted">
+                  Nombre
+                  <input
+                    value={saveName}
+                    onChange={(event) => setSaveName(event.target.value)}
+                    className="field mt-1.5"
+                    maxLength={120}
+                  />
+                </label>
+                <label className="mt-2.5 block text-[10px] uppercase tracking-[0.14em] text-muted">
+                  Nota de la versión
+                  <textarea
+                    value={saveMessage}
+                    onChange={(event) => setSaveMessage(event.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Qué cambiaste y por qué"
+                    className="field mt-1.5 resize-none text-[12px]"
+                  />
+                </label>
+
+                {saveError && (
+                  <div className="mt-2.5 text-[11px] text-down">
+                    <p>{saveError}</p>
+                    {saveIssues.length > 0 && (
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                        {saveIssues.map((issue) => (
+                          <li key={issue}>{issue}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={save}
+                    disabled={saving}
+                    className="flex-1 rounded-full bg-accent px-3 py-1.5 text-[11px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
+                  >
+                    {saving
+                      ? "Guardando…"
+                      : saved
+                        ? `Guardar v${saved.version + 1}`
+                        : "Guardar"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSaveOpen(false)}
+                    disabled={saving}
+                    className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition hover:text-ink"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </aside>
@@ -484,6 +736,23 @@ export function StrategyLab() {
                   ? `datos reales · ${result.provider}`
                   : "datos sintéticos"}
               </span>
+              {runRecord !== "idle" && (
+                <span
+                  className={`font-mono text-[10px] uppercase tracking-[0.14em] ${
+                    runRecord === "error"
+                      ? "text-down"
+                      : runRecord === "saved"
+                        ? "text-up"
+                        : "text-muted"
+                  }`}
+                >
+                  {runRecord === "saving"
+                    ? "registrando…"
+                    : runRecord === "saved"
+                      ? "ejecución registrada"
+                      : "no registrada"}
+                </span>
+              )}
               <span className="font-mono text-[10px] text-muted">
                 {result.symbol} · {result.timeframe} ·{" "}
                 {result.barsUsed.toLocaleString("es-ES")} velas
