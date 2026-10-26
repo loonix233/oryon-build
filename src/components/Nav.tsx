@@ -1,16 +1,18 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { NavUser } from "@/components/NavUser";
 
 export function Nav() {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Link href="/" className="group flex items-baseline gap-2">
           <span className="font-display text-[23px] leading-none tracking-tight text-ink">
             oryon
           </span>
         </Link>
 
-        <nav className="flex items-center gap-7 text-[13px] text-muted">
+        <nav className="flex items-center gap-6 text-[13px] text-muted">
           <Link href="/lab" className="transition-colors hover:text-ink">
             Laboratorio
           </Link>
@@ -27,6 +29,13 @@ export function Nav() {
           >
             Abrir editor
           </Link>
+          <Suspense
+            fallback={
+              <span className="h-7 w-24 animate-pulse rounded-full bg-surface-2" />
+            }
+          >
+            <NavUser />
+          </Suspense>
         </nav>
       </div>
     </header>

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { HeroPreview } from "@/components/HeroPreview";
+import { requireUser } from "@/lib/auth/session";
 
 const pillars = [
   {
@@ -36,6 +38,16 @@ const guarantees = [
 ];
 
 export default function Home() {
+  return (
+    <Suspense fallback={<HomeSkeleton />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  await requireUser();
+
   return (
     <>
       <Nav />
@@ -214,5 +226,15 @@ export default function Home() {
         </div>
       </footer>
     </>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-paper">
+      <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted">
+        oryon
+      </span>
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { DeployDialog } from "@/components/DeployDialog";
 import { Nav } from "@/components/Nav";
+import { requireUser } from "@/lib/auth/session";
 import {
   formatDate,
   formatDateTime,
@@ -35,8 +36,9 @@ export default function StrategyPage({
 }
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
   const { id } = await params;
-  const strategy = await getStrategyDetail(id);
+  const strategy = await getStrategyDetail(user.id, id);
 
   if (!strategy) notFound();
 

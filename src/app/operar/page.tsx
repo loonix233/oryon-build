@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { requireUser } from "@/lib/auth/session";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { bridgeHealth, type BridgeHealth } from "@/lib/live/bridge";
 import { ensureRuntime } from "@/lib/live/runtime";
@@ -81,9 +82,10 @@ export default function OperatePage() {
 }
 
 async function Operate() {
+  const user = await requireUser();
   await ensureRuntime();
   const [deployments, bridge] = await Promise.all([
-    listLiveDeployments(),
+    listLiveDeployments(user.id),
     loadBridge(),
   ]);
 

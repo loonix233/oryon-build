@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/db";
 import { stopTimer, waitForIdle } from "@/lib/live/runtime";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
-import { getLocalUser } from "@/lib/persistence/queries";
 import type { Strategy } from "@/lib/strategy/schema";
 
 export type DeploymentStatus = "stopped" | "running" | "error";
@@ -141,10 +140,11 @@ const summaryInclude = {
   },
 } as const;
 
-export async function listLiveDeployments(): Promise<LiveDeploymentSummary[]> {
-  const user = await getLocalUser();
+export async function listLiveDeployments(
+  userId: string,
+): Promise<LiveDeploymentSummary[]> {
   const rows = await prisma.deployment.findMany({
-    where: { userId: user.id },
+    where: { userId },
     orderBy: { createdAt: "desc" },
     include: summaryInclude,
   });
@@ -152,11 +152,11 @@ export async function listLiveDeployments(): Promise<LiveDeploymentSummary[]> {
 }
 
 export async function getLiveDeployment(
+  userId: string,
   id: string,
 ): Promise<LiveDeploymentDetail | null> {
-  const user = await getLocalUser();
   const row = await prisma.deployment.findFirst({
-    where: { id, userId: user.id },
+    where: { id, userId },
     include: {
       ...summaryInclude,
       version: {
@@ -233,18 +233,19 @@ export type CreateDeploymentResult =
   | { ok: true; id: string }
   | { ok: false; error: string };
 
-export async function createLiveDeployment(input: {
-  versionId: string;
-  mode: DeploymentMode;
-  symbol: string;
-  riskPct: number;
-  maxDailyLossPct: number;
-  allowReal: boolean;
-}): Promise<CreateDeploymentResult> {
-  const user = await getLocalUser();
-
+export async function createLiveDeployment(
+  userId: string,
+  input: {
+    versionId: string;
+    mode: DeploymentMode;
+    symbol: string;
+    riskPct: number;
+    maxDailyLossPct: number;
+    allowReal: boolean;
+  },
+): Promise<CreateDeploymentResult> {
   const version = await prisma.strategyVersion.findFirst({
-    where: { id: input.versionId, strategy: { userId: user.id } },
+    where: { id: input.versionId, strategy: { userId } },
     select: { id: true, definition: true },
   });
   if (!version) {
@@ -270,7 +271,7 @@ export async function createLiveDeployment(input: {
 
   const created = await prisma.deployment.create({
     data: {
-      userId: user.id,
+      userId,
       versionId: version.id,
       status: "stopped",
       mode,
@@ -288,11 +289,11 @@ export async function createLiveDeployment(input: {
 }
 
 export async function deleteLiveDeployment(
+  userId: string,
   id: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const user = await getLocalUser();
   const deployment = await prisma.deployment.findFirst({
-    where: { id, userId: user.id },
+    where: { id, userId },
     select: { status: true },
   });
   if (!deployment) return { ok: false, error: "El despliegue no existe." };

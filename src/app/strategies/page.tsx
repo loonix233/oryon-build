@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { Nav } from "@/components/Nav";
+import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatNumber, formatPct } from "@/lib/format";
 import {
   getStrategySummaries,
@@ -46,7 +47,8 @@ export default function StrategiesPage() {
 }
 
 async function Library() {
-  const strategies = await getStrategySummaries();
+  const user = await requireUser();
+  const strategies = await getStrategySummaries(user.id);
 
   if (strategies.length === 0) {
     return (

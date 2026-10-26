@@ -1,6 +1,10 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { saveStrategy } from "@/lib/persistence/mutations";
 
 export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   let body: unknown;
 
   try {
@@ -16,7 +20,7 @@ export async function POST(request: Request) {
     message?: unknown;
   };
 
-  const result = await saveStrategy({
+  const result = await saveStrategy(user.id, {
     strategyId:
       typeof payload.strategyId === "string" ? payload.strategyId : null,
     definition: payload.definition,

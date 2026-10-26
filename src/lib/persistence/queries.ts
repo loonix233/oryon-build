@@ -2,25 +2,6 @@ import { prisma } from "@/lib/db";
 import type { EquityPoint } from "@/lib/backtest/types";
 import type { Strategy } from "@/lib/strategy/schema";
 
-/**
- * Modo local de un solo usuario: todavía no hay autenticación. Todas las
- * estrategias cuelgan de esta cuenta para que el esquema ya sea multiusuario.
- */
-export const LOCAL_USER_EMAIL = "local@oryon.local";
-
-export async function getLocalUser() {
-  const existing = await prisma.user.findUnique({
-    where: { email: LOCAL_USER_EMAIL },
-  });
-  if (existing) return existing;
-
-  return prisma.user.upsert({
-    where: { email: LOCAL_USER_EMAIL },
-    update: {},
-    create: { email: LOCAL_USER_EMAIL, name: "Espacio local" },
-  });
-}
-
 export interface RunSummary {
   id: string;
   startedAt: Date;
@@ -92,11 +73,11 @@ function readMeta(definition: unknown): {
   };
 }
 
-export async function getStrategySummaries(): Promise<StrategySummary[]> {
-  const user = await getLocalUser();
-
+export async function getStrategySummaries(
+  userId: string,
+): Promise<StrategySummary[]> {
   const rows = await prisma.strategy.findMany({
-    where: { userId: user.id },
+    where: { userId },
     orderBy: { updatedAt: "desc" },
     include: {
       versions: {
@@ -137,12 +118,11 @@ export async function getStrategySummaries(): Promise<StrategySummary[]> {
 }
 
 export async function getStrategyDetail(
+  userId: string,
   strategyId: string,
 ): Promise<StrategyDetail | null> {
-  const user = await getLocalUser();
-
   const row = await prisma.strategy.findFirst({
-    where: { id: strategyId, userId: user.id },
+    where: { id: strategyId, userId },
     include: {
       versions: {
         orderBy: { version: "asc" },
@@ -195,16 +175,15 @@ export interface LoadedStrategy {
 
 /** Carga una versión concreta (por id de versión) o la última de una estrategia. */
 export async function loadStrategyForLab(
+  userId: string,
   params: { versionId?: string; strategyId?: string },
 ): Promise<LoadedStrategy | null> {
-  const user = await getLocalUser();
-
   const version = await prisma.strategyVersion.findFirst({
     where: params.versionId
-      ? { id: params.versionId, strategy: { userId: user.id } }
+      ? { id: params.versionId, strategy: { userId } }
       : {
           strategyId: params.strategyId ?? "__none__",
-          strategy: { userId: user.id },
+          strategy: { userId },
         },
     orderBy: { version: "desc" },
     include: { strategy: true },
@@ -276,12 +255,11 @@ function parseCurve(value: unknown): EquityPoint[] {
 
 /** Todas las ejecuciones de una estrategia, de la más reciente a la más antigua. */
 export async function getStrategyRuns(
+  userId: string,
   strategyId: string,
 ): Promise<RunOption[]> {
-  const user = await getLocalUser();
-
   const rows = await prisma.backtestRun.findMany({
-    where: { version: { strategyId, strategy: { userId: user.id } } },
+    where: { version: { strategyId, strategy: { userId } } },
     orderBy: { startedAt: "desc" },
     select: {
       ...runSelect,
@@ -313,17 +291,16 @@ export async function getStrategyRuns(
  * pertenezcan a la estrategia y respeta el orden solicitado.
  */
 export async function getRunsForComparison(
+  userId: string,
   strategyId: string,
   runIds: string[],
 ): Promise<ComparisonRun[]> {
   if (runIds.length === 0) return [];
 
-  const user = await getLocalUser();
-
   const rows = await prisma.backtestRun.findMany({
     where: {
       id: { in: runIds },
-      version: { strategyId, strategy: { userId: user.id } },
+      version: { strategyId, strategy: { userId } },
     },
     select: {
       ...runSelect,

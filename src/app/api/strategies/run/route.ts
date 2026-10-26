@@ -1,6 +1,10 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { saveRun } from "@/lib/persistence/mutations";
 
 export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   let body: unknown;
 
   try {
@@ -15,7 +19,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Falta versionId." }, { status: 400 });
   }
 
-  const result = await saveRun({
+  const result = await saveRun(user.id, {
     versionId: payload.versionId,
     metrics: payload.metrics,
     equityCurve: payload.equityCurve,

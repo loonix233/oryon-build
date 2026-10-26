@@ -1,7 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { stopTimer, waitForIdle } from "@/lib/live/runtime";
-import { getLocalUser } from "@/lib/persistence/queries";
 import { strategyPresets } from "@/lib/strategy/presets";
 import { validateStrategy } from "@/lib/strategy/schema";
 
@@ -34,12 +33,15 @@ function cleanName(value: unknown, fallback: string): string {
  * Guarda una estrategia: crea una nueva si no existe o una versión nueva si ya
  * existe. Nunca sobrescribe una versión anterior.
  */
-export async function saveStrategy(input: {
-  strategyId?: string | null;
-  definition: unknown;
-  name?: string;
-  message?: string;
-}): Promise<SaveStrategyResult> {
+export async function saveStrategy(
+  userId: string,
+  input: {
+    strategyId?: string | null;
+    definition: unknown;
+    name?: string;
+    message?: string;
+  },
+): Promise<SaveStrategyResult> {
   const validation = validateStrategy(input.definition);
 
   if (!validation.ok) {
@@ -54,13 +56,12 @@ export async function saveStrategy(input: {
   const message = cleanMessage(input.message);
   const definition = { ...validation.strategy, name };
   const json = definition as unknown as Prisma.InputJsonValue;
-  const user = await getLocalUser();
 
   try {
     if (input.strategyId) {
       const strategyId = input.strategyId;
       const strategy = await prisma.strategy.findFirst({
-        where: { id: strategyId, userId: user.id },
+        where: { id: strategyId, userId },
         select: { id: true },
       });
 
@@ -103,7 +104,7 @@ export async function saveStrategy(input: {
 
     const created = await prisma.strategy.create({
       data: {
-        userId: user.id,
+        userId,
         name,
         description: definition.description,
         versions: {
@@ -132,20 +133,21 @@ export async function saveStrategy(input: {
 }
 
 /** Registra una ejecución de backtest sobre una versión guardada. */
-export async function saveRun(input: {
-  versionId: string;
-  metrics: unknown;
-  equityCurve?: unknown;
-  dataSource: string;
-  provider: string;
-  symbol: string;
-  timeframe: string;
-  bars: number;
-}): Promise<SaveRunResult> {
-  const user = await getLocalUser();
-
+export async function saveRun(
+  userId: string,
+  input: {
+    versionId: string;
+    metrics: unknown;
+    equityCurve?: unknown;
+    dataSource: string;
+    provider: string;
+    symbol: string;
+    timeframe: string;
+    bars: number;
+  },
+): Promise<SaveRunResult> {
   const version = await prisma.strategyVersion.findFirst({
-    where: { id: input.versionId, strategy: { userId: user.id } },
+    where: { id: input.versionId, strategy: { userId } },
     select: { id: true },
   });
 
@@ -197,16 +199,15 @@ export async function saveRun(input: {
 }
 
 export async function deleteStrategy(
+  userId: string,
   strategyId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (typeof strategyId !== "string") return { ok: false };
 
-  const user = await getLocalUser();
-
   // El borrado arrastra los despliegues en cascada: si alguno está en marcha,
   // dejaría una posición del bróker sin supervisión, así que se corta aquí.
   const deployments = await prisma.deployment.findMany({
-    where: { version: { strategy: { id: strategyId, userId: user.id } } },
+    where: { version: { strategy: { id: strategyId, userId } } },
     select: { id: true, status: true },
   });
   if (deployments.some((deployment) => deployment.status === "running")) {
@@ -226,9 +227,13 @@ export async function deleteStrategy(
     await waitForIdle(deployment.id);
   }
 
-  await prisma.strategy.deleteMany({
-    where: { id: strategyId, userId: user.id },
+  const deleted = await prisma.strategy.deleteMany({
+    where: { id: strategyId, userId },
   });
+
+  if (deleted.count === 0) {
+    return { ok: false, error: "La estrategia no existe." };
+  }
 
   return { ok: true };
 }
@@ -237,14 +242,12 @@ export async function deleteStrategy(
  * Carga los presets del código en la base de datos. Idempotente: no duplica
  * los que ya existen con el mismo nombre.
  */
-export async function seedPresets(): Promise<{
+export async function seedPresets(userId: string): Promise<{
   ok: boolean;
   created: number;
 }> {
-  const user = await getLocalUser();
-
   const existing = await prisma.strategy.findMany({
-    where: { userId: user.id },
+    where: { userId },
     select: { name: true },
   });
   const names = new Set(existing.map((strategy) => strategy.name));
@@ -256,7 +259,7 @@ export async function seedPresets(): Promise<{
 
     await prisma.strategy.create({
       data: {
-        userId: user.id,
+        userId,
         name: preset.name,
         description: preset.description,
         versions: {

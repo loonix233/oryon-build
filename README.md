@@ -27,13 +27,15 @@ través de un puente local, siempre empezando en simulación.
 - Servir de base para que la IA proponga definiciones revisables
 - Desplegar una versión en un bróker real vía puente local de MT5: primero en
   simulación (dry) y, con consentimiento explícito, en modo live
+- Registrar cuentas de usuario y aislar estrategias, ejecuciones y despliegues
+  por cuenta, con sesión obligatoria
 
 **No hace todavía:**
 
 - Gestión de credenciales de broker (el puente usa la sesión de la terminal que
   ya está abierta en tu equipo)
 - Cripto en vivo (MetaQuotes-Demo no ofrece CFD de cripto)
-- Autenticación: hay un único espacio local (`local@oryon.local`)
+- Recuperación de contraseña por correo
 - Optimización de parámetros
 - Puntuación única de "fiabilidad"
 
@@ -46,8 +48,41 @@ npm run dev
 npm run mt5:bridge   # opcional: puente local a MetaTrader 5 (ver «Ejecución en vivo»)
 ```
 
-Abre http://localhost:3000. El laboratorio está en `/lab` y la biblioteca en
-`/strategies`.
+Abre http://localhost:3000. La primera vez te pedirá crear una cuenta; sin
+sesión iniciada no se puede abrir el laboratorio, la biblioteca ni `/operar`.
+El laboratorio está en `/lab` y la biblioteca en `/strategies`.
+
+## Cuentas y sesiones
+
+- **Registro** en `/register` con correo y contraseña (mínimo 8 caracteres).
+  La contraseña se guarda como hash **scrypt** con sal (`src/lib/auth/password.ts`);
+  nunca en claro y sin dependencias externas.
+- **Sesión** con estado en base de datos: la cookie `oryon_session` lleva un
+  token aleatorio de 32 bytes y en la tabla `Session` solo se guarda su SHA-256.
+  Caducidad de 30 días, `HttpOnly` y `SameSite=Lax`; en producción también
+  `Secure` (solo HTTPS).
+- **Cierre de sesión** en la cabecera (*Salir*): borra la fila de la sesión y la
+  cookie, así que el token deja de valer de inmediato.
+- **Aislamiento**: cada consulta y mutación recibe el `userId` de la sesión y
+  filtra por él. Una estrategia o un despliegue de otra cuenta responde como si
+  no existiera, tanto en la interfaz como en la API.
+- **Bloqueo en servidor**: `src/proxy.ts` hace una comprobación optimista de la
+  cookie (redirige páginas a `/login?next=…` y devuelve 401 en `/api/*`), pero
+  la validación real se hace en cada página (`requireUser`) y en cada route
+  handler (`getApiUser`). Una cookie inventada no da acceso a nada.
+- **Datos anteriores al registro**: si vienes de la versión de un solo usuario,
+  la primera cuenta que se registre hereda las estrategias y despliegues de
+  `local@oryon.local` y esa cuenta interna se elimina. Solo ocurre una vez.
+
+Variables relacionadas:
+
+| Variable | Por defecto | Qué es |
+| --- | --- | --- |
+| `ORYON_COOKIE_SECURE` | `true` en producción, `false` en desarrollo | Fuerza el flag `Secure` de la cookie. Ponlo a `false` solo para probar `next start` en local sin HTTPS. |
+
+La sesión no usa JWT ni cifra la cookie: el token es opaco y la autorización se
+resuelve contra la base de datos en cada petición. Para desplegar en un servidor
+real, sirve Oryon por HTTPS y deja `ORYON_COOKIE_SECURE` sin definir.
 
 ## Decisiones de arquitectura
 
@@ -89,6 +124,8 @@ type Strategy = {
 src/
   app/
     page.tsx                    Landing
+    login/page.tsx              Entrar
+    register/page.tsx           Crear cuenta
     lab/page.tsx                Laboratorio (carga ?s=estrategia o ?v=versión)
     strategies/page.tsx         Biblioteca
     strategies/[id]/page.tsx    Historial de versiones y ejecuciones
@@ -96,6 +133,9 @@ src/
     operar/page.tsx             Operar: cuenta, puente y lista de despliegues
     operar/[id]/page.tsx        Monitor de un despliegue
     api/backtest/route.ts       Motor de backtest
+    api/auth/register/route.ts  Crear cuenta + sesión
+    api/auth/login/route.ts     Iniciar sesión
+    api/auth/logout/route.ts    Cerrar sesión
     api/walkforward/route.ts    Análisis por tramos contiguos
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
     api/strategies/route.ts     Crear estrategia / nueva versión
@@ -121,11 +161,20 @@ src/
     DeployDialog.tsx         Elección de versión, modo, símbolo y riesgo
     DeploymentMonitor.tsx    Estado, métricas, órdenes y registro en vivo
     HeroPreview.tsx       Vista previa del hero
+    AuthShell.tsx         Marco editorial de acceso
+    AuthForm.tsx          Formulario de registro y login (cliente)
     Nav.tsx
+    NavUser.tsx           Sesión en la cabecera
+    LogoutButton.tsx
   lib/
     db.ts                 Cliente Prisma (singleton)
     format.ts             Fechas y porcentajes en es-ES
     compare.ts            Límite y colores del comparador
+    auth/
+      password.ts         Hash y verificación scrypt
+      session.ts          Cookie, sesiones en base y `requireUser`
+      accounts.ts         Registro, login y herencia de datos locales
+      api.ts              Autorización de route handlers (401)
     persistence/
       queries.ts          Lecturas (biblioteca, detalle, carga del lab)
       mutations.ts        Escrituras (guardar, registrar, borrar, sembrar)
@@ -155,6 +204,7 @@ src/
 prisma/
   schema.prisma           Modelo de persistencia
   dev.db                  Base local (no se versiona)
+src/proxy.ts              Redirección/401 optimista sin sesión
 bridge/
   oryon_mt5_bridge.py     Puente HTTP local a MetaTrader 5 (puerto 8765)
 ```
@@ -429,8 +479,9 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 - En vivo: `Deployment` guarda modo, símbolo, riesgo, límite diario, magic y
   estado; `DeploymentEvent` es el registro, `LiveOrder` las órdenes (reales o
   simuladas) y `LiveSnapshot` la curva de equity (se podan a 7 días).
-- Un único usuario local (`local@oryon.local`) hasta que exista autenticación;
-  el esquema ya es multiusuario.
+- `Session` guarda el SHA-256 del token de la cookie, su cuenta y su caducidad.
+- Cada `Strategy` y `Deployment` pertenece a un `User`; las lecturas y
+  mutaciones filtran siempre por el `userId` de la sesión.
 - Las mutaciones van por **API routes** (`POST /api/strategies`,
   `POST /api/strategies/run`, `DELETE /api/strategies/:id`,
   `POST /api/strategies/seed`) y el cliente refresca con `router.refresh()`.
@@ -447,6 +498,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
 8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
+9. ✅ **Cuentas y sesiones** — registro con scrypt, sesión en base de datos y datos aislados por usuario; sin sesión no se accede a nada.
 
 ## Licencia
 

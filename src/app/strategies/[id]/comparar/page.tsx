@@ -7,6 +7,7 @@ import {
   type ComparisonSeries,
 } from "@/components/ComparisonChart";
 import { Nav } from "@/components/Nav";
+import { requireUser } from "@/lib/auth/session";
 import { COMPARE_COLORS, MAX_COMPARISON_RUNS } from "@/lib/compare";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import {
@@ -56,13 +57,14 @@ async function Compare({
   params: Promise<{ id: string }>;
   searchParams: SearchParams;
 }) {
+  const user = await requireUser();
   const { id } = await params;
   const query = await searchParams;
 
-  const strategy = await getStrategyDetail(id);
+  const strategy = await getStrategyDetail(user.id, id);
   if (!strategy) notFound();
 
-  const runs = await getStrategyRuns(id);
+  const runs = await getStrategyRuns(user.id, id);
 
   if (runs.length === 0) {
     return (
@@ -86,7 +88,7 @@ async function Compare({
   ).slice(0, MAX_COMPARISON_RUNS);
 
   const selected = (
-    await getRunsForComparison(id, selection)
+    await getRunsForComparison(user.id, id, selection)
   ).sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
 
   const pickerRuns: PickerRun[] = runs.map((run) => ({

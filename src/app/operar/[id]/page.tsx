@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeploymentMonitor, type DeploymentView } from "@/components/DeploymentMonitor";
 import { Nav } from "@/components/Nav";
+import { requireUser } from "@/lib/auth/session";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { getLiveDeployment } from "@/lib/persistence/live";
 
@@ -29,9 +30,10 @@ export default function DeploymentPage({
 }
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
   const { id } = await params;
   await ensureRuntime();
-  const deployment = await getLiveDeployment(id);
+  const deployment = await getLiveDeployment(user.id, id);
 
   if (!deployment) notFound();
 

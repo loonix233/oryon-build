@@ -1,3 +1,4 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import {
   deleteLiveDeployment,
   getLiveDeployment,
@@ -12,9 +13,12 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   await ensureRuntime();
   const { id } = await params;
-  const deployment = await getLiveDeployment(id);
+  const deployment = await getLiveDeployment(user.id, id);
   if (!deployment) {
     return Response.json(
       { ok: false, error: "El despliegue no existe." },
@@ -28,6 +32,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   const { id } = await params;
 
   let body: unknown;
@@ -39,7 +46,7 @@ export async function PATCH(
 
   const payload = body as { action?: unknown; closePosition?: unknown };
 
-  const owned = await getLiveDeployment(id);
+  const owned = await getLiveDeployment(user.id, id);
   if (!owned) {
     return Response.json(
       { ok: false, error: "El despliegue no existe." },
@@ -71,7 +78,7 @@ export async function PATCH(
     );
   }
 
-  const deployment = await getLiveDeployment(id);
+  const deployment = await getLiveDeployment(user.id, id);
   return Response.json({ ok: true, deployment });
 }
 
@@ -79,7 +86,10 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   const { id } = await params;
-  const result = await deleteLiveDeployment(id);
+  const result = await deleteLiveDeployment(user.id, id);
   return Response.json(result, { status: result.ok ? 200 : 400 });
 }

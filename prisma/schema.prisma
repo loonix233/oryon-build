@@ -18,12 +18,28 @@ datasource db {
 }
 
 model User {
-  id         String     @id @default(cuid())
-  email      String     @unique
-  name       String?
-  createdAt  DateTime   @default(now())
-  strategies Strategy[]
-  deployments Deployment[]
+  id           String      @id @default(cuid())
+  email        String      @unique
+  name         String?
+  /// Hash scrypt de la contraseña. Vacío en cuentas antiguas sin acceso.
+  passwordHash String      @default("")
+  createdAt    DateTime    @default(now())
+  strategies   Strategy[]
+  deployments  Deployment[]
+  sessions     Session[]
+}
+
+/// Sesión con estado en base de datos. El id es el SHA-256 del token que viaja
+/// en la cookie: si se filtra la tabla, los tokens no son reutilizables.
+model Session {
+  id        String   @id
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Strategy {

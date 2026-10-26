@@ -1,3 +1,4 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const BASE_URL = (
@@ -128,6 +129,9 @@ function extractJson(text: string): unknown {
 }
 
 export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   if (!API_KEY) {
     return Response.json(
       {

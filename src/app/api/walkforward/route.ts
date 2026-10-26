@@ -1,3 +1,4 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import {
   MAX_WALK_FORWARD_FOLDS,
   MIN_FOLD_BARS,
@@ -10,6 +11,9 @@ import { validateStrategy } from "@/lib/strategy/schema";
 const MAX_BARS = 20_000;
 
 export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   let body: unknown;
 
   try {

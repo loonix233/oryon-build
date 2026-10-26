@@ -1,6 +1,10 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { bridgeHealth } from "@/lib/live/bridge";
 
 export async function GET() {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   try {
     const health = await bridgeHealth();
     return Response.json({ ok: true, health });

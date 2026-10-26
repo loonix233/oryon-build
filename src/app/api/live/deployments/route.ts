@@ -1,3 +1,4 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { bridgeSymbol } from "@/lib/live/bridge";
 import { ensureRuntime } from "@/lib/live/runtime";
 import {
@@ -7,12 +8,18 @@ import {
 } from "@/lib/persistence/live";
 
 export async function GET() {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   await ensureRuntime();
-  const deployments = await listLiveDeployments();
+  const deployments = await listLiveDeployments(user.id);
   return Response.json({ ok: true, deployments });
 }
 
 export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   let body: unknown;
 
   try {
@@ -79,7 +86,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: message }, { status: 503 });
   }
 
-  const result = await createLiveDeployment({
+  const result = await createLiveDeployment(user.id, {
     versionId: payload.versionId,
     mode,
     symbol,

@@ -1,3 +1,4 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { runBacktest } from "@/lib/backtest/engine";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import { validateStrategy } from "@/lib/strategy/schema";
@@ -16,6 +17,9 @@ function downsample<T>(items: T[], maxPoints: number): T[] {
 }
 
 export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
   let body: unknown;
 
   try {
