@@ -6,6 +6,7 @@ import { AiOperatorPanel } from "@/components/AiOperatorPanel";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
 import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
 import { ConditionEditor } from "@/components/ConditionEditor";
+import { OptimizePanel } from "@/components/OptimizePanel";
 import { ResultChart } from "@/components/ResultChart";
 import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
 import type { AiChartPlan } from "@/lib/ai/chart-plan";
@@ -426,6 +427,12 @@ export function StrategyLab({
     setError(null);
     setIssues([]);
     setRunRecord("idle");
+    setSaveMessage("");
+  };
+
+  const applyOptimizedStrategy = (next: Strategy) => {
+    setStrategy(cloneStrategy(next));
+    invalidateRun();
     setSaveMessage("");
   };
 
@@ -1084,6 +1091,13 @@ export function StrategyLab({
             </p>
           </section>
         )}
+
+        <OptimizePanel
+          strategy={strategy}
+          bars={bars}
+          dataSource={dataSource}
+          onApply={applyOptimizedStrategy}
+        />
 
         <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
           <div className="mb-4">

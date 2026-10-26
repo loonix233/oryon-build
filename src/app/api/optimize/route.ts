@@ -1,0 +1,102 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import {
+  isOptimizeObjective,
+  optimizeStrategy,
+  validateOptimizeAxes,
+} from "@/lib/backtest/optimize";
+import { loadCandles, type DataSource } from "@/lib/market/data";
+import { validateStrategy } from "@/lib/strategy/schema";
+
+const MAX_BARS = 20_000;
+
+export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json(
+      { ok: false, error: "El cuerpo de la petición no es JSON válido." },
+      { status: 400 },
+    );
+  }
+
+  const payload = body as {
+    strategy?: unknown;
+    bars?: unknown;
+    dataSource?: unknown;
+    axes?: unknown;
+    objective?: unknown;
+  };
+
+  const validation = validateStrategy(payload.strategy);
+
+  if (!validation.ok) {
+    return Response.json(
+      {
+        ok: false,
+        error: "Estrategia no válida.",
+        issues: validation.errors,
+      },
+      { status: 422 },
+    );
+  }
+
+  const strategy = validation.strategy;
+  const axesValidation = validateOptimizeAxes(strategy, payload.axes);
+
+  if (!axesValidation.ok) {
+    return Response.json(
+      { ok: false, error: "Parámetros no válidos.", issues: axesValidation.errors },
+      { status: 422 },
+    );
+  }
+
+  const requestedBars = Number(payload.bars ?? 1_500);
+  const bars = Number.isFinite(requestedBars)
+    ? Math.min(Math.max(Math.trunc(requestedBars), 300), MAX_BARS)
+    : 1_500;
+
+  const dataSource: DataSource =
+    payload.dataSource === "synthetic" ? "synthetic" : "real";
+
+  const objective = isOptimizeObjective(payload.objective)
+    ? payload.objective
+    : "balanced";
+
+  const loaded = await loadCandles(
+    {
+      symbol: strategy.symbol,
+      market: strategy.market,
+      timeframe: strategy.timeframe,
+      bars,
+    },
+    dataSource,
+  );
+
+  if (loaded.candles.length < 30) {
+    return Response.json(
+      {
+        ok: false,
+        error: "Hacen falta al menos 30 velas para optimizar.",
+      },
+      { status: 422 },
+    );
+  }
+
+  const result = optimizeStrategy(strategy, loaded.candles, axesValidation.axes, {
+    objective,
+  });
+
+  return Response.json({
+    ok: true,
+    ...result,
+    barsUsed: loaded.candles.length,
+    dataSource: loaded.source,
+    provider: loaded.provider,
+    warnings: loaded.warnings,
+  });
+}

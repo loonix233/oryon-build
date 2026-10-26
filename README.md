@@ -24,6 +24,8 @@ través de un puente local, siempre empezando en simulación.
 - Registrar cada backtest sobre la versión exacta que se ejecutó
 - Comparar hasta 4 ejecuciones: curvas normalizadas y métricas con diferencias
 - Analizar robustez con walk-forward y Monte Carlo
+- Optimizar parámetros por búsqueda en rejilla sobre la muestra actual, con
+  ranking por retorno, profit factor, Sharpe o equilibrio riesgo/beneficio
 - Servir de base para que la IA proponga definiciones revisables
 - Guardar cada propuesta del operador IA y seguirla **en papel** con las velas
   posteriores: entrada, stop, objetivo o caducidad, sin enviar órdenes
@@ -38,7 +40,6 @@ través de un puente local, siempre empezando en simulación.
   ya está abierta en tu equipo)
 - Cripto en vivo (MetaQuotes-Demo no ofrece CFD de cripto)
 - Recuperación de contraseña por correo
-- Optimización de parámetros
 - Puntuación única de "fiabilidad"
 
 ## Arrancar
@@ -140,6 +141,7 @@ src/
     api/auth/login/route.ts     Iniciar sesión
     api/auth/logout/route.ts    Cerrar sesión
     api/walkforward/route.ts    Análisis por tramos contiguos
+    api/optimize/route.ts       Optimización por rejilla de parámetros
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
     api/ai/chart/route.ts       Operador IA sobre el gráfico de velas
     api/ai/proposals/route.ts   Historial de propuestas y estadísticas
@@ -164,6 +166,7 @@ src/
     ComparisonChart.tsx   Curvas normalizadas superpuestas
     ComparePicker.tsx     Selección de ejecuciones a comparar
     RobustnessPanel.tsx   Walk-forward y Monte Carlo
+    OptimizePanel.tsx     Rejilla de parámetros, ranking y aplicación al editor
     ImportPresetsButton.tsx
     DeleteStrategyButton.tsx
     DeployDialog.tsx         Elección de versión, modo, símbolo y riesgo
@@ -203,6 +206,7 @@ src/
     backtest/
       engine.ts           Motor determinista
       robustness.ts       Walk-forward y Monte Carlo
+      optimize.ts         Validación de ejes, rejilla, scoring y ranking
       indicators.ts       SMA, EMA, RSI, ATR
       metrics.ts          Métricas agregadas
       types.ts
@@ -287,6 +291,56 @@ Después de cada backtest, el laboratorio calcula dos comprobaciones:
   semilla fija) para estimar el percentil 5, la mediana, el percentil 95 y la
   probabilidad de acabar en positivo. Mide cuánto depende el resultado del orden
   en que ocurrieron las operaciones.
+
+## Optimización de parámetros
+
+El panel **Optimización de parámetros** del laboratorio prueba combinaciones de
+periodos y riesgo sobre la muestra cargada y devuelve un ranking. Reutiliza el
+mismo motor determinista del backtest, así que cada fila es una ejecución
+completa, no una estimación.
+
+Qué se puede mover:
+
+- **Periodos de indicadores** (`indicator:<id>`), entre 1 y 500, en enteros.
+- **Stop loss** y **take profit** en % del precio (0–100).
+- **Velas máximas en operación** (`maxBarsInTrade`), en enteros.
+
+Límites, pensados para que la petición siga siendo acotada y rápida:
+
+| Límite | Valor |
+| --- | --- |
+| Ejes por optimización | 6 |
+| Valores por eje | 12 (mínimo 2, sin duplicados) |
+| Combinaciones totales | 300 |
+| Resultados devueltos | 12 |
+
+Objetivos disponibles:
+
+- **Equilibrado** (por defecto): retorno neto − 1,5 × drawdown máximo.
+- **Retorno neto**: mayor `netProfitPct`.
+- **Profit factor**: mayor `profitFactor`.
+- **Sharpe**: mayor `sharpe`.
+
+Las combinaciones que no generan ninguna operación se descartan y se cuentan
+aparte: una estrategia que no opera no debe ganar a una que pierde poco. La
+línea base (la estrategia tal como está en el editor) se incluye siempre para
+comparar. El orden es determinista: puntuación, retorno, menor drawdown y, como
+último desempate, los parámetros.
+
+**Aplicar** un resultado cambia solo el editor: no guarda ninguna versión, no
+registra una ejecución y no envía órdenes. El backtest anterior se invalida y el
+panel avisa de que el ranking ya no corresponde a la estrategia editada. Para
+conservarlo hay que guardar la estrategia y volver a ejecutar el backtest.
+
+> El ranking es **in-sample**: mide qué combinación encaja mejor en esta muestra,
+> no cuál funcionará después. Un ganador con sobreajuste es fácil de producir.
+> Valídalo con walk-forward, con otra muestra o con datos fuera de la ventana
+> antes de darle credibilidad.
+
+La lógica pura está en `src/lib/backtest/optimize.ts`, la ruta autenticada en
+`POST /api/optimize` y la interfaz en `src/components/OptimizePanel.tsx`. La API
+valida la estrategia y los ejes antes de cargar velas y devuelve `422` con la
+lista de problemas si algo no encaja.
 
 ## Exportación a MQL5
 
@@ -544,6 +598,8 @@ ni llaman a proveedores. Cubren:
 - validación y coherencia de las propuestas del operador IA;
 - determinismo del generador sintético y del motor de backtest, además de sus
   métricas básicas;
+- optimización: validación de ejes, producto cartesiano, scoring, ranking
+  determinista y descarte de combinaciones sin operaciones;
 - formato de números, porcentajes y precios en `es-ES`.
 
 El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
@@ -600,6 +656,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 10. ✅ **Gráfico de velas y operador IA** — velas con hover de precio, selector de cripto y propuesta de operación dibujada sobre el gráfico, sin enviar órdenes.
 11. ✅ **Historial del operador y modo papel** — cada propuesta se guarda, se resuelve con velas posteriores y se resume en `/operador`, sin órdenes ni dinero.
 12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.
+13. ✅ **Optimización de parámetros** — rejilla acotada sobre el motor determinista, ranking por objetivo, línea base y aplicación al editor sin guardar ni ejecutar.
 
 ## Licencia
 
