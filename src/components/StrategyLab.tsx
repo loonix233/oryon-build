@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AiOperatorPanel } from "@/components/AiOperatorPanel";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
@@ -20,7 +20,10 @@ import type {
   Operand,
   Strategy,
 } from "@/lib/strategy/schema";
+import { validateStrategy } from "@/lib/strategy/schema";
 import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
+
+const DRAFT_KEY = "oryon:lab-draft";
 
 const MARKETS = [
   { value: "crypto", label: "Cripto" },
@@ -86,11 +89,14 @@ interface SavedState {
 interface StrategyLabProps {
   initialStrategy?: Strategy;
   initialSaved?: SavedState | null;
+  /** Sin sesión se puede editar y calcular, pero no guardar ni usar la IA. */
+  authenticated: boolean;
 }
 
 export function StrategyLab({
   initialStrategy,
   initialSaved = null,
+  authenticated,
 }: StrategyLabProps) {
   const [strategy, setStrategy] = useState<Strategy>(() =>
     cloneStrategy(initialStrategy ?? strategyPresets[0]),
@@ -120,8 +126,59 @@ export function StrategyLab({
   const [runRecord, setRunRecord] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
+  const draftReady = useRef(false);
+  const restoringDraft = useRef<string | null>(null);
 
   const dirty = saved !== null && savedSnapshot !== JSON.stringify(strategy);
+
+  /**
+   * El borrador vive en sessionStorage para sobrevivir al viaje a /login y
+   * volver: quien prueba el laboratorio sin cuenta no pierde lo que escribió
+   * cuando decide entrar para guardarlo. Se restaura una sola vez, después de
+   * hidratar, para que el HTML del servidor y el del cliente coincidan.
+   */
+  useEffect(() => {
+    if (!initialSaved) {
+      try {
+        const raw = window.sessionStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const validation = validateStrategy(JSON.parse(raw));
+          if (validation.ok) {
+            restoringDraft.current = JSON.stringify(validation.strategy);
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- restauración única tras hidratar
+            setStrategy(validation.strategy);
+          }
+        }
+      } catch {
+        // Un borrador corrupto no debe romper el editor.
+      }
+    }
+
+    draftReady.current = true;
+  }, [initialSaved]);
+
+  useEffect(() => {
+    if (!draftReady.current) return;
+
+    const snapshot = JSON.stringify(strategy);
+
+    // Espera a que el borrador restaurado llegue al estado: si escribiéramos
+    // en el primer render, el preset pisaría el borrador antes de restaurarlo.
+    if (restoringDraft.current !== null) {
+      if (restoringDraft.current !== snapshot) return;
+      restoringDraft.current = null;
+    }
+
+    try {
+      if (saved) {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      } else {
+        window.sessionStorage.setItem(DRAFT_KEY, snapshot);
+      }
+    } catch {
+      // Si el navegador bloquea sessionStorage, el editor sigue funcionando.
+    }
+  }, [saved, strategy]);
 
   const update = <K extends keyof Strategy>(
     key: K,
@@ -473,16 +530,28 @@ export function StrategyLab({
             <p className="mt-3 text-[12px] leading-[1.7] text-muted">
               {strategy.description}
             </p>
-            <button
-              type="button"
-              onClick={() => setAiOpen(true)}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-accent/35 bg-accent/[0.04] px-4 py-2 text-[12px] font-medium text-accent transition hover:border-accent/60 hover:bg-accent/[0.08]"
-            >
-              <span aria-hidden="true" className="text-[13px] leading-none">
-                ✦
-              </span>
-              Proponer con IA
-            </button>
+            {authenticated ? (
+              <button
+                type="button"
+                onClick={() => setAiOpen(true)}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-accent/35 bg-accent/[0.04] px-4 py-2 text-[12px] font-medium text-accent transition hover:border-accent/60 hover:bg-accent/[0.08]"
+              >
+                <span aria-hidden="true" className="text-[13px] leading-none">
+                  ✦
+                </span>
+                Proponer con IA
+              </button>
+            ) : (
+              <Link
+                href="/login?next=/lab"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[12px] font-medium text-muted transition hover:border-accent/40 hover:text-accent"
+              >
+                <span aria-hidden="true" className="text-[13px] leading-none">
+                  ✦
+                </span>
+                Entrar para usar la IA
+              </Link>
+            )}
             {saved && (
               <Link
                 href={`/strategies/${saved.strategyId}`}
@@ -743,7 +812,20 @@ export function StrategyLab({
               Guardar
             </p>
 
-            {saved ? (
+            {!authenticated ? (
+              <>
+                <p className="text-[11px] leading-[1.7] text-muted">
+                  Inicia sesión para guardar versiones y conservar el historial.
+                  El backtest y los análisis funcionan sin cuenta.
+                </p>
+                <Link
+                  href="/login?next=/lab"
+                  className="mt-3 block w-full rounded-full bg-accent px-4 py-2 text-center text-[12px] font-medium text-paper transition hover:bg-accent/90"
+                >
+                  Entrar para guardar
+                </Link>
+              </>
+            ) : saved ? (
               <>
                 <p className="text-[11px] leading-[1.7] text-muted">
                   Guardada como{" "}

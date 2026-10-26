@@ -41,9 +41,9 @@ export function AuthShell({
             <span className="italic text-accent">Tus datos.</span> Nadie más.
           </h2>
           <p className="mt-6 max-w-md text-[14px] leading-[1.8] text-muted">
-            Oryon guarda cada versión y cada backtest en tu cuenta. Sin sesión
-            iniciada no se puede abrir el laboratorio, operar ni consultar la
-            biblioteca.
+            Oryon guarda cada versión y cada backtest en tu cuenta. El
+            laboratorio puedes probarlo sin cuenta; guardar, la IA y operar
+            piden sesión.
           </p>
 
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line/70">

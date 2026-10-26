@@ -6,13 +6,22 @@ import { NextResponse, type NextRequest } from "next/server";
  * Solo mira si la cookie existe: es rápida y evita renderizar la app a quien
  * no ha iniciado sesión. La validación real (sesión en base de datos y
  * propiedad de cada dato) se hace en páginas y Route Handlers.
+ *
+ * La entrada, el laboratorio y los cálculos (backtest, robustez y
+ * optimización) son públicos: se puede probar el motor sin cuenta. Guardar
+ * estrategias, usar la IA, ver el historial y operar siguen cerrados.
  */
 const SESSION_COOKIE = "oryon_session";
-const PUBLIC_PAGES = new Set(["/login", "/register"]);
-const AUTH_API = new Set([
+const PUBLIC_PAGES = new Set(["/", "/lab", "/login", "/register"]);
+const PUBLIC_API = new Set([
   "/api/auth/login",
   "/api/auth/register",
   "/api/auth/logout",
+  "/api/backtest",
+  "/api/walkforward",
+  "/api/optimize",
+  "/api/optimize/walkforward",
+  "/api/optimize/sensitivity",
 ]);
 
 export function proxy(request: NextRequest) {
@@ -20,7 +29,7 @@ export function proxy(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (pathname.startsWith("/api")) {
-    if (AUTH_API.has(pathname) || hasSession) return NextResponse.next();
+    if (PUBLIC_API.has(pathname) || hasSession) return NextResponse.next();
 
     return NextResponse.json(
       { ok: false, error: "Inicia sesión para continuar." },

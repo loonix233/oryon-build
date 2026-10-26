@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { safeNextPath } from "@/lib/auth/next-path";
 
 type Mode = "login" | "register";
 
@@ -70,10 +71,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       }
 
       const next = new URLSearchParams(window.location.search).get("next");
-      const target =
-        next && next.startsWith("/") && !next.startsWith("//") ? next : "/lab";
 
-      router.replace(target);
+      router.replace(safeNextPath(next, "/lab"));
       router.refresh();
     } catch {
       setError("No hay conexión con el servidor. Inténtalo de nuevo.");

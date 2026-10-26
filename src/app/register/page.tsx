@@ -1,12 +1,20 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { AuthShell } from "@/components/AuthShell";
+import { safeNextPath } from "@/lib/auth/next-path";
 
 export const metadata = {
   title: "Crear cuenta",
 };
 
-export default function RegisterPage() {
+type RegisterSearchParams = Promise<{ next?: string | string[] }>;
+
+export default function RegisterPage({
+  searchParams,
+}: {
+  searchParams: RegisterSearchParams;
+}) {
   return (
     <AuthShell
       eyebrow="nueva cuenta"
@@ -15,13 +23,35 @@ export default function RegisterPage() {
       footer={
         <>
           ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="text-accent transition hover:underline">
-            Entrar
-          </Link>
+          <Suspense fallback={<LoginLink />}>
+            <LoginLinkWithNext searchParams={searchParams} />
+          </Suspense>
         </>
       }
     >
       <AuthForm mode="register" />
     </AuthShell>
   );
+}
+
+function LoginLink({ href = "/login" }: { href?: string }) {
+  return (
+    <Link href={href} className="text-accent transition hover:underline">
+      Entrar
+    </Link>
+  );
+}
+
+/**
+ * `searchParams` solo se conoce en la petición. Leerlo dentro de `<Suspense>`
+ * deja que el resto de la pantalla se prerenderice y el enlace llegue después.
+ */
+async function LoginLinkWithNext({
+  searchParams,
+}: {
+  searchParams: RegisterSearchParams;
+}) {
+  const next = safeNextPath((await searchParams).next, "/lab");
+
+  return <LoginLink href={`/login?next=${encodeURIComponent(next)}`} />;
 }

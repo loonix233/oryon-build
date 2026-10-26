@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { HeroPreview } from "@/components/HeroPreview";
-import { requireUser } from "@/lib/auth/session";
 
 const pillars = [
   {
@@ -46,8 +45,6 @@ export default function Home() {
 }
 
 async function HomeContent() {
-  await requireUser();
-
   return (
     <>
       <Nav />

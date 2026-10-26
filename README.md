@@ -35,8 +35,8 @@ través de un puente local, siempre empezando en simulación.
   posteriores: entrada, stop, objetivo o caducidad, sin enviar órdenes
 - Desplegar una versión en un bróker real vía puente local de MT5: primero en
   simulación (dry) y, con consentimiento explícito, en modo live
-- Registrar cuentas de usuario y aislar estrategias, ejecuciones y despliegues
-  por cuenta, con sesión obligatoria
+- Probar el laboratorio sin cuenta; guardar estrategias, usar la IA, consultar
+  el historial y operar exige sesión, con cada cuenta aislada del resto
 
 **No hace todavía:**
 
@@ -73,10 +73,18 @@ El laboratorio está en `/lab` y la biblioteca en `/strategies`.
 - **Aislamiento**: cada consulta y mutación recibe el `userId` de la sesión y
   filtra por él. Una estrategia o un despliegue de otra cuenta responde como si
   no existiera, tanto en la interfaz como en la API.
+- **Acceso**: la portada, el laboratorio y los cálculos (backtest, robustez,
+  optimización y mapa de sensibilidad) son públicos. Se puede probar el motor
+  sin cuenta. Guardar estrategias, usar la IA, ver el historial del operador y
+  operar exigen sesión. El borrador del laboratorio se guarda en
+  `sessionStorage`, así que ir a entrar y volver no pierde los cambios.
+  Si despliegas Oryon en internet, pon un límite de peticiones delante de las
+  rutas de cálculo o vuelve a exigir sesión: son costosas a propósito.
 - **Bloqueo en servidor**: `src/proxy.ts` hace una comprobación optimista de la
-  cookie (redirige páginas a `/login?next=…` y devuelve 401 en `/api/*`), pero
-  la validación real se hace en cada página (`requireUser`) y en cada route
-  handler (`getApiUser`). Una cookie inventada no da acceso a nada.
+  cookie para las rutas privadas (redirige páginas a `/login?next=…` y devuelve
+  401 en `/api/*`), pero la validación real se hace en cada página
+  (`requireUser`) y en cada route handler (`getApiUser`). Una cookie inventada
+  no da acceso a nada.
 - **Datos anteriores al registro**: si vienes de la versión de un solo usuario,
   la primera cuenta que se registre hereda las estrategias y despliegues de
   `local@oryon.local` y esa cuenta interna se elimina. Solo ocurre una vez.
@@ -229,7 +237,7 @@ src/
 prisma/
   schema.prisma           Modelo de persistencia
   dev.db                  Base local (no se versiona)
-src/proxy.ts              Redirección/401 optimista sin sesión
+src/proxy.ts              Redirección/401 optimista en rutas privadas
 tests/                    Tests unitarios de las librerías puras (Vitest)
 .github/workflows/ci.yml  Tipos, lint, tests y build en cada push/PR
 bridge/
@@ -729,7 +737,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
 8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
-9. ✅ **Cuentas y sesiones** — registro con scrypt, sesión en base de datos y datos aislados por usuario; sin sesión no se accede a nada.
+9. ✅ **Cuentas y sesiones** — registro con scrypt, sesión en base de datos y datos aislados por usuario; el laboratorio se prueba sin cuenta y guardar, la IA, el historial y operar exigen sesión.
 10. ✅ **Gráfico de velas y operador IA** — velas con hover de precio, selector de cripto y propuesta de operación dibujada sobre el gráfico, sin enviar órdenes.
 11. ✅ **Historial del operador y modo papel** — cada propuesta se guarda, se resuelve con velas posteriores y se resume en `/operador`, sin órdenes ni dinero.
 12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { StrategyLab } from "@/components/StrategyLab";
-import { requireUser } from "@/lib/auth/session";
+import { getSessionUser } from "@/lib/auth/session";
 import { loadStrategyForLab } from "@/lib/persistence/queries";
 
 export const metadata = {
@@ -48,7 +48,7 @@ export default function LabPage({
 }
 
 async function LabLoader({ searchParams }: { searchParams: LabSearchParams }) {
-  const user = await requireUser();
+  const user = await getSessionUser();
   const params = await searchParams;
   const first = (value?: string | string[]) =>
     Array.isArray(value) ? value[0] : value;
@@ -57,7 +57,7 @@ async function LabLoader({ searchParams }: { searchParams: LabSearchParams }) {
   const strategyId = first(params.s);
 
   const loaded =
-    versionId || strategyId
+    user && (versionId || strategyId)
       ? await loadStrategyForLab(user.id, { versionId, strategyId })
       : null;
 
@@ -66,6 +66,7 @@ async function LabLoader({ searchParams }: { searchParams: LabSearchParams }) {
       key={loaded ? loaded.saved.versionId : "draft"}
       initialStrategy={loaded?.strategy}
       initialSaved={loaded?.saved ?? null}
+      authenticated={Boolean(user)}
     />
   );
 }

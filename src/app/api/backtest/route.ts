@@ -1,4 +1,3 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { runBacktest } from "@/lib/backtest/engine";
 import type { ChartCandle } from "@/lib/backtest/types";
 import { loadCandles, type DataSource } from "@/lib/market/data";
@@ -68,9 +67,6 @@ function downsampleCandles(
 }
 
 export async function POST(request: Request) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
-
   let body: unknown;
 
   try {
