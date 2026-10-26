@@ -83,9 +83,10 @@ El laboratorio está en `/lab` y la biblioteca en `/strategies`.
 - **Límite de cálculos**: las rutas públicas llevan un tope en memoria por IP
   (`src/lib/rate-limit.ts`), con ventana deslizante de un minuto: 40 peticiones
   para backtest y walk-forward, y 10 para optimización y sensibilidad. Al
-  pasarse responden `429` con `Retry-After` y un aviso en español. Es un freno
-  para un bucle torpe, no un escudo: cada instancia cuenta por su lado y la IP
-  sale de `x-forwarded-for` o `x-real-ip`.
+  pasarse responden `429` con `Retry-After` y un aviso en español; el
+  laboratorio desactiva el botón y muestra una cuenta atrás mientras dura la
+  espera. Es un freno para un bucle torpe, no un escudo: cada instancia cuenta
+  por su lado y la IP sale de `x-forwarded-for` o `x-real-ip`.
 - **Bloqueo en servidor**: `src/proxy.ts` hace una comprobación optimista de la
   cookie para las rutas privadas (redirige páginas a `/login?next=…` y devuelve
   401 en `/api/*`), pero la validación real se hace en cada página

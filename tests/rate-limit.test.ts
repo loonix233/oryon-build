@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { retryAfterSeconds } from "@/components/useRetryCountdown";
 import {
   checkRateLimit,
   clientKey,
@@ -86,5 +87,24 @@ describe("rate limit", () => {
 
     expect(blocked?.status).toBe(429);
     expect(Number(blocked?.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+});
+
+describe("retryAfterSeconds", () => {
+  it("lee la cabecera Retry-After de un 429", () => {
+    const response = new Response("{}", {
+      status: 429,
+      headers: { "Retry-After": "12" },
+    });
+
+    expect(retryAfterSeconds(response)).toBe(12);
+  });
+
+  it("asume un minuto si el 429 no trae cabecera válida", () => {
+    expect(retryAfterSeconds(new Response("{}", { status: 429 }))).toBe(60);
+  });
+
+  it("ignora las respuestas que no son 429", () => {
+    expect(retryAfterSeconds(new Response("{}", { status: 200 }))).toBeNull();
   });
 });

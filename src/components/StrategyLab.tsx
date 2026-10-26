@@ -8,7 +8,12 @@ import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { OptimizePanel } from "@/components/OptimizePanel";
 import { ResultChart } from "@/components/ResultChart";
+import { RetryNotice } from "@/components/RetryNotice";
 import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
+import {
+  retryAfterSeconds,
+  useRetryCountdown,
+} from "@/components/useRetryCountdown";
 import type { AiChartPlan } from "@/lib/ai/chart-plan";
 import type { BacktestResult, ChartCandle } from "@/lib/backtest/types";
 import { monteCarlo, type WalkForwardResponse } from "@/lib/backtest/robustness";
@@ -110,6 +115,7 @@ export function StrategyLab({
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const retry = useRetryCountdown();
   const [aiOpen, setAiOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -329,6 +335,16 @@ export function StrategyLab({
       });
 
       const data = await response.json();
+
+      const wait = retryAfterSeconds(response);
+      if (wait !== null) {
+        retry.start(wait);
+        setError("Has lanzado muchos cálculos seguidos.");
+        setIssues([]);
+        setResult(null);
+        setRobustness(null);
+        return;
+      }
 
       if (!response.ok) {
         setError(data.error ?? "No se pudo ejecutar el backtest.");
@@ -797,10 +813,14 @@ export function StrategyLab({
             <button
               type="button"
               onClick={run}
-              disabled={loading}
+              disabled={loading || retry.active}
               className="mt-4 w-full rounded-full bg-accent px-4 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? "Ejecutando…" : "Ejecutar backtest"}
+              {retry.active
+                ? `Espera ${retry.remaining} s`
+                : loading
+                  ? "Ejecutando…"
+                  : "Ejecutar backtest"}
             </button>
 
             <p className="mt-3 text-[11px] leading-[1.7] text-muted">
@@ -952,6 +972,7 @@ export function StrategyLab({
                 ))}
               </ul>
             )}
+            <RetryNotice remaining={retry.remaining} />
           </div>
         )}
 

@@ -26,6 +26,11 @@ import {
 } from "@/lib/backtest/walkforward-optimize";
 import { formatNumber, formatPct } from "@/lib/format";
 import type { Strategy } from "@/lib/strategy/schema";
+import { RetryNotice } from "@/components/RetryNotice";
+import {
+  retryAfterSeconds,
+  useRetryCountdown,
+} from "@/components/useRetryCountdown";
 
 interface OptimizePanelProps {
   strategy: Strategy;
@@ -240,6 +245,8 @@ export function OptimizePanel({
     useState<SensitivityApiResponse | null>(null);
   const [heatSignature, setHeatSignature] = useState<string | null>(null);
 
+  const retry = useRetryCountdown();
+
   const rows = axes.map((axis) => {
     const range = ranges[axis.key] ?? {
       min: axis.min,
@@ -268,6 +275,7 @@ export function OptimizePanel({
   const tooMany = combinations > MAX_OPTIMIZE_COMBINATIONS;
   const canRun =
     !loading &&
+    !retry.active &&
     activeRows.length > 0 &&
     invalidRows.length === 0 &&
     !tooMany;
@@ -290,6 +298,7 @@ export function OptimizePanel({
     (heatYRow?.values.length ?? 0) > MAX_SENSITIVITY_VALUES;
   const canRunHeat =
     !heatLoading &&
+    !retry.active &&
     heatXKey !== null &&
     heatYKey !== null &&
     heatXKey !== heatYKey &&
@@ -338,6 +347,15 @@ export function OptimizePanel({
 
       const data = await request.json();
 
+      const wait = retryAfterSeconds(request);
+      if (wait !== null) {
+        retry.start(wait);
+        setError("Has lanzado muchos cálculos seguidos.");
+        setIssues([]);
+        setResponse(null);
+        return;
+      }
+
       if (!request.ok || !data.ok) {
         setError(data.error ?? "No se pudo optimizar la estrategia.");
         setIssues(Array.isArray(data.issues) ? data.issues : []);
@@ -383,6 +401,15 @@ export function OptimizePanel({
       });
 
       const data = await request.json();
+
+      const wait = retryAfterSeconds(request);
+      if (wait !== null) {
+        retry.start(wait);
+        setWfError("Has lanzado muchos cálculos seguidos.");
+        setWfIssues([]);
+        setWfResponse(null);
+        return;
+      }
 
       if (!request.ok || !data.ok) {
         setWfError(data.error ?? "No se pudo validar walk-forward.");
@@ -436,6 +463,15 @@ export function OptimizePanel({
       });
 
       const data = await request.json();
+
+      const wait = retryAfterSeconds(request);
+      if (wait !== null) {
+        retry.start(wait);
+        setHeatError("Has lanzado muchos cálculos seguidos.");
+        setHeatIssues([]);
+        setHeatResponse(null);
+        return;
+      }
 
       if (!request.ok || !data.ok) {
         setHeatError(data.error ?? "No se pudo calcular el mapa.");
@@ -661,6 +697,7 @@ export function OptimizePanel({
                   ))}
                 </ul>
               ) : null}
+              <RetryNotice remaining={retry.remaining} />
             </div>
           ) : null}
 
@@ -684,6 +721,7 @@ export function OptimizePanel({
                   ))}
                 </ul>
               ) : null}
+              <RetryNotice remaining={retry.remaining} />
             </div>
           ) : null}
 
@@ -809,6 +847,7 @@ export function OptimizePanel({
                         ))}
                       </ul>
                     ) : null}
+                    <RetryNotice remaining={retry.remaining} />
                   </div>
                 ) : null}
 
