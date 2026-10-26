@@ -979,6 +979,7 @@ export function StrategyLab({
               metrics={metrics}
               plan={plan}
               onPlan={setPlan}
+              versionId={saved?.versionId ?? null}
             />
 
             <RobustnessPanel state={robustness} />

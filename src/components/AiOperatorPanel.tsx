@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { AiChartPlan } from "@/lib/ai/chart-plan";
 import type { BacktestMetrics } from "@/lib/backtest/types";
@@ -12,6 +13,7 @@ interface AiOperatorPanelProps {
   metrics: BacktestMetrics;
   plan: AiChartPlan | null;
   onPlan: (plan: AiChartPlan | null) => void;
+  versionId?: string | null;
 }
 
 const ACTION_STYLE: Record<
@@ -38,22 +40,27 @@ export function AiOperatorPanel({
   metrics,
   plan,
   onPlan,
+  versionId = null,
 }: AiOperatorPanelProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [model, setModel] = useState<string | null>(null);
+  const [proposalId, setProposalId] = useState<string | null>(null);
+  const [proposalStatus, setProposalStatus] = useState<string | null>(null);
 
   const analyze = async () => {
     setLoading(true);
     setError(null);
     setCode(null);
+    setProposalId(null);
+    setProposalStatus(null);
 
     try {
       const response = await fetch("/api/ai/chart", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy, dataSource, metrics }),
+        body: JSON.stringify({ strategy, dataSource, metrics, versionId }),
       });
 
       const data = (await response.json()) as {
@@ -62,6 +69,8 @@ export function AiOperatorPanel({
         model?: string;
         error?: string;
         code?: string;
+        proposalId?: string | null;
+        proposalStatus?: string | null;
       };
 
       if (!response.ok || !data.ok || !data.plan) {
@@ -72,6 +81,12 @@ export function AiOperatorPanel({
       }
 
       setModel(typeof data.model === "string" ? data.model : null);
+      setProposalId(
+        typeof data.proposalId === "string" ? data.proposalId : null,
+      );
+      setProposalStatus(
+        typeof data.proposalStatus === "string" ? data.proposalStatus : null,
+      );
       onPlan(data.plan);
     } catch {
       setError("Fallo de red al llamar al operador IA.");
@@ -85,6 +100,8 @@ export function AiOperatorPanel({
     onPlan(null);
     setError(null);
     setCode(null);
+    setProposalId(null);
+    setProposalStatus(null);
   };
 
   const style = plan ? ACTION_STYLE[plan.action] : null;
@@ -217,6 +234,25 @@ export function AiOperatorPanel({
           {plan.horizon ? (
             <p className="mt-1.5 font-mono text-[10px] text-muted/65">
               Horizonte: {plan.horizon}
+            </p>
+          ) : null}
+
+          {proposalId ? (
+            <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/60 px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+              Guardada en el{" "}
+              <Link
+                href="/operador"
+                className="text-accent transition hover:underline"
+              >
+                historial del operador
+              </Link>
+              {proposalStatus === "open"
+                ? " · se sigue en papel con las próximas velas."
+                : proposalStatus === "untracked"
+                  ? " · con datos sintéticos no se hace seguimiento."
+                  : proposalStatus === "wait"
+                    ? " · sin operación que seguir."
+                    : "."}
             </p>
           ) : null}
 

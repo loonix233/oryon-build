@@ -25,6 +25,8 @@ través de un puente local, siempre empezando en simulación.
 - Comparar hasta 4 ejecuciones: curvas normalizadas y métricas con diferencias
 - Analizar robustez con walk-forward y Monte Carlo
 - Servir de base para que la IA proponga definiciones revisables
+- Guardar cada propuesta del operador IA y seguirla **en papel** con las velas
+  posteriores: entrada, stop, objetivo o caducidad, sin enviar órdenes
 - Desplegar una versión en un bróker real vía puente local de MT5: primero en
   simulación (dry) y, con consentimiento explícito, en modo live
 - Registrar cuentas de usuario y aislar estrategias, ejecuciones y despliegues
@@ -130,6 +132,7 @@ src/
     strategies/page.tsx         Biblioteca
     strategies/[id]/page.tsx    Historial de versiones y ejecuciones
     strategies/[id]/comparar/page.tsx  Comparador de ejecuciones
+    operador/page.tsx           Historial del operador IA y seguimiento en papel
     operar/page.tsx             Operar: cuenta, puente y lista de despliegues
     operar/[id]/page.tsx        Monitor de un despliegue
     api/backtest/route.ts       Motor de backtest
@@ -139,6 +142,7 @@ src/
     api/walkforward/route.ts    Análisis por tramos contiguos
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
     api/ai/chart/route.ts       Operador IA sobre el gráfico de velas
+    api/ai/proposals/route.ts   Historial de propuestas y estadísticas
     api/strategies/route.ts     Crear estrategia / nueva versión
     api/strategies/[id]/route.ts Borrar estrategia
     api/strategies/run/route.ts Registrar ejecución
@@ -194,6 +198,8 @@ src/
     ai/
       client.ts           Configuración y llamada al proveedor (JSON)
       chart-plan.ts       Tipo y validación de la propuesta sobre el gráfico
+      paper.ts            Resolución en papel: entrada, stop, objetivo y caducidad
+      proposals.ts        Persistencia, historial y estadísticas de propuestas
     backtest/
       engine.ts           Motor determinista
       robustness.ts       Walk-forward y Monte Carlo
@@ -212,6 +218,8 @@ prisma/
   schema.prisma           Modelo de persistencia
   dev.db                  Base local (no se versiona)
 src/proxy.ts              Redirección/401 optimista sin sesión
+tests/                    Tests unitarios de las librerías puras (Vitest)
+.github/workflows/ci.yml  Tipos, lint, tests y build en cada push/PR
 bridge/
   oryon_mt5_bridge.py     Puente HTTP local a MetaTrader 5 (puerto 8765)
 ```
@@ -465,6 +473,29 @@ es una segunda opinión, no una señal garantizada.
 La ruta es `POST /api/ai/chart` y comparte configuración con el generador de
 estrategias (`src/lib/ai/client.ts`).
 
+#### Historial y seguimiento en papel
+
+Cada propuesta se guarda al generarse y aparece en `/operador`, junto con
+estadísticas agregadas (propuestas, direccionales, abiertas, acierto y resultado
+medio). El historial está aislado por cuenta.
+
+El seguimiento es **en papel**: no hay órdenes, dinero ni comisiones. Con las
+velas reales posteriores se comprueba qué habría pasado:
+
+- **Entrada**: si está por encima del precio en un largo (o por debajo en un
+  corto), se espera una ruptura; si está al otro lado, una vuelta al nivel.
+- **Stop y objetivo**: se revisan vela a vela. Si una misma vela toca ambos,
+  gana el stop, igual que en el motor de backtest.
+- **Caducidad**: la entrada espera 48 velas; una operación abierta se cierra a
+  los 200. Las propuestas sin resolver tras 1.200 velas o 45 días caducan.
+- **Datos sintéticos**: se guardan como `untracked`, porque medirlas con el
+  generador local no diría nada del mercado. Si el proveedor real falla y cae al
+  generador, la resolución se pospone en vez de mezclar fuentes.
+
+Estados posibles: `wait` (sin operación), `open` (esperando entrada), `entered`
+(en papel), `hit_target`, `hit_stop`, `expired` y `untracked`. La consulta está
+en `GET /api/ai/proposals` y la lógica pura en `src/lib/ai/paper.ts`.
+
 ### Proveedores
 
 Oryon usa el formato Chat Completions de OpenAI, así que sirve cualquier
@@ -498,6 +529,27 @@ No están soportados por GitHub y pueden incumplir sus términos; úsalos solo e
 local y con poco volumen. Si buscas algo estable, una clave de OpenAI,
 OpenRouter o Groq, u Ollama en local, es la vía recomendada.
 
+## Tests y CI
+
+```bash
+npm test           # una pasada
+npm run test:watch # modo interactivo
+```
+
+Los tests usan **Vitest** y solo tocan librerías puras: no abren base de datos
+ni llaman a proveedores. Cubren:
+
+- resolución en papel de propuestas (largo por vuelta y ruptura, corto,
+  prioridad del stop en la misma vela, caducidad de entrada y de operación);
+- validación y coherencia de las propuestas del operador IA;
+- determinismo del generador sintético y del motor de backtest, además de sus
+  métricas básicas;
+- formato de números, porcentajes y precios en `es-ES`.
+
+El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
+cada pull request: instala dependencias con `npm ci`, genera Prisma Client,
+prepara una SQLite efímera y pasa tipos, lint, tests y build.
+
 ## Base de datos
 
 Por defecto se usa **SQLite** (`prisma/dev.db`), sin instalar nada:
@@ -522,6 +574,9 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 - En vivo: `Deployment` guarda modo, símbolo, riesgo, límite diario, magic y
   estado; `DeploymentEvent` es el registro, `LiveOrder` las órdenes (reales o
   simuladas) y `LiveSnapshot` la curva de equity (se podan a 7 días).
+- `AiProposal` guarda cada propuesta del operador IA con su versión (si la
+  había), la muestra usada, los niveles, el estado del seguimiento en papel y el
+  resultado. Se resuelve bajo demanda al abrir `/operador`.
 - `Session` guarda el SHA-256 del token de la cookie, su cuenta y su caducidad.
 - Cada `Strategy` y `Deployment` pertenece a un `User`; las lecturas y
   mutaciones filtran siempre por el `userId` de la sesión.
@@ -543,6 +598,8 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
 9. ✅ **Cuentas y sesiones** — registro con scrypt, sesión en base de datos y datos aislados por usuario; sin sesión no se accede a nada.
 10. ✅ **Gráfico de velas y operador IA** — velas con hover de precio, selector de cripto y propuesta de operación dibujada sobre el gráfico, sin enviar órdenes.
+11. ✅ **Historial del operador y modo papel** — cada propuesta se guarda, se resuelve con velas posteriores y se resume en `/operador`, sin órdenes ni dinero.
+12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.
 
 ## Licencia
 

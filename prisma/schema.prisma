@@ -27,6 +27,7 @@ model User {
   strategies   Strategy[]
   deployments  Deployment[]
   sessions     Session[]
+  aiProposals  AiProposal[]
 }
 
 /// Sesión con estado en base de datos. El id es el SHA-256 del token que viaja
@@ -68,6 +69,7 @@ model StrategyVersion {
   strategy   Strategy      @relation(fields: [strategyId], references: [id], onDelete: Cascade)
   runs       BacktestRun[]
   deployments Deployment[]
+  aiProposals AiProposal[]
 
   @@unique([strategyId, version])
   @@index([strategyId, createdAt])
@@ -193,4 +195,44 @@ model LiveSnapshot {
   deployment   Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
 
   @@index([deploymentId, createdAt])
+}
+
+/// Propuesta del operador IA. Se guarda para poder medirla después: el estado
+/// se resuelve con las velas posteriores (objetivo, stop o caducidad).
+model AiProposal {
+  id           String   @id @default(cuid())
+  userId       String
+  /// Versión de estrategia desde la que se pidió, si estaba guardada.
+  versionId    String?
+  strategyName String   @default("")
+  symbol       String
+  market       String
+  timeframe    String
+  dataSource   String   @default("real")
+  provider     String   @default("")
+  model        String   @default("")
+  /// long | short | wait
+  action       String
+  entry        Float?
+  stop         Float?
+  target       Float?
+  confidence   Int      @default(0)
+  horizon      String   @default("")
+  rationale    String   @default("")
+  invalidation String   @default("")
+  /// Cierre y hora de la última vela usada al pedir la propuesta.
+  lastClose    Float
+  lastBarTime  DateTime
+  /// wait | open | entered | hit_target | hit_stop | expired | untracked
+  status       String   @default("open")
+  exitPrice    Float?
+  exitPct      Float?
+  enteredAt    DateTime?
+  resolvedAt   DateTime?
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version      StrategyVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }

@@ -5,12 +5,32 @@ import {
   requestAiJson,
 } from "@/lib/ai/client";
 import { parseChartPlan } from "@/lib/ai/chart-plan";
+import { createAiProposal } from "@/lib/ai/proposals";
+import { prisma } from "@/lib/db";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import { groupLabel } from "@/lib/strategy/describe";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const AI_BARS = 320;
 const PROMPT_CANDLES = 90;
+
+/**
+ * Solo se vincula la propuesta a una versión que pertenezca al usuario. Si el
+ * id no es suyo o no existe, se guarda sin versión en lugar de rechazarla.
+ */
+async function ownedVersionId(
+  userId: string,
+  value: unknown,
+): Promise<string | null> {
+  if (typeof value !== "string" || value.length === 0) return null;
+
+  const version = await prisma.strategyVersion.findFirst({
+    where: { id: value, strategy: { userId } },
+    select: { id: true },
+  });
+
+  return version?.id ?? null;
+}
 
 const SYSTEM_PROMPT = `Eres el operador técnico de Oryon. Analizas un gráfico de velas ya descargado y propones UNA operación para el tramo siguiente. No eres asesor financiero, no prometes rentabilidad y no envías órdenes: tu salida es una propuesta que el usuario revisa.
 
@@ -81,6 +101,7 @@ export async function POST(request: Request) {
     strategy?: unknown;
     dataSource?: unknown;
     metrics?: unknown;
+    versionId?: unknown;
   };
 
   const validation = validateStrategy(payload.strategy);
@@ -206,6 +227,36 @@ export async function POST(request: Request) {
     }
   }
 
+  const lastBarTime = loaded.candles[loaded.candles.length - 1].time;
+
+  let proposalId: string | null = null;
+  let proposalStatus: string | null = null;
+
+  try {
+    proposalId = await createAiProposal(user.id, {
+      strategyName: strategy.name,
+      versionId: await ownedVersionId(user.id, payload.versionId),
+      symbol: strategy.symbol,
+      market: strategy.market,
+      timeframe: strategy.timeframe,
+      dataSource,
+      provider: loaded.provider,
+      model: ai.model,
+      plan,
+      lastClose,
+      lastBarTime,
+    });
+    proposalStatus =
+      plan.action === "wait"
+        ? "wait"
+        : dataSource === "synthetic"
+          ? "untracked"
+          : "open";
+  } catch (error) {
+    // El historial no debe impedir que el usuario vea la propuesta.
+    console.error("[ai/chart] no se pudo guardar la propuesta:", error);
+  }
+
   return Response.json({
     ok: true,
     plan,
@@ -213,5 +264,7 @@ export async function POST(request: Request) {
     source: loaded.source,
     provider: loaded.provider,
     warnings: loaded.warnings,
+    proposalId,
+    proposalStatus,
   });
 }

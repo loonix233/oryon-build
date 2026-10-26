@@ -12,12 +12,15 @@ export function Nav() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-6 text-[13px] text-muted">
+        <nav className="flex items-center gap-4 text-[13px] text-muted sm:gap-6">
           <Link href="/lab" className="transition-colors hover:text-ink">
             Laboratorio
           </Link>
           <Link href="/strategies" className="transition-colors hover:text-ink">
             Estrategias
+          </Link>
+          <Link href="/operador" className="transition-colors hover:text-ink">
+            Operador
           </Link>
           <Link href="/operar" className="transition-colors hover:text-ink">
             Operar
