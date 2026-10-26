@@ -26,6 +26,8 @@ través de un puente local, siempre empezando en simulación.
 - Analizar robustez con walk-forward y Monte Carlo
 - Optimizar parámetros por búsqueda en rejilla sobre la muestra actual, con
   ranking por retorno, profit factor, Sharpe o equilibrio riesgo/beneficio
+- Validar esos parámetros con walk-forward: entrenar en un tramo y medir en el
+  siguiente, comparando contra la estrategia sin reoptimizar
 - Servir de base para que la IA proponga definiciones revisables
 - Guardar cada propuesta del operador IA y seguirla **en papel** con las velas
   posteriores: entrada, stop, objetivo o caducidad, sin enviar órdenes
@@ -142,6 +144,7 @@ src/
     api/auth/logout/route.ts    Cerrar sesión
     api/walkforward/route.ts    Análisis por tramos contiguos
     api/optimize/route.ts       Optimización por rejilla de parámetros
+    api/optimize/walkforward/route.ts  Validación out-of-sample por tramos
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
     api/ai/chart/route.ts       Operador IA sobre el gráfico de velas
     api/ai/proposals/route.ts   Historial de propuestas y estadísticas
@@ -207,6 +210,7 @@ src/
       engine.ts           Motor determinista
       robustness.ts       Walk-forward y Monte Carlo
       optimize.ts         Validación de ejes, rejilla, scoring y ranking
+      walkforward-optimize.ts  Entrenamiento anclado y prueba out-of-sample
       indicators.ts       SMA, EMA, RSI, ATR
       metrics.ts          Métricas agregadas
       types.ts
@@ -341,6 +345,31 @@ La lógica pura está en `src/lib/backtest/optimize.ts`, la ruta autenticada en
 `POST /api/optimize` y la interfaz en `src/components/OptimizePanel.tsx`. La API
 valida la estrategia y los ejes antes de cargar velas y devuelve `422` con la
 lista de problemas si algo no encaja.
+
+### Validación walk-forward
+
+El botón **Validar walk-forward** responde a la pregunta que el ranking
+in-sample no puede responder: *¿se mantiene el ganador cuando deja de ver los
+datos?* El panel repite el proceso por tramos:
+
+1. Divide la muestra en `tramos + 1` segmentos contiguos.
+2. En cada tramo entrena con **todo lo anterior** (ventana anclada) y elige la
+   mejor combinación con el objetivo activo.
+3. Aplica esos parámetros al segmento siguiente, que no ha visto, y mide el
+   resultado.
+4. Compara cada tramo de prueba con la estrategia actual sin reoptimizar.
+
+De 2 a 4 tramos, con al menos 120 velas por segmento. El retorno **OOS
+encadenado** compone los tramos de prueba como si el capital pasara de uno al
+siguiente; la **base encadenada** hace lo mismo con los parámetros fijos del
+editor. La tabla muestra, por tramo, los parámetros elegidos, el retorno, el
+drawdown, las operaciones, la base y la diferencia (Δ).
+
+Si la reoptimización no supera a la base fuera de la muestra, el panel lo dice
+sin rodeos: es la señal típica de sobreajuste o de un cambio de régimen. Cada
+tramo recalcula sus indicadores, así que el primero pierde el calentamiento
+previo. La ruta es `POST /api/optimize/walkforward` y la lógica pura está en
+`src/lib/backtest/walkforward-optimize.ts`.
 
 ## Exportación a MQL5
 
@@ -600,6 +629,8 @@ ni llaman a proveedores. Cubren:
   métricas básicas;
 - optimización: validación de ejes, producto cartesiano, scoring, ranking
   determinista y descarte de combinaciones sin operaciones;
+- walk-forward: tramos contiguos sin solapes, ventana anclada, determinismo,
+  encadenado del retorno y comparación con la base;
 - formato de números, porcentajes y precios en `es-ES`.
 
 El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
@@ -657,6 +688,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 11. ✅ **Historial del operador y modo papel** — cada propuesta se guarda, se resuelve con velas posteriores y se resume en `/operador`, sin órdenes ni dinero.
 12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.
 13. ✅ **Optimización de parámetros** — rejilla acotada sobre el motor determinista, ranking por objetivo, línea base y aplicación al editor sin guardar ni ejecutar.
+14. ✅ **Validación walk-forward** — entrenamiento anclado por tramos, prueba out-of-sample y comparación contra la estrategia sin reoptimizar.
 
 ## Licencia
 
