@@ -1,7 +1,8 @@
 # Oryon
 
 Constructor de estrategias de trading con IA y laboratorio de backtesting
-determinista. Forex y cripto. Sin ejecución real en el MVP.
+determinista. Forex y cripto. Ejecución en vivo opcional contra MetaTrader 5 a
+través de un puente local, siempre empezando en simulación.
 
 > El rendimiento pasado no garantiza resultados futuros. Oryon es una
 > herramienta de análisis, no asesoramiento financiero.
@@ -24,10 +25,14 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 - Comparar hasta 4 ejecuciones: curvas normalizadas y métricas con diferencias
 - Analizar robustez con walk-forward y Monte Carlo
 - Servir de base para que la IA proponga definiciones revisables
+- Desplegar una versión en un bróker real vía puente local de MT5: primero en
+  simulación (dry) y, con consentimiento explícito, en modo live
 
 **No hace todavía:**
 
-- Ejecución real ni gestión de credenciales de broker
+- Gestión de credenciales de broker (el puente usa la sesión de la terminal que
+  ya está abierta en tu equipo)
+- Cripto en vivo (MetaQuotes-Demo no ofrece CFD de cripto)
 - Autenticación: hay un único espacio local (`local@oryon.local`)
 - Optimización de parámetros
 - Puntuación única de "fiabilidad"
@@ -38,6 +43,7 @@ determinista. Forex y cripto. Sin ejecución real en el MVP.
 npm install
 npm run db:push   # crea prisma/dev.db (SQLite)
 npm run dev
+npm run mt5:bridge   # opcional: puente local a MetaTrader 5 (ver «Ejecución en vivo»)
 ```
 
 Abre http://localhost:3000. El laboratorio está en `/lab` y la biblioteca en
@@ -52,7 +58,7 @@ Abre http://localhost:3000. El laboratorio está en `/lab` y la biblioteca en
 | Base de datos | SQLite en local, Postgres en producción | Cero instalación para desarrollar |
 | Constructor | IA + bloques visuales | La IA propone, el editor valida |
 | Mercados | Forex y cripto | Ambos desde el MVP |
-| Ejecución | Backtest y simulación | Sin riesgo legal ni operativo al inicio |
+| Ejecución | Backtest, simulación y puente local de MT5 | Sin credenciales; lo real siempre opt-in |
 
 ### Principio central
 
@@ -87,6 +93,8 @@ src/
     strategies/page.tsx         Biblioteca
     strategies/[id]/page.tsx    Historial de versiones y ejecuciones
     strategies/[id]/comparar/page.tsx  Comparador de ejecuciones
+    operar/page.tsx             Operar: cuenta, puente y lista de despliegues
+    operar/[id]/page.tsx        Monitor de un despliegue
     api/backtest/route.ts       Motor de backtest
     api/walkforward/route.ts    Análisis por tramos contiguos
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
@@ -94,6 +102,11 @@ src/
     api/strategies/[id]/route.ts Borrar estrategia
     api/strategies/run/route.ts Registrar ejecución
     api/strategies/seed/route.ts Importar ejemplos
+    api/live/status/route.ts    Salud del puente y de la cuenta
+    api/live/symbols/route.ts   Búsqueda de símbolos en el bróker
+    api/live/deployments/route.ts        Listar y crear despliegues
+    api/live/deployments/[id]/route.ts    Detalle, iniciar/parar/cerrar, borrar
+    api/live/deployments/[id]/tick.ts     Ciclo manual
   components/
     StrategyLab.tsx       Editor + ejecución + guardado (cliente)
     AiStrategyDialog.tsx  Prompt, propuesta validada y aplicación al editor
@@ -105,6 +118,8 @@ src/
     RobustnessPanel.tsx   Walk-forward y Monte Carlo
     ImportPresetsButton.tsx
     DeleteStrategyButton.tsx
+    DeployDialog.tsx         Elección de versión, modo, símbolo y riesgo
+    DeploymentMonitor.tsx    Estado, métricas, órdenes y registro en vivo
     HeroPreview.tsx       Vista previa del hero
     Nav.tsx
   lib/
@@ -114,6 +129,10 @@ src/
     persistence/
       queries.ts          Lecturas (biblioteca, detalle, carga del lab)
       mutations.ts        Escrituras (guardar, registrar, borrar, sembrar)
+      live.ts             Despliegues, eventos y órdenes en vivo
+    live/
+      bridge.ts           Cliente tipado del puente local de MT5
+      runtime.ts          Temporizador, sizing, órdenes, reconciliación y stops
     strategy/
       schema.ts           Modelo + validación (Zod)
       presets.ts          Estrategias de ejemplo
@@ -136,6 +155,8 @@ src/
 prisma/
   schema.prisma           Modelo de persistencia
   dev.db                  Base local (no se versiona)
+bridge/
+  oryon_mt5_bridge.py     Puente HTTP local a MetaTrader 5 (puerto 8765)
 ```
 
 ## Datos de mercado
@@ -222,6 +243,97 @@ EA **no es una traducción exacta del backtest**:
 
 Estas diferencias se muestran como avisos en el diálogo. Compila en MetaEditor
 y pruébalo en el Strategy Tester antes de operar con dinero real.
+
+## Ejecución en vivo (MetaTrader 5)
+
+Oryon puede operar una versión guardada directamente en MetaTrader 5. Todo pasa
+por un **puente local**: un proceso Python en tu equipo que habla con la
+terminal mediante el paquete `MetaTrader5` y expone un HTTP mínimo en
+`127.0.0.1:8765`. Solo el servidor de Next.js habla con ese puerto; el
+navegador nunca toca el bróker ni ve credenciales.
+
+```
+navegador ──► Next.js (runtime cada 30 s) ──► http://127.0.0.1:8765 ──► MetaTrader 5
+                                              puente Python + token
+```
+
+### Instalación y arranque
+
+```bash
+pip install MetaTrader5          # Windows, junto a la terminal instalada
+npm run mt5:bridge               # arranca bridge/oryon_mt5_bridge.py
+```
+
+La terminal MetaTrader 5 debe estar abierta y **AutoTrading activado** (botón
+verde). El puente imprime la cuenta a la que se ha conectado. Variables en
+`.env`:
+
+| Variable | Por defecto | Qué es |
+| --- | --- | --- |
+| `ORYON_BRIDGE_URL` | `http://127.0.0.1:8765` | Dirección del puente |
+| `ORYON_BRIDGE_TOKEN` | — | Bearer token; el puente rechaza peticiones sin él |
+
+```bash
+# .env
+ORYON_BRIDGE_TOKEN=algo-largo-y-aleatorio   # generado por ti
+```
+
+El token vive solo en tu equipo (`.env` no se versiona) y el puerto solo abre en
+`127.0.0.1`, así que el puente no es accesible desde la red. Si el puente está
+apagado, `/operar` lo dice y el diálogo de despliegue ofrece el comando
+`npm run mt5:bridge`.
+
+### Cómo opera
+
+1. Desde la ficha de una estrategia, **Operar en MT5** (o `/operar`). El diálogo
+   muestra cuenta, servidor, si es demo o real, balance, versión, símbolo con
+   lote mínimo/paso/contrato, tamaño por operación y límite de pérdida diaria.
+2. Al crearlo, el despliegue queda **detenido**. Lo inicias desde su monitor.
+3. El runtime evalúa la **última vela cerrada** (mismo criterio que el
+   backtest) y consulta el bróker cada 30 segundos; hay botón de *ciclo manual*
+   para probar sin esperar.
+4. Cada ciclo guarda snapshot de equity, registra eventos y reconcilia las
+   órdenes con las posiciones reales del bróker por *magic number*.
+
+Detener puede **cerrar la posición abierta**; borrar el despliegue elimina sus
+eventos, órdenes y snapshots.
+
+### Modos: simulación y real
+
+| Modo | Qué hace | Riesgo |
+| --- | --- | --- |
+| `dry` (por defecto) | Calcula tamaño, precio, SL/TP y registras la operación como simulada, usando precios y especificaciones reales del bróker | Ninguno: no se envía nada |
+| `live` | Envía órdenes de mercado reales a la terminal | Real: requiere aceptar el aviso; en cuenta real además casilla explícita de consentimiento |
+
+Salvaguardas, todas obligatorias:
+
+- **El modo por defecto es siempre simulación.** Pasar a *Órdenes reales*
+  exige aceptar «Entiendo que las órdenes llegarán al bróker y que puedo perder
+  dinero»; si la cuenta no es demo, además «Permito operar en esta cuenta real
+  bajo mi responsabilidad» (`allowReal`), validado también en el servidor.
+- **Límite de pérdida diaria**: si el equity del día supera el porcentaje
+  configurado, el despliegue se para solo y cierra su posición.
+- **Datos caducados**: si la vela más reciente del bróker está más allá de
+  1,5 × temporalidad (mínimo 90 minutos), no se opera y se avisa.
+- **Tamaño mínimo**: si el riesgo calculado no llega al lote mínimo del
+  símbolo, no se envía la orden y se explica en el registro con el riesgo y el
+  equity usados.
+- **Aislamiento**: cada despliegue recibe un *magic number* propio, así que
+  Oryon solo reconcilia y cierra sus propias órdenes.
+- Los stops (SL/TP) salen de la estrategia; el tamaño sale del porcentaje
+  configurado en el despliegue, que puede diferir del backtest.
+
+### Limitaciones conocidas
+
+- Forex y metales en vivo; **el cripto no**: MetaQuotes-Demo no ofrece CFD de
+  cripto y el puente no soporta mercados spot.
+- La cuenta la maneja la terminal abierta en tu equipo: no se guardan
+  credenciales de bróker en Oryon.
+- Las órdenes de mercado pueden sufrir *slippage* real; el backtest modela
+  costes, no garantiza el mismo resultado.
+- El historial de deals se consulta en una ventana amplia (−7 d / +2 d) para
+  tolerar la diferencia de zona horaria entre tu equipo y el servidor del bróker.
+- Una sola posición abierta por despliegue, al igual que en el backtest.
 
 ## Generación con IA
 
@@ -311,6 +423,9 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 - `BacktestRun` apunta a una versión concreta y guarda métricas, curva de equity
   reducida y columnas desnormalizadas (retorno, drawdown, operaciones, win rate)
   para listar sin abrir el JSON.
+- En vivo: `Deployment` guarda modo, símbolo, riesgo, límite diario, magic y
+  estado; `DeploymentEvent` es el registro, `LiveOrder` las órdenes (reales o
+  simuladas) y `LiveSnapshot` la curva de equity (se podan a 7 días).
 - Un único usuario local (`local@oryon.local`) hasta que exista autenticación;
   el esquema ya es multiusuario.
 - Las mutaciones van por **API routes** (`POST /api/strategies`,
@@ -328,6 +443,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 5. ✅ **Comparación** — hasta 4 ejecuciones con curvas normalizadas y métricas con diferencias.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
+8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
 
 ## Licencia
 

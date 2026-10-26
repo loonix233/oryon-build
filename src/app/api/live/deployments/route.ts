@@ -1,0 +1,101 @@
+import { bridgeSymbol } from "@/lib/live/bridge";
+import { ensureRuntime } from "@/lib/live/runtime";
+import {
+  createLiveDeployment,
+  listLiveDeployments,
+  type DeploymentMode,
+} from "@/lib/persistence/live";
+
+export async function GET() {
+  await ensureRuntime();
+  const deployments = await listLiveDeployments();
+  return Response.json({ ok: true, deployments });
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ ok: false, error: "JSON no válido." }, { status: 400 });
+  }
+
+  const payload = body as {
+    versionId?: unknown;
+    mode?: unknown;
+    symbol?: unknown;
+    riskPct?: unknown;
+    maxDailyLossPct?: unknown;
+    allowReal?: unknown;
+  };
+
+  if (typeof payload.versionId !== "string" || !payload.versionId) {
+    return Response.json(
+      { ok: false, error: "Falta la versión de la estrategia." },
+      { status: 400 },
+    );
+  }
+
+  const mode: DeploymentMode = payload.mode === "live" ? "live" : "dry";
+  const symbol =
+    typeof payload.symbol === "string" ? payload.symbol.trim().toUpperCase() : "";
+
+  if (!symbol) {
+    return Response.json(
+      { ok: false, error: "Elige un símbolo del bróker." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const { symbol: info, tick } = await bridgeSymbol(symbol);
+    if (info.trade_mode === 0) {
+      return Response.json(
+        {
+          ok: false,
+          error: `El símbolo ${symbol} está deshabilitado para operar en este bróker.`,
+        },
+        { status: 400 },
+      );
+    }
+    if (!tick) {
+      return Response.json(
+        {
+          ok: false,
+          error: `El bróker no devuelve precios para ${symbol}. Elige otro símbolo.`,
+        },
+        { status: 400 },
+      );
+    }
+  } catch (error) {
+    return Response.json(
+      {
+        ok: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "No se pudo validar el símbolo con el puente de MT5.",
+      },
+      { status: 503 },
+    );
+  }
+
+  const result = await createLiveDeployment({
+    versionId: payload.versionId,
+    mode,
+    symbol,
+    riskPct:
+      typeof payload.riskPct === "number" && Number.isFinite(payload.riskPct)
+        ? payload.riskPct
+        : 1,
+    maxDailyLossPct:
+      typeof payload.maxDailyLossPct === "number" &&
+      Number.isFinite(payload.maxDailyLossPct)
+        ? payload.maxDailyLossPct
+        : 3,
+    allowReal: payload.allowReal === true,
+  });
+
+  return Response.json(result, { status: result.ok ? 201 : 422 });
+}

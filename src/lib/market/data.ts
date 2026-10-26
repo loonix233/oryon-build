@@ -57,6 +57,7 @@ function synthetic(request: CandleRequest): Candle[] {
 export async function loadCandles(
   request: CandleRequest,
   preferred: DataSource,
+  options: { bypassCache?: boolean } = {},
 ): Promise<LoadResult> {
   if (preferred === "synthetic") {
     return {
@@ -87,7 +88,7 @@ export async function loadCandles(
     request.bars,
   ].join(":");
 
-  const cached = readCache(key);
+  const cached = options.bypassCache ? null : readCache(key);
   if (cached) {
     return {
       candles: cached,

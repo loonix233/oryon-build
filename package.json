@@ -13,7 +13,8 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "ai:proxy": "npx --yes copilot-api-node20@latest start --no-error-reporting"
+    "ai:proxy": "npx --yes copilot-api-node20@latest start --no-error-reporting",
+    "mt5:bridge": "python bridge/oryon_mt5_bridge.py"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

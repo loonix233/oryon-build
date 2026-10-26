@@ -23,6 +23,7 @@ model User {
   name       String?
   createdAt  DateTime   @default(now())
   strategies Strategy[]
+  deployments Deployment[]
 }
 
 model Strategy {
@@ -50,6 +51,7 @@ model StrategyVersion {
   createdAt  DateTime      @default(now())
   strategy   Strategy      @relation(fields: [strategyId], references: [id], onDelete: Cascade)
   runs       BacktestRun[]
+  deployments Deployment[]
 
   @@unique([strategyId, version])
   @@index([strategyId, createdAt])
@@ -91,4 +93,88 @@ model Dataset {
   createdAt DateTime @default(now())
 
   @@unique([symbol, timeframe, provider, from, to])
+}
+
+/// Estrategia publicada para operar en vivo a través del puente de MT5.
+model Deployment {
+  id              String        @id @default(cuid())
+  userId          String
+  versionId       String
+  /// stopped | running | error
+  status          String        @default("stopped")
+  /// dry (simulación) | live (órdenes al bróker)
+  mode            String        @default("dry")
+  /// Símbolo exacto del bróker, puede diferir del símbolo de la estrategia.
+  symbol          String
+  timeframe       String
+  magic           Int
+  riskPct         Float         @default(1)
+  maxDailyLossPct Float         @default(3)
+  allowReal       Boolean       @default(false)
+  lastBarTime     DateTime?
+  lastTickAt      DateTime?
+  lastError       String        @default("")
+  startedAt       DateTime?
+  stoppedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version         StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  events          DeploymentEvent[]
+  orders          LiveOrder[]
+  snapshots       LiveSnapshot[]
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+model DeploymentEvent {
+  id           String     @id @default(cuid())
+  deploymentId String
+  /// info | warn | error | trade
+  level        String     @default("info")
+  message      String
+  data         Json?
+  createdAt    DateTime   @default(now())
+  deployment   Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId, createdAt])
+}
+
+model LiveOrder {
+  id            String     @id @default(cuid())
+  deploymentId  String
+  ticket        String     @default("")
+  /// long | short
+  side          String
+  volume        Float
+  entryPrice    Float
+  exitPrice     Float?
+  sl            Float?
+  tp            Float?
+  pnl           Float?
+  /// open | closed | rejected
+  status        String     @default("open")
+  reason        String     @default("")
+  retcode       Int        @default(0)
+  openedBarTime DateTime?
+  closedBarTime DateTime?
+  openedAt      DateTime   @default(now())
+  closedAt      DateTime?
+  deployment    Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId, openedAt])
+  @@index([deploymentId, status])
+}
+
+model LiveSnapshot {
+  id           String     @id @default(cuid())
+  deploymentId String
+  equity       Float
+  balance      Float
+  openPnl      Float      @default(0)
+  createdAt    DateTime   @default(now())
+  deployment   Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId, createdAt])
 }

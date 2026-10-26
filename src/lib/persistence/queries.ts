@@ -61,6 +61,7 @@ export interface StrategySummary {
 
 export interface StrategyDetail extends StrategySummary {
   versions: VersionSummary[];
+  latestStrategy: Strategy | null;
 }
 
 const runSelect = {
@@ -177,6 +178,7 @@ export async function getStrategyDetail(
     ...readMeta(latestDefinition),
     versionCount: versions.length,
     latestVersion: latest,
+    latestStrategy: (latestDefinition as unknown as Strategy) ?? null,
     versions,
   };
 }

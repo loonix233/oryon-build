@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
+import { DeployDialog } from "@/components/DeployDialog";
 import { Nav } from "@/components/Nav";
 import {
   formatDate,
@@ -76,6 +77,18 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             >
               Abrir v{latestVersion.version}
             </Link>
+          )}
+          {latestVersion && strategy.latestStrategy && (
+            <DeployDialog
+              versions={strategy.versions.map((version) => ({
+                id: version.id,
+                version: version.version,
+              }))}
+              defaultVersionId={latestVersion.id}
+              defaultSymbol={strategy.latestStrategy.symbol}
+              defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
+              strategyName={strategy.name}
+            />
           )}
           {totalRuns > 0 && (
             <Link

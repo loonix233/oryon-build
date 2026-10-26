@@ -40,6 +40,10 @@ yarn-error.log*
 /prisma/dev.db-wal
 /prisma/dev.db-shm
 
+# python (puente de MetaTrader 5)
+__pycache__/
+*.pyc
+
 # vercel
 .vercel
 

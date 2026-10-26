@@ -17,6 +17,9 @@ export function Nav() {
           <Link href="/strategies" className="transition-colors hover:text-ink">
             Estrategias
           </Link>
+          <Link href="/operar" className="transition-colors hover:text-ink">
+            Operar
+          </Link>
           <span className="hidden h-4 w-px bg-line sm:block" />
           <Link
             href="/lab"

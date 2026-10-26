@@ -1,0 +1,962 @@
+import { evaluateGroup } from "@/lib/backtest/evaluate";
+import { computeIndicatorMap } from "@/lib/backtest/indicators";
+import { loadCandles } from "@/lib/market/data";
+import { TIMEFRAME_MINUTES } from "@/lib/market/types";
+import type { Candle } from "@/lib/market/types";
+import {
+  bridgeClose,
+  bridgeDeals,
+  bridgeHealth,
+  bridgeOrder,
+  bridgePositions,
+  bridgeSymbol,
+  type BridgeAccount,
+  type BridgePosition,
+  type BridgeSymbol,
+  type BridgeTick,
+} from "@/lib/live/bridge";
+import { prisma } from "@/lib/db";
+import type { Strategy } from "@/lib/strategy/schema";
+
+const TICK_MS = 30_000;
+/** Margen para considerar que los datos de mercado siguen vivos. */
+const MAX_CANDLE_AGE_FACTOR = 1.5;
+
+interface LiveState {
+  timers: Map<string, ReturnType<typeof setInterval>>;
+  locks: Set<string>;
+  booted: boolean;
+}
+
+const globalForLive = globalThis as unknown as {
+  __oryonLive?: LiveState;
+};
+
+const state: LiveState =
+  globalForLive.__oryonLive ??
+  (globalForLive.__oryonLive = {
+    timers: new Map(),
+    locks: new Set(),
+    booted: false,
+  });
+
+interface ActivePosition {
+  ticket: string;
+  side: "long" | "short";
+  volume: number;
+  entryPrice: number;
+  sl: number | null;
+  tp: number | null;
+  openedBarTime: Date | null;
+  source: "live" | "dry";
+  profit: number;
+}
+
+function timeframeMs(timeframe: Strategy["timeframe"]): number {
+  return TIMEFRAME_MINUTES[timeframe] * 60_000;
+}
+
+function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): number {
+  if (candles.length === 0) return -1;
+  const last = candles[candles.length - 1];
+  const forming = last.time + timeframeMs(timeframe) > Date.now() + 5_000;
+  return forming ? candles.length - 2 : candles.length - 1;
+}
+
+function round(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+function lotsFor(
+  equity: number,
+  riskPct: number,
+  price: number,
+  symbol: BridgeSymbol,
+): number {
+  if (!Number.isFinite(equity) || equity <= 0) return 0;
+  if (!Number.isFinite(riskPct) || riskPct <= 0) return 0;
+  if (!Number.isFinite(price) || price <= 0) return 0;
+  if (!Number.isFinite(symbol.contract_size) || symbol.contract_size <= 0)
+    return 0;
+  const notional = (equity * riskPct) / 100;
+  const raw = notional / (price * symbol.contract_size);
+  const step =
+    Number.isFinite(symbol.volume_step) && symbol.volume_step > 0
+      ? symbol.volume_step
+      : 0.01;
+  const minimum =
+    Number.isFinite(symbol.volume_min) && symbol.volume_min > 0
+      ? symbol.volume_min
+      : step;
+  const maximum =
+    Number.isFinite(symbol.volume_max) && symbol.volume_max > 0
+      ? symbol.volume_max
+      : raw;
+  const lots = Math.floor(raw / step + 1e-9) * step;
+  if (!Number.isFinite(lots) || lots < minimum) return 0;
+  return round(Math.min(lots, maximum), 8);
+}
+
+function stopLossPrice(
+  strategy: Strategy,
+  side: "long" | "short",
+  entry: number,
+  digits: number,
+): number | null {
+  const pct = strategy.risk.stopLossPct;
+  if (pct === null || pct <= 0) return null;
+  const price =
+    side === "long" ? entry * (1 - pct / 100) : entry * (1 + pct / 100);
+  return round(price, digits);
+}
+
+function takeProfitPrice(
+  strategy: Strategy,
+  side: "long" | "short",
+  entry: number,
+  digits: number,
+): number | null {
+  const pct = strategy.risk.takeProfitPct;
+  if (pct === null || pct <= 0) return null;
+  const price =
+    side === "long" ? entry * (1 + pct / 100) : entry * (1 - pct / 100);
+  return round(price, digits);
+}
+
+function dryPnl(
+  side: "long" | "short",
+  entry: number,
+  exit: number,
+  volume: number,
+  symbol: BridgeSymbol,
+): number {
+  const direction = side === "long" ? 1 : -1;
+  return (exit - entry) * direction * volume * symbol.contract_size;
+}
+
+function positionFromBridge(position: BridgePosition): ActivePosition {
+  return {
+    ticket: String(position.ticket),
+    side: position.type === 0 ? "long" : "short",
+    volume: position.volume,
+    entryPrice: position.price_open,
+    sl: position.sl || null,
+    tp: position.tp || null,
+    openedBarTime: position.time ? new Date(position.time * 1000) : null,
+    source: "live",
+    profit: position.profit,
+  };
+}
+
+async function logEvent(
+  deploymentId: string,
+  level: "info" | "warn" | "error" | "trade",
+  message: string,
+  data?: unknown,
+): Promise<void> {
+  await prisma.deploymentEvent.create({
+    data: {
+      deploymentId,
+      level,
+      message,
+      data: data === undefined ? undefined : (data as object),
+    },
+  });
+}
+
+async function setLastError(
+  deploymentId: string,
+  message: string,
+): Promise<void> {
+  const current = await prisma.deployment.findUnique({
+    where: { id: deploymentId },
+    select: { lastError: true },
+  });
+  await prisma.deployment.update({
+    where: { id: deploymentId },
+    data: { lastError: message },
+  });
+  if (current?.lastError !== message) {
+    await logEvent(deploymentId, "error", message);
+  }
+}
+
+async function snapshot(
+  deploymentId: string,
+  balance: number,
+  openPnl: number,
+): Promise<void> {
+  await prisma.liveSnapshot.create({
+    data: {
+      deploymentId,
+      equity: balance + openPnl,
+      balance,
+      openPnl,
+    },
+  });
+
+  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60_000);
+  await prisma.liveSnapshot.deleteMany({
+    where: { deploymentId, createdAt: { lt: cutoff } },
+  });
+}
+
+async function openOrderFor(deploymentId: string) {
+  return prisma.liveOrder.findFirst({
+    where: { deploymentId, status: "open" },
+    orderBy: { openedAt: "desc" },
+  });
+}
+
+async function reconcileLive(
+  deploymentId: string,
+  magic: number,
+  positions: BridgePosition[],
+  account: BridgeAccount,
+): Promise<ActivePosition | null> {
+  const openOrder = await openOrderFor(deploymentId);
+
+  if (positions.length === 0) {
+    if (openOrder) {
+      let pnl: number | null = null;
+      let exitPrice: number | null = null;
+      let closedAt = new Date();
+
+      try {
+        const since = Math.floor(openOrder.openedAt.getTime() / 1000) - 60;
+        const { deals } = await bridgeDeals({
+          magic,
+          since,
+          limit: 100,
+        });
+        const related = deals.filter(
+          (deal) =>
+            String(deal.position_id) === openOrder.ticket &&
+            (deal.entry === 1 || deal.entry === 2 || deal.entry === 3),
+        );
+        if (related.length > 0) {
+          pnl = related.reduce(
+            (sum, deal) => sum + deal.profit + deal.commission + deal.swap,
+            0,
+          );
+          const out = related.find((deal) => deal.entry === 1 || deal.entry === 2);
+          if (out) {
+            exitPrice = out.price;
+            closedAt = new Date(out.time * 1000);
+          }
+        }
+      } catch {
+        // El histórico no es imprescindible para cerrar el registro local.
+      }
+
+      await prisma.liveOrder.update({
+        where: { id: openOrder.id },
+        data: {
+          status: "closed",
+          exitPrice,
+          pnl,
+          closedAt,
+          reason: "broker",
+        },
+      });
+      await logEvent(
+        deploymentId,
+        "trade",
+        pnl === null
+          ? "Posición cerrada por el bróker (sin histórico disponible)."
+          : `Posición cerrada por el bróker: ${pnl.toFixed(2)} ${account.currency}.`,
+        { pnl, ticket: openOrder.ticket },
+      );
+    }
+    return null;
+  }
+
+  const position = positionFromBridge(positions[0]);
+
+  if (!openOrder) {
+    await prisma.liveOrder.create({
+      data: {
+        deploymentId,
+        ticket: position.ticket,
+        side: position.side,
+        volume: position.volume,
+        entryPrice: position.entryPrice,
+        sl: position.sl,
+        tp: position.tp,
+        status: "open",
+        reason: "reconciliado",
+        openedBarTime: position.openedBarTime,
+      },
+    });
+  } else if (openOrder.ticket !== position.ticket) {
+    await prisma.liveOrder.update({
+      where: { id: openOrder.id },
+      data: { ticket: position.ticket },
+    });
+  }
+
+  return position;
+}
+
+async function activeDryPosition(
+  deploymentId: string,
+): Promise<ActivePosition | null> {
+  const order = await openOrderFor(deploymentId);
+  if (!order) return null;
+  return {
+    ticket: order.ticket,
+    side: order.side === "short" ? "short" : "long",
+    volume: order.volume,
+    entryPrice: order.entryPrice,
+    sl: order.sl,
+    tp: order.tp,
+    openedBarTime: order.openedBarTime,
+    source: "dry",
+    profit: 0,
+  };
+}
+
+async function closeDry(
+  orderId: string,
+  exitPrice: number,
+  symbol: BridgeSymbol,
+  reason: string,
+  closedBarTime: Date | null,
+): Promise<void> {
+  const order = await prisma.liveOrder.findUnique({ where: { id: orderId } });
+  if (!order || order.status !== "open") return;
+  const pnl = dryPnl(
+    order.side === "short" ? "short" : "long",
+    order.entryPrice,
+    exitPrice,
+    order.volume,
+    symbol,
+  );
+  await prisma.liveOrder.update({
+    where: { id: order.id },
+    data: {
+      status: "closed",
+      exitPrice,
+      pnl,
+      closedAt: new Date(),
+      closedBarTime,
+      reason,
+    },
+  });
+}
+
+async function closePosition(
+  deploymentId: string,
+  position: ActivePosition,
+  symbol: BridgeSymbol,
+  tick: BridgeTick,
+  reason: string,
+  closedBarTime: Date | null,
+): Promise<boolean> {
+  const order = await openOrderFor(deploymentId);
+  if (!order) return true;
+
+  if (position.source === "dry") {
+    const exitPrice = position.side === "long" ? tick.bid : tick.ask;
+    await closeDry(order.id, exitPrice, symbol, reason, closedBarTime);
+    await logEvent(
+      deploymentId,
+      "trade",
+      `Cierre simulado (${reason}) a ${exitPrice}.`,
+      { orderId: order.id, exitPrice, reason },
+    );
+    return true;
+  }
+
+  try {
+    const result = await bridgeClose({ ticket: position.ticket });
+    const closed = result.closed[0];
+    if (!closed?.ok) {
+      await setLastError(
+        deploymentId,
+        `El bróker rechazó el cierre: ${closed?.comment ?? "sin detalle"}.`,
+      );
+      return false;
+    }
+    await prisma.liveOrder.update({
+      where: { id: order.id },
+      data: {
+        status: "closed",
+        exitPrice: closed.price,
+        pnl: closed.profit,
+        closedAt: new Date(),
+        closedBarTime,
+        reason,
+      },
+    });
+    await logEvent(
+      deploymentId,
+      "trade",
+      `Cierre ejecutado (${reason}) a ${closed.price}.`,
+      { orderId: order.id, profit: closed.profit, reason },
+    );
+    return true;
+  } catch (error) {
+    await setLastError(
+      deploymentId,
+      error instanceof Error ? error.message : "Error al cerrar la posición.",
+    );
+    return false;
+  }
+}
+
+async function openPosition(
+  deploymentId: string,
+  magic: number,
+  strategy: Strategy,
+  riskPct: number,
+  account: BridgeAccount,
+  symbol: BridgeSymbol,
+  tick: BridgeTick,
+  side: "long" | "short",
+  signalBar: Candle,
+  dryRun: boolean,
+): Promise<boolean> {
+  const price = side === "long" ? tick.ask : tick.bid;
+  const volume = lotsFor(account.equity, riskPct, price, symbol);
+
+  if (volume <= 0) {
+    await setLastError(
+      deploymentId,
+      `El tamaño calculado queda por debajo del lote mínimo (${symbol.volume_min}); riesgo ${riskPct}% sobre ${account.equity} de equity.`,
+    );
+    return false;
+  }
+
+  const sl = stopLossPrice(strategy, side, price, symbol.digits);
+  const tp = takeProfitPrice(strategy, side, price, symbol.digits);
+
+  try {
+    const result = await bridgeOrder({
+      symbol: symbol.name,
+      side: side === "long" ? "buy" : "sell",
+      volume,
+      sl,
+      tp,
+      magic,
+      comment: "oryon",
+      dryRun,
+    });
+
+    if (!result.ok) {
+      await setLastError(
+        deploymentId,
+        `Orden rechazada (${result.retcode}): ${result.comment} (tamaño calculado ${volume} lote, riesgo ${riskPct}%).`,
+      );
+      return false;
+    }
+
+    await prisma.liveOrder.create({
+      data: {
+        deploymentId,
+        ticket: dryRun ? `dry-${Date.now()}` : result.ticket,
+        side,
+        volume: result.volume || volume,
+        entryPrice: result.price || price,
+        sl,
+        tp,
+        status: "open",
+        retcode: result.retcode,
+        reason: dryRun ? "simulada" : "mercado",
+        openedBarTime: new Date(signalBar.time),
+      },
+    });
+
+    await logEvent(
+      deploymentId,
+      "trade",
+      dryRun
+        ? `Entrada simulada ${side === "long" ? "largo" : "corto"} ${volume} a ${price}.`
+        : `Entrada ${side === "long" ? "largo" : "corto"} ${volume} a ${result.price}.`,
+      { side, volume, price, sl, tp, retcode: result.retcode },
+    );
+
+    return true;
+  } catch (error) {
+    await setLastError(
+      deploymentId,
+      error instanceof Error ? error.message : "Error al enviar la orden.",
+    );
+    return false;
+  }
+}
+
+async function realizeDailyLoss(deploymentId: string): Promise<number> {
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  const closed = await prisma.liveOrder.findMany({
+    where: {
+      deploymentId,
+      status: "closed",
+      closedAt: { gte: start },
+      pnl: { not: null },
+    },
+    select: { pnl: true },
+  });
+  return closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0);
+}
+
+async function tickDeployment(deploymentId: string): Promise<void> {
+  if (state.locks.has(deploymentId)) return;
+  state.locks.add(deploymentId);
+
+  try {
+    const deployment = await prisma.deployment.findUnique({
+      where: { id: deploymentId },
+      include: { version: true },
+    });
+    if (!deployment || deployment.status !== "running") return;
+
+    const strategy = deployment.version.definition as unknown as Strategy;
+
+    const health = await bridgeHealth();
+    if (!health.terminal.connected) {
+      throw new Error("MT5 no está conectado.");
+    }
+    if (
+      deployment.mode === "live" &&
+      !health.terminal.trade_allowed
+    ) {
+      throw new Error(
+        "El trading algorítmico está desactivado en MT5 (Herramientas > Opciones > Asesores Expertos).",
+      );
+    }
+
+    const account = health.account;
+    if (
+      deployment.mode === "live" &&
+      account.trade_mode !== 0 &&
+      !deployment.allowReal
+    ) {
+      await stopWithError(
+        deploymentId,
+        "La cuenta conectada no es demo. Activa «permitir cuenta real» en el despliegue para operar en ella.",
+      );
+      return;
+    }
+
+    const { symbol, tick } = await bridgeSymbol(deployment.symbol);
+    if (!tick || tick.bid <= 0 || tick.ask <= 0) {
+      throw new Error(
+        `Sin precios para ${deployment.symbol}. El mercado puede estar cerrado.`,
+      );
+    }
+
+    const loaded = await loadCandles(
+      {
+        symbol: strategy.symbol,
+        market: strategy.market,
+        timeframe: strategy.timeframe,
+        bars: 400,
+      },
+      "real",
+      { bypassCache: true },
+    );
+
+    if (loaded.source !== "real") {
+      throw new Error(
+        "No hay datos reales para esta estrategia; no se opera con datos sintéticos.",
+      );
+    }
+
+    const candles = loaded.candles;
+    const lastCandle = candles.at(-1);
+    const maxCandleAge = Math.max(
+      timeframeMs(strategy.timeframe) * MAX_CANDLE_AGE_FACTOR,
+      90 * 60_000,
+    );
+    if (!lastCandle || Date.now() - lastCandle.time > maxCandleAge) {
+      throw new Error(
+        `Los datos de ${strategy.symbol} están desactualizados: el mercado parece cerrado o el proveedor no responde.`,
+      );
+    }
+
+    const signalIndex = lastClosedIndex(candles, strategy.timeframe);
+    if (signalIndex < 2) {
+      throw new Error("No hay suficientes velas cerradas para evaluar la estrategia.");
+    }
+
+    const indicators = computeIndicatorMap(candles, strategy.indicators);
+    const signalBar = candles[signalIndex];
+    const isNewBar =
+      !deployment.lastBarTime ||
+      signalBar.time > deployment.lastBarTime.getTime();
+
+    const positions =
+      deployment.mode === "live"
+        ? (await bridgePositions({ magic: deployment.magic, symbol: deployment.symbol }))
+            .positions
+        : [];
+
+    const livePosition =
+      deployment.mode === "live"
+        ? await reconcileLive(
+            deploymentId,
+            deployment.magic,
+            positions,
+            account,
+          )
+        : null;
+
+    const dryPosition =
+      deployment.mode === "dry"
+        ? await activeDryPosition(deploymentId)
+        : null;
+
+    const position = livePosition ?? dryPosition;
+    const openPnl =
+      livePosition?.profit ??
+      (dryPosition
+        ? dryPnl(
+            dryPosition.side,
+            dryPosition.entryPrice,
+            dryPosition.side === "long" ? tick.bid : tick.ask,
+            dryPosition.volume,
+            symbol,
+          )
+        : 0);
+
+    const realized = await realizeDailyLoss(deploymentId);
+    const dryRealized =
+      deployment.mode === "dry"
+        ? (
+            await prisma.liveOrder.aggregate({
+              where: { deploymentId, status: "closed" },
+              _sum: { pnl: true },
+            })
+          )._sum.pnl ?? 0
+        : 0;
+
+    await prisma.deployment.update({
+      where: { id: deploymentId },
+      data: {
+        lastTickAt: new Date(),
+        lastError: "",
+        ...(isNewBar ? { lastBarTime: new Date(signalBar.time) } : {}),
+      },
+    });
+
+    const baseBalance =
+      deployment.mode === "dry" ? account.balance + dryRealized : account.balance;
+    await snapshot(deploymentId, baseBalance, openPnl);
+
+    const dailyLimit =
+      deployment.maxDailyLossPct > 0
+        ? -(baseBalance * deployment.maxDailyLossPct) / 100
+        : null;
+    if (dailyLimit !== null && realized <= dailyLimit) {
+      if (position) {
+        await closePosition(
+          deploymentId,
+          position,
+          symbol,
+          tick,
+          "límite diario",
+          new Date(signalBar.time),
+        );
+      }
+      await stopWithError(
+        deploymentId,
+        `Límite de pérdida diaria alcanzado (${realized.toFixed(2)} ${account.currency}).`,
+      );
+      return;
+    }
+
+    if (!isNewBar) return;
+
+    const longEntry = strategy.entry.long
+      ? evaluateGroup(strategy.entry.long, candles, indicators, signalIndex)
+      : false;
+    const shortEntry = strategy.entry.short
+      ? evaluateGroup(strategy.entry.short, candles, indicators, signalIndex)
+      : false;
+    const exitLong = strategy.exit.long
+      ? evaluateGroup(strategy.exit.long, candles, indicators, signalIndex)
+      : false;
+    const exitShort = strategy.exit.short
+      ? evaluateGroup(strategy.exit.short, candles, indicators, signalIndex)
+      : false;
+
+    const canLong = strategy.direction !== "short";
+    const canShort = strategy.direction !== "long";
+    const entryLong = canLong && longEntry;
+    const entryShort = canShort && shortEntry;
+
+    if (position) {
+      const isLong = position.side === "long";
+      const signalExit = isLong ? exitLong : exitShort;
+      const opposite = isLong ? entryShort : entryLong;
+      const reverse = strategy.reverseOnOpposite && opposite;
+
+      const maxBars = strategy.risk.maxBarsInTrade;
+      let heldBars = 0;
+      if (maxBars !== null && position.openedBarTime) {
+        const entryIndex = candles.findIndex(
+          (candle) => candle.time >= position.openedBarTime!.getTime(),
+        );
+        if (entryIndex >= 0) heldBars = signalIndex - entryIndex;
+      }
+      const timeExit = maxBars !== null && heldBars >= maxBars;
+
+      let stopExit: number | null = null;
+      if (position.source === "dry" && position.sl !== null && position.tp !== null) {
+        const hitStop = isLong
+          ? signalBar.low <= position.sl
+          : signalBar.high >= position.sl;
+        const hitTarget = isLong
+          ? signalBar.high >= position.tp
+          : signalBar.low <= position.tp;
+        if (hitStop) stopExit = position.sl;
+        else if (hitTarget) stopExit = position.tp;
+      } else if (position.source === "dry" && position.sl !== null) {
+        const hitStop = isLong
+          ? signalBar.low <= position.sl
+          : signalBar.high >= position.sl;
+        if (hitStop) stopExit = position.sl;
+      } else if (position.source === "dry" && position.tp !== null) {
+        const hitTarget = isLong
+          ? signalBar.high >= position.tp
+          : signalBar.low <= position.tp;
+        if (hitTarget) stopExit = position.tp;
+      }
+
+      if (stopExit !== null) {
+        if (position.source === "dry") {
+          const order = await openOrderFor(deploymentId);
+          if (order) {
+            await closeDry(
+              order.id,
+              stopExit,
+              symbol,
+              stopExit === position.sl ? "stop" : "objetivo",
+              new Date(signalBar.time),
+            );
+            await logEvent(
+              deploymentId,
+              "trade",
+              `Salida simulada por ${stopExit === position.sl ? "stop" : "objetivo"} a ${stopExit}.`,
+            );
+          }
+        }
+      } else if (signalExit || timeExit || reverse) {
+        const reason = reverse ? "reversión" : timeExit ? "tiempo" : "señal";
+        const closed = await closePosition(
+          deploymentId,
+          position,
+          symbol,
+          tick,
+          reason,
+          new Date(signalBar.time),
+        );
+
+        if (closed && reverse) {
+          const oppositeSide: "long" | "short" = isLong ? "short" : "long";
+          await openPosition(
+            deploymentId,
+            deployment.magic,
+            strategy,
+            deployment.riskPct,
+            account,
+            symbol,
+            tick,
+            oppositeSide,
+            signalBar,
+            deployment.mode === "dry",
+          );
+        }
+      }
+      return;
+    }
+
+    if (!entryLong && !entryShort) return;
+
+    const side: "long" | "short" = entryLong ? "long" : "short";
+    await openPosition(
+      deploymentId,
+      deployment.magic,
+      strategy,
+      deployment.riskPct,
+      account,
+      symbol,
+      tick,
+      side,
+      signalBar,
+      deployment.mode === "dry",
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Error desconocido en el ciclo.";
+    try {
+      await setLastError(deploymentId, message);
+    } catch {
+      // Si la base falla, no hay mucho más que hacer en este ciclo.
+    }
+  } finally {
+    state.locks.delete(deploymentId);
+  }
+}
+
+async function stopWithError(
+  deploymentId: string,
+  message: string,
+): Promise<void> {
+  stopTimer(deploymentId);
+  await prisma.deployment.update({
+    where: { id: deploymentId },
+    data: { status: "error", stoppedAt: new Date(), lastError: message },
+  });
+  await logEvent(deploymentId, "error", message);
+}
+
+export function stopTimer(deploymentId: string): void {
+  const timer = state.timers.get(deploymentId);
+  if (timer) {
+    clearInterval(timer);
+    state.timers.delete(deploymentId);
+  }
+}
+
+export function ensureTimer(deploymentId: string): void {
+  if (state.timers.has(deploymentId)) return;
+  const timer = setInterval(() => {
+    void tickDeployment(deploymentId);
+  }, TICK_MS);
+  state.timers.set(deploymentId, timer);
+}
+
+export async function ensureRuntime(): Promise<void> {
+  if (state.booted) return;
+  state.booted = true;
+  const running = await prisma.deployment.findMany({
+    where: { status: "running" },
+    select: { id: true },
+  });
+  for (const deployment of running) {
+    ensureTimer(deployment.id);
+  }
+}
+
+export async function startDeployment(deploymentId: string): Promise<void> {
+  const deployment = await prisma.deployment.findUnique({
+    where: { id: deploymentId },
+    include: { version: true },
+  });
+  if (!deployment) throw new Error("Despliegue no encontrado.");
+  if (deployment.status === "running") return;
+
+  const health = await bridgeHealth();
+  if (!health.terminal.connected) {
+    throw new Error("MT5 no está conectado. Abre el terminal e inicia sesión.");
+  }
+  if (deployment.mode === "live" && !health.terminal.trade_allowed) {
+    throw new Error(
+      "Activa el trading algorítmico en MT5 (Herramientas > Opciones > Asesores Expertos).",
+    );
+  }
+  if (
+    deployment.mode === "live" &&
+    health.account.trade_mode !== 0 &&
+    !deployment.allowReal
+  ) {
+    throw new Error(
+      "La cuenta no es demo. Marca «permitir cuenta real» en el despliegue.",
+    );
+  }
+
+  const { symbol } = await bridgeSymbol(deployment.symbol);
+  if (symbol.trade_mode === 0) {
+    throw new Error(
+      `El símbolo ${deployment.symbol} no permite operar en este bróker.`,
+    );
+  }
+
+  await prisma.deployment.update({
+    where: { id: deploymentId },
+    data: {
+      status: "running",
+      startedAt: new Date(),
+      stoppedAt: null,
+      lastError: "",
+    },
+  });
+
+  await logEvent(
+    deploymentId,
+    "info",
+    `Despliegue iniciado en ${deployment.mode === "dry" ? "simulación" : "cuenta real/demo"} sobre ${deployment.symbol} (${deployment.timeframe}).`,
+  );
+
+  ensureTimer(deploymentId);
+  void tickDeployment(deploymentId);
+}
+
+export async function stopDeployment(
+  deploymentId: string,
+  options: { closePosition?: boolean; reason?: string } = {},
+): Promise<void> {
+  stopTimer(deploymentId);
+
+  const deployment = await prisma.deployment.findUnique({
+    where: { id: deploymentId },
+  });
+  if (!deployment) throw new Error("Despliegue no encontrado.");
+
+  if (options.closePosition) {
+    try {
+      const { symbol, tick } = await bridgeSymbol(deployment.symbol);
+      const positions =
+        deployment.mode === "live"
+          ? (await bridgePositions({ magic: deployment.magic, symbol: deployment.symbol }))
+              .positions
+          : [];
+      const live = positions[0] ? positionFromBridge(positions[0]) : null;
+      const dry = deployment.mode === "dry"
+        ? await activeDryPosition(deploymentId)
+        : null;
+      const position = live ?? dry;
+      if (position && tick) {
+        await closePosition(
+          deploymentId,
+          position,
+          symbol,
+          tick,
+          options.reason ?? "detenido",
+          null,
+        );
+      }
+    } catch (error) {
+      await logEvent(
+        deploymentId,
+        "warn",
+        `No se pudo cerrar la posición al detener: ${
+          error instanceof Error ? error.message : "error desconocido"
+        }`,
+      );
+    }
+  }
+
+  await prisma.deployment.update({
+    where: { id: deploymentId },
+    data: { status: "stopped", stoppedAt: new Date() },
+  });
+
+  await logEvent(
+    deploymentId,
+    "info",
+    options.reason ? `Despliegue detenido: ${options.reason}.` : "Despliegue detenido.",
+  );
+}
+
+export async function tickNow(deploymentId: string): Promise<void> {
+  await tickDeployment(deploymentId);
+}
+
+export function isLiveError(error: unknown): error is Error {
+  return error instanceof Error;
+}

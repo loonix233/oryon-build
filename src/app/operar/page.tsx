@@ -1,0 +1,296 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Nav } from "@/components/Nav";
+import { formatDateTime, formatNumber } from "@/lib/format";
+import { bridgeHealth, type BridgeHealth } from "@/lib/live/bridge";
+import { ensureRuntime } from "@/lib/live/runtime";
+import { listLiveDeployments } from "@/lib/persistence/live";
+
+export const metadata = {
+  title: "Operar",
+};
+
+async function loadBridge(): Promise<
+  { ok: true; health: BridgeHealth } | { ok: false; error: string }
+> {
+  try {
+    const health = await Promise.race([
+      bridgeHealth(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("El puente tardó demasiado en responder.")), 3_000),
+      ),
+    ]);
+    return { ok: true, health };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo contactar con el puente de MT5.",
+    };
+  }
+}
+
+function statusLabel(status: string): string {
+  if (status === "running") return "en marcha";
+  if (status === "error") return "error";
+  return "detenido";
+}
+
+function statusClass(status: string): string {
+  if (status === "running") return "border-up/40 bg-up/10 text-up";
+  if (status === "error") return "border-down/40 bg-down/10 text-down";
+  return "border-line bg-surface-2 text-muted";
+}
+
+export default function OperatePage() {
+  return (
+    <>
+      <Nav />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
+        <header className="mb-8 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
+              <span className="h-px w-6 bg-accent/40" />
+              operar
+            </p>
+            <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
+              Cuenta y despliegues
+            </h1>
+            <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
+              Órdenes enviadas a MetaTrader 5 a través del puente local. Empieza
+              siempre en simulación: usa precios reales sin arriesgar dinero.
+            </p>
+          </div>
+          <Link
+            href="/strategies"
+            className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:self-auto"
+          >
+            Elegir estrategia
+          </Link>
+        </header>
+
+        <Suspense fallback={<OperateSkeleton />}>
+          <Operate />
+        </Suspense>
+      </main>
+    </>
+  );
+}
+
+async function Operate() {
+  await ensureRuntime();
+  const [deployments, bridge] = await Promise.all([
+    listLiveDeployments(),
+    loadBridge(),
+  ]);
+
+  return (
+    <>
+      <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
+              puente de metaTrader 5
+            </h2>
+            {bridge.ok ? (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-none text-ink">
+                  {bridge.health.account.login} · {bridge.health.account.server}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <span
+                    className={
+                      bridge.health.account.trade_mode === 0
+                        ? "text-accent"
+                        : "text-down"
+                    }
+                  >
+                    {bridge.health.account.trade_mode === 0
+                      ? "cuenta demo"
+                      : "cuenta real"}
+                  </span>
+                  <span>
+                    balance{" "}
+                    {formatNumber(bridge.health.account.balance)}{" "}
+                    {bridge.health.account.currency}
+                  </span>
+                  <span>
+                    equity {formatNumber(bridge.health.account.equity)}{" "}
+                    {bridge.health.account.currency}
+                  </span>
+                  <span
+                    className={
+                      bridge.health.terminal.trade_allowed
+                        ? "text-up"
+                        : "text-down"
+                    }
+                  >
+                    algo trading{" "}
+                    {bridge.health.terminal.trade_allowed ? "activo" : "apagado"}
+                  </span>
+                  <span>build {bridge.health.terminal.build}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 font-display text-[22px] leading-none text-down">
+                  Sin conexión
+                </p>
+                <p className="mt-3 max-w-xl text-[12px] leading-relaxed text-muted">
+                  {bridge.error} Arranca el puente con{" "}
+                  <code className="font-mono text-[11px]">
+                    npm run mt5:bridge
+                  </code>{" "}
+                  y deja MetaTrader 5 abierto con la sesión iniciada.
+                </p>
+              </>
+            )}
+          </div>
+          <span
+            className={`rounded-full border px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] ${
+              bridge.ok
+                ? "border-up/40 bg-up/10 text-up"
+                : "border-down/40 bg-down/10 text-down"
+            }`}
+          >
+            {bridge.ok ? "conectado" : "desconectado"}
+          </span>
+        </div>
+      </section>
+
+      <h2 className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+        Despliegues
+      </h2>
+
+      {deployments.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
+          <p className="font-display text-[26px] text-ink">
+            Todavía no hay despliegues
+          </p>
+          <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
+            Abre una estrategia guardada y pulsa <em>Operar en MT5</em> para
+            crear un despliegue en simulación o con órdenes reales.
+          </p>
+          <Link
+            href="/strategies"
+            className="mt-6 inline-block rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+          >
+            Ir a la biblioteca
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {deployments.map((deployment) => (
+            <Link
+              key={deployment.id}
+              href={`/operar/${deployment.id}`}
+              className="card-shadow-sm group flex flex-col rounded-xl border border-line bg-surface p-5 transition hover:border-accent/40"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[22px] leading-none text-ink">
+                    {deployment.strategyName}
+                  </p>
+                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                    v{deployment.version} · {deployment.symbol} ·{" "}
+                    {deployment.timeframe}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${statusClass(
+                      deployment.status,
+                    )}`}
+                  >
+                    {statusLabel(deployment.status)}
+                  </span>
+                  <span
+                    className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
+                      deployment.mode === "live" ? "text-down" : "text-muted/80"
+                    }`}
+                  >
+                    {deployment.mode === "live" ? "real" : "simulación"}
+                  </span>
+                </div>
+              </div>
+
+              <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line/60 pt-3 font-mono text-[10px]">
+                <div>
+                  <dt className="text-muted/60">equity</dt>
+                  <dd className="mt-0.5 text-[12px] text-ink/85">
+                    {deployment.equity === null
+                      ? "—"
+                      : formatNumber(deployment.equity)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted/60">abierto</dt>
+                  <dd
+                    className={`mt-0.5 text-[12px] ${
+                      (deployment.openPnl ?? 0) >= 0 ? "text-up" : "text-down"
+                    }`}
+                  >
+                    {deployment.openPnl === null
+                      ? "—"
+                      : formatNumber(deployment.openPnl)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted/60">cerrado</dt>
+                  <dd
+                    className={`mt-0.5 text-[12px] ${
+                      deployment.closedPnl >= 0 ? "text-up" : "text-down"
+                    }`}
+                  >
+                    {formatNumber(deployment.closedPnl)}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 font-mono text-[9px] text-muted/70">
+                <span>
+                  {deployment.closedTrades} operaciones ·{" "}
+                  {deployment.openOrders} abiertas
+                </span>
+                <span>
+                  {deployment.lastTickAt
+                    ? formatDateTime(new Date(deployment.lastTickAt))
+                    : "sin ciclos"}
+                </span>
+              </div>
+
+              {deployment.lastError && (
+                <p className="mt-2 line-clamp-2 rounded-md border border-down/20 bg-down/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-down">
+                  {deployment.lastError}
+                </p>
+              )}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      <p className="mt-8 border-t border-line/60 pt-4 text-[10px] leading-relaxed text-muted/70">
+        Oryon no custodia fondos ni conecta con el bróker desde internet: solo
+        habla con el puente local, que usa la sesión abierta de MetaTrader 5.
+        Revisa el límite de pérdida diaria y el tamaño de cada operación antes
+        de pasar a órdenes reales.
+      </p>
+    </>
+  );
+}
+
+function OperateSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="h-28 animate-pulse rounded-xl border border-line bg-surface-2/60" />
+      <div className="h-5 w-28 animate-pulse rounded bg-surface-2" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="h-48 animate-pulse rounded-xl border border-line bg-surface-2/60" />
+        <div className="h-48 animate-pulse rounded-xl border border-line bg-surface-2/60" />
+      </div>
+    </div>
+  );
+}

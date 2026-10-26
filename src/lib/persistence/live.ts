@@ -1,0 +1,295 @@
+import { prisma } from "@/lib/db";
+import { getLocalUser } from "@/lib/persistence/queries";
+import type { Strategy } from "@/lib/strategy/schema";
+
+export type DeploymentStatus = "stopped" | "running" | "error";
+export type DeploymentMode = "dry" | "live";
+
+export interface LiveDeploymentSummary {
+  id: string;
+  status: DeploymentStatus;
+  mode: DeploymentMode;
+  symbol: string;
+  timeframe: string;
+  magic: number;
+  riskPct: number;
+  maxDailyLossPct: number;
+  allowReal: boolean;
+  strategyId: string;
+  strategyName: string;
+  versionId: string;
+  version: number;
+  lastTickAt: Date | null;
+  lastError: string;
+  startedAt: Date | null;
+  stoppedAt: Date | null;
+  createdAt: Date;
+  equity: number | null;
+  balance: number | null;
+  openPnl: number | null;
+  openOrders: number;
+  closedPnl: number;
+  closedTrades: number;
+}
+
+export interface LiveEventRow {
+  id: string;
+  level: string;
+  message: string;
+  createdAt: Date;
+}
+
+export interface LiveOrderRow {
+  id: string;
+  ticket: string;
+  side: string;
+  volume: number;
+  entryPrice: number;
+  exitPrice: number | null;
+  sl: number | null;
+  tp: number | null;
+  pnl: number | null;
+  status: string;
+  reason: string;
+  openedAt: Date;
+  closedAt: Date | null;
+}
+
+export interface LiveSnapshotRow {
+  id: string;
+  equity: number;
+  balance: number;
+  openPnl: number;
+  createdAt: Date;
+}
+
+export interface LiveDeploymentDetail extends LiveDeploymentSummary {
+  strategy: Strategy;
+  events: LiveEventRow[];
+  orders: LiveOrderRow[];
+  snapshots: LiveSnapshotRow[];
+}
+
+function toSummary(
+  row: {
+    id: string;
+    status: string;
+    mode: string;
+    symbol: string;
+    timeframe: string;
+    magic: number;
+    riskPct: number;
+    maxDailyLossPct: number;
+    allowReal: boolean;
+    lastTickAt: Date | null;
+    lastError: string;
+    startedAt: Date | null;
+    stoppedAt: Date | null;
+    createdAt: Date;
+    version: { id: string; version: number; strategy: { id: string; name: string } };
+    snapshots: Array<{ equity: number; balance: number; openPnl: number }>;
+    orders: Array<{ pnl: number | null; status: string }>;
+  },
+): LiveDeploymentSummary {
+  const latest = row.snapshots[0] ?? null;
+  const closed = row.orders.filter((order) => order.status === "closed");
+  return {
+    id: row.id,
+    status: row.status as DeploymentStatus,
+    mode: row.mode === "live" ? "live" : "dry",
+    symbol: row.symbol,
+    timeframe: row.timeframe,
+    magic: row.magic,
+    riskPct: row.riskPct,
+    maxDailyLossPct: row.maxDailyLossPct,
+    allowReal: row.allowReal,
+    strategyId: row.version.strategy.id,
+    strategyName: row.version.strategy.name,
+    versionId: row.version.id,
+    version: row.version.version,
+    lastTickAt: row.lastTickAt,
+    lastError: row.lastError,
+    startedAt: row.startedAt,
+    stoppedAt: row.stoppedAt,
+    createdAt: row.createdAt,
+    equity: latest?.equity ?? null,
+    balance: latest?.balance ?? null,
+    openPnl: latest?.openPnl ?? null,
+    openOrders: row.orders.filter((order) => order.status === "open").length,
+    closedPnl: closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0),
+    closedTrades: closed.length,
+  };
+}
+
+const summaryInclude = {
+  version: {
+    select: {
+      id: true,
+      version: true,
+      strategy: { select: { id: true, name: true } },
+    },
+  },
+  snapshots: {
+    orderBy: { createdAt: "desc" },
+    take: 1,
+    select: { equity: true, balance: true, openPnl: true },
+  },
+  orders: {
+    select: { pnl: true, status: true },
+  },
+} as const;
+
+export async function listLiveDeployments(): Promise<LiveDeploymentSummary[]> {
+  const user = await getLocalUser();
+  const rows = await prisma.deployment.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    include: summaryInclude,
+  });
+  return rows.map(toSummary);
+}
+
+export async function getLiveDeployment(
+  id: string,
+): Promise<LiveDeploymentDetail | null> {
+  const user = await getLocalUser();
+  const row = await prisma.deployment.findFirst({
+    where: { id, userId: user.id },
+    include: {
+      ...summaryInclude,
+      version: {
+        select: {
+          id: true,
+          version: true,
+          definition: true,
+          strategy: { select: { id: true, name: true } },
+        },
+      },
+      events: {
+        orderBy: { createdAt: "desc" },
+        take: 80,
+        select: { id: true, level: true, message: true, createdAt: true },
+      },
+      orders: {
+        orderBy: { openedAt: "desc" },
+        take: 60,
+        select: {
+          id: true,
+          ticket: true,
+          side: true,
+          volume: true,
+          entryPrice: true,
+          exitPrice: true,
+          sl: true,
+          tp: true,
+          pnl: true,
+          status: true,
+          reason: true,
+          openedAt: true,
+          closedAt: true,
+        },
+      },
+      snapshots: {
+        orderBy: { createdAt: "desc" },
+        take: 240,
+        select: {
+          id: true,
+          equity: true,
+          balance: true,
+          openPnl: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+
+  if (!row) return null;
+
+  return {
+    ...toSummary(row),
+    strategy: row.version.definition as unknown as Strategy,
+    events: row.events,
+    orders: row.orders,
+    snapshots: [...row.snapshots].reverse(),
+  };
+}
+
+/** Genera un magic number libre para aislar las órdenes de este despliegue. */
+async function nextMagic(): Promise<number> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const candidate = 100_000 + Math.floor(Math.random() * 900_000);
+    const taken = await prisma.deployment.findFirst({
+      where: { magic: candidate },
+      select: { id: true },
+    });
+    if (!taken) return candidate;
+  }
+  return 100_000 + (Date.now() % 900_000);
+}
+
+export type CreateDeploymentResult =
+  | { ok: true; id: string }
+  | { ok: false; error: string };
+
+export async function createLiveDeployment(input: {
+  versionId: string;
+  mode: DeploymentMode;
+  symbol: string;
+  riskPct: number;
+  maxDailyLossPct: number;
+  allowReal: boolean;
+}): Promise<CreateDeploymentResult> {
+  const user = await getLocalUser();
+
+  const version = await prisma.strategyVersion.findFirst({
+    where: { id: input.versionId, strategy: { userId: user.id } },
+    select: { id: true, definition: true },
+  });
+  if (!version) {
+    return { ok: false, error: "La versión ya no existe." };
+  }
+
+  const strategy = version.definition as unknown as Strategy;
+  const symbol = input.symbol.trim().toUpperCase();
+  if (!symbol) {
+    return { ok: false, error: "Elige un símbolo del bróker." };
+  }
+
+  const riskPct = Math.min(100, Math.max(0.01, input.riskPct));
+  const maxDailyLossPct = Math.min(100, Math.max(0, input.maxDailyLossPct));
+  const mode: DeploymentMode = input.mode === "live" ? "live" : "dry";
+
+  const created = await prisma.deployment.create({
+    data: {
+      userId: user.id,
+      versionId: version.id,
+      status: "stopped",
+      mode,
+      symbol,
+      timeframe: strategy.timeframe,
+      magic: await nextMagic(),
+      riskPct,
+      maxDailyLossPct,
+      allowReal: mode === "live" && input.allowReal === true,
+    },
+    select: { id: true },
+  });
+
+  return { ok: true, id: created.id };
+}
+
+export async function deleteLiveDeployment(
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const user = await getLocalUser();
+  const deployment = await prisma.deployment.findFirst({
+    where: { id, userId: user.id },
+    select: { status: true },
+  });
+  if (!deployment) return { ok: false, error: "El despliegue no existe." };
+  if (deployment.status === "running") {
+    return { ok: false, error: "Detén el despliegue antes de borrarlo." };
+  }
+  await prisma.deployment.delete({ where: { id } });
+  return { ok: true };
+}
