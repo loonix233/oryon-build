@@ -2,12 +2,14 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
+import { AiOperatorPanel } from "@/components/AiOperatorPanel";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
 import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
 import { ConditionEditor } from "@/components/ConditionEditor";
-import { EquityChart } from "@/components/EquityChart";
+import { ResultChart } from "@/components/ResultChart";
 import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
-import type { BacktestResult } from "@/lib/backtest/types";
+import type { AiChartPlan } from "@/lib/ai/chart-plan";
+import type { BacktestResult, ChartCandle } from "@/lib/backtest/types";
 import { monteCarlo, type WalkForwardResponse } from "@/lib/backtest/robustness";
 import { formatNumber, formatPct } from "@/lib/format";
 import type {
@@ -22,6 +24,35 @@ import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
 const MARKETS = [
   { value: "crypto", label: "Cripto" },
   { value: "forex", label: "Forex" },
+] as const;
+
+const CRYPTO_SYMBOLS = [
+  "BTCUSDT",
+  "ETHUSDT",
+  "SOLUSDT",
+  "BNBUSDT",
+  "XRPUSDT",
+  "ADAUSDT",
+  "DOGEUSDT",
+  "AVAXUSDT",
+  "LINKUSDT",
+  "DOTUSDT",
+  "LTCUSDT",
+  "BCHUSDT",
+] as const;
+
+const FOREX_SYMBOLS = [
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "AUDUSD",
+  "USDCAD",
+  "USDCHF",
+  "NZDUSD",
+  "EURGBP",
+  "XAUUSD",
+  "NAS100",
+  "GER40",
 ] as const;
 
 const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
@@ -41,6 +72,7 @@ type LabResult = BacktestResult & {
   dataSource: "real" | "synthetic";
   provider: string;
   barsUsed: number;
+  candles: ChartCandle[];
 };
 
 interface SavedState {
@@ -65,6 +97,7 @@ export function StrategyLab({
   const [bars, setBars] = useState(1_500);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
   const [result, setResult] = useState<LabResult | null>(null);
+  const [plan, setPlan] = useState<AiChartPlan | null>(null);
   const [robustness, setRobustness] = useState<RobustnessState | null>(null);
   const runToken = useRef(0);
   const [error, setError] = useState<string | null>(null);
@@ -178,11 +211,42 @@ export function StrategyLab({
     }));
   };
 
+  /**
+   * Cualquier cambio en el activo, la temporalidad o la definición deja el
+   * resultado anterior fuera de contexto: mejor vaciarlo que enseñar un
+   * gráfico que ya no corresponde a lo que hay en el formulario.
+   */
+  const invalidateRun = () => {
+    setResult(null);
+    setPlan(null);
+    setRobustness(null);
+    setError(null);
+    setIssues([]);
+    setRunRecord("idle");
+  };
+
+  const changeMarket = (market: Strategy["market"]) => {
+    const symbols = market === "crypto" ? CRYPTO_SYMBOLS : FOREX_SYMBOLS;
+    setStrategy((current) => ({ ...current, market, symbol: symbols[0] }));
+    invalidateRun();
+  };
+
+  const changeSymbol = (symbol: string) => {
+    setStrategy((current) => ({ ...current, symbol }));
+    invalidateRun();
+  };
+
+  const changeTimeframe = (timeframe: Strategy["timeframe"]) => {
+    setStrategy((current) => ({ ...current, timeframe }));
+    invalidateRun();
+  };
+
   const loadPreset = (name: string) => {
     const preset = strategyPresets.find((item) => item.name === name);
     if (preset) {
       setStrategy(cloneStrategy(preset));
       setResult(null);
+      setPlan(null);
       setRobustness(null);
       setError(null);
       setIssues([]);
@@ -193,6 +257,7 @@ export function StrategyLab({
     setLoading(true);
     setError(null);
     setIssues([]);
+    setPlan(null);
     setRunRecord("idle");
 
     const snapshotAtRun = JSON.stringify(strategy);
@@ -356,6 +421,7 @@ export function StrategyLab({
   const applyAiStrategy = (next: Strategy) => {
     setStrategy(cloneStrategy(next));
     setResult(null);
+    setPlan(null);
     setRobustness(null);
     setError(null);
     setIssues([]);
@@ -428,7 +494,7 @@ export function StrategyLab({
                 <select
                   value={strategy.market}
                   onChange={(event) =>
-                    update("market", event.target.value as Strategy["market"])
+                    changeMarket(event.target.value as Strategy["market"])
                   }
                   className="field"
                 >
@@ -444,8 +510,7 @@ export function StrategyLab({
                 <select
                   value={strategy.timeframe}
                   onChange={(event) =>
-                    update(
-                      "timeframe",
+                    changeTimeframe(
                       event.target.value as Strategy["timeframe"],
                     )
                   }
@@ -460,13 +525,12 @@ export function StrategyLab({
               </Field>
             </div>
 
-            <Field label="Símbolo" className="mt-2">
-              <input
-                value={strategy.symbol}
-                onChange={(event) => update("symbol", event.target.value)}
-                className="field font-mono"
-              />
-            </Field>
+            <SymbolPicker
+              key={strategy.market}
+              market={strategy.market}
+              value={strategy.symbol}
+              onChange={changeSymbol}
+            />
 
             <Field label="Dirección" className="mt-2">
               <select
@@ -898,9 +962,23 @@ export function StrategyLab({
               />
             </section>
 
-            <EquityChart
-              points={result.equityCurve}
+            <ResultChart
+              candles={result.candles}
+              trades={result.trades}
+              equityCurve={result.equityCurve}
               initialEquity={result.initialEquity}
+              symbol={result.symbol}
+              timeframe={result.timeframe}
+              plan={plan}
+            />
+
+            <AiOperatorPanel
+              key={`${result.symbol}-${result.timeframe}-${result.barsUsed}-${result.finishedAt}`}
+              strategy={strategy}
+              dataSource={result.dataSource}
+              metrics={metrics}
+              plan={plan}
+              onPlan={setPlan}
             />
 
             <RobustnessPanel state={robustness} />
@@ -1085,6 +1163,74 @@ function stripIndicatorReferences(
     });
 
   return conditions.length > 0 ? { ...group, conditions } : null;
+}
+
+function SymbolPicker({
+  market,
+  value,
+  onChange,
+}: {
+  market: Strategy["market"];
+  value: string;
+  onChange: (symbol: string) => void;
+}) {
+  const options: readonly string[] =
+    market === "crypto" ? CRYPTO_SYMBOLS : FOREX_SYMBOLS;
+  const known = options.includes(value);
+  const [custom, setCustom] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  return (
+    <div className="mt-2 flex flex-col gap-2">
+      <Field label="Símbolo">
+        <select
+          value={custom ? "__custom" : value}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (next === "__custom") {
+              setCustom(true);
+              setDraft(known ? "" : value);
+              return;
+            }
+            setCustom(false);
+            onChange(next);
+          }}
+          className="field font-mono"
+        >
+          {!known && value.length > 0 ? (
+            <option value={value}>{value}</option>
+          ) : null}
+          {options.map((symbol) => (
+            <option key={symbol} value={symbol}>
+              {symbol}
+            </option>
+          ))}
+          <option value="__custom">Otro símbolo…</option>
+        </select>
+      </Field>
+
+      {custom ? (
+        <input
+          value={draft}
+          onChange={(event) => {
+            const next = event.target.value.toUpperCase().replace(/\s+/g, "");
+            setDraft(next);
+            if (next.length > 0) onChange(next);
+          }}
+          placeholder={market === "crypto" ? "p. ej. MATICUSDT" : "p. ej. EURJPY"}
+          maxLength={20}
+          aria-label="Símbolo personalizado"
+          className="field font-mono"
+        />
+      ) : null}
+
+      <p className="text-[10px] leading-relaxed text-muted/70">
+        {market === "crypto"
+          ? "Binance: el par debe existir en el exchange."
+          : "Forex y metales vía Yahoo Finance."}
+      </p>
+    </div>
+  );
 }
 
 function Field({

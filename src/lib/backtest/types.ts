@@ -26,6 +26,15 @@ export interface EquityPoint {
   drawdownPct: number;
 }
 
+/** Vela reducida para el gráfico: sin volumen y agregada si la muestra es grande. */
+export interface ChartCandle {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
 export interface BacktestMetrics {
   totalTrades: number;
   wins: number;

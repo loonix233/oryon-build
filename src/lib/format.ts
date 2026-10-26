@@ -34,3 +34,12 @@ export function formatNumber(value: number, digits = 2): string {
     maximumFractionDigits: digits,
   });
 }
+
+/**
+ * Precio con decimales razonables según la escala: BTC en unidades, EURUSD en
+ * pipetes y activos pequeños con más precisión.
+ */
+export function formatPrice(value: number): string {
+  const digits = value >= 100 ? 2 : value >= 1 ? 4 : 6;
+  return formatNumber(value, digits);
+}

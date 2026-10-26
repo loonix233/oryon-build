@@ -1,0 +1,217 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import {
+  aiNotConfiguredResponse,
+  isAiConfigured,
+  requestAiJson,
+} from "@/lib/ai/client";
+import { parseChartPlan } from "@/lib/ai/chart-plan";
+import { loadCandles, type DataSource } from "@/lib/market/data";
+import { groupLabel } from "@/lib/strategy/describe";
+import { validateStrategy } from "@/lib/strategy/schema";
+
+const AI_BARS = 320;
+const PROMPT_CANDLES = 90;
+
+const SYSTEM_PROMPT = `Eres el operador técnico de Oryon. Analizas un gráfico de velas ya descargado y propones UNA operación para el tramo siguiente. No eres asesor financiero, no prometes rentabilidad y no envías órdenes: tu salida es una propuesta que el usuario revisa.
+
+Devuelve SOLO un objeto JSON, sin markdown ni texto alrededor, con esta forma exacta:
+
+{
+  "action": "long" | "short" | "wait",
+  "entry": number | null,
+  "stop": number | null,
+  "target": number | null,
+  "confidence": 0-100,
+  "horizon": "p. ej. próximas 8-24 velas",
+  "rationale": "2-4 frases en español",
+  "invalidation": "qué precio o condición invalidaría la idea"
+}
+
+Reglas:
+- Usa solo las velas, la estrategia y el backtest que recibes; no inventes noticias ni fundamentales.
+- Los precios son absolutos en la escala del activo, nunca porcentajes.
+- En un largo: stop < entry < target. En un corto: target < entry < stop.
+- Si no hay ventaja clara o faltan datos: action "wait" con entry, stop y target en null, y explica por qué.
+- La confianza es una estimación subjetiva, no una probabilidad.
+- Escribe rationale, horizon e invalidation en español neutro. rationale como máximo 4 frases.
+- No añadas campos ni repitas el JSON fuera del objeto.`;
+
+function readNumber(value: unknown, minimum = -Infinity): number | null {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= minimum
+    ? value
+    : null;
+}
+
+function readMetrics(value: unknown) {
+  const metrics =
+    value && typeof value === "object"
+      ? (value as Record<string, unknown>)
+      : {};
+
+  return {
+    operaciones: readNumber(metrics.totalTrades, 0),
+    winRatePct: readNumber(metrics.winRatePct),
+    retornoNetoPct: readNumber(metrics.netProfitPct),
+    drawdownMaxPct: readNumber(metrics.maxDrawdownPct),
+    profitFactor: readNumber(metrics.profitFactor),
+    sharpe: readNumber(metrics.sharpe),
+  };
+}
+
+export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  if (!isAiConfigured()) return aiNotConfiguredResponse();
+
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json(
+      { error: "El cuerpo de la petición no es JSON válido." },
+      { status: 400 },
+    );
+  }
+
+  const payload = body as {
+    strategy?: unknown;
+    dataSource?: unknown;
+    metrics?: unknown;
+  };
+
+  const validation = validateStrategy(payload.strategy);
+
+  if (!validation.ok) {
+    return Response.json(
+      { error: "Estrategia no válida.", issues: validation.errors },
+      { status: 422 },
+    );
+  }
+
+  const strategy = validation.strategy;
+  const dataSource: DataSource =
+    payload.dataSource === "synthetic" ? "synthetic" : "real";
+
+  const loaded = await loadCandles(
+    {
+      symbol: strategy.symbol,
+      market: strategy.market,
+      timeframe: strategy.timeframe,
+      bars: AI_BARS,
+    },
+    dataSource,
+  );
+
+  if (loaded.candles.length < 40) {
+    return Response.json(
+      {
+        error:
+          "No hay suficientes velas para analizar este gráfico. Prueba otra temporalidad o más muestra.",
+      },
+      { status: 422 },
+    );
+  }
+
+  const recent = loaded.candles.slice(-PROMPT_CANDLES).map((candle) => ({
+    t: candle.time,
+    o: candle.open,
+    h: candle.high,
+    l: candle.low,
+    c: candle.close,
+  }));
+
+  const lastClose = loaded.candles[loaded.candles.length - 1].close;
+
+  const context = {
+    activo: strategy.symbol,
+    mercado: strategy.market,
+    temporalidad: strategy.timeframe,
+    precioActual: lastClose,
+    estrategia: {
+      nombre: strategy.name,
+      direccion: strategy.direction,
+      revertirEnSenalContraria: strategy.reverseOnOpposite,
+      indicadores: strategy.indicators.map((indicator) => ({
+        tipo: indicator.kind,
+        periodo: indicator.period,
+      })),
+      entradaLargo: groupLabel(strategy.entry.long, strategy.indicators),
+      entradaCorto: groupLabel(strategy.entry.short, strategy.indicators),
+      salidaLargo: groupLabel(strategy.exit.long, strategy.indicators),
+      salidaCorto: groupLabel(strategy.exit.short, strategy.indicators),
+      riesgo: strategy.risk,
+      costes: strategy.costs,
+    },
+    backtest: readMetrics(payload.metrics),
+    velas: recent,
+    nota:
+      "Las velas van de la más antigua a la más reciente. t está en milisegundos UTC.",
+  };
+
+  const ai = await requestAiJson(
+    SYSTEM_PROMPT,
+    JSON.stringify(context),
+    0.1,
+  );
+
+  if (!ai.ok) {
+    return Response.json(
+      { error: ai.error, code: ai.code },
+      { status: ai.status },
+    );
+  }
+
+  const candidate =
+    ai.data && typeof ai.data === "object" && "plan" in ai.data
+      ? (ai.data as { plan?: unknown }).plan
+      : ai.data;
+
+  const plan = parseChartPlan(candidate);
+
+  if (!plan) {
+    return Response.json(
+      {
+        error:
+          "La IA no devolvió una propuesta válida para este gráfico. Inténtalo de nuevo.",
+      },
+      { status: 422 },
+    );
+  }
+
+  /**
+   * Coherencia con el precio real: un stop al 10 % de su valor o un objetivo
+   * absurdo romperían la escala del gráfico. Se descarta la propuesta en vez
+   * de dibujar líneas imposibles.
+   */
+  if (plan.action !== "wait") {
+    const levels = [plan.entry, plan.stop, plan.target].filter(
+      (level): level is number => typeof level === "number",
+    );
+    const sane = levels.every(
+      (level) => level >= lastClose * 0.5 && level <= lastClose * 1.5,
+    );
+
+    if (!sane) {
+      return Response.json(
+        {
+          error:
+            "La IA propuso precios fuera de rango para este activo. Inténtalo de nuevo.",
+        },
+        { status: 422 },
+      );
+    }
+  }
+
+  return Response.json({
+    ok: true,
+    plan,
+    model: ai.model,
+    source: loaded.source,
+    provider: loaded.provider,
+    warnings: loaded.warnings,
+  });
+}

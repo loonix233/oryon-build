@@ -1,9 +1,12 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { runBacktest } from "@/lib/backtest/engine";
+import type { ChartCandle } from "@/lib/backtest/types";
 import { loadCandles, type DataSource } from "@/lib/market/data";
+import type { Candle } from "@/lib/market/types";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
+const MAX_CHART_CANDLES = 420;
 
 function downsample<T>(items: T[], maxPoints: number): T[] {
   if (items.length <= maxPoints) return items;
@@ -13,6 +16,54 @@ function downsample<T>(items: T[], maxPoints: number): T[] {
     out.push(items[Math.floor(i * step)]);
   }
   out[out.length - 1] = items[items.length - 1];
+  return out;
+}
+
+/**
+ * Reduce la muestra a las velas que caben en pantalla agrupando por bloques:
+ * apertura del primero, máximo, mínimo y cierre del último. Así el dibujo
+ * conserva la forma aunque el backtest use miles de velas.
+ */
+function downsampleCandles(
+  candles: Candle[],
+  maxPoints: number,
+): ChartCandle[] {
+  const toChart = (candle: Candle): ChartCandle => ({
+    time: candle.time,
+    open: candle.open,
+    high: candle.high,
+    low: candle.low,
+    close: candle.close,
+  });
+
+  if (candles.length <= maxPoints) return candles.map(toChart);
+
+  const step = candles.length / maxPoints;
+  const out: ChartCandle[] = [];
+
+  for (let i = 0; i < maxPoints; i += 1) {
+    const start = Math.floor(i * step);
+    const end = Math.max(
+      start + 1,
+      Math.min(candles.length, Math.floor((i + 1) * step)),
+    );
+
+    let high = -Infinity;
+    let low = Infinity;
+    for (let j = start; j < end; j += 1) {
+      high = Math.max(high, candles[j].high);
+      low = Math.min(low, candles[j].low);
+    }
+
+    out.push({
+      time: candles[start].time,
+      open: candles[start].open,
+      high,
+      low,
+      close: candles[end - 1].close,
+    });
+  }
+
   return out;
 }
 
@@ -73,6 +124,7 @@ export async function POST(request: Request) {
     ...result,
     warnings: [...loaded.warnings, ...result.warnings],
     equityCurve: downsample(result.equityCurve, 500),
+    candles: downsampleCandles(loaded.candles, MAX_CHART_CANDLES),
     barsUsed: loaded.candles.length,
     dataSource: loaded.source,
     provider: loaded.provider,

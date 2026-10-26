@@ -138,6 +138,7 @@ src/
     api/auth/logout/route.ts    Cerrar sesión
     api/walkforward/route.ts    Análisis por tramos contiguos
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
+    api/ai/chart/route.ts       Operador IA sobre el gráfico de velas
     api/strategies/route.ts     Crear estrategia / nueva versión
     api/strategies/[id]/route.ts Borrar estrategia
     api/strategies/run/route.ts Registrar ejecución
@@ -152,6 +153,9 @@ src/
     AiStrategyDialog.tsx  Prompt, propuesta validada y aplicación al editor
     ExportMql5Dialog.tsx  Código MQL5, avisos, copiar y descargar
     ConditionEditor.tsx   Constructor de reglas (Y/O)
+    PriceChart.tsx        Velas, hover con precio, operaciones y plan IA
+    ResultChart.tsx       Pestañas Velas / Equity del resultado
+    AiOperatorPanel.tsx   Propuesta del operador IA (sin órdenes)
     EquityChart.tsx       Curva de equity en SVG
     ComparisonChart.tsx   Curvas normalizadas superpuestas
     ComparePicker.tsx     Selección de ejecuciones a comparar
@@ -168,7 +172,7 @@ src/
     LogoutButton.tsx
   lib/
     db.ts                 Cliente Prisma (singleton)
-    format.ts             Fechas y porcentajes en es-ES
+    format.ts             Fechas, porcentajes y precios en es-ES
     compare.ts            Límite y colores del comparador
     auth/
       password.ts         Hash y verificación scrypt
@@ -187,6 +191,9 @@ src/
       presets.ts          Estrategias de ejemplo
       describe.ts         Resumen legible de condiciones
       mql5.ts             Generador de expert advisors MQL5
+    ai/
+      client.ts           Configuración y llamada al proveedor (JSON)
+      chart-plan.ts       Tipo y validación de la propuesta sobre el gráfico
     backtest/
       engine.ts           Motor determinista
       robustness.ts       Walk-forward y Monte Carlo
@@ -234,6 +241,23 @@ Los símbolos se normalizan: `BTCUSD` → `BTCUSDT` en Binance, `EURUSD` →
 - Con `reverseOnOpposite`, la señal contraria cierra la posición y abre la opuesta en la misma vela. Sin él, la posición solo sale por stop, objetivo, tiempo o regla de salida.
 - Los costes se aplican al entrar y al salir.
 - El resultado es reproducible: mismos datos + misma estrategia = mismo resultado.
+
+## Gráfico del backtest
+
+El resultado se abre en la pestaña **Velas**; **Equity** sigue disponible al
+lado. La vista de velas está pensada para leer la muestra sin perder detalle:
+
+- La respuesta del backtest incluye como máximo **420 velas**. Si la muestra es
+  mayor, se agrupan por bloques: apertura de la primera, máximo, mínimo y cierre
+  de la última. El dibujo conserva la forma aunque el motor haya usado miles.
+- Al pasar el cursor por el gráfico aparecen la fecha, el cierre y el **OHLC** de
+  la vela bajo el puntero, con una cruz de referencia.
+- Las operaciones se dibujan sobre el precio: triángulo de entrada (arriba en
+  largos, abajo en cortos), círculo de salida y línea punteada entre ambas.
+- El selector **Símbolo** propone pares habituales de Binance o de Yahoo Finance
+  según el mercado, con **Otro símbolo…** para escribir cualquier otro. Cambiar
+  mercado, símbolo o temporalidad limpia el resultado anterior para no mezclar
+  muestras distintas.
 
 ## Comparador
 
@@ -422,6 +446,25 @@ ORYON_AI_API_KEY=sk-...
 Reinicia el servidor tras cambiar `.env`. Sin clave, el botón sigue visible y
 explica qué falta; el resto del laboratorio funciona igual.
 
+### Operador IA en el gráfico
+
+Después de un backtest, **Operador IA → Analizar con IA** envía al modelo las
+últimas 90 velas, la definición de la estrategia y las métricas de la ejecución.
+La respuesta es una propuesta revisable:
+
+- `long`, `short` o `wait`, con entrada, stop y objetivo en precios absolutos.
+- Confianza subjetiva (0-100), horizonte, explicación y condición de
+  invalidación.
+
+El servidor valida la forma y la coherencia (`stop < entrada < objetivo` en
+largos, al revés en cortos) y descarta precios fuera de un rango razonable
+respecto al último cierre. La propuesta se dibuja sobre las velas y se puede
+quitar en cualquier momento. **No se envía ninguna orden ni se toca el bróker**:
+es una segunda opinión, no una señal garantizada.
+
+La ruta es `POST /api/ai/chart` y comparte configuración con el generador de
+estrategias (`src/lib/ai/client.ts`).
+
 ### Proveedores
 
 Oryon usa el formato Chat Completions de OpenAI, así que sirve cualquier
@@ -499,6 +542,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
 8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
 9. ✅ **Cuentas y sesiones** — registro con scrypt, sesión en base de datos y datos aislados por usuario; sin sesión no se accede a nada.
+10. ✅ **Gráfico de velas y operador IA** — velas con hover de precio, selector de cripto y propuesta de operación dibujada sobre el gráfico, sin enviar órdenes.
 
 ## Licencia
 

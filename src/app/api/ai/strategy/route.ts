@@ -1,28 +1,11 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import {
+  aiNotConfiguredResponse,
+  isAiConfigured,
+  requestAiJson,
+} from "@/lib/ai/client";
 import { validateStrategy } from "@/lib/strategy/schema";
 
-const BASE_URL = (
-  process.env.ORYON_AI_BASE_URL ??
-  process.env.OPENAI_BASE_URL ??
-  "https://api.openai.com/v1"
-).replace(/\/$/, "");
-
-/**
- * Los proveedores locales (proxy de Copilot, Ollama, LM Studio) no usan clave.
- * Para ellos basta con apuntar ORYON_AI_BASE_URL a localhost.
- */
-const IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(
-  BASE_URL,
-);
-
-const API_KEY =
-  process.env.ORYON_AI_API_KEY ??
-  process.env.OPENAI_API_KEY ??
-  (IS_LOCAL ? "local" : "");
-const MODEL =
-  process.env.ORYON_AI_MODEL ?? process.env.OPENAI_MODEL ?? "gpt-4o-mini";
-
-const TIMEOUT_MS = 45_000;
 const MAX_PROMPT_CHARS = 2_000;
 
 const SYSTEM_PROMPT = `Eres el generador de estrategias de Oryon. Conviertes una petición en español en una definición JSON válida. No eres un asesor financiero: no prometas rentabilidad.
@@ -113,35 +96,11 @@ function normalizeProposal(value: unknown): unknown {
   return candidate;
 }
 
-function extractJson(text: string): unknown {
-  const cleaned = text
-    .replace(/```json/gi, "")
-    .replace(/```/g, "")
-    .trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-
-  if (start < 0 || end <= start) {
-    throw new Error("La respuesta no contiene un objeto JSON.");
-  }
-
-  return JSON.parse(cleaned.slice(start, end + 1));
-}
-
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
-  if (!API_KEY) {
-    return Response.json(
-      {
-        error:
-          "La generación con IA no está configurada. Define ORYON_AI_API_KEY (o OPENAI_API_KEY) y reinicia el servidor. Si usas un proveedor local, apunta ORYON_AI_BASE_URL a localhost.",
-        code: "not_configured",
-      },
-      { status: 503 },
-    );
-  }
+  if (!isAiConfigured()) return aiNotConfiguredResponse();
 
   let body: AiStrategyBody;
 
@@ -173,117 +132,44 @@ export async function POST(request: Request) {
       )}`
     : `Petición del usuario:\n${prompt}\n\nNo hay estrategia base: crea una desde cero.`;
 
-  const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, TIMEOUT_MS);
+  const ai = await requestAiJson(SYSTEM_PROMPT, userContent);
 
-  try {
-    const response = await fetch(`${BASE_URL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0.2,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: userContent },
-        ],
-      }),
-      signal: controller.signal,
-    });
+  if (!ai.ok) {
+    return Response.json(
+      { error: ai.error, code: ai.code },
+      { status: ai.status },
+    );
+  }
 
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.error(
-        `[ai/strategy] proveedor ${response.status}: ${detail.slice(0, 300)}`,
-      );
-      return Response.json(
-        {
-          error: `El proveedor de IA respondió con error ${response.status}. Revisa la configuración del modelo.`,
-        },
-        { status: 502 },
-      );
-    }
+  const parsed = ai.data;
 
-    const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: unknown } }>;
-    };
+  const candidate =
+    parsed && typeof parsed === "object" && "strategy" in parsed
+      ? (parsed as { strategy?: unknown }).strategy
+      : parsed;
 
-    const content = payload.choices?.[0]?.message?.content;
+  const validation = validateStrategy(normalizeProposal(candidate));
 
-    if (typeof content !== "string" || content.trim().length === 0) {
-      return Response.json(
-        { error: "El proveedor de IA devolvió una respuesta vacía." },
-        { status: 502 },
-      );
-    }
-
-    let parsed: unknown;
-
-    try {
-      parsed = extractJson(content);
-    } catch {
-      return Response.json(
-        { error: "La IA no devolvió un JSON válido. Inténtalo de nuevo." },
-        { status: 502 },
-      );
-    }
-
-    const candidate =
-      parsed && typeof parsed === "object" && "strategy" in parsed
-        ? (parsed as { strategy?: unknown }).strategy
-        : parsed;
-
-    const validation = validateStrategy(normalizeProposal(candidate));
-
-    if (!validation.ok) {
-      return Response.json(
-        {
-          error: "La propuesta de la IA no cumple el esquema de Oryon.",
-          issues: validation.errors,
-        },
-        { status: 422 },
-      );
-    }
-
-    const notes =
-      parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as { notes?: unknown }).notes === "string"
-        ? (parsed as { notes: string }).notes.slice(0, 300)
-        : "";
-
-    return Response.json({
-      strategy: validation.strategy,
-      notes,
-      model: MODEL,
-    });
-  } catch (error) {
-    if (timedOut) {
-      return Response.json(
-        { error: "La IA tardó demasiado en responder. Inténtalo de nuevo." },
-        { status: 504 },
-      );
-    }
-
-    console.error("[ai/strategy] error de red:", error);
+  if (!validation.ok) {
     return Response.json(
       {
-        error: IS_LOCAL
-          ? "No se pudo contactar con el proveedor local. ¿Está arrancado el proxy de Copilot? Ejecuta `npm run ai:proxy`."
-          : "No se pudo contactar con el proveedor de IA.",
-        code: IS_LOCAL ? "local_unreachable" : "network_error",
+        error: "La propuesta de la IA no cumple el esquema de Oryon.",
+        issues: validation.errors,
       },
-      { status: 502 },
+      { status: 422 },
     );
-  } finally {
-    clearTimeout(timer);
   }
+
+  const notes =
+    parsed &&
+    typeof parsed === "object" &&
+    typeof (parsed as { notes?: unknown }).notes === "string"
+      ? (parsed as { notes: string }).notes.slice(0, 300)
+      : "";
+
+  return Response.json({
+    strategy: validation.strategy,
+    notes,
+    model: ai.model,
+  });
 }
