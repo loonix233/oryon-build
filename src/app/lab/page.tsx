@@ -34,8 +34,8 @@ export default function LabPage({
             </h1>
           </div>
           <p className="max-w-sm text-[12px] leading-[1.75] text-muted">
-            Editar aquí no sobrescribe nada: cada vez que guardas se crea una
-            versión nueva, y cada backtest queda registrado en esa versión.
+            Editar aquí no sobrescribe nada. Con sesión, guardar crea una
+            versión nueva y cada backtest queda registrado en esa versión.
           </p>
         </header>
 

@@ -495,6 +495,8 @@ export function StrategyLab({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+      {!authenticated && <AnonymousBanner />}
+
       {/* Panel de configuración */}
       <aside className="flex flex-col gap-4">
         <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
@@ -1237,6 +1239,29 @@ export function StrategyLab({
         strategy={strategy}
         onClose={() => setExportOpen(false)}
       />
+    </div>
+  );
+}
+
+function AnonymousBanner() {
+  return (
+    <div className="flex flex-col gap-4 rounded-xl border border-accent/25 bg-accent/[0.035] px-5 py-4 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
+      <p className="text-[12px] leading-[1.75] text-ink/75">
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+          sin cuenta
+        </span>
+        <span aria-hidden="true" className="mx-2 text-line">
+          ·
+        </span>
+        Puedes editar y ejecutar backtests. Guardar, la IA y el historial piden
+        sesión; el borrador se queda en esta pestaña.
+      </p>
+      <Link
+        href="/login?next=/lab"
+        className="shrink-0 self-start rounded-full border border-accent/35 bg-surface px-4 py-2 text-[12px] font-medium text-accent transition hover:border-accent/60 hover:bg-accent/[0.06] sm:self-auto"
+      >
+        Entrar o crear cuenta
+      </Link>
     </div>
   );
 }

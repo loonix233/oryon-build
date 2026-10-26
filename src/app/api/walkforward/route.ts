@@ -5,11 +5,15 @@ import {
   walkForward,
 } from "@/lib/backtest/robustness";
 import { loadCandles, type DataSource } from "@/lib/market/data";
+import { limitCalculation } from "@/lib/rate-limit";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
 
 export async function POST(request: Request) {
+  const limited = limitCalculation(request, "backtest");
+  if (limited) return limited;
+
   let body: unknown;
 
   try {

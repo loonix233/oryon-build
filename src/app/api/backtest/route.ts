@@ -2,6 +2,7 @@ import { runBacktest } from "@/lib/backtest/engine";
 import type { ChartCandle } from "@/lib/backtest/types";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import type { Candle } from "@/lib/market/types";
+import { limitCalculation } from "@/lib/rate-limit";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -67,6 +68,9 @@ function downsampleCandles(
 }
 
 export async function POST(request: Request) {
+  const limited = limitCalculation(request, "backtest");
+  if (limited) return limited;
+
   let body: unknown;
 
   try {

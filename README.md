@@ -78,8 +78,14 @@ El laboratorio está en `/lab` y la biblioteca en `/strategies`.
   sin cuenta. Guardar estrategias, usar la IA, ver el historial del operador y
   operar exigen sesión. El borrador del laboratorio se guarda en
   `sessionStorage`, así que ir a entrar y volver no pierde los cambios.
-  Si despliegas Oryon en internet, pon un límite de peticiones delante de las
-  rutas de cálculo o vuelve a exigir sesión: son costosas a propósito.
+  Si despliegas Oryon en internet, pon delante un limitador compartido o vuelve
+  a exigir sesión: los cálculos son costosos a propósito.
+- **Límite de cálculos**: las rutas públicas llevan un tope en memoria por IP
+  (`src/lib/rate-limit.ts`), con ventana deslizante de un minuto: 40 peticiones
+  para backtest y walk-forward, y 10 para optimización y sensibilidad. Al
+  pasarse responden `429` con `Retry-After` y un aviso en español. Es un freno
+  para un bucle torpe, no un escudo: cada instancia cuenta por su lado y la IP
+  sale de `x-forwarded-for` o `x-real-ip`.
 - **Bloqueo en servidor**: `src/proxy.ts` hace una comprobación optimista de la
   cookie para las rutas privadas (redirige páginas a `/login?next=…` y devuelve
   401 en `/api/*`), pero la validación real se hace en cada página
@@ -195,11 +201,13 @@ src/
     db.ts                 Cliente Prisma (singleton)
     format.ts             Fechas, porcentajes y precios en es-ES
     compare.ts            Límite y colores del comparador
+    rate-limit.ts         Tope en memoria de los cálculos públicos
     auth/
       password.ts         Hash y verificación scrypt
       session.ts          Cookie, sesiones en base y `requireUser`
       accounts.ts         Registro, login y herencia de datos locales
       api.ts              Autorización de route handlers (401)
+      next-path.ts        Validación de ?next= a rutas internas
     persistence/
       queries.ts          Lecturas (biblioteca, detalle, carga del lab)
       mutations.ts        Escrituras (guardar, registrar, borrar, sembrar)
