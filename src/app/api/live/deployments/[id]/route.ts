@@ -39,6 +39,14 @@ export async function PATCH(
 
   const payload = body as { action?: unknown; closePosition?: unknown };
 
+  const owned = await getLiveDeployment(id);
+  if (!owned) {
+    return Response.json(
+      { ok: false, error: "El despliegue no existe." },
+      { status: 404 },
+    );
+  }
+
   try {
     if (payload.action === "start") {
       await startDeployment(id);

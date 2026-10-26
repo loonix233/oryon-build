@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { stopTimer, waitForIdle } from "@/lib/live/runtime";
 import { getLocalUser } from "@/lib/persistence/queries";
 import { strategyPresets } from "@/lib/strategy/presets";
 import { validateStrategy } from "@/lib/strategy/schema";
@@ -197,10 +198,34 @@ export async function saveRun(input: {
 
 export async function deleteStrategy(
   strategyId: string,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; error?: string }> {
   if (typeof strategyId !== "string") return { ok: false };
 
   const user = await getLocalUser();
+
+  // El borrado arrastra los despliegues en cascada: si alguno está en marcha,
+  // dejaría una posición del bróker sin supervisión, así que se corta aquí.
+  const deployments = await prisma.deployment.findMany({
+    where: { version: { strategy: { id: strategyId, userId: user.id } } },
+    select: { id: true, status: true },
+  });
+  if (deployments.some((deployment) => deployment.status === "running")) {
+    return {
+      ok: false,
+      error:
+        "La estrategia tiene despliegues en marcha. Detén sus despliegues en «Operar» antes de eliminarla.",
+    };
+  }
+
+  // Apaga los temporizadores y espera a los ciclos en vuelo para que no
+  // escriban sobre registros que van a desaparecer.
+  for (const deployment of deployments) {
+    stopTimer(deployment.id);
+  }
+  for (const deployment of deployments) {
+    await waitForIdle(deployment.id);
+  }
+
   await prisma.strategy.deleteMany({
     where: { id: strategyId, userId: user.id },
   });

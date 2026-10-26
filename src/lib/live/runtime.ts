@@ -173,13 +173,23 @@ async function setLastError(
     where: { id: deploymentId },
     select: { lastError: true },
   });
+  if (!current) return; // El despliegue se borró mientras corría el ciclo.
   await prisma.deployment.update({
     where: { id: deploymentId },
     data: { lastError: message },
   });
-  if (current?.lastError !== message) {
+  if (current.lastError !== message) {
     await logEvent(deploymentId, "error", message);
   }
+}
+
+/** Prisma lanza P2025 cuando el registro desaparece (borrado en caliente). */
+function isMissingRecord(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: string }).code === "P2025"
+  );
 }
 
 async function snapshot(
@@ -633,14 +643,20 @@ async function tickDeployment(deploymentId: string): Promise<void> {
           )._sum.pnl ?? 0
         : 0;
 
-    await prisma.deployment.update({
-      where: { id: deploymentId },
-      data: {
-        lastTickAt: new Date(),
-        lastError: "",
-        ...(isNewBar ? { lastBarTime: new Date(signalBar.time) } : {}),
-      },
-    });
+    try {
+      await prisma.deployment.update({
+        where: { id: deploymentId },
+        data: {
+          lastTickAt: new Date(),
+          lastError: "",
+          ...(isNewBar ? { lastBarTime: new Date(signalBar.time) } : {}),
+        },
+      });
+    } catch (error) {
+      // Borrado mientras el ciclo estaba en marcha: no hay nada que guardar.
+      if (isMissingRecord(error)) return;
+      throw error;
+    }
 
     const baseBalance =
       deployment.mode === "dry" ? account.balance + dryRealized : account.balance;
@@ -822,6 +838,17 @@ export function stopTimer(deploymentId: string): void {
   }
 }
 
+/** Espera a que el ciclo en curso termine (máx. ~3 s) antes de borrar o parar. */
+export async function waitForIdle(
+  deploymentId: string,
+  timeoutMs = 3_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (state.locks.has(deploymentId) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 export function ensureTimer(deploymentId: string): void {
   if (state.timers.has(deploymentId)) return;
   const timer = setInterval(() => {
@@ -901,6 +928,7 @@ export async function stopDeployment(
   options: { closePosition?: boolean; reason?: string } = {},
 ): Promise<void> {
   stopTimer(deploymentId);
+  await waitForIdle(deploymentId);
 
   const deployment = await prisma.deployment.findUnique({
     where: { id: deploymentId },

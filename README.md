@@ -315,6 +315,9 @@ Salvaguardas, todas obligatorias:
   configurado, el despliegue se para solo y cierra su posición.
 - **Datos caducados**: si la vela más reciente del bróker está más allá de
   1,5 × temporalidad (mínimo 90 minutos), no se opera y se avisa.
+- **Símbolo coherente**: el símbolo del bróker debe ser la divisa de la
+  estrategia o una variante de tu bróker (`EURUSD.a`, `EURUSDm`); si no, no se
+  crea el despliegue, porque las señales y la orden no serían del mismo activo.
 - **Tamaño mínimo**: si el riesgo calculado no llega al lote mínimo del
   símbolo, no se envía la orden y se explica en el registro con el riesgo y el
   equity usados.

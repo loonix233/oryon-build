@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { stopTimer, waitForIdle } from "@/lib/live/runtime";
+import { symbolMatchesStrategy } from "@/lib/live/symbols";
 import { getLocalUser } from "@/lib/persistence/queries";
 import type { Strategy } from "@/lib/strategy/schema";
 
@@ -255,6 +257,13 @@ export async function createLiveDeployment(input: {
     return { ok: false, error: "Elige un símbolo del bróker." };
   }
 
+  if (!symbolMatchesStrategy(strategy.symbol, symbol)) {
+    return {
+      ok: false,
+      error: `El símbolo ${symbol} no corresponde a la estrategia, que se evalúa sobre ${strategy.symbol}. Elige la variante de tu bróker (por ejemplo ${strategy.symbol}.a).`,
+    };
+  }
+
   const riskPct = Math.min(100, Math.max(0.01, input.riskPct));
   const maxDailyLossPct = Math.min(100, Math.max(0, input.maxDailyLossPct));
   const mode: DeploymentMode = input.mode === "live" ? "live" : "dry";
@@ -290,6 +299,9 @@ export async function deleteLiveDeployment(
   if (deployment.status === "running") {
     return { ok: false, error: "Detén el despliegue antes de borrarlo." };
   }
+  // Apaga el temporizador y espera al ciclo en curso para no borrar a medias.
+  stopTimer(id);
+  await waitForIdle(id);
   await prisma.deployment.delete({ where: { id } });
   return { ok: true };
 }

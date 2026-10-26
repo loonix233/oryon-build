@@ -69,16 +69,14 @@ export async function POST(request: Request) {
       );
     }
   } catch (error) {
-    return Response.json(
-      {
-        ok: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "No se pudo validar el símbolo con el puente de MT5.",
-      },
-      { status: 503 },
-    );
+    const raw =
+      error instanceof Error
+        ? error.message
+        : "No se pudo validar el símbolo con el puente de MT5.";
+    const message = raw.startsWith("Símbolo no encontrado")
+      ? `El bróker no tiene el símbolo ${symbol}. Comprueba el nombre en tu terminal; las cuentas demo de MetaQuotes no ofrecen CFD de cripto.`
+      : raw;
+    return Response.json({ ok: false, error: message }, { status: 503 });
   }
 
   const result = await createLiveDeployment({

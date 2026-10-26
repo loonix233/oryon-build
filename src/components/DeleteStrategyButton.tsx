@@ -36,8 +36,12 @@ export function DeleteStrategyButton({
         { method: "DELETE" },
       );
 
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+
       if (!response.ok) {
-        setError("No se pudo eliminar.");
+        setError(payload?.error ?? "No se pudo eliminar.");
         return;
       }
 

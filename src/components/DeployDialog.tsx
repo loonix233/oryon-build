@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { symbolMatchesStrategy } from "@/lib/live/symbols";
 import { useRouter } from "next/navigation";
 import { formatNumber } from "@/lib/format";
 
@@ -112,9 +113,12 @@ export function DeployDialog({
   );
 
   const isRealAccount = account !== null && account.trade_mode !== 0;
+  const symbolMismatch =
+    symbol.trim().length > 0 && !symbolMatchesStrategy(defaultSymbol, symbol);
   const canSubmit =
     !submitting &&
     !bridgeError &&
+    !symbolMismatch &&
     symbol.trim().length > 0 &&
     (mode === "dry" || (accepted && (!isRealAccount || allowReal)));
 
@@ -322,6 +326,13 @@ export function DeployDialog({
                 {bridgeError
                   ? "Sin datos del bróker."
                   : "Sin coincidencias. Prueba otro nombre, por ejemplo EURUSD o XAUUSD."}
+              </p>
+            )}
+            {symbolMismatch && (
+              <p className="rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[10px] leading-relaxed text-down">
+                Esta estrategia se evalúa sobre {defaultSymbol}; {symbol} no es
+                una variante de ese símbolo, así que las señales no
+                corresponderían con la orden.
               </p>
             )}
             {selected && (
