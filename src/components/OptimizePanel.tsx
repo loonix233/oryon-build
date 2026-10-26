@@ -12,6 +12,13 @@ import {
 } from "@/lib/backtest/optimize";
 import type { BacktestMetrics } from "@/lib/backtest/types";
 import {
+  MAX_SENSITIVITY_VALUES,
+  SENSITIVITY_METRICS,
+  sensitivityMetricLabel,
+  type SensitivityMetric,
+  type SensitivityResult,
+} from "@/lib/backtest/sensitivity";
+import {
   MAX_WF_OPT_FOLDS,
   MIN_WF_OPT_FOLDS,
   type WalkForwardOptimizeFold,
@@ -58,6 +65,16 @@ interface OptimizeApiResponse {
 }
 
 interface WalkForwardApiResponse extends WalkForwardOptimizeResult {
+  ok: true;
+  barsUsed: number;
+  dataSource: "real" | "synthetic";
+  provider: string;
+  symbol: string;
+  timeframe: string;
+  warnings: string[];
+}
+
+interface SensitivityApiResponse extends SensitivityResult {
   ok: true;
   barsUsed: number;
   dataSource: "real" | "synthetic";
@@ -167,16 +184,18 @@ function expandValues(range: AxisRange, integer: boolean): number[] {
 }
 
 function paramLabel(key: string, value: number, axes: AxisConfig[]): string {
+  const formatted = value.toLocaleString("es-ES", { maximumFractionDigits: 2 });
+
   if (key.startsWith("indicator:")) {
     const axis = axes.find((item) => item.key === key);
     const kind = axis?.label.split(" ")[0] ?? "IND";
-    return `${kind} ${value}`;
+    return `${kind} ${formatted}`;
   }
 
-  if (key === "stopLossPct") return `SL ${value}%`;
-  if (key === "takeProfitPct") return `TP ${value}%`;
-  if (key === "maxBarsInTrade") return `${value} velas`;
-  return `${key} ${value}`;
+  if (key === "stopLossPct") return `SL ${formatted}%`;
+  if (key === "takeProfitPct") return `TP ${formatted}%`;
+  if (key === "maxBarsInTrade") return `${formatted} velas`;
+  return `${key} ${formatted}`;
 }
 
 export function OptimizePanel({
@@ -210,6 +229,17 @@ export function OptimizePanel({
     useState<WalkForwardApiResponse | null>(null);
   const [wfSignature, setWfSignature] = useState<string | null>(null);
 
+  const [heatX, setHeatX] = useState<string | null>(null);
+  const [heatY, setHeatY] = useState<string | null>(null);
+  const [heatMetric, setHeatMetric] =
+    useState<SensitivityMetric>("netProfit");
+  const [heatLoading, setHeatLoading] = useState(false);
+  const [heatError, setHeatError] = useState<string | null>(null);
+  const [heatIssues, setHeatIssues] = useState<string[]>([]);
+  const [heatResponse, setHeatResponse] =
+    useState<SensitivityApiResponse | null>(null);
+  const [heatSignature, setHeatSignature] = useState<string | null>(null);
+
   const rows = axes.map((axis) => {
     const range = ranges[axis.key] ?? {
       min: axis.min,
@@ -242,6 +272,28 @@ export function OptimizePanel({
     invalidRows.length === 0 &&
     !tooMany;
   const canRunWalkForward = canRun && !wfLoading;
+
+  const heatRows = rows.filter((row) => row.values.length >= 2);
+  const defaultHeatX = heatRows[0]?.axis.key ?? null;
+  const heatXKey =
+    heatRows.find((row) => row.axis.key === heatX)?.axis.key ?? defaultHeatX;
+  const heatYKey =
+    heatRows.find(
+      (row) => row.axis.key === heatY && row.axis.key !== heatXKey,
+    )?.axis.key ??
+    heatRows.find((row) => row.axis.key !== heatXKey)?.axis.key ??
+    null;
+  const heatXRow = rows.find((row) => row.axis.key === heatXKey);
+  const heatYRow = rows.find((row) => row.axis.key === heatYKey);
+  const heatTooMany =
+    (heatXRow?.values.length ?? 0) > MAX_SENSITIVITY_VALUES ||
+    (heatYRow?.values.length ?? 0) > MAX_SENSITIVITY_VALUES;
+  const canRunHeat =
+    !heatLoading &&
+    heatXKey !== null &&
+    heatYKey !== null &&
+    heatXKey !== heatYKey &&
+    !heatTooMany;
 
   const toggle = (key: string, value: boolean) => {
     setEnabled((current) => ({ ...current, [key]: value }));
@@ -349,14 +401,71 @@ export function OptimizePanel({
     }
   };
 
+  const changeHeat = (axis: "x" | "y", key: string) => {
+    if (axis === "x") {
+      setHeatX(key);
+      if (key === heatYKey) setHeatY(heatXKey);
+    } else {
+      setHeatY(key);
+      if (key === heatXKey) setHeatX(heatYKey);
+    }
+  };
+
+  const runSensitivity = async () => {
+    if (!canRunHeat || !heatXRow || !heatYRow) return;
+
+    setHeatLoading(true);
+    setHeatError(null);
+    setHeatIssues([]);
+    setAppliedKey(null);
+
+    try {
+      const request = await fetch("/api/optimize/sensitivity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          strategy,
+          bars,
+          dataSource,
+          metric: heatMetric,
+          axes: [
+            { key: heatXRow.axis.key, values: heatXRow.values },
+            { key: heatYRow.axis.key, values: heatYRow.values },
+          ],
+        }),
+      });
+
+      const data = await request.json();
+
+      if (!request.ok || !data.ok) {
+        setHeatError(data.error ?? "No se pudo calcular el mapa.");
+        setHeatIssues(Array.isArray(data.issues) ? data.issues : []);
+        setHeatResponse(null);
+        return;
+      }
+
+      setHeatResponse(data as SensitivityApiResponse);
+      setHeatSignature(signature);
+    } catch {
+      setHeatError("Fallo de red al calcular el mapa.");
+      setHeatResponse(null);
+    } finally {
+      setHeatLoading(false);
+    }
+  };
+
+  const applyParams = (params: Record<string, number>) => {
+    onApply(applyOptimization(strategy, params));
+    setAppliedKey(JSON.stringify(params));
+  };
+
   const apply = (candidate: OptimizeCandidate) => {
-    const key = JSON.stringify(candidate.params);
-    onApply(applyOptimization(strategy, candidate.params));
-    setAppliedKey(key);
+    applyParams(candidate.params);
   };
 
   const stale = response !== null && ranSignature !== signature;
   const wfStale = wfResponse !== null && wfSignature !== signature;
+  const heatStale = heatResponse !== null && heatSignature !== signature;
 
   return (
     <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
@@ -585,6 +694,136 @@ export function OptimizePanel({
               stale={wfStale}
             />
           ) : null}
+
+          <div className="mt-5 border-t border-line/70 pt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h4 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                Mapa de sensibilidad
+              </h4>
+              <p className="font-mono text-[10px] text-muted/60">
+                {heatXRow && heatYRow
+                  ? `${heatXRow.values.length} × ${heatYRow.values.length} = ${
+                      heatXRow.values.length * heatYRow.values.length
+                    } combinaciones`
+                  : ""}
+              </p>
+            </div>
+            <p className="mt-1 max-w-2xl text-[10.5px] leading-relaxed text-muted">
+              Cruza dos parámetros y pinta una métrica. Lo que buscas es una
+              meseta estable alrededor del mejor valor, no un pico aislado.
+            </p>
+
+            {heatRows.length < 2 ? (
+              <p className="mt-3 text-[11px] leading-relaxed text-muted">
+                Necesitas al menos dos parámetros con dos valores cada uno para
+                dibujar el mapa.
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 flex flex-wrap items-end gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
+                      Eje X
+                    </span>
+                    <select
+                      value={heatXKey ?? ""}
+                      onChange={(event) => changeHeat("x", event.target.value)}
+                      className="field min-w-[10rem]"
+                    >
+                      {heatRows.map((row) => (
+                        <option
+                          key={row.axis.key}
+                          value={row.axis.key}
+                          disabled={row.axis.key === heatYKey}
+                        >
+                          {row.axis.label} ({row.values.length})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
+                      Eje Y
+                    </span>
+                    <select
+                      value={heatYKey ?? ""}
+                      onChange={(event) => changeHeat("y", event.target.value)}
+                      className="field min-w-[10rem]"
+                    >
+                      {heatRows.map((row) => (
+                        <option
+                          key={row.axis.key}
+                          value={row.axis.key}
+                          disabled={row.axis.key === heatXKey}
+                        >
+                          {row.axis.label} ({row.values.length})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex flex-col gap-1">
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
+                      Métrica
+                    </span>
+                    <select
+                      value={heatMetric}
+                      onChange={(event) =>
+                        setHeatMetric(event.target.value as SensitivityMetric)
+                      }
+                      className="field min-w-[9rem]"
+                    >
+                      {SENSITIVITY_METRICS.map((metric) => (
+                        <option key={metric} value={metric}>
+                          {sensitivityMetricLabel(metric)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={runSensitivity}
+                    disabled={!canRunHeat}
+                    className="ml-auto rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {heatLoading ? "Calculando…" : "Calcular mapa"}
+                  </button>
+                </div>
+
+                {heatTooMany ? (
+                  <p className="mt-2 text-[10.5px] leading-relaxed text-down">
+                    Cada eje admite como máximo {MAX_SENSITIVITY_VALUES}{" "}
+                    valores. Reduce el rango o amplía el paso.
+                  </p>
+                ) : null}
+
+                {heatError ? (
+                  <div className="mt-3 rounded-lg border border-down/30 bg-down/[0.05] px-4 py-3 text-[12px] text-down">
+                    <p>{heatError}</p>
+                    {heatIssues.length > 0 ? (
+                      <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px]">
+                        {heatIssues.map((issue) => (
+                          <li key={issue}>{issue}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {heatResponse ? (
+                  <SensitivityHeatmap
+                    response={heatResponse}
+                    axes={axes}
+                    stale={heatStale}
+                    appliedKey={appliedKey}
+                    onApply={applyParams}
+                  />
+                ) : null}
+              </>
+            )}
+          </div>
         </div>
       ) : null}
     </section>
@@ -803,6 +1042,260 @@ function formatDelta(value: number): string {
   if (Math.abs(value) < 0.005) return "0,00 pp";
   return `${value > 0 ? "+" : ""}${formatNumber(value)} pp`;
 }
+
+function formatSensitivityValue(
+  value: number | null,
+  metric: SensitivityMetric,
+): string {
+  if (value === null) return "—";
+  if (metric === "netProfit") return formatPct(value);
+  if (metric === "maxDrawdown") return `${formatNumber(value)}%`;
+  return formatNumber(value);
+}
+
+function heatColor(
+  value: number,
+  metric: SensitivityMetric,
+  min: number,
+  max: number,
+  median: number,
+): string {
+  const drawdown = metric === "maxDrawdown";
+  const center = drawdown ? median : 0;
+  const spread = drawdown
+    ? max - min
+    : Math.max(Math.abs(min), Math.abs(max));
+  const delta = value - center;
+  const intensity = spread > 0 ? Math.min(1, Math.abs(delta) / spread) : 0;
+  const alpha = 0.06 + 0.32 * intensity;
+  const good = drawdown ? delta < 0 : value >= 0;
+
+  return good
+    ? `rgba(34, 139, 94, ${alpha.toFixed(3)})`
+    : `rgba(178, 60, 47, ${alpha.toFixed(3)})`;
+}
+
+function SensitivityHeatmap({
+  response,
+  axes,
+  stale,
+  appliedKey,
+  onApply,
+}: {
+  response: SensitivityApiResponse;
+  axes: AxisConfig[];
+  stale: boolean;
+  appliedKey: string | null;
+  onApply: (params: Record<string, number>) => void;
+}) {
+  const { x, y, cells, metric } = response;
+  const best = response.best;
+  const columns = x.values.length;
+
+  return (
+    <div className="mt-4 border-t border-line/70 pt-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+          {sensitivityMetricLabel(metric)} · {response.activeCells} de{" "}
+          {response.totalCells} celdas con operaciones
+        </p>
+        <p className="font-mono text-[10px] text-muted/60">
+          {response.barsUsed.toLocaleString("es-ES")} velas ·{" "}
+          {response.dataSource === "real" ? response.provider : "sintéticos"}
+        </p>
+      </div>
+
+      {stale ? (
+        <p className="mt-2 rounded-lg border border-accent-2/30 bg-accent-2/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-accent-2">
+          La estrategia o la muestra han cambiado desde este mapa. Vuelve a
+          calcularlo para que las celdas correspondan al editor actual.
+        </p>
+      ) : null}
+
+      <div className="mt-3 grid gap-px overflow-hidden rounded-lg border border-line bg-line/70 sm:grid-cols-2 lg:grid-cols-4">
+        <WalkForwardMetric
+          label="Mejor celda"
+          value={formatSensitivityValue(best?.value ?? null, metric)}
+          detail={
+            best
+              ? `${paramLabel(x.key, x.values[best.x], axes)} · ${paramLabel(
+                  y.key,
+                  y.values[best.y],
+                  axes,
+                )}`
+              : "sin operaciones"
+          }
+          toneClass={
+            best === null
+              ? "text-muted"
+              : metric === "maxDrawdown"
+                ? "text-up"
+                : best.value >= 0
+                  ? "text-up"
+                  : "text-down"
+          }
+        />
+        <WalkForwardMetric
+          label="Mediana"
+          value={formatSensitivityValue(response.medianValue, metric)}
+          detail={`${response.profitableCells} con retorno positivo`}
+          toneClass="text-ink/80"
+        />
+        <WalkForwardMetric
+          label="Rango"
+          value={`${formatSensitivityValue(
+            response.minValue,
+            metric,
+          )} → ${formatSensitivityValue(response.maxValue, metric)}`}
+          detail={
+            metric === "maxDrawdown"
+              ? "menos drawdown es mejor"
+              : "de peor a mejor"
+          }
+          toneClass="text-ink/80"
+        />
+        <WalkForwardMetric
+          label="Meseta"
+          value={`${formatNumber(response.plateauPct, 0)}%`}
+          detail="celdas cerca del mejor"
+          toneClass={
+            response.plateauPct >= 25
+              ? "text-up"
+              : response.plateauPct >= 10
+                ? "text-accent-2"
+                : "text-down"
+          }
+        />
+      </div>
+
+      {response.activeCells === 0 ? (
+        <p className="mt-3 text-[12px] leading-relaxed text-muted">
+          Ninguna combinación generó operaciones en esta muestra. Prueba otros
+          rangos o revisa las condiciones de entrada.
+        </p>
+      ) : (
+        <>
+          <p
+            className={`mt-3 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
+              response.plateauPct >= 25
+                ? "border-up/30 bg-up/[0.05] text-up"
+                : response.plateauPct >= 10
+                  ? "border-accent-2/30 bg-accent-2/[0.05] text-accent-2"
+                  : "border-down/30 bg-down/[0.05] text-down"
+            }`}
+          >
+            {response.plateauPct >= 25
+              ? `Meseta amplia: el ${formatNumber(
+                  response.plateauPct,
+                  0,
+                )}% de las celdas activas queda a medio camino del mejor valor. El resultado no depende de acertar un número exacto.`
+              : response.plateauPct >= 10
+                ? `Meseta estrecha: solo el ${formatNumber(
+                    response.plateauPct,
+                    0,
+                  )}% de las celdas activas se acerca al mejor valor. Comprueba que las celdas vecinas aguantan antes de confiar en esta combinación.`
+                : `Pico aislado: apenas el ${formatNumber(
+                    response.plateauPct,
+                    0,
+                  )}% de las celdas activas se acerca al mejor valor. Es probable que sea ruido de esta muestra.`}
+          </p>
+
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-separate border-spacing-1">
+              <thead>
+                <tr>
+                  <th className="px-2 py-1 text-left font-mono text-[9px] uppercase tracking-[0.1em] text-muted/60">
+                    Fila ↓ · Columna →
+                  </th>
+                  {x.values.map((value) => (
+                    <th
+                      key={value}
+                      className="px-2 py-1 text-center font-mono text-[10px] font-normal text-muted"
+                    >
+                      {paramLabel(x.key, value, axes)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {y.values.map((yValue, yIndex) => (
+                  <tr key={yValue}>
+                    <th className="whitespace-nowrap px-2 py-1 text-left font-mono text-[10px] font-normal text-muted">
+                      {paramLabel(y.key, yValue, axes)}
+                    </th>
+                    {x.values.map((xValue, xIndex) => {
+                      const cell = cells[yIndex * columns + xIndex];
+                      const params = {
+                        [x.key]: xValue,
+                        [y.key]: yValue,
+                      };
+                      const applied =
+                        appliedKey === JSON.stringify(params);
+                      const isBest =
+                        best !== null && best.x === xIndex && best.y === yIndex;
+
+                      return (
+                        <td key={xValue} className="p-0">
+                          <button
+                            type="button"
+                            onClick={() => onApply(params)}
+                            title={`Aplicar ${paramLabel(
+                              x.key,
+                              xValue,
+                              axes,
+                            )} · ${paramLabel(y.key, yValue, axes)}`}
+                            style={{
+                              backgroundColor:
+                                cell.value === null
+                                  ? undefined
+                                  : heatColor(
+                                      cell.value,
+                                      metric,
+                                      response.minValue ?? 0,
+                                      response.maxValue ?? 0,
+                                      response.medianValue ?? 0,
+                                    ),
+                            }}
+                            className={`flex h-14 w-full min-w-[66px] flex-col items-center justify-center rounded-md border px-1.5 font-mono text-[10.5px] transition hover:border-accent/60 ${
+                              applied
+                                ? "border-up/50 ring-1 ring-up/40"
+                                : isBest
+                                  ? "border-accent/50 ring-1 ring-accent/40"
+                                  : "border-line/60"
+                            }`}
+                          >
+                            <span className="text-ink/85">
+                              {formatSensitivityValue(cell.value, metric)}
+                            </span>
+                            <span className="mt-0.5 text-[8.5px] uppercase tracking-[0.08em] text-muted/70">
+                              {cell.value === null
+                                ? "sin ops"
+                                : `${cell.metrics.totalTrades} ops`}
+                            </span>
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="mt-2 text-[10px] leading-relaxed text-muted/60">
+            {metric === "maxDrawdown"
+              ? "Verde = menos drawdown, rojo = más; la intensidad marca la distancia a la mediana."
+              : "Verde = resultado positivo, rojo = negativo; la intensidad crece con la magnitud."}{" "}
+            Clic en una celda para llevar esos dos parámetros al editor; no
+            guarda ni ejecuta nada. La meseta mide cuántas celdas activas quedan
+            a medio camino entre la mediana y el mejor valor.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 
 function WalkForwardResults({
   response,

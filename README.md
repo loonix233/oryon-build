@@ -28,6 +28,8 @@ través de un puente local, siempre empezando en simulación.
   ranking por retorno, profit factor, Sharpe o equilibrio riesgo/beneficio
 - Validar esos parámetros con walk-forward: entrenar en un tramo y medir en el
   siguiente, comparando contra la estrategia sin reoptimizar
+- Ver si el óptimo está rodeado de vecinos parecidos con un mapa de sensibilidad
+  de dos parámetros, antes de darle credibilidad
 - Servir de base para que la IA proponga definiciones revisables
 - Guardar cada propuesta del operador IA y seguirla **en papel** con las velas
   posteriores: entrada, stop, objetivo o caducidad, sin enviar órdenes
@@ -145,6 +147,7 @@ src/
     api/walkforward/route.ts    Análisis por tramos contiguos
     api/optimize/route.ts       Optimización por rejilla de parámetros
     api/optimize/walkforward/route.ts  Validación out-of-sample por tramos
+    api/optimize/sensitivity/route.ts  Mapa de sensibilidad de dos parámetros
     api/ai/strategy/route.ts    Propuesta de estrategia con IA
     api/ai/chart/route.ts       Operador IA sobre el gráfico de velas
     api/ai/proposals/route.ts   Historial de propuestas y estadísticas
@@ -211,6 +214,7 @@ src/
       robustness.ts       Walk-forward y Monte Carlo
       optimize.ts         Validación de ejes, rejilla, scoring y ranking
       walkforward-optimize.ts  Entrenamiento anclado y prueba out-of-sample
+      sensitivity.ts      Mapa 2D, métricas, mejor celda y meseta
       indicators.ts       SMA, EMA, RSI, ATR
       metrics.ts          Métricas agregadas
       types.ts
@@ -370,6 +374,46 @@ sin rodeos: es la señal típica de sobreajuste o de un cambio de régimen. Cada
 tramo recalcula sus indicadores, así que el primero pierde el calentamiento
 previo. La ruta es `POST /api/optimize/walkforward` y la lógica pura está en
 `src/lib/backtest/walkforward-optimize.ts`.
+
+### Mapa de sensibilidad
+
+El ranking devuelve un ganador, pero no dice si ese ganador está solo. El **mapa
+de sensibilidad** cruza exactamente dos parámetros y pinta una métrica en cada
+celda, para ver si alrededor del mejor valor hay una meseta o un precipicio. Un
+óptimo rodeado de resultados malos suele ser ruido de la muestra.
+
+Límites del mapa:
+
+| Límite | Valor |
+| --- | --- |
+| Ejes | Exactamente 2 |
+| Valores por eje | 12 (mínimo 2) |
+| Celdas | 144 |
+
+Métricas disponibles:
+
+- **Retorno neto** (por defecto), **Profit factor**, **Sharpe** y **Equilibrado**:
+  más es mejor.
+- **Drawdown**: menos es mejor. El mejor se elige por el menor drawdown, no por
+  el mayor.
+
+Cada celda es una ejecución completa del mismo motor determinista, con el resto
+de la estrategia intacta. Las celdas sin operaciones se muestran como «sin ops»
+y no entran en la mediana ni en el cálculo de la meseta.
+
+La lectura de robustez usa una regla explícita: se toma la mediana de las celdas
+activas y se marca como «cerca del mejor» toda celda que supera el punto medio
+entre esa mediana y el mejor valor. El porcentaje resultante es la **meseta**:
+
+- **≥ 25 %**: meseta amplia. El resultado no depende de acertar un número exacto.
+- **10–25 %**: meseta estrecha. Hay que comprobar que las celdas vecinas aguantan.
+- **< 10 %**: pico aislado. Probablemente sea ruido de esta muestra.
+
+Hacer clic en una celda lleva esos dos parámetros al editor, igual que **Aplicar**
+en el ranking: no guarda, no ejecuta y no envía órdenes. Si la estrategia o la
+muestra cambian, el mapa se marca como obsoleto en lugar de fingir que sigue
+siendo válido. La ruta es `POST /api/optimize/sensitivity` y la lógica pura está
+en `src/lib/backtest/sensitivity.ts`.
 
 ## Exportación a MQL5
 
@@ -631,6 +675,8 @@ ni llaman a proveedores. Cubren:
   determinista y descarte de combinaciones sin operaciones;
 - walk-forward: tramos contiguos sin solapes, ventana anclada, determinismo,
   encadenado del retorno y comparación con la base;
+- mapa de sensibilidad: rejilla 2D ordenada, mejor celda según la métrica,
+  drawdown invertido, determinismo, celdas sin operaciones y límites de ejes;
 - formato de números, porcentajes y precios en `es-ES`.
 
 El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
@@ -689,6 +735,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.
 13. ✅ **Optimización de parámetros** — rejilla acotada sobre el motor determinista, ranking por objetivo, línea base y aplicación al editor sin guardar ni ejecutar.
 14. ✅ **Validación walk-forward** — entrenamiento anclado por tramos, prueba out-of-sample y comparación contra la estrategia sin reoptimizar.
+15. ✅ **Mapa de sensibilidad** — rejilla 2D de dos parámetros con lectura de meseta, métricas de riesgo y aplicación de una celda al editor sin guardar ni ejecutar.
 
 ## Licencia
 
