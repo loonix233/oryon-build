@@ -316,13 +316,69 @@ async function CopyContent({
               </li>
               <li>
                 <span className="font-mono text-[10px] text-accent">02</span>{" "}
-                Pulsa «copiar»: MQL5 abre MetaTrader 5 y te suscribes una vez.
+                Apunta su nombre y búscala en MT5: Navegador → Señales.
               </li>
               <li>
                 <span className="font-mono text-[10px] text-accent">03</span>{" "}
-                El terminal copia solo. Oryon vigila y puede cerrar todo.
+                Suscríbete una vez. El terminal copia solo; Oryon vigila.
               </li>
             </ol>
+
+            <details className="group mt-3 border-t border-accent/15 pt-3">
+              <summary className="cursor-pointer list-none font-mono text-[9px] uppercase tracking-[0.18em] text-accent marker:content-none">
+                Guía paso a paso en MetaTrader 5
+                <span className="ml-1.5 inline-block transition group-open:rotate-90">
+                  ›
+                </span>
+              </summary>
+              <ol className="mt-3 grid gap-2 text-[11.5px] leading-relaxed text-muted">
+                <li>
+                  <span className="font-mono text-[10px] text-accent">1.</span>{" "}
+                  Crea una cuenta en{" "}
+                  <Link
+                    href="https://www.mql5.com/es"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="text-accent underline decoration-accent/30 underline-offset-2"
+                  >
+                    mql5.com
+                  </Link>{" "}
+                  con el mismo correo que usas en MT5. Es gratis.
+                </li>
+                <li>
+                  <span className="font-mono text-[10px] text-accent">2.</span>{" "}
+                  En MT5: <strong className="text-ink/80">Herramientas →
+                  Opciones → Comunidad</strong> y entra con esa cuenta.
+                </li>
+                <li>
+                  <span className="font-mono text-[10px] text-accent">3.</span>{" "}
+                  Abre el <strong className="text-ink/80">Navegador</strong> y
+                  pulsa la pestaña <strong className="text-ink/80">Señales</strong>.
+                  Busca el nombre exacto de la señal que elegiste.
+                </li>
+                <li>
+                  <span className="font-mono text-[10px] text-accent">4.</span>{" "}
+                  Clic derecho → <strong className="text-ink/80">Suscribirse</strong>.
+                  Elige tu cuenta demo y confirma. A partir de ahí MT5 replica
+                  cada operación del trader.
+                </li>
+                <li>
+                  <span className="font-mono text-[10px] text-accent">5.</span>{" "}
+                  Vuelve aquí y pulsa <strong className="text-ink/80">abrir</strong>{" "}
+                  en «En seguimiento» para ver la ficha, o revisa las posiciones
+                  copiadas en <strong className="text-ink/80">Posiciones
+                  externas</strong>.
+                </li>
+              </ol>
+              <p className="mt-3 rounded-lg border border-accent/20 bg-paper/60 px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+                Usa siempre una cuenta <strong className="text-ink/80">demo</strong>.
+                Algunas señales no admiten demos y otras son de pago: elige una
+                <strong className="text-ink/80"> gratis</strong> que permita demo.
+                Si no aparece en la lista de MT5, la señal está cerrada a nuevos
+                suscriptores.
+              </p>
+            </details>
+
           </div>
         </div>
       </section>
