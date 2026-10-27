@@ -47,8 +47,8 @@ INITIALIZED = False
 
 
 def load_env() -> None:
-    """Carga .env y .env.local sin depender de dotenv."""
-    for name in (".env", ".env.local"):
+    """Carga .env, .env.local y .env.source sin depender de dotenv."""
+    for name in (".env", ".env.local", ".env.source"):
         path = ROOT / name
         if not path.exists():
             continue
@@ -71,10 +71,45 @@ DRY_RUN = os.environ.get("ORYON_BRIDGE_DRY_RUN", "").lower() in {
     "yes",
 }
 
+# Modo "trade": opera en la cuenta del terminal abierto (destino).
+# Modo "source": se conecta a una cuenta ajena con contraseña de inversor y
+# solo permite lecturas. Es el terminal que Oryon usa para espiar al trader.
+MODE = os.environ.get("ORYON_BRIDGE_MODE", "trade").strip().lower()
+SOURCE_PATH = os.environ.get("ORYON_SOURCE_TERMINAL_PATH", "").strip()
+SOURCE_LOGIN = int(os.environ.get("ORYON_SOURCE_LOGIN", "0") or 0)
+SOURCE_PASSWORD = os.environ.get("ORYON_SOURCE_PASSWORD", "")
+SOURCE_SERVER = os.environ.get("ORYON_SOURCE_SERVER", "").strip()
+SOURCE_PORTABLE = os.environ.get("ORYON_SOURCE_PORTABLE", "1").lower() in {
+    "1",
+    "true",
+    "yes",
+}
+
 
 def ensure_connection() -> None:
     global INITIALIZED
     if INITIALIZED and mt5.terminal_info() is not None:
+        return
+    if MODE == "source":
+        if not SOURCE_PATH or not SOURCE_LOGIN:
+            INITIALIZED = False
+            raise RuntimeError(
+                "El puente de origen necesita ORYON_SOURCE_TERMINAL_PATH y "
+                "ORYON_SOURCE_LOGIN. Revisa .env.source."
+            )
+        if not mt5.initialize(
+            SOURCE_PATH,
+            login=SOURCE_LOGIN,
+            password=SOURCE_PASSWORD,
+            server=SOURCE_SERVER,
+            timeout=60_000,
+            portable=SOURCE_PORTABLE,
+        ):
+            INITIALIZED = False
+            raise RuntimeError(
+                f"No se pudo abrir la cuenta de origen: {mt5.last_error()}"
+            )
+        INITIALIZED = True
         return
     if not mt5.initialize():
         INITIALIZED = False
@@ -533,6 +568,7 @@ class Handler(BaseHTTPRequestHandler):
                         {
                             "ok": True,
                             "version": VERSION,
+                            "mode": MODE,
                             "dryRun": DRY_RUN,
                             "terminal": terminal_payload(),
                             "account": account_payload(),
@@ -602,6 +638,17 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             with MT5_LOCK:
                 ensure_connection()
+                if MODE == "source":
+                    self._send(
+                        403,
+                        {
+                            "error": (
+                                "El puente de origen es de solo lectura: no "
+                                "puede operar en la cuenta del trader."
+                            )
+                        },
+                    )
+                    return
                 if parsed.path == "/order":
                     payload = send_market_order(body)
                 elif parsed.path == "/close":
@@ -645,12 +692,17 @@ def main() -> None:
         raise SystemExit(1)
 
     print(
-        f"Oryon Bridge {VERSION} en http://{HOST}:{PORT} | "
+        f"Oryon Bridge {VERSION} [{MODE}] en http://{HOST}:{PORT} | "
         f"cuenta {account['login'] if account else '?'} "
         f"({account['server'] if account else '?'}) | "
         f"algo trading {'ON' if terminal.get('trade_allowed') else 'OFF'}",
         flush=True,
     )
+    if MODE == "source":
+        print(
+            "Modo origen: solo lectura. No se pueden enviar órdenes desde aquí.",
+            flush=True,
+        )
     if DRY_RUN:
         print("Modo dry-run global: no se envían órdenes reales.", flush=True)
 

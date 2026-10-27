@@ -5,8 +5,11 @@ import { Nav } from "@/components/Nav";
 import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
 import { FollowSignalButton } from "@/components/FollowSignalButton";
+import { MirrorPanel } from "@/components/MirrorPanel";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { ensureMirrorRuntime } from "@/lib/copy/mirror";
+import { sourceHealth } from "@/lib/copy/source";
 import {
   MAX_DRAWDOWN,
   MIN_PROFIT_FACTOR,
@@ -219,6 +222,18 @@ async function CopyContent({
       }),
       loadBridge(),
     ]);
+
+  ensureMirrorRuntime();
+
+  const [mirrorLink, mirrorOrders, mirrorSource] = await Promise.all([
+    prisma.mirrorLink.findUnique({ where: { userId: user.id } }),
+    prisma.mirrorOrder.findMany({
+      where: { link: { userId: user.id } },
+      orderBy: { openedAt: "desc" },
+      take: 20,
+    }),
+    sourceHealth().catch(() => null),
+  ]);
 
   const watched = new Set(follows.map((follow) => follow.signalId));
   const lastSync = signals[0]?.lastSeenAt ?? null;
@@ -697,6 +712,49 @@ async function CopyContent({
           })}
         </div>
       )}
+
+      <MirrorPanel
+        link={
+          mirrorLink
+            ? {
+                enabled: mirrorLink.enabled,
+                allowReal: mirrorLink.allowReal,
+                riskPct: mirrorLink.riskPct,
+                maxPositions: mirrorLink.maxPositions,
+                maxDailyLossPct: mirrorLink.maxDailyLossPct,
+                lastTickAt: mirrorLink.lastTickAt?.toISOString() ?? null,
+                lastError: mirrorLink.lastError,
+              }
+            : null
+        }
+        source={
+          mirrorSource
+            ? {
+                ok: true,
+                login: mirrorSource.account?.login ?? null,
+                server: mirrorSource.account?.server ?? "",
+                equity: mirrorSource.account?.equity ?? 0,
+                currency: mirrorSource.account?.currency ?? "",
+                positions: mirrorSource.positions,
+              }
+            : {
+                ok: false,
+                error:
+                  "Arranca el segundo puente con npm run mt5:source y revisa .env.source.",
+              }
+        }
+        orders={mirrorOrders.map((order) => ({
+          id: order.id,
+          sourceTicket: order.sourceTicket,
+          symbol: order.symbol,
+          side: order.side,
+          volume: order.volume,
+          destTicket: order.destTicket,
+          status: order.status,
+          error: order.error,
+          openedAt: order.openedAt.toISOString(),
+        }))}
+      />
 
       <section className="mt-10 border-t border-line pt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-3">

@@ -685,6 +685,70 @@ Un historial bueno no garantiza ganar: el copy añade deslizamiento, comisiones
 y retraso, y muchas señales con crecimiento enorme tienen drawdowns que
 liquidarían una cuenta pequeña. Empieza en demo.
 
+### Espejo real desde una cuenta origen
+
+Además del copy nativo de MQL5, Oryon puede replicar **cualquier** cuenta a la
+que tengas acceso de lectura: la de un amigo, una demo tuya o una cuenta de
+señal con contraseña de inversor. Lo hace con dos puentes locales y sin que la
+contraseña llegue nunca a la base de datos ni al navegador.
+
+```
+cuenta origen (contraseña de inversor)          tu cuenta destino
+  puente 8766 · solo lectura        ──────▶     puente 8765 · opera
+  Oryon lee posiciones                          Oryon envía las órdenes
+```
+
+| Pieza | Dónde vive |
+| --- | --- |
+| Contraseña de inversor | `.env.source` (fuera de git) |
+| Configuración y tickets | `MirrorLink` y `MirrorOrder` en SQLite |
+| Segundo terminal | `.mt5-source/` (copia portable, ignorada por git) |
+| Motor de copia | `src/lib/copy/mirror.ts` |
+
+**Puesta en marcha**
+
+1. En la cuenta origen, consigue el **login**, el **servidor** y la
+   **contraseña de inversor** (no la maestra).
+2. Crea `.env.source` junto a `package.json`:
+
+   ```
+   ORYON_SOURCE_LOGIN=12345678
+   ORYON_SOURCE_PASSWORD=contraseña-de-inversor
+   ORYON_SOURCE_SERVER=MetaQuotes-Demo
+   ```
+
+3. Arranca el segundo terminal:
+
+   ```
+   npm run mt5:source
+   ```
+
+   La primera vez copia MetaTrader 5 a `.mt5-source/` (~350 MB) para no tocar
+   el terminal donde operas. El puente de origen escucha en el puerto 8766 y
+   rechaza cualquier orden con un `403`.
+4. Deja el terminal destino abierto con su puente (`npm run mt5:bridge`).
+5. En `/copy`, panel **Espejo real**, pulsa *Activar espejo*.
+
+**Qué replica y con qué límites**
+
+- Lote proporcional al cociente de equity entre origen y destino. Si el origen
+  trae stop, además se recorta para no arriesgar más de `riskPct` (por defecto
+  1 %) del equity destino por operación.
+- Se copian como máximo `maxPositions` posiciones (3 por defecto); el resto se
+  omite y se explica el motivo en el panel.
+- Cuando el origen cierra una posición, Oryon cierra la copia. Si cierras la
+  copia a mano, Oryon la da por cerrada y no la reabre.
+- Si la pérdida realizada del día supera `maxDailyLossPct` (3 % por defecto),
+  cierra lo replicado, apaga el espejo y lo deja anotado.
+- Las órdenes llevan `magic = 770001`, distinto del de los despliegues, para
+  poder identificar y cerrar solo lo copiado.
+- Si el destino es una cuenta **real** y no marcas *Permitir cuenta real*, el
+  espejo no envía nada.
+
+El tick corre cada 5 segundos mientras `npm run dev` esté vivo. Solo funciona
+con el PC encendido y los dos terminales abiertos: no hay servidor remoto ni
+ejecución en la nube.
+
 ## Generación con IA
 
 El laboratorio incluye **Proponer con IA**: describes la estrategia en español y

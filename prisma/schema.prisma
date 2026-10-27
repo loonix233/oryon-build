@@ -32,6 +32,7 @@ model User {
   aiProposals     AiProposal[]
   emailTokens     EmailToken[]
   copyFollows     CopyFollow[]
+  mirrorLink      MirrorLink?
 }
 
 /// Token de un solo uso para verificar el correo o restablecer la contraseña.
@@ -333,4 +334,51 @@ model CopyFollow {
 
   @@unique([userId, signalId])
   @@index([userId, status])
+}
+
+/// Configuración del espejo real: Oryon lee una cuenta origen con contraseña
+/// de inversor (puente en modo solo lectura) y replica en el terminal destino.
+/// La contraseña nunca se guarda aquí: vive en `.env.source`.
+model MirrorLink {
+  id              String        @id @default(cuid())
+  userId          String        @unique
+  enabled         Boolean       @default(false)
+  /// Sin esto, si el destino es una cuenta real el espejo no envía nada.
+  allowReal       Boolean       @default(false)
+  /// Riesgo máximo por operación copiada, en % del equity destino.
+  riskPct         Float         @default(1)
+  maxPositions    Int           @default(3)
+  /// Si la pérdida del día supera este %, se cierran las copias y se para.
+  maxDailyLossPct Float         @default(3)
+  lastTickAt      DateTime?
+  lastError       String        @default("")
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders          MirrorOrder[]
+
+  @@index([enabled])
+}
+
+/// Una posición replicada. El ticket de origen evita copiarla dos veces y
+/// permite cerrarla cuando el trader la cierre.
+model MirrorOrder {
+  id           String     @id @default(cuid())
+  linkId       String
+  sourceTicket String
+  sourceSymbol String
+  symbol       String
+  /// long | short
+  side         String
+  volume       Float
+  destTicket   String     @default("")
+  /// open | closed | error
+  status       String     @default("open")
+  error        String     @default("")
+  openedAt     DateTime   @default(now())
+  closedAt     DateTime?
+  link         MirrorLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@unique([linkId, sourceTicket])
+  @@index([linkId, status])
 }

@@ -55,3 +55,6 @@ dev.log
 
 .mail-outbox.jsonl
 bridge.log
+
+# segundo terminal portable para leer la cuenta origen del espejo
+/.mt5-source/

@@ -17,7 +17,8 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "ai:proxy": "npx --yes copilot-api-node20@latest start --no-error-reporting",
-    "mt5:bridge": "python bridge/oryon_mt5_bridge.py"
+    "mt5:bridge": "python bridge/oryon_mt5_bridge.py",
+    "mt5:source": "node scripts/mt5-source.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
