@@ -37,13 +37,16 @@ través de un puente local, siempre empezando en simulación.
   simulación (dry) y, con consentimiento explícito, en modo live
 - Probar el laboratorio sin cuenta; guardar estrategias, usar la IA, consultar
   el historial y operar exige sesión, con cada cuenta aislada del resto
+- Gestionar la cuenta en local: cambiar la contraseña, descargar una
+  exportación JSON de todos los datos y borrar la cuenta con confirmación
 
 **No hace todavía:**
 
 - Gestión de credenciales de broker (el puente usa la sesión de la terminal que
   ya está abierta en tu equipo)
 - Cripto en vivo (MetaQuotes-Demo no ofrece CFD de cripto)
-- Recuperación de contraseña por correo
+- Verificación de correo y recuperación de contraseña por email (necesitan un
+  proveedor externo; la contraseña se cambia desde `/cuenta`)
 - Puntuación única de "fiabilidad"
 
 ## Arrancar
@@ -55,9 +58,10 @@ npm run dev
 npm run mt5:bridge   # opcional: puente local a MetaTrader 5 (ver «Ejecución en vivo»)
 ```
 
-Abre http://localhost:3000. La primera vez te pedirá crear una cuenta; sin
-sesión iniciada no se puede abrir el laboratorio, la biblioteca ni `/operar`.
-El laboratorio está en `/lab` y la biblioteca en `/strategies`.
+Abre http://localhost:3000. La portada, el laboratorio (`/lab`) y los cálculos
+son públicos; guardar estrategias, usar la IA, consultar la biblioteca
+(`/strategies`), el operador y operar exigen sesión. La cuenta se gestiona en
+`/cuenta`.
 
 ## Cuentas y sesiones
 
@@ -95,6 +99,12 @@ El laboratorio está en `/lab` y la biblioteca en `/strategies`.
 - **Datos anteriores al registro**: si vienes de la versión de un solo usuario,
   la primera cuenta que se registre hereda las estrategias y despliegues de
   `local@oryon.local` y esa cuenta interna se elimina. Solo ocurre una vez.
+- **Gestión de cuenta** en `/cuenta`: cambiar la contraseña (pide la actual,
+  cierra el resto de sesiones y abre una nueva), descargar un JSON con el
+  usuario, estrategias, versiones, backtests, despliegues, órdenes, eventos,
+  snapshots y propuestas IA (nunca el hash ni las sesiones) y borrar la cuenta
+  escribiendo el correo y la contraseña. El borrado usa las cascadas del
+  esquema: desaparecen estrategias, despliegues, historial y propuestas.
 
 Variables relacionadas:
 
@@ -746,7 +756,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
 8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
-9. ✅ **Cuentas y sesiones** — registro con scrypt, sesión en base de datos y datos aislados por usuario; el laboratorio se prueba sin cuenta y guardar, la IA, el historial y operar exigen sesión.
+9. ✅ **Cuentas y sesiones** - registro con scrypt, sesión en base de datos y datos aislados por usuario; el laboratorio se prueba sin cuenta y guardar, la IA, el historial y operar exigen sesión. La cuenta se gestiona en `/cuenta`: contraseña, exportación JSON y borrado.
 10. ✅ **Gráfico de velas y operador IA** — velas con hover de precio, selector de cripto y propuesta de operación dibujada sobre el gráfico, sin enviar órdenes.
 11. ✅ **Historial del operador y modo papel** — cada propuesta se guarda, se resuelve con velas posteriores y se resume en `/operador`, sin órdenes ni dinero.
 12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.

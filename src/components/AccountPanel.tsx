@@ -1,0 +1,287 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+interface AccountPanelProps {
+  user: { id: string; email: string; name: string | null };
+  stats: { strategies: number; deployments: number; aiProposals: number };
+}
+
+export function AccountPanel({ user, stats }: AccountPanelProps) {
+  const router = useRouter();
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordOk, setPasswordOk] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
+
+  const [deleteEmail, setDeleteEmail] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  async function changePassword(event: React.FormEvent) {
+    event.preventDefault();
+    setPasswordError(null);
+    setPasswordOk(false);
+    setPasswordLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setPasswordError(data.error ?? "No se pudo cambiar la contraseña.");
+        return;
+      }
+
+      setPasswordOk(true);
+      setCurrentPassword("");
+      setNewPassword("");
+    } catch {
+      setPasswordError("Fallo de red al cambiar la contraseña.");
+    } finally {
+      setPasswordLoading(false);
+    }
+  }
+
+  async function exportData() {
+    try {
+      const response = await fetch("/api/account/export");
+      if (!response.ok) return;
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `oryon-export-${Date.now()}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      // Silencioso
+    }
+  }
+
+  async function deleteAccount(event: React.FormEvent) {
+    event.preventDefault();
+    setDeleteError(null);
+
+    if (deleteEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+      setDeleteError("El correo no coincide con el de esta cuenta.");
+      return;
+    }
+
+    setDeleteLoading(true);
+
+    try {
+      const response = await fetch("/api/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: deletePassword }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setDeleteError(data.error ?? "No se pudo borrar la cuenta.");
+        return;
+      }
+
+      router.push("/");
+      router.refresh();
+    } catch {
+      setDeleteError("Fallo de red al borrar la cuenta.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+      <div className="flex flex-col gap-6">
+        <section className="card-shadow rounded-xl border border-line bg-surface">
+          <header className="border-b border-line px-6 py-5 sm:px-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
+              perfil
+            </p>
+            <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
+              Datos de la cuenta
+            </h2>
+          </header>
+          <div className="flex flex-col gap-4 px-6 py-6 sm:px-8">
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
+                correo
+              </p>
+              <p className="mt-2 text-[14px] text-ink">{user.email}</p>
+            </div>
+            <div>
+              <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
+                nombre
+              </p>
+              <p className="mt-2 text-[14px] text-ink">
+                {user.name ?? "Sin nombre"}
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-line px-4 py-3">
+                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
+                  estrategias
+                </p>
+                <p className="mt-2 text-[18px] text-ink">{stats.strategies}</p>
+              </div>
+              <div className="rounded-lg border border-line px-4 py-3">
+                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
+                  despliegues
+                </p>
+                <p className="mt-2 text-[18px] text-ink">{stats.deployments}</p>
+              </div>
+              <div className="rounded-lg border border-line px-4 py-3">
+                <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
+                  propuestas IA
+                </p>
+                <p className="mt-2 text-[18px] text-ink">{stats.aiProposals}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="card-shadow rounded-xl border border-line bg-surface">
+          <header className="border-b border-line px-6 py-5 sm:px-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
+              seguridad
+            </p>
+            <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
+              Cambiar contraseña
+            </h2>
+          </header>
+          <form
+            onSubmit={changePassword}
+            className="flex flex-col gap-4 px-6 py-6 sm:px-8"
+          >
+            <label className="flex flex-col gap-2 text-[12px] text-muted">
+              Contraseña actual
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-[12px] text-muted">
+              Nueva contraseña (mínimo 8 caracteres)
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
+                minLength={8}
+                required
+              />
+            </label>
+            {passwordError ? (
+              <p className="text-[12px] text-down">{passwordError}</p>
+            ) : null}
+            {passwordOk ? (
+              <p className="text-[12px] text-accent">
+                Contraseña actualizada. Se han cerrado las demás sesiones.
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={passwordLoading}
+              className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
+            >
+              {passwordLoading ? "Guardando…" : "Actualizar contraseña"}
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <div className="flex flex-col gap-6">
+        <section className="card-shadow rounded-xl border border-line bg-surface">
+          <header className="border-b border-line px-6 py-5 sm:px-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
+              datos
+            </p>
+            <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
+              Exportar
+            </h2>
+            <p className="mt-2 text-[12px] leading-[1.8] text-muted">
+              Descarga un JSON con usuario, estrategias, versiones, backtests,
+              despliegues, eventos, órdenes, snapshots y propuestas IA.
+            </p>
+          </header>
+          <div className="px-6 py-6 sm:px-8">
+            <button
+              type="button"
+              onClick={exportData}
+              className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+            >
+              Descargar exportación JSON
+            </button>
+          </div>
+        </section>
+
+        <section className="card-shadow rounded-xl border border-down/30 bg-surface">
+          <header className="border-b border-down/30 px-6 py-5 sm:px-8">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-down">
+              zona de peligro
+            </p>
+            <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
+              Borrar cuenta
+            </h2>
+            <p className="mt-2 text-[12px] leading-[1.8] text-muted">
+              Esta acción es irreversible. Se eliminarán todas las estrategias,
+              versiones, backtests, despliegues, órdenes, eventos, snapshots y
+              propuestas IA asociadas.
+            </p>
+          </header>
+          <form
+            onSubmit={deleteAccount}
+            className="flex flex-col gap-4 px-6 py-6 sm:px-8"
+          >
+            <label className="flex flex-col gap-2 text-[12px] text-muted">
+              Confirma tu correo
+              <input
+                type="email"
+                value={deleteEmail}
+                onChange={(event) => setDeleteEmail(event.target.value)}
+                placeholder={user.email}
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-down/60 focus:outline-none"
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-2 text-[12px] text-muted">
+              Contraseña
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(event) => setDeletePassword(event.target.value)}
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-down/60 focus:outline-none"
+                required
+              />
+            </label>
+            {deleteError ? (
+              <p className="text-[12px] text-down">{deleteError}</p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={deleteLoading}
+              className="self-start rounded-full bg-down px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-down/90 disabled:opacity-50"
+            >
+              {deleteLoading ? "Borrando…" : "Borrar cuenta definitivamente"}
+            </button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}

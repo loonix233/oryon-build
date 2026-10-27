@@ -24,12 +24,19 @@ export async function NavUser() {
 
   return (
     <span className="flex items-center gap-3">
-      <span
+      <Link
+        href="/cuenta"
         title={user.email}
-        className="hidden max-w-[150px] truncate font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:block"
+        className="hidden max-w-[150px] truncate font-mono text-[10px] uppercase tracking-[0.12em] text-muted transition hover:text-ink sm:block"
       >
         {label}
-      </span>
+      </Link>
+      <Link
+        href="/cuenta"
+        className="rounded-full border border-line px-2.5 py-1 text-[11px] text-muted transition hover:text-ink sm:hidden"
+      >
+        Cuenta
+      </Link>
       <LogoutButton />
     </span>
   );
