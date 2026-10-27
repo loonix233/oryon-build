@@ -27,6 +27,7 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string | null;
+  emailVerifiedAt: Date | null;
 }
 
 function hashToken(token: string): string {
@@ -48,7 +49,14 @@ export const getSessionUser = cache(
       where: { id },
       select: {
         expiresAt: true,
-        user: { select: { id: true, email: true, name: true } },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            emailVerifiedAt: true,
+          },
+        },
       },
     });
 

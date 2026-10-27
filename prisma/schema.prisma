@@ -18,16 +18,36 @@ datasource db {
 }
 
 model User {
-  id           String      @id @default(cuid())
-  email        String      @unique
-  name         String?
+  id              String      @id @default(cuid())
+  email           String      @unique
+  name            String?
   /// Hash scrypt de la contraseña. Vacío en cuentas antiguas sin acceso.
-  passwordHash String      @default("")
-  createdAt    DateTime    @default(now())
-  strategies   Strategy[]
-  deployments  Deployment[]
-  sessions     Session[]
-  aiProposals  AiProposal[]
+  passwordHash    String      @default("")
+  /// Fecha en que se confirmó el correo; null si aún no se ha verificado.
+  emailVerifiedAt DateTime?
+  createdAt       DateTime    @default(now())
+  strategies      Strategy[]
+  deployments     Deployment[]
+  sessions        Session[]
+  aiProposals     AiProposal[]
+  emailTokens     EmailToken[]
+}
+
+/// Token de un solo uso para verificar el correo o restablecer la contraseña.
+/// Igual que las sesiones, el id es el SHA-256 del token que viaja en el enlace:
+/// una copia de la base no permite usarlo.
+model EmailToken {
+  id        String    @id
+  userId    String
+  /// verify | reset
+  type      String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
 }
 
 /// Sesión con estado en base de datos. El id es el SHA-256 del token que viaja

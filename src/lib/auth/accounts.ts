@@ -88,7 +88,12 @@ export async function registerAccount(input: {
   const passwordHash = await hashPassword(input.password as string);
   const user = await prisma.user.create({
     data: { email, name: cleanName(input.name), passwordHash },
-    select: { id: true, email: true, name: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      emailVerifiedAt: true,
+    },
   });
 
   await claimLegacyData(user.id);
@@ -115,7 +120,13 @@ export async function authenticateAccount(input: {
 
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, name: true, passwordHash: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      emailVerifiedAt: true,
+      passwordHash: true,
+    },
   });
 
   if (!user || !user.passwordHash) return failure;
@@ -125,6 +136,11 @@ export async function authenticateAccount(input: {
 
   return {
     ok: true,
-    user: { id: user.id, email: user.email, name: user.name },
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      emailVerifiedAt: user.emailVerifiedAt,
+    },
   };
 }

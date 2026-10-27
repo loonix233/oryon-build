@@ -1,5 +1,7 @@
 import { registerAccount } from "@/lib/auth/accounts";
+import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { createSession } from "@/lib/auth/session";
+import { appOrigin, sendVerificationEmail } from "@/lib/email/mailer";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -31,7 +33,23 @@ export async function POST(request: Request) {
 
     await createSession(result.user.id);
 
-    return Response.json({ ok: true, user: result.user }, { status: 201 });
+    // La cuenta ya existe aunque el correo falle: se avisa en `/cuenta`.
+    const token = await createEmailToken(result.user.id, "verify");
+    const delivery = await sendVerificationEmail({
+      to: result.user.email,
+      token,
+      origin: appOrigin(request),
+    }).catch((error) => {
+      console.error("[auth/register] no se pudo enviar la verificación", error);
+      return null;
+    });
+
+    await pruneEmailTokens();
+
+    return Response.json(
+      { ok: true, user: result.user, verification: delivery ?? "failed" },
+      { status: 201 },
+    );
   } catch (error) {
     console.error("[auth/register]", error);
     return Response.json(

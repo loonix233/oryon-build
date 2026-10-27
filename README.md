@@ -45,8 +45,6 @@ través de un puente local, siempre empezando en simulación.
 - Gestión de credenciales de broker (el puente usa la sesión de la terminal que
   ya está abierta en tu equipo)
 - Cripto en vivo (MetaQuotes-Demo no ofrece CFD de cripto)
-- Verificación de correo y recuperación de contraseña por email (necesitan un
-  proveedor externo; la contraseña se cambia desde `/cuenta`)
 - Puntuación única de "fiabilidad"
 
 ## Arrancar
@@ -105,12 +103,30 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   snapshots y propuestas IA (nunca el hash ni las sesiones) y borrar la cuenta
   escribiendo el correo y la contraseña. El borrado usa las cascadas del
   esquema: desaparecen estrategias, despliegues, historial y propuestas.
+- **Verificación de correo**: al registrarse se envía un enlace de un solo uso
+  (24 h) a `/verificar?token=…`. La cuenta funciona igual mientras no se
+  confirme, pero `/cuenta` marca el correo como pendiente y permite reenviar.
+- **Recuperación de contraseña**: `/recuperar` pide el correo y envía un enlace
+  de una hora a `/recuperar/<token>`. Al guardar la nueva contraseña se cierran
+  todas las sesiones y se abre una. La respuesta al pedir el enlace es siempre
+  la misma, exista o no la cuenta.
 
-Variables relacionadas:
+### Correo en local y en producción
+
+Sin configurar nada, los correos **no salen a internet**: se imprimen en la
+consola del servidor y se añaden a `.mail-outbox.jsonl` en la raíz del
+proyecto. Abre el enlace de ese archivo para probar la verificación y la
+recuperación. El buzón está en `.gitignore`.
+
+Para enviar correo real, define `RESEND_API_KEY` (Resend, plan gratuito) y el
+remitente verificado:
 
 | Variable | Por defecto | Qué es |
 | --- | --- | --- |
 | `ORYON_COOKIE_SECURE` | `true` en producción, `false` en desarrollo | Fuerza el flag `Secure` de la cookie. Ponlo a `false` solo para probar `next start` en local sin HTTPS. |
+| `ORYON_APP_URL` | origen de la petición | URL pública usada en los enlaces de los correos. Detrás de un proxy conviene fijarla (por ejemplo `https://oryon.example.com`). |
+| `RESEND_API_KEY` | vacío | Si está definida, los correos se envían con Resend por HTTPS. |
+| `ORYON_MAIL_FROM` | `Oryon <onboarding@resend.dev>` | Remitente. En Resend debe ser un dominio o dirección verificados. |
 
 La sesión no usa JWT ni cifra la cookie: el token es opaco y la autorización se
 resuelve contra la base de datos en cada petición. Para desplegar en un servidor
@@ -756,7 +772,7 @@ campos `Json` y las relaciones son compatibles con ambos motores.
 6. ✅ **Robustez** — walk-forward por tramos y Monte Carlo sobre las operaciones.
 7. ✅ **Exportación a MQL5** — expert advisor generado desde la definición, con avisos sobre las diferencias frente al motor propio.
 8. ✅ **Ejecución en vivo** — puente local de MetaTrader 5, despliegues en simulación o real con límites de seguridad, monitor con equity, órdenes y registro.
-9. ✅ **Cuentas y sesiones** - registro con scrypt, sesión en base de datos y datos aislados por usuario; el laboratorio se prueba sin cuenta y guardar, la IA, el historial y operar exigen sesión. La cuenta se gestiona en `/cuenta`: contraseña, exportación JSON y borrado.
+9. ✅ **Cuentas y sesiones** - registro con scrypt, sesión en base de datos y datos aislados por usuario; el laboratorio se prueba sin cuenta y guardar, la IA, el historial y operar exigen sesión. Incluye verificación de correo, recuperación de contraseña y gestión completa en `/cuenta`: contraseña, exportación JSON y borrado.
 10. ✅ **Gráfico de velas y operador IA** — velas con hover de precio, selector de cripto y propuesta de operación dibujada sobre el gráfico, sin enviar órdenes.
 11. ✅ **Historial del operador y modo papel** — cada propuesta se guarda, se resuelve con velas posteriores y se resume en `/operador`, sin órdenes ni dinero.
 12. ✅ **Tests y CI** — Vitest sobre las librerías puras y GitHub Actions con tipos, lint, tests y build.

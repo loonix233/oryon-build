@@ -103,3 +103,27 @@ export function limitCalculation(
 export function resetRateLimits() {
   buckets.clear();
 }
+
+/**
+ * Tope para los correos de verificación y recuperación: 5 por IP cada 15
+ * minutos. Evita usar Oryon como lanzadera de correo si algún día se publica.
+ */
+export function limitEmailRequests(request: Request): Response | null {
+  const result = checkRateLimit(`email:${clientKey(request)}`, {
+    limit: 5,
+    windowMs: 15 * 60_000,
+  });
+
+  if (result.allowed) return null;
+
+  return Response.json(
+    {
+      ok: false,
+      error: `Has pedido demasiados correos. Espera ${result.retryAfterSeconds} s y vuelve a intentarlo.`,
+    },
+    {
+      status: 429,
+      headers: { "Retry-After": String(result.retryAfterSeconds) },
+    },
+  );
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { safeNextPath } from "@/lib/auth/next-path";
@@ -72,7 +73,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
       const next = new URLSearchParams(window.location.search).get("next");
 
-      router.replace(safeNextPath(next, "/lab"));
+      router.replace(
+        mode === "register"
+          ? "/cuenta?verificar=1"
+          : safeNextPath(next, "/lab"),
+      );
       router.refresh();
     } catch {
       setError("No hay conexión con el servidor. Inténtalo de nuevo.");
@@ -174,6 +179,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
       >
         {busy ? copy.busy : copy.submit}
       </button>
+
+      {mode === "login" && (
+        <Link
+          href="/recuperar"
+          className="text-center text-[11.5px] text-muted transition hover:text-ink"
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
+      )}
 
       <p className="mt-1 text-[10.5px] leading-relaxed text-muted/70">
         Al continuar aceptas que Oryon guarde tu correo y tus estrategias en esta

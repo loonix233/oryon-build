@@ -52,3 +52,5 @@ __pycache__/
 next-env.d.ts
 
 dev.log
+
+.mail-outbox.jsonl

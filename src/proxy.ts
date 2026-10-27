@@ -12,11 +12,15 @@ import { NextResponse, type NextRequest } from "next/server";
  * estrategias, usar la IA, ver el historial y operar siguen cerrados.
  */
 const SESSION_COOKIE = "oryon_session";
-const PUBLIC_PAGES = new Set(["/", "/lab", "/login", "/register"]);
+const PUBLIC_PAGES = new Set(["/", "/lab", "/login", "/register", "/recuperar", "/verificar"]);
+const PUBLIC_PREFIXES = ["/recuperar/"];
 const PUBLIC_API = new Set([
   "/api/auth/login",
   "/api/auth/register",
   "/api/auth/logout",
+  "/api/auth/verify-email",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
   "/api/backtest",
   "/api/walkforward",
   "/api/optimize",
@@ -37,7 +41,10 @@ export function proxy(request: NextRequest) {
     );
   }
 
-  if (PUBLIC_PAGES.has(pathname)) {
+  if (
+    PUBLIC_PAGES.has(pathname) ||
+    PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  ) {
     return NextResponse.next();
   }
 

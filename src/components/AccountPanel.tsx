@@ -4,7 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface AccountPanelProps {
-  user: { id: string; email: string; name: string | null };
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    emailVerifiedAt: Date | null;
+  };
   stats: { strategies: number; deployments: number; aiProposals: number };
 }
 
@@ -21,6 +26,34 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+
+  async function resendVerification() {
+    setVerifyMessage(null);
+    setVerifyError(null);
+    setVerifyLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        setVerifyError(data.error ?? "No se pudo enviar el correo.");
+        return;
+      }
+
+      setVerifyMessage(data.message ?? "Correo enviado.");
+    } catch {
+      setVerifyError("No hay conexión con el servidor.");
+    } finally {
+      setVerifyLoading(false);
+    }
+  }
 
   async function changePassword(event: React.FormEvent) {
     event.preventDefault();
@@ -120,6 +153,35 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
                 correo
               </p>
               <p className="mt-2 text-[14px] text-ink">{user.email}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                {user.emailVerifiedAt ? (
+                  <span className="rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-accent">
+                    verificado
+                  </span>
+                ) : (
+                  <>
+                    <span className="rounded-full border border-down/30 bg-down/5 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-down">
+                      pendiente
+                    </span>
+                    <button
+                      type="button"
+                      onClick={resendVerification}
+                      disabled={verifyLoading}
+                      className="text-[11.5px] text-accent transition hover:underline disabled:opacity-50"
+                    >
+                      {verifyLoading
+                        ? "Enviando…"
+                        : "Reenviar correo de verificación"}
+                    </button>
+                  </>
+                )}
+              </div>
+              {verifyMessage ? (
+                <p className="mt-2 text-[11.5px] text-accent">{verifyMessage}</p>
+              ) : null}
+              {verifyError ? (
+                <p className="mt-2 text-[11.5px] text-down">{verifyError}</p>
+              ) : null}
             </div>
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
