@@ -56,6 +56,6 @@ export async function POST(request: Request) {
   return Response.json({
     ok: true,
     message:
-      "Si existe una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña.",
+      "Si existe una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña. Si habías pedido otro antes, usa el más reciente: los anteriores dejan de valer.",
   });
 }

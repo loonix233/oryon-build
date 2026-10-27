@@ -157,6 +157,11 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
       throw new Error(`Resend respondió ${response.status}: ${detail}`);
     }
 
+    if (process.env.NODE_ENV !== "production") {
+      const data = await response.json().catch(() => null);
+      if (data?.id) console.info(`[email] Resend id ${data.id}`);
+    }
+
     return "resend";
   }
 
@@ -191,12 +196,23 @@ export function resetPasswordLink(origin: string, token: string): string {
   return `${origin}/recuperar/${encodeURIComponent(token)}`;
 }
 
+/** Solo para depurar en local; nunca se activa por defecto. */
+function debugLink(link: string) {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.ORYON_DEBUG_MAIL === "true"
+  ) {
+    console.info(`[email] enlace ${link}`);
+  }
+}
+
 export async function sendVerificationEmail(input: {
   to: string;
   token: string;
   origin: string;
 }): Promise<EmailDelivery> {
   const link = verificationLink(input.origin, input.token);
+  debugLink(link);
 
   return sendEmail({
     to: input.to,
@@ -222,6 +238,7 @@ export async function sendPasswordResetEmail(input: {
   origin: string;
 }): Promise<EmailDelivery> {
   const link = resetPasswordLink(input.origin, input.token);
+  debugLink(link);
 
   return sendEmail({
     to: input.to,
