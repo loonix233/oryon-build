@@ -10,11 +10,36 @@ export const metadata = {
 
 type RegisterSearchParams = Promise<{ next?: string | string[] }>;
 
+const REGISTRATION_CLOSED = Boolean(
+  (process.env.ORYON_ALLOWED_EMAIL ?? "").trim(),
+);
+
 export default function RegisterPage({
   searchParams,
 }: {
   searchParams: RegisterSearchParams;
 }) {
+  if (REGISTRATION_CLOSED) {
+    return (
+      <AuthShell
+        eyebrow="acceso restringido"
+        title="Registro cerrado"
+        subtitle="Esta instalación es de un solo usuario. Entra con la cuenta del propietario; no se pueden crear cuentas nuevas."
+        footer={
+          <Link href="/login" className="text-accent transition hover:underline">
+            Entrar
+          </Link>
+        }
+      >
+        <p className="text-[12.5px] leading-relaxed text-muted">
+          Si has llegado aquí por error, vuelve a la pantalla de acceso. El
+          registro solo se abre quitando <code>ORYON_ALLOWED_EMAIL</code> del
+          entorno del servidor.
+        </p>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       eyebrow="nueva cuenta"

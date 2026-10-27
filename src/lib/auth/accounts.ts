@@ -11,6 +11,20 @@ export type AuthOutcome =
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Modo de un solo usuario. Si `ORYON_ALLOWED_EMAIL` está definido, solo ese
+ * correo puede registrarse o iniciar sesión; el resto recibe un error genérico.
+ * En local, sin la variable, el registro sigue abierto.
+ */
+const ALLOWED_EMAIL = (process.env.ORYON_ALLOWED_EMAIL ?? "")
+  .trim()
+  .toLowerCase();
+
+export function isAllowedEmail(email: string): boolean {
+  return ALLOWED_EMAIL.length === 0 || email === ALLOWED_EMAIL;
+}
+
+
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const email = value.trim().toLowerCase();
@@ -68,6 +82,14 @@ export async function registerAccount(input: {
     return { ok: false, error: "Escribe un correo válido.", status: 422 };
   }
 
+  if (!isAllowedEmail(email)) {
+    return {
+      ok: false,
+      error: "El registro está cerrado en esta instalación.",
+      status: 403,
+    };
+  }
+
   const invalidPassword = passwordError(input.password);
   if (invalidPassword) {
     return { ok: false, error: invalidPassword, status: 422 };
@@ -117,6 +139,8 @@ export async function authenticateAccount(input: {
   };
 
   if (!email || !password) return failure;
+
+  if (!isAllowedEmail(email)) return failure;
 
   const user = await prisma.user.findUnique({
     where: { email },

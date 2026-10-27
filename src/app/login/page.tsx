@@ -10,6 +10,10 @@ export const metadata = {
 
 type LoginSearchParams = Promise<{ next?: string | string[] }>;
 
+const REGISTRATION_CLOSED = Boolean(
+  (process.env.ORYON_ALLOWED_EMAIL ?? "").trim(),
+);
+
 export default function LoginPage({
   searchParams,
 }: {
@@ -21,12 +25,18 @@ export default function LoginPage({
       title="Entrar en Oryon"
       subtitle="Entra para guardar estrategias, usar la IA, consultar tu historial y operar. El laboratorio puedes probarlo sin cuenta."
       footer={
-        <>
-          ¿Todavía no tienes cuenta?{" "}
-          <Suspense fallback={<RegisterLink />}>
-            <RegisterLinkWithNext searchParams={searchParams} />
-          </Suspense>
-        </>
+        REGISTRATION_CLOSED ? (
+          <span className="text-muted/70">
+            Instalación privada · acceso solo con la cuenta del propietario
+          </span>
+        ) : (
+          <>
+            ¿Todavía no tienes cuenta?{" "}
+            <Suspense fallback={<RegisterLink />}>
+              <RegisterLinkWithNext searchParams={searchParams} />
+            </Suspense>
+          </>
+        )
       }
     >
       <AuthForm mode="login" />
