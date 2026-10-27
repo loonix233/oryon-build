@@ -128,9 +128,12 @@ El modo recomendado es **Gmail con una contraseña de aplicación**:
 4. Comprueba el envío con `npm run mail:test` (te manda un correo a ti mismo).
 
 También sirve cualquier servidor SMTP (`ORYON_SMTP_*`) o Resend
-(`RESEND_API_KEY`). Si no hay nada configurado, los correos **no salen a
-internet**: se imprimen en la consola del servidor y se añaden a
-`.mail-outbox.jsonl` en la raíz del proyecto. Ese buzón es solo para
+(`RESEND_API_KEY`). Con Resend, el remitente de pruebas
+`onboarding@resend.dev` **solo entrega al correo con el que se creó la cuenta
+de Resend**; para enviar a cualquier destinatario hay que verificar un dominio
+y usar `ORYON_MAIL_FROM` con ese dominio. Si no hay nada configurado, los
+correos **no salen a internet**: se imprimen en la consola del servidor y se
+añaden a `.mail-outbox.jsonl` en la raíz del proyecto. Ese buzón es solo para
 desarrollo: el enlace nunca se devuelve en la respuesta HTTP, porque quien
 conozca tu correo podría usarlo para cambiar la contraseña.
 
