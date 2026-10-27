@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
@@ -35,6 +36,18 @@ export default function CuentaPage({
             </p>
           </div>
         </header>
+
+        <PageHelp
+          title="Tu cuenta y tus datos"
+          intro="Oryon guarda lo mínimo: tu correo, tus estrategias, tus despliegues y las señales que sigues. Aquí puedes verificar el correo, cambiar la contraseña o llevarte todo."
+          items={[
+            { title: "Verificación", body: "El enlace llega por correo y caduca en 24 horas. Sin verificar puedes usar el laboratorio, pero no enviar correos ni recuperar la cuenta." },
+            { title: "Contraseña", body: "Al cambiarla se cierran las sesiones abiertas en otros dispositivos. La contraseña se guarda con hash, nunca en claro." },
+            { title: "Exportar", body: "Descarga un JSON con tus estrategias, versiones, despliegues y seguimiento. Es tuyo y puedes importarlo en otra instalación." },
+            { title: "Borrar", body: "Elimina la cuenta y todo lo asociado tras confirmar con correo y contraseña. No se puede deshacer." },
+          ]}
+          note="La contraseña de inversor del espejo no vive aquí: se queda en .env.source, fuera de la base de datos y de git."
+        />
 
         <Suspense fallback={<Banner />}>
           <VerificationNotice searchParams={searchParams} />

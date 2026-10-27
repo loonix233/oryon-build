@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { Nav } from "@/components/Nav";
+import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatNumber, formatPct } from "@/lib/format";
 import {
@@ -37,6 +38,18 @@ export default function StrategiesPage() {
             Crear en el laboratorio
           </Link>
         </header>
+
+        <PageHelp
+          title="Tu biblioteca de estrategias"
+          intro="Cada fila es una estrategia con su última versión. Nada se borra por editar: las versiones antiguas quedan para comparar y auditar."
+          items={[
+            { title: "Versiones inmutables", body: "Guardar desde el laboratorio crea una versión nueva. Un backtest queda asociado a la versión exacta que lo produjo." },
+            { title: "Comparar", body: "Abre dos versiones en el comparador para ver métricas lado a lado y decidir con datos, no con memoria." },
+            { title: "Desplegar", body: "Desde la ficha pasas la versión a un despliegue en demo o real. El despliegue usa el JSON validado, no una copia editada a mano." },
+            { title: "Exportar", body: "Puedes descargar la definición en JSON o generar el asesor MQL5 para compilarlo en MetaEditor si prefieres ejecutarlo dentro del terminal." },
+          ]}
+          note="Borrar una estrategia elimina también sus versiones y despliegues asociados. Exporta antes si quieres conservarla."
+        />
 
         <Suspense fallback={<LibrarySkeleton />}>
           <Library />

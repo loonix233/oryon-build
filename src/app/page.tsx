@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { PageHelp } from "@/components/PageHelp";
 import { HeroPreview } from "@/components/HeroPreview";
 
 const pillars = [
@@ -27,7 +28,7 @@ const capabilities = [
   "Versiones inmutables: editar nunca sobrescribe",
   "Métricas separadas: drawdown, Sharpe, profit factor",
   "Forex y cripto desde el primer día",
-  "Sin ejecución real ni credenciales de broker",
+  "Ejecución real solo con permiso explícito",
 ];
 
 const guarantees = [
@@ -88,12 +89,26 @@ async function HomeContent() {
               </div>
 
               <p className="mt-7 font-mono text-[10px] tracking-[0.14em] text-muted/80">
-                Sin ejecución real · Sin credenciales de broker
+                Ejecución local opcional · MetaTrader 5 vía puente
               </p>
             </div>
 
             <HeroPreview />
           </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-6xl px-6 pt-10">
+          <PageHelp
+            title="Qué puedes hacer en Oryon"
+            intro="Cuatro piezas que comparten el mismo formato de estrategia: lo que pruebas, lo que guardas y lo que opera es siempre lo mismo."
+            items={[
+              { title: "Laboratorio", body: "Construye la estrategia, pásale un backtest con costes y comprueba su robustez con walk-forward y sensibilidad." },
+              { title: "Biblioteca", body: "Cada guardado crea una versión inmutable. Compara dos versiones y despliega la que aguante los datos." },
+              { title: "Operar", body: "Conecta MetaTrader 5 por el puente local y deja que el motor abra y cierre por ti, en demo o en real con permiso explícito." },
+              { title: "Copy trading", body: "Ordena señales públicas de MQL5 o replica una cuenta origen con su contraseña de inversor. Los límites de riesgo son tuyos." },
+            ]}
+            note="Oryon no promete rentabilidad: mide, ejecuta lo que le pides y deja rastro de cada decisión. Empieza siempre en demo."
+          />
         </section>
 
         {/* Garantías */}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { PageHelp } from "@/components/PageHelp";
 import {
   listAiProposals,
   type AiProposalStats,
@@ -92,6 +93,18 @@ export default function OperatorPage() {
             Analizar un gráfico
           </Link>
         </header>
+
+        <PageHelp
+          title="Qué hace (y qué no hace) el operador IA"
+          intro="El operador lee el contexto de una estrategia y propone cambios en formato JSON. Tú decides si los aplicas; él nunca envía órdenes ni toca tu cuenta."
+          items={[
+            { title: "Propone, no ejecuta", body: "Cada propuesta es una definición completa validada con el mismo esquema Zod del editor. Si no valida, se descarta." },
+            { title: "Con contexto real", body: "Recibe indicadores, métricas del backtest y el histórico de operaciones para justificar el cambio. No inventa velas ni resultados." },
+            { title: "Aplicar es tuyo", body: "Al aceptar, se crea una versión nueva en el laboratorio. Nada se sobrescribe y puedes volver atrás." },
+            { title: "Límites", body: "Si no hay proveedor de IA configurado, el operador queda desactivado. Sin clave no hay llamadas externas." },
+          ]}
+          note="Una propuesta de IA no es una garantía: pásala por backtest y walk-forward antes de desplegarla."
+        />
 
         <Suspense fallback={<OperatorSkeleton />}>
           <ProposalList />

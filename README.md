@@ -899,6 +899,38 @@ Para pasar a **Postgres**, cambia `provider` a `"postgresql"` en
 `prisma/schema.prisma` y define `DATABASE_URL` con la cadena de conexión. Los
 campos `Json` y las relaciones son compatibles con ambos motores.
 
+### Desplegar en Vercel
+
+Vercel no tiene disco persistente, así que **SQLite no sirve allí**. El build de
+producción genera una copia del esquema con `provider = "postgresql"` y la aplica
+contra la base Postgres del proyecto:
+
+```bash
+npm run vercel:build   # genera, aplica el esquema y compila
+```
+
+Pasos:
+
+1. Crea una base **Postgres** (Neon, Vercel Postgres o Supabase) y copia su
+   `DATABASE_URL` con `?sslmode=require`.
+2. Importa el repositorio en Vercel o ejecuta `vercel` en la raíz.
+3. Define estas variables de entorno en el proyecto:
+   - `DATABASE_URL` — cadena de Postgres.
+   - `ORYON_APP_URL` — `https://<tu-proyecto>.vercel.app` (sin barra final).
+   - `ORYON_COOKIE_SECURE=true`.
+   - `RESEND_API_KEY` y `ORYON_MAIL_FROM` para los correos reales.
+4. Despliega. `vercel.json` usa `npm run vercel:build`, que hace
+   `prisma db push` sobre la base vacía y luego `next build`.
+
+**Lo que no funciona en Vercel**: la ejecución en vivo y el espejo necesitan los
+puentes locales de MetaTrader 5 en `127.0.0.1:8765` y `:8766`. En la nube esas
+llamadas fallan y las páginas lo dicen; el resto (constructor, backtest,
+biblioteca, cuenta y copy) funciona igual.
+
+**Aviso**: `vercel:build` aplica `prisma db push` en cada despliegue. Sirve para
+un MVP con base vacía; para producción con datos, cambia a migraciones
+versionadas (`prisma migrate deploy`).
+
 ### Cómo se guarda
 
 - `Strategy` es el contenedor; `StrategyVersion` guarda la definición JSON

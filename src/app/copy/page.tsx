@@ -6,6 +6,7 @@ import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
 import { FollowSignalButton } from "@/components/FollowSignalButton";
 import { MirrorPanel } from "@/components/MirrorPanel";
+import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { ensureMirrorRuntime } from "@/lib/copy/mirror";
@@ -86,6 +87,18 @@ export default function CopyPage({
           </div>
           <CopySyncButton />
         </header>
+
+        <PageHelp
+          title="Copiar a otro trader sin inventos"
+          intro="Oryon ordena y puntúa el catálogo público de señales de MQL5. La copia la ejecuta MetaTrader 5 (o el espejo local), nunca un bot que opere a ciegas."
+          items={[
+            { title: "Catálogo y nota", body: "Cada señal recibe una nota de 0 a 100 con su rentabilidad mensual, drawdown, antigüedad y tamaño de muestra. El historial largo pesa más que un mes de suerte." },
+            { title: "Seguir no es copiar", body: "«Seguir» solo guarda la señal en tu lista. Para copiar de verdad hay que suscribirse en MT5 o configurar el espejo con una cuenta origen." },
+            { title: "Filtros", body: "Riesgo, drawdown, semanas, operaciones, ratio y precio se combinan en la consulta a la base de datos. Las píldoras conservan el resto de filtros." },
+            { title: "Espejo real", body: "Con la contraseña de inversor de una cuenta origen, Oryon lee sus posiciones y las replica en tu terminal con lote proporcional y límites de riesgo." },
+          ]}
+          note="Muchas señales son gratis; las de pago se cobran en MQL5. Un buen historial no elimina el riesgo de ruina: prueba siempre en demo."
+        />
 
         <Suspense fallback={<CopySkeleton />}>
           <CopyContent searchParams={searchParams} />

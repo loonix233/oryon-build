@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { PageHelp } from "@/components/PageHelp";
 import { StrategyLab } from "@/components/StrategyLab";
 import { getSessionUser } from "@/lib/auth/session";
 import { loadStrategyForLab } from "@/lib/persistence/queries";
@@ -38,6 +39,18 @@ export default function LabPage({
             versión nueva y cada backtest queda registrado en esa versión.
           </p>
         </header>
+
+        <PageHelp
+          title="Constructor y backtest, en dos minutos"
+          intro="Aquí pruebas ideas sin arriesgar dinero. Todo lo que ves se calcula con las velas reales del mercado y los costes que definas."
+          items={[
+            { title: "Editor visual", body: "Eliges indicadores, condiciones de entrada y salida y el riesgo. El resultado es un JSON que valida el mismo esquema que usan el motor y el exportador." },
+            { title: "Backtest", body: "El motor recorre las velas una a una, aplica spread, comisión y deslizamiento, y devuelve operaciones, curva de equity y métricas. Nada se ejecuta en el bróker." },
+            { title: "Versiones", body: "Guardar crea una versión nueva; editar nunca sobrescribe la anterior. Así puedes comparar dos ideas sin perder la buena." },
+            { title: "Robustez", body: "Walk-forward y mapa de sensibilidad comprueban si el resultado aguanta fuera de la muestra o depende de un parámetro afinado al milímetro." },
+          ]}
+          note="Un backtest bonito no garantiza ganar: mide el pasado con costes estimados. Antes de operar en real, pásalo por demo."
+        />
 
         <Suspense fallback={<LabSkeleton />}>
           <LabLoader searchParams={searchParams} />

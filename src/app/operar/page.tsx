@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { bridgeHealth, type BridgeHealth } from "@/lib/live/bridge";
@@ -72,6 +73,18 @@ export default function OperatePage() {
             Elegir estrategia
           </Link>
         </header>
+
+        <PageHelp
+          title="Qué es un despliegue y qué hace por ti"
+          intro="Un despliegue conecta una versión de tu estrategia con el puente local de MetaTrader 5. Oryon evalúa cada vela nueva y abre, ajusta o cierra la posición."
+          items={[
+            { title: "Simulación o real", body: "En simulación usa precios y especificaciones del bróker pero no envía órdenes. En real envía órdenes a mercado al terminal conectado." },
+            { title: "Riesgo por operación", body: "El porcentaje de equity define el lote a partir del stop de la estrategia. Nunca abre más de una posición por despliegue." },
+            { title: "Freno de mano", body: "Si la pérdida del día supera el máximo configurado, cierra la posición y se detiene solo. También puedes detenerlo y cerrar desde aquí." },
+            { title: "Magic propio", body: "Cada despliegue usa un identificador distinto, así Oryon solo toca sus propias órdenes y no las que hayas abierto a mano." },
+          ]}
+          note="Operar en real exige el trading algorítmico activo en MT5 y, si la cuenta es real, marcar «Permitir cuenta real». En demo no se arriesga dinero."
+        />
 
         <Suspense fallback={<OperateSkeleton />}>
           <Operate />

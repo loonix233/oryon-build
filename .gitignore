@@ -58,3 +58,8 @@ bridge.log
 
 # segundo terminal portable para leer la cuenta origen del espejo
 /.mt5-source/
+
+# esquema Postgres generado solo durante el build de Vercel
+/prisma/schema.vercel.prisma
+.vercel
+.env*
