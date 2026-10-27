@@ -1,7 +1,11 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { prisma } from "@/lib/db";
-import { appOrigin, sendVerificationEmail } from "@/lib/email/mailer";
+import {
+  appOrigin,
+  sendVerificationEmail,
+  verificationLink,
+} from "@/lib/email/mailer";
 import { limitEmailRequests } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
@@ -33,16 +37,21 @@ export async function POST(request: Request) {
     }
 
     const token = await createEmailToken(user.id, "verify");
-    await sendVerificationEmail({
+    const origin = appOrigin(request);
+    const delivery = await sendVerificationEmail({
       to: account.email,
       token,
-      origin: appOrigin(request),
+      origin,
     });
     await pruneEmailTokens();
 
     return Response.json({
       ok: true,
       message: "Te hemos enviado un correo con un enlace nuevo.",
+      devLink:
+        delivery === "outbox" && process.env.NODE_ENV !== "production"
+          ? verificationLink(origin, token)
+          : null,
     });
   } catch (error) {
     console.error("[auth/resend-verification]", error);

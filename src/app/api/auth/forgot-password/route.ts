@@ -1,7 +1,12 @@
 import { normalizeEmail } from "@/lib/auth/accounts";
 import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { prisma } from "@/lib/db";
-import { appOrigin, sendPasswordResetEmail } from "@/lib/email/mailer";
+import {
+  appOrigin,
+  emailDelivery,
+  resetPasswordLink,
+  sendPasswordResetEmail,
+} from "@/lib/email/mailer";
 import { limitEmailRequests } from "@/lib/rate-limit";
 
 /**
@@ -32,6 +37,8 @@ export async function POST(request: Request) {
     );
   }
 
+  let devLink: string | null = null;
+
   try {
     const user = await prisma.user.findUnique({
       where: { email },
@@ -39,12 +46,19 @@ export async function POST(request: Request) {
     });
 
     if (user?.passwordHash) {
+      const origin = appOrigin(request);
       const token = await createEmailToken(user.id, "reset");
-      await sendPasswordResetEmail({
+      const delivery = await sendPasswordResetEmail({
         to: user.email,
         token,
-        origin: appOrigin(request),
+        origin,
       });
+
+      // En desarrollo el correo no sale: se devuelve el enlace para que la
+      // pantalla lo muestre y no haya que bucear en la consola.
+      if (delivery === "outbox" && process.env.NODE_ENV !== "production") {
+        devLink = resetPasswordLink(origin, token);
+      }
     }
 
     await pruneEmailTokens();
@@ -57,5 +71,7 @@ export async function POST(request: Request) {
     ok: true,
     message:
       "Si existe una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña.",
+    delivery: emailDelivery(),
+    devLink,
   });
 }

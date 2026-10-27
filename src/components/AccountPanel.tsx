@@ -28,11 +28,13 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
+  const [verifyDevLink, setVerifyDevLink] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [verifyLoading, setVerifyLoading] = useState(false);
 
   async function resendVerification() {
     setVerifyMessage(null);
+    setVerifyDevLink(null);
     setVerifyError(null);
     setVerifyLoading(true);
 
@@ -48,6 +50,9 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
       }
 
       setVerifyMessage(data.message ?? "Correo enviado.");
+      setVerifyDevLink(
+        typeof data.devLink === "string" ? data.devLink : null,
+      );
     } catch {
       setVerifyError("No hay conexión con el servidor.");
     } finally {
@@ -178,6 +183,18 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               </div>
               {verifyMessage ? (
                 <p className="mt-2 text-[11.5px] text-accent">{verifyMessage}</p>
+              ) : null}
+              {verifyDevLink ? (
+                <p className="mt-1 text-[11.5px] text-muted">
+                  Modo local:{" "}
+                  <a
+                    href={verifyDevLink}
+                    className="text-accent underline"
+                  >
+                    abrir el enlace de verificación
+                  </a>
+                  .
+                </p>
               ) : null}
               {verifyError ? (
                 <p className="mt-2 text-[11.5px] text-down">{verifyError}</p>

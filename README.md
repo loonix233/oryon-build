@@ -115,8 +115,9 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
 
 Sin configurar nada, los correos **no salen a internet**: se imprimen en la
 consola del servidor y se añaden a `.mail-outbox.jsonl` en la raíz del
-proyecto. Abre el enlace de ese archivo para probar la verificación y la
-recuperación. El buzón está en `.gitignore`.
+proyecto. Además, la propia pantalla muestra el enlace justo después de
+pedirlo (en `/recuperar`) o al reenviar la verificación desde `/cuenta`; no
+hace falta abrir el archivo. El buzón está en `.gitignore`.
 
 Para enviar correo real, define `RESEND_API_KEY` (Resend, plan gratuito) y el
 remitente verificado:

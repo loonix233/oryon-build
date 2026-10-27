@@ -33,6 +33,18 @@ export function appOrigin(request: Request): string {
   const configured = process.env.ORYON_APP_URL?.replace(/\/$/, "");
   if (configured) return configured;
 
+  // `request.url` puede venir normalizada como localhost aunque entres por
+  // 127.0.0.1. Las cabeceras conservan el host real, que es el que debe
+  // aparecer en el enlace para que se pueda abrir.
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (host) {
+    const proto =
+      request.headers.get("x-forwarded-proto") ??
+      (process.env.NODE_ENV === "production" ? "https" : "http");
+    return `${proto}://${host}`;
+  }
+
   try {
     return new URL(request.url).origin;
   } catch {
@@ -91,12 +103,20 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
   return "outbox";
 }
 
+export function verificationLink(origin: string, token: string): string {
+  return `${origin}/verificar?token=${encodeURIComponent(token)}`;
+}
+
+export function resetPasswordLink(origin: string, token: string): string {
+  return `${origin}/recuperar/${encodeURIComponent(token)}`;
+}
+
 export async function sendVerificationEmail(input: {
   to: string;
   token: string;
   origin: string;
 }): Promise<EmailDelivery> {
-  const link = `${input.origin}/verificar?token=${encodeURIComponent(input.token)}`;
+  const link = verificationLink(input.origin, input.token);
 
   return sendEmail({
     to: input.to,
@@ -121,7 +141,7 @@ export async function sendPasswordResetEmail(input: {
   token: string;
   origin: string;
 }): Promise<EmailDelivery> {
-  const link = `${input.origin}/recuperar/${encodeURIComponent(input.token)}`;
+  const link = resetPasswordLink(input.origin, input.token);
 
   return sendEmail({
     to: input.to,
