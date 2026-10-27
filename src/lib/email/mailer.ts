@@ -1,14 +1,16 @@
 import { appendFile } from "node:fs/promises";
 import path from "node:path";
+import nodemailer from "nodemailer";
 
 /**
- * Envío de correo con dos modos:
+ * Envío de correo con tres modos, en este orden:
  *
- * - **Resend** si existe `RESEND_API_KEY` (una llamada HTTP, sin dependencias).
- * - **Buzón local** si no: el mensaje se imprime en consola y se añade a
- *   `.mail-outbox.jsonl` en la raíz del proyecto. Así se puede probar la
- *   verificación y la recuperación sin contratar nada y sin abrir la puerta a
- *   un proveedor real por accidente.
+ * 1. **SMTP** (Gmail u otro): `GMAIL_USER` + `GMAIL_APP_PASSWORD`, o las
+ *    variables `ORYON_SMTP_*`. Es el modo recomendado para uso real.
+ * 2. **Resend** si existe `RESEND_API_KEY` (una llamada HTTP).
+ * 3. **Buzón local** si no hay nada: el mensaje se imprime en consola y se
+ *    añade a `.mail-outbox.jsonl`. El enlace nunca se devuelve a quien pide la
+ *    recuperación; solo queda en el servidor.
  */
 export interface EmailMessage {
   to: string;
@@ -17,12 +19,66 @@ export interface EmailMessage {
   html: string;
 }
 
-export type EmailDelivery = "resend" | "outbox";
+export type EmailDelivery = "smtp" | "resend" | "outbox";
 
 const OUTBOX_FILE = path.join(process.cwd(), ".mail-outbox.jsonl");
 
+interface SmtpConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  from: string;
+}
+
+function smtpConfig(): SmtpConfig | null {
+  const gmailUser = process.env.GMAIL_USER?.trim();
+  const gmailPass = process.env.GMAIL_APP_PASSWORD?.trim();
+
+  if (gmailUser && gmailPass) {
+    return {
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      user: gmailUser,
+      // Google muestra la contraseña de aplicación con espacios; se ignoran.
+      pass: gmailPass.replace(/\s+/g, ""),
+      from: process.env.ORYON_MAIL_FROM ?? gmailUser,
+    };
+  }
+
+  const host = process.env.ORYON_SMTP_HOST?.trim();
+  const user = process.env.ORYON_SMTP_USER?.trim();
+  const pass = process.env.ORYON_SMTP_PASS?.trim();
+
+  if (!host || !user || !pass) return null;
+
+  const port = Number(process.env.ORYON_SMTP_PORT ?? 465);
+  const secure =
+    process.env.ORYON_SMTP_SECURE !== undefined
+      ? process.env.ORYON_SMTP_SECURE === "true"
+      : port === 465;
+
+  return {
+    host,
+    port: Number.isFinite(port) ? port : 465,
+    secure,
+    user,
+    pass,
+    from: process.env.ORYON_MAIL_FROM ?? user,
+  };
+}
+
 export function emailDelivery(): EmailDelivery {
-  return process.env.RESEND_API_KEY ? "resend" : "outbox";
+  if (smtpConfig()) return "smtp";
+  if (process.env.RESEND_API_KEY) return "resend";
+  return "outbox";
+}
+
+/** true si los correos salen de verdad; false en el buzón local. */
+export function sendsRealEmail(): boolean {
+  return emailDelivery() !== "outbox";
 }
 
 /**
@@ -53,6 +109,30 @@ export function appOrigin(request: Request): string {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
+  const smtp = smtpConfig();
+
+  if (smtp) {
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      auth: { user: smtp.user, pass: smtp.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    });
+
+    await transporter.sendMail({
+      from: smtp.from,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+
+    return "smtp";
+  }
+
   if (process.env.RESEND_API_KEY) {
     const from =
       process.env.ORYON_MAIL_FROM ?? "Oryon <onboarding@resend.dev>";

@@ -113,21 +113,36 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
 
 ### Correo en local y en producción
 
-Sin configurar nada, los correos **no salen a internet**: se imprimen en la
-consola del servidor y se añaden a `.mail-outbox.jsonl` en la raíz del
-proyecto. Además, la propia pantalla muestra el enlace justo después de
-pedirlo (en `/recuperar`) o al reenviar la verificación desde `/cuenta`; no
-hace falta abrir el archivo. El buzón está en `.gitignore`.
+El modo recomendado es **Gmail con una contraseña de aplicación**:
 
-Para enviar correo real, define `RESEND_API_KEY` (Resend, plan gratuito) y el
-remitente verificado:
+1. Activa la verificación en dos pasos en tu cuenta de Google.
+2. Crea una contraseña de aplicación en
+   <https://myaccount.google.com/apppasswords>.
+3. Añade a `.env`:
+
+   ```bash
+   GMAIL_USER=tu.correo@gmail.com
+   GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+   ```
+
+4. Comprueba el envío con `npm run mail:test` (te manda un correo a ti mismo).
+
+También sirve cualquier servidor SMTP (`ORYON_SMTP_*`) o Resend
+(`RESEND_API_KEY`). Si no hay nada configurado, los correos **no salen a
+internet**: se imprimen en la consola del servidor y se añaden a
+`.mail-outbox.jsonl` en la raíz del proyecto. Ese buzón es solo para
+desarrollo: el enlace nunca se devuelve en la respuesta HTTP, porque quien
+conozca tu correo podría usarlo para cambiar la contraseña.
 
 | Variable | Por defecto | Qué es |
 | --- | --- | --- |
 | `ORYON_COOKIE_SECURE` | `true` en producción, `false` en desarrollo | Fuerza el flag `Secure` de la cookie. Ponlo a `false` solo para probar `next start` en local sin HTTPS. |
 | `ORYON_APP_URL` | origen de la petición | URL pública usada en los enlaces de los correos. Detrás de un proxy conviene fijarla (por ejemplo `https://oryon.example.com`). |
-| `RESEND_API_KEY` | vacío | Si está definida, los correos se envían con Resend por HTTPS. |
-| `ORYON_MAIL_FROM` | `Oryon <onboarding@resend.dev>` | Remitente. En Resend debe ser un dominio o dirección verificados. |
+| `GMAIL_USER` | vacío | Cuenta de Gmail que envía los correos. |
+| `GMAIL_APP_PASSWORD` | vacío | Contraseña de aplicación de 16 caracteres. No es la contraseña normal de la cuenta. |
+| `ORYON_SMTP_HOST` / `_PORT` / `_SECURE` / `_USER` / `_PASS` | vacío | Servidor SMTP alternativo. |
+| `RESEND_API_KEY` | vacío | Alternativa a SMTP: envía por HTTPS con Resend. |
+| `ORYON_MAIL_FROM` | la cuenta que envía | Remitente visible. En Gmail debe ser la misma cuenta o un alias autorizado. |
 
 La sesión no usa JWT ni cifra la cookie: el token es opaco y la autorización se
 resuelve contra la base de datos en cada petición. Para desplegar en un servidor
