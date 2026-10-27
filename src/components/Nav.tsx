@@ -22,6 +22,9 @@ export function Nav() {
           <Link href="/operador" className="transition-colors hover:text-ink">
             Operador
           </Link>
+          <Link href="/copy" className="transition-colors hover:text-ink">
+            Copy
+          </Link>
           <Link href="/operar" className="transition-colors hover:text-ink">
             Operar
           </Link>

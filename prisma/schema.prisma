@@ -31,6 +31,7 @@ model User {
   sessions        Session[]
   aiProposals     AiProposal[]
   emailTokens     EmailToken[]
+  copyFollows     CopyFollow[]
 }
 
 /// Token de un solo uso para verificar el correo o restablecer la contraseña.
@@ -255,4 +256,81 @@ model AiProposal {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+/// Señal pública de MQL5 (el servicio de copy trading del propio terminal).
+/// Guardamos una copia local para puntuar y comparar sin golpear la web en cada
+/// visita. Los datos se refrescan con `POST /api/copy/sync`.
+model CopySignal {
+  id           String   @id
+  name         String
+  author       String   @default("")
+  url          String
+  priceUsd     Float    @default(0)
+  /// Crecimiento acumulado desde el inicio, en %.
+  growthPct    Float    @default(0)
+  /// Beneficio del último mes, en %. Es el mejor indicador de "gana ahora".
+  monthlyPct   Float    @default(0)
+  subscribers  Int      @default(0)
+  fundsUsd     Float    @default(0)
+  balanceUsd   Float    @default(0)
+  weeks        Int      @default(0)
+  expertsPct   Float    @default(0)
+  trades       Int      @default(0)
+  winPct       Float    @default(0)
+  activityPct  Float    @default(0)
+  profitFactor Float    @default(0)
+  payoffUsd    Float    @default(0)
+  drawdownPct  Float    @default(0)
+  leverage     String   @default("")
+  /// Cuenta real verificada por MQL5 (no demo).
+  realAccount  Boolean  @default(false)
+  /// Puntuación propia 0-100 (src/lib/copy/score.ts).
+  score        Float    @default(0)
+  /// bajo | medio | alto | extremo
+  riskLevel    String   @default("medio")
+  firstSeenAt  DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  snapshots CopySignalSnapshot[]
+  follows   CopyFollow[]
+
+  @@index([score])
+  @@index([monthlyPct])
+  @@index([drawdownPct])
+}
+
+/// Foto diaria de una señal para ver si su rendimiento se mantiene o se agota.
+model CopySignalSnapshot {
+  id          String     @id @default(cuid())
+  signalId    String
+  growthPct   Float
+  monthlyPct  Float
+  drawdownPct Float
+  subscribers Int        @default(0)
+  trades      Int        @default(0)
+  capturedAt  DateTime   @default(now())
+  signal      CopySignal @relation(fields: [signalId], references: [id], onDelete: Cascade)
+
+  @@index([signalId, capturedAt])
+}
+
+/// Señal que el usuario sigue o copia. La copia real la ejecuta MetaTrader 5
+/// con su suscripción de señales; aquí se guarda la decisión y el estado.
+model CopyFollow {
+  id         String     @id @default(cuid())
+  userId     String
+  signalId   String
+  /// watching | copied | paused
+  status     String     @default("watching")
+  copySince  DateTime?
+  notes      String     @default("")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signal     CopySignal @relation(fields: [signalId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, signalId])
+  @@index([userId, status])
 }

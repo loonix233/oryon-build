@@ -609,6 +609,58 @@ Salvaguardas, todas obligatorias:
   tolerar la diferencia de zona horaria entre tu equipo y el servidor del bróker.
 - Una sola posición abierta por despliegue, al igual que en el backtest.
 
+## Copy trading
+
+`/copy` ordena el catálogo público de **señales de MQL5** y ayuda a elegir a
+quién copiar. Es importante entender el reparto de responsabilidades:
+
+| Pieza | Quién la hace |
+| --- | --- |
+| Descargar y puntuar el ranking | Oryon (`POST /api/copy/sync`) |
+| Suscribirse a la señal | Tú, una vez, desde MetaTrader 5 |
+| Copiar las operaciones | MetaTrader 5, con su servicio de señales |
+| Vigilar y cerrar posiciones | Oryon, por el puente local |
+
+**Lo que no se puede**: la API de MT5 solo ve la cuenta conectada. No existe
+forma de leer las operaciones privadas de otra cuenta ni de suscribirse a una
+señal por código. Oryon lee las estadísticas que MQL5 publica en su listado
+(páginas permitidas por su `robots.txt`) y no descarga historiales privados.
+
+### Cómo se puntúa
+
+Cada señal recibe una nota de 0 a 100 con los datos publicados:
+
+- **35 %** rentabilidad del último mes (no el crecimiento histórico).
+- **20 %** ratio de beneficio (*profit factor*).
+- **15 %** antigüedad en semanas.
+- **10 %** número de operaciones (tamaño de muestra).
+- **10 %** porcentaje de acierto.
+- **10 %** actividad.
+- **−30 %** drawdown, y **−25** extra si pierde dinero este mes.
+
+El filtro «Solo ganadoras» exige beneficio mensual positivo, al menos 12
+semanas, 100 operaciones, drawdown ≤ 50 % y ratio ≥ 1,05. El riesgo se etiqueta
+como bajo, medio, alto o extremo.
+
+### Uso
+
+1. Abre `/copy` y pulsa *Actualizar catálogo* (12 páginas, ~600 señales) o
+   *Leer catálogo completo* (57 páginas, ~2 700 señales, tarda un minuto).
+2. Filtra y ordena. *Seguir* guarda la señal en tu lista; no ejecuta nada.
+3. *Copiar* abre la ficha de MQL5. Suscríbete allí con tu cuenta de MQL5: el
+   terminal empieza a replicar en la cuenta abierta.
+4. Las posiciones que abre la señal aparecen en **Posiciones externas** (las que
+   no llevan el `magic` de un despliegue de Oryon). Desde ahí puedes cerrarlas a
+   mercado si algo va mal.
+
+El catálogo se guarda en `CopySignal` (con `CopySignalSnapshot` diario) y las
+señales guardadas en `CopyFollow`. La sincronización tiene un enfriamiento de
+20 segundos para no castigar la web de MQL5.
+
+Un historial bueno no garantiza ganar: el copy añade deslizamiento, comisiones
+y retraso, y muchas señales con crecimiento enorme tienen drawdowns que
+liquidarían una cuenta pequeña. Empieza en demo.
+
 ## Generación con IA
 
 El laboratorio incluye **Proponer con IA**: describes la estrategia en español y
