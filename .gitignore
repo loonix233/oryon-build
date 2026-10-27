@@ -54,3 +54,4 @@ next-env.d.ts
 dev.log
 
 .mail-outbox.jsonl
+bridge.log
