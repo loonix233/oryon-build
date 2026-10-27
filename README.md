@@ -642,6 +642,30 @@ El filtro «Solo ganadoras» exige beneficio mensual positivo, al menos 12
 semanas, 100 operaciones, drawdown ≤ 50 % y ratio ≥ 1,05. El riesgo se etiqueta
 como bajo, medio, alto o extremo.
 
+### Filtros avanzados
+
+Bajo la lista hay un panel **Filtrar por riesgo y rentabilidad** con estos
+campos, todos opcionales y combinables:
+
+| Parámetro | Qué hace | Ejemplo |
+| --- | --- | --- |
+| `riesgo` | Nivel de riesgo exacto: `bajo`, `medio`, `alto` o `extremo` | `?riesgo=bajo` |
+| `mes` | Beneficio mínimo del último mes, en % | `?mes=3` |
+| `dd` | Drawdown máximo, en % | `?dd=20` |
+| `semanas` | Antigüedad mínima, en semanas | `?semanas=52` |
+| `ops` | Número mínimo de operaciones | `?ops=300` |
+| `pf` | Ratio de beneficio mínimo | `?pf=1.3` |
+| `precio` | Precio máximo mensual en USD (0 = solo gratis) | `?precio=50` |
+| `subs` | Suscriptores mínimos | `?subs=20` |
+| `orden` | `mensual`, `crecimiento` o `antiguedad` | `?orden=mensual` |
+| `filtro` | `todas` para ignorar el filtro de ganadoras | `?filtro=todas` |
+
+Se pueden combinar, por ejemplo
+`/copy?riesgo=bajo&dd=20&mes=3&semanas=52&orden=mensual`. Las píldoras de
+orden y de catálogo conservan el resto de filtros, y el contador bajo la
+cabecera indica cuántas señales coinciden. Todo se resuelve en la consulta a
+SQLite: no se filtra en el navegador.
+
 ### Uso
 
 1. Abre `/copy` y pulsa *Actualizar catálogo* (12 páginas, ~600 señales) o

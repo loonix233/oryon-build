@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import type { Prisma } from "@prisma/client";
 import { Nav } from "@/components/Nav";
 import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
@@ -22,7 +23,32 @@ export const metadata = {
   title: "Copy trading",
 };
 
-type CopySearchParams = Promise<{ filtro?: string; orden?: string }>;
+type CopySearchParams = Promise<{
+  filtro?: string | string[];
+  orden?: string | string[];
+  riesgo?: string | string[];
+  mes?: string | string[];
+  dd?: string | string[];
+  semanas?: string | string[];
+  ops?: string | string[];
+  pf?: string | string[];
+  precio?: string | string[];
+  subs?: string | string[];
+}>;
+
+const RISK_LEVELS = new Set(["bajo", "medio", "alto", "extremo"]);
+
+function numberParam(
+  value: string | string[] | undefined,
+  min: number,
+  max: number,
+): number | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw === undefined || raw.trim() === "") return null;
+  const parsed = Number(raw.replace(",", "."));
+  if (!Number.isFinite(parsed)) return null;
+  return Math.min(max, Math.max(min, parsed));
+}
 
 const RISK_CLASS: Record<string, string> = {
   bajo: "border-up/40 bg-up/10 text-up",
@@ -101,6 +127,18 @@ async function CopyContent({
           ? "weeks"
           : "score";
 
+  const risk =
+    typeof params.riesgo === "string" && RISK_LEVELS.has(params.riesgo)
+      ? params.riesgo
+      : "";
+  const minMonthly = numberParam(params.mes, -100, 100000);
+  const maxDrawdown = numberParam(params.dd, 0, 100);
+  const minWeeks = numberParam(params.semanas, 0, 5000);
+  const minTrades = numberParam(params.ops, 0, 1_000_000);
+  const minPf = numberParam(params.pf, 0, 100);
+  const maxPrice = numberParam(params.precio, 0, 100_000);
+  const minSubs = numberParam(params.subs, 0, 1_000_000);
+
   const winnersWhere = {
     monthlyPct: { gt: 0 },
     weeks: { gte: MIN_WEEKS },
@@ -108,6 +146,21 @@ async function CopyContent({
     drawdownPct: { lte: MAX_DRAWDOWN },
     profitFactor: { gte: MIN_PROFIT_FACTOR },
   };
+
+  const conditions: Prisma.CopySignalWhereInput[] = [];
+  if (onlyWinners) conditions.push(winnersWhere);
+  if (risk) conditions.push({ riskLevel: risk });
+  if (minMonthly !== null) conditions.push({ monthlyPct: { gte: minMonthly } });
+  if (maxDrawdown !== null)
+    conditions.push({ drawdownPct: { lte: maxDrawdown } });
+  if (minWeeks !== null) conditions.push({ weeks: { gte: minWeeks } });
+  if (minTrades !== null) conditions.push({ trades: { gte: minTrades } });
+  if (minPf !== null) conditions.push({ profitFactor: { gte: minPf } });
+  if (maxPrice !== null) conditions.push({ priceUsd: { lte: maxPrice } });
+  if (minSubs !== null) conditions.push({ subscribers: { gte: minSubs } });
+
+  const where = conditions.length > 0 ? { AND: conditions } : {};
+  const activeFilters = conditions.length - (onlyWinners ? 1 : 0);
 
   const orderBy =
     sort === "monthly"
@@ -118,22 +171,54 @@ async function CopyContent({
           ? { weeks: "desc" as const }
           : { score: "desc" as const };
 
-  const [signals, total, candidates, follows, bridge] = await Promise.all([
-    prisma.copySignal.findMany({
-      where: onlyWinners ? winnersWhere : {},
-      orderBy,
-      take: 48,
-    }),
-    prisma.copySignal.count(),
-    prisma.copySignal.count({ where: winnersWhere }),
-    prisma.copyFollow.findMany({
-      where: { userId: user.id },
-      include: { signal: true },
-      orderBy: { updatedAt: "desc" },
-      take: 6,
-    }),
-    loadBridge(),
-  ]);
+  const sortParam =
+    params.orden === "mensual" ||
+    params.orden === "crecimiento" ||
+    params.orden === "antiguedad"
+      ? params.orden
+      : undefined;
+
+  const currentQuery: Record<string, string | number | undefined> = {
+    filtro: onlyWinners ? undefined : "todas",
+    orden: sort === "score" ? undefined : sortParam,
+    riesgo: risk || undefined,
+    mes: minMonthly ?? undefined,
+    dd: maxDrawdown ?? undefined,
+    semanas: minWeeks ?? undefined,
+    ops: minTrades ?? undefined,
+    pf: minPf ?? undefined,
+    precio: maxPrice ?? undefined,
+    subs: minSubs ?? undefined,
+  };
+
+  function href(overrides: Record<string, string | number | undefined>): string {
+    const merged = { ...currentQuery, ...overrides };
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(merged)) {
+      if (value !== undefined && value !== "") query.set(key, String(value));
+    }
+    const text = query.toString();
+    return text ? `/copy?${text}` : "/copy";
+  }
+
+  const [signals, total, candidates, matched, follows, bridge] =
+    await Promise.all([
+      prisma.copySignal.findMany({
+        where,
+        orderBy,
+        take: 48,
+      }),
+      prisma.copySignal.count(),
+      prisma.copySignal.count({ where: winnersWhere }),
+      prisma.copySignal.count({ where }),
+      prisma.copyFollow.findMany({
+        where: { userId: user.id },
+        include: { signal: true },
+        orderBy: { updatedAt: "desc" },
+        take: 6,
+      }),
+      loadBridge(),
+    ]);
 
   const watched = new Set(follows.map((follow) => follow.signalId));
   const lastSync = signals[0]?.lastSeenAt ?? null;
@@ -259,38 +344,196 @@ async function CopyContent({
       <div className="mt-8 flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <FilterPill
-            href="/copy"
+            href={href({ filtro: undefined })}
             active={onlyWinners}
             label="Solo ganadoras"
           />
           <FilterPill
-            href="/copy?filtro=todas"
+            href={href({ filtro: "todas" })}
             active={!onlyWinners}
             label="Todo el catálogo"
           />
+          {activeFilters > 0 && (
+            <span className="rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-accent">
+              {activeFilters} filtro{activeFilters === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted/60">
             orden
           </span>
-          <FilterPill href="/copy" active={sort === "score"} label="Nota" />
           <FilterPill
-            href="/copy?orden=mensual"
+            href={href({ orden: undefined })}
+            active={sort === "score"}
+            label="Nota"
+          />
+          <FilterPill
+            href={href({ orden: "mensual" })}
             active={sort === "monthly"}
             label="Mes"
           />
           <FilterPill
-            href="/copy?orden=crecimiento"
+            href={href({ orden: "crecimiento" })}
             active={sort === "growth"}
             label="Total"
           />
           <FilterPill
-            href="/copy?orden=antiguedad"
+            href={href({ orden: "antiguedad" })}
             active={sort === "weeks"}
             label="Antigüedad"
           />
         </div>
       </div>
+
+      <p className="mt-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted/60">
+        {matched} señal{matched === 1 ? "" : "es"} con estos filtros
+        {matched > signals.length ? ` · mostrando ${signals.length}` : ""}
+      </p>
+
+      <details
+        open={activeFilters > 0}
+        className="mt-3 rounded-xl border border-line bg-surface"
+      >
+        <summary className="cursor-pointer list-none px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted transition hover:text-ink">
+          Filtrar por riesgo y rentabilidad
+          <span className="ml-2 normal-case tracking-normal text-[10.5px] text-muted/60">
+            {activeFilters > 0
+              ? `${activeFilters} activo${activeFilters === 1 ? "" : "s"}`
+              : "opcional"}
+          </span>
+        </summary>
+
+        <form
+          method="get"
+          action="/copy"
+          className="grid gap-3 border-t border-line/60 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {!onlyWinners && <input type="hidden" name="filtro" value="todas" />}
+          {sort !== "score" && sortParam && (
+            <input type="hidden" name="orden" value={sortParam} />
+          )}
+
+          <FilterField label="Riesgo">
+            <select name="riesgo" defaultValue={risk} className={FIELD_CLASS}>
+              <option value="">Cualquiera</option>
+              <option value="bajo">Bajo</option>
+              <option value="medio">Medio</option>
+              <option value="alto">Alto</option>
+              <option value="extremo">Extremo</option>
+            </select>
+          </FilterField>
+
+          <FilterField label="Beneficio mínimo este mes (%)">
+            <input
+              type="number"
+              name="mes"
+              step="0.5"
+              min="-100"
+              defaultValue={minMonthly ?? ""}
+              placeholder="p. ej. 3"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <FilterField label="Drawdown máximo (%)">
+            <input
+              type="number"
+              name="dd"
+              step="1"
+              min="0"
+              max="100"
+              defaultValue={maxDrawdown ?? ""}
+              placeholder="p. ej. 20"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <FilterField label="Antigüedad mínima (semanas)">
+            <input
+              type="number"
+              name="semanas"
+              step="1"
+              min="0"
+              defaultValue={minWeeks ?? ""}
+              placeholder="p. ej. 52"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <FilterField label="Operaciones mínimas">
+            <input
+              type="number"
+              name="ops"
+              step="50"
+              min="0"
+              defaultValue={minTrades ?? ""}
+              placeholder="p. ej. 300"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <FilterField label="Ratio de beneficio mínimo">
+            <input
+              type="number"
+              name="pf"
+              step="0.1"
+              min="0"
+              defaultValue={minPf ?? ""}
+              placeholder="p. ej. 1,3"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <FilterField label="Precio máximo (USD/mes)">
+            <input
+              type="number"
+              name="precio"
+              step="1"
+              min="0"
+              defaultValue={maxPrice ?? ""}
+              placeholder="0 = gratis"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <FilterField label="Suscriptores mínimos">
+            <input
+              type="number"
+              name="subs"
+              step="10"
+              min="0"
+              defaultValue={minSubs ?? ""}
+              placeholder="p. ej. 20"
+              className={FIELD_CLASS}
+            />
+          </FilterField>
+
+          <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-4">
+            <button
+              type="submit"
+              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+            >
+              Aplicar filtros
+            </button>
+            <Link
+              href={href({
+                riesgo: undefined,
+                mes: undefined,
+                dd: undefined,
+                semanas: undefined,
+                ops: undefined,
+                pf: undefined,
+                precio: undefined,
+                subs: undefined,
+              })}
+              className="rounded-full border border-line px-4 py-2 text-[11.5px] text-muted transition hover:border-accent/40 hover:text-accent"
+            >
+              Limpiar
+            </Link>
+          </div>
+        </form>
+      </details>
 
       {signals.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
@@ -300,9 +543,28 @@ async function CopyContent({
           <p className="mx-auto mt-3 max-w-lg text-[13px] leading-[1.8] text-muted">
             {total === 0
               ? "Oryon leerá el listado público de señales de MQL5 y guardará una copia local para puntuarlo. No se descarga ningún dato privado."
-              : "Prueba con «Todo el catálogo» o actualiza los datos: puede que este mes ninguna señal cumpla los mínimos."}
+              : activeFilters > 0
+                ? "Tus filtros son demasiado estrictos ahora mismo. Limpia alguno o prueba con «Todo el catálogo»."
+                : "Prueba con «Todo el catálogo» o actualiza los datos: puede que este mes ninguna señal cumpla los mínimos."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {activeFilters > 0 && (
+              <Link
+                href={href({
+                  riesgo: undefined,
+                  mes: undefined,
+                  dd: undefined,
+                  semanas: undefined,
+                  ops: undefined,
+                  pf: undefined,
+                  precio: undefined,
+                  subs: undefined,
+                })}
+                className="rounded-full border border-accent/40 bg-accent/5 px-4 py-2 text-[11.5px] text-accent transition hover:bg-accent/10"
+              >
+                Limpiar filtros
+              </Link>
+            )}
             <CopySyncButton pages={12} label="Leer señales de MQL5" />
             <CopySyncButton
               pages={57}
@@ -526,6 +788,26 @@ function FilterPill({
     >
       {label}
     </Link>
+  );
+}
+
+const FIELD_CLASS =
+  "w-full rounded-lg border border-line bg-paper/60 px-3 py-2 text-[12.5px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface";
+
+function FilterField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted/70">
+        {label}
+      </span>
+      {children}
+    </label>
   );
 }
 
