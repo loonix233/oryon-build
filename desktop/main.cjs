@@ -21,6 +21,10 @@ const APP_DIR = path.join(__dirname, "app");
 const DEV_URL = process.env.ORYON_DESKTOP_URL || "";
 const IS_DEV_URL = DEV_URL.length > 0;
 
+// Nombre y carpeta de datos estables, aunque el paquete se llame oryon-build.
+app.setName("Oryon");
+app.setPath("userData", path.join(app.getPath("appData"), "Oryon"));
+
 /** @type {import("node:child_process").ChildProcess[]} */
 const children = [];
 let mainWindow = null;
