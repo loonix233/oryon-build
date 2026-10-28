@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { AuthShell } from "@/components/AuthShell";
@@ -8,17 +10,30 @@ export const metadata = {
   title: "Entrar",
 };
 
+// El acceso directo de escritorio redirige en la petición; se permite que la
+// ruta espere en vez de prerenderizar el formulario que nunca se va a ver.
+export const instant = false;
+
 type LoginSearchParams = Promise<{ next?: string | string[] }>;
 
 const REGISTRATION_CLOSED = Boolean(
   (process.env.ORYON_ALLOWED_EMAIL ?? "").trim(),
 );
 
-export default function LoginPage({
+/** La app de escritorio entra sola: no hay pantalla de acceso. */
+const DESKTOP_AUTOLOGIN = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+
+export default async function LoginPage({
   searchParams,
 }: {
   searchParams: LoginSearchParams;
 }) {
+  if (DESKTOP_AUTOLOGIN) {
+    // Se resuelve en la petición: así el armazón estático no enseña el formulario.
+    await connection();
+    redirect("/api/auth/desktop");
+  }
+
   return (
     <AuthShell
       eyebrow="acceso"

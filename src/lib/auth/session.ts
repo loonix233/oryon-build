@@ -23,6 +23,14 @@ const COOKIE_SECURE = process.env.ORYON_COOKIE_SECURE
   ? process.env.ORYON_COOKIE_SECURE === "true"
   : process.env.NODE_ENV === "production";
 
+/** Opciones de la cookie de sesión (las usa también el acceso directo de escritorio). */
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: COOKIE_SECURE,
+  path: "/",
+} as const;
+
 export interface SessionUser {
   id: string;
   email: string;
@@ -79,6 +87,22 @@ export async function requireUser(): Promise<SessionUser> {
 }
 
 export async function createSession(userId: string): Promise<void> {
+  const { token, expiresAt } = await issueSession(userId);
+
+  const store = await cookies();
+  store.set(SESSION_COOKIE, token, {
+    ...SESSION_COOKIE_OPTIONS,
+    expires: expiresAt,
+  });
+}
+
+/**
+ * Crea la fila de sesión y devuelve el token en claro. El Route Handler del
+ * acceso directo de escritorio lo pone en la respuesta que ya está montando.
+ */
+export async function issueSession(
+  userId: string,
+): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_MS);
 
@@ -89,14 +113,7 @@ export async function createSession(userId: string): Promise<void> {
     data: { id: hashToken(token), userId, expiresAt },
   });
 
-  const store = await cookies();
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: COOKIE_SECURE,
-    path: "/",
-    expires: expiresAt,
-  });
+  return { token, expiresAt };
 }
 
 export async function destroySession(): Promise<void> {

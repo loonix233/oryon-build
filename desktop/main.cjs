@@ -167,6 +167,8 @@ function startServer({ port, dbPath, token }) {
       ORYON_COOKIE_SECURE: "false",
       // La app es de un solo usuario: se registra la primera cuenta y se cierra.
       ORYON_SINGLE_USER: "true",
+      // Y al abrir, la sesión de esa cuenta se crea sola (sin pantalla de login).
+      ORYON_DESKTOP_AUTOLOGIN: "true",
       ORYON_BRIDGE_TOKEN: token,
       ORYON_BRIDGE_URL: process.env.ORYON_BRIDGE_URL || "http://127.0.0.1:8765",
     },
@@ -341,7 +343,9 @@ async function boot() {
   startServer({ port, dbPath, token });
   await waitForServer(`http://127.0.0.1:${port}/`);
   startBridge(token);
-  await createWindow(`http://127.0.0.1:${port}/`);
+  // Entra directo con la única cuenta de la instalación; si aún no existe,
+  // la ruta lleva al registro de la primera cuenta.
+  await createWindow(`http://127.0.0.1:${port}/api/auth/desktop?next=/`);
 }
 
 const gotLock = app.requestSingleInstanceLock();

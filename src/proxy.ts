@@ -17,6 +17,7 @@ const PUBLIC_PREFIXES = ["/recuperar/"];
 const PUBLIC_API = new Set([
   "/api/auth/login",
   "/api/auth/register",
+  "/api/auth/desktop",
   "/api/auth/logout",
   "/api/auth/verify-email",
   "/api/auth/forgot-password",

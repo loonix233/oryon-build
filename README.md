@@ -879,6 +879,9 @@ Qué hace al arrancar:
 - Arranca el servidor en `127.0.0.1` con un puerto libre y abre la ventana.
 - Lanza el puente de MT5 con Python si está disponible (`pip install
   MetaTrader5`). Si no, la app funciona igual y las páginas lo avisan.
+- Entra directo: al abrir, crea la sesión de la única cuenta de la instalación
+  y no pide contraseña (`ORYON_DESKTOP_AUTOLOGIN=true`). La primera vez, si no
+  hay ninguna cuenta, abre el registro.
 - Escribe el registro en `%APPDATA%\Oryon\oryon.log` (menú **Oryon → Abrir
   registro**).
 
