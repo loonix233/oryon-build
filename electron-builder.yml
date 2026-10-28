@@ -1,0 +1,37 @@
+appId: app.oryon.desktop
+productName: Oryon
+copyright: Oryon
+directories:
+  output: desktop/dist
+  buildResources: desktop/build
+
+# La app de Next viaja ya compilada dentro de desktop/app. No hace falta el
+# node_modules de la raíz: dentro de standalone va solo lo que se usa.
+files:
+  - package.json
+  - desktop/main.cjs
+  - desktop/app/**/*
+  - "!node_modules/**/*"
+
+asar: false
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  artifactName: Oryon-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Oryon
+
+portable:
+  artifactName: Oryon-Portable-${version}.${ext}

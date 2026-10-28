@@ -19,7 +19,11 @@
     "db:studio": "prisma studio",
     "ai:proxy": "npx --yes copilot-api-node20@latest start --no-error-reporting",
     "mt5:bridge": "python bridge/oryon_mt5_bridge.py",
-    "mt5:source": "node scripts/mt5-source.mjs"
+    "mt5:source": "node scripts/mt5-source.mjs",
+    "desktop:build": "node scripts/desktop-build.mjs",
+    "desktop": "electron .",
+    "desktop:dev": "node scripts/desktop-dev.mjs",
+    "desktop:package": "electron-builder --win --x64"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -35,11 +39,14 @@
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "electron": "^45.1.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.5"
-  }
+  },
+  "main": "desktop/main.cjs"
 }

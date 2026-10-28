@@ -1,0 +1,109 @@
+/**
+ * Compila Oryon como aplicación de escritorio para Windows.
+ *
+ * Pasos:
+ *  1. Genera el cliente Prisma para SQLite.
+ *  2. Compila Next.js en modo `standalone` (servidor + dependencias mínimas).
+ *  3. Copia el resultado a `desktop/app`: servidor, estáticos, público, puente
+ *     de MT5 y una base vacía (`template.db`) que se copia al primer arranque.
+ *
+ * Después: `npm run desktop` para abrirlo y `npm run desktop:package` para
+ * crear el instalador.
+ */
+import { execSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  copyFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const appDir = join(root, "desktop", "app");
+const standaloneDir = join(root, ".next", "standalone");
+
+function run(command, options = {}) {
+  execSync(command, { cwd: root, stdio: "inherit", ...options });
+}
+
+function step(text) {
+  console.log(`\n=== ${text}`);
+}
+
+step("Cliente Prisma para SQLite");
+run("npx prisma generate", {
+  env: { ...process.env, DATABASE_URL: "file:./dev.db" },
+});
+
+step("Next.js en modo standalone");
+rmSync(appDir, { recursive: true, force: true });
+rmSync(join(root, ".next"), { recursive: true, force: true });
+run("npx next build", {
+  env: { ...process.env, ORYON_DESKTOP_BUILD: "1" },
+});
+
+if (!existsSync(join(standaloneDir, "server.js"))) {
+  throw new Error(
+    "Next.js no generó .next/standalone. Revisa next.config.ts (output: standalone).",
+  );
+}
+
+step("Copiando servidor, estáticos y recursos");
+mkdirSync(appDir, { recursive: true });
+cpSync(standaloneDir, appDir, { recursive: true });
+
+for (const [from, to] of [
+  [join(root, ".next", "static"), join(appDir, ".next", "static")],
+  [join(root, "public"), join(appDir, "public")],
+  [join(root, "bridge"), join(appDir, "bridge")],
+]) {
+  if (existsSync(from)) {
+    cpSync(from, to, { recursive: true });
+  }
+}
+
+// El motor de Prisma es un binario nativo: asegúrate de que viaja en el paquete.
+const engineName = "query_engine-windows.dll.node";
+const engineInApp = join(
+  appDir,
+  "node_modules",
+  ".prisma",
+  "client",
+  engineName,
+);
+if (!existsSync(engineInApp)) {
+  const source = join(root, "node_modules", ".prisma", "client", engineName);
+  if (!existsSync(source)) {
+    throw new Error("No encuentro el motor SQLite de Prisma. Ejecuta prisma generate.");
+  }
+  mkdirSync(dirname(engineInApp), { recursive: true });
+  copyFileSync(source, engineInApp);
+  console.log(`Motor de Prisma copiado: ${engineName}`);
+}
+
+step("Base de datos inicial vacía");
+const templateDb = join(appDir, "prisma", "template.db");
+mkdirSync(join(appDir, "prisma"), { recursive: true });
+rmSync(templateDb, { force: true });
+run(
+  `npx prisma db push --schema prisma/schema.prisma --skip-generate --accept-data-loss`,
+  {
+    env: {
+      ...process.env,
+      DATABASE_URL: `file:${templateDb.replace(/\\/g, "/")}`,
+    },
+  },
+);
+copyFileSync(join(root, "prisma", "schema.prisma"), join(appDir, "prisma", "schema.prisma"));
+
+// El paquete no debe llevar secretos ni la base real de desarrollo.
+for (const name of [".env", ".env.local", ".env.production", "prisma/dev.db"]) {
+  rmSync(join(appDir, name), { force: true });
+}
+
+console.log(
+  "\nListo. `npm run desktop` abre la app; `npm run desktop:package` crea el instalador.",
+);

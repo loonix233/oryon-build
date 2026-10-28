@@ -24,6 +24,13 @@ export function isAllowedEmail(email: string): boolean {
   return ALLOWED_EMAIL.length === 0 || email === ALLOWED_EMAIL;
 }
 
+/**
+ * Modo escritorio: la app se instala en un PC y solo debe tener una cuenta.
+ * La primera cuenta se registra normalmente; a partir de ahí el registro se
+ * cierra. El login no cambia: cada correo entra solo con su contraseña.
+ */
+const SINGLE_USER = process.env.ORYON_SINGLE_USER === "true";
+
 
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -83,6 +90,14 @@ export async function registerAccount(input: {
   }
 
   if (!isAllowedEmail(email)) {
+    return {
+      ok: false,
+      error: "El registro está cerrado en esta instalación.",
+      status: 403,
+    };
+  }
+
+  if (SINGLE_USER && (await prisma.user.count()) > 0) {
     return {
       ok: false,
       error: "El registro está cerrado en esta instalación.",

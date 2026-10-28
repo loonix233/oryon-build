@@ -12,7 +12,18 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // App de escritorio: el servidor compilado y los instaladores se generan
+    // con `npm run desktop:build` / `desktop:package`.
+    "desktop/app/**",
+    "desktop/dist/**",
   ]),
+  {
+    // El proceso principal de Electron es CommonJS por diseño.
+    files: ["desktop/**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

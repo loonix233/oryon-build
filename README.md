@@ -858,6 +858,39 @@ No están soportados por GitHub y pueden incumplir sus términos; úsalos solo e
 local y con poco volumen. Si buscas algo estable, una clave de OpenAI,
 OpenRouter o Groq, u Ollama en local, es la vía recomendada.
 
+## App de escritorio (Windows)
+
+La web no puede ejecutar MetaTrader 5: en Vercel no hay terminal ni puente. La
+app de escritorio resuelve eso y quita de en medio las limitaciones de la nube:
+servidor Next.js local, base SQLite en tu PC, puente de MT5 automático y ni una
+llamada a Vercel.
+
+```bash
+npm run desktop:build     # compila Next en modo standalone y prepara desktop/app
+npm run desktop           # abre la app (ventana de Electron)
+npm run desktop:package   # crea el instalador NSIS y el portable en desktop/dist
+npm run desktop:dev       # ventana contra `npm run dev` (solo para programar)
+```
+
+Qué hace al arrancar:
+
+- Copia una base vacía a `%APPDATA%\Oryon\oryon.db` la primera vez. Ahí viven
+  tus estrategias, despliegues y operaciones.
+- Arranca el servidor en `127.0.0.1` con un puerto libre y abre la ventana.
+- Lanza el puente de MT5 con Python si está disponible (`pip install
+  MetaTrader5`). Si no, la app funciona igual y las páginas lo avisan.
+- Escribe el registro en `%APPDATA%\Oryon\oryon.log` (menú **Oryon → Abrir
+  registro**).
+
+**Un solo usuario**: la primera cuenta que se registra queda como única cuenta
+de esa instalación; después el registro se cierra (`ORYON_SINGLE_USER=true`).
+La comprobación se hace en el servidor, no en la interfaz.
+
+**Lo que cambia respecto a la web**: todo corre en este PC, así que cerrar la
+app detiene el servidor y la ejecución en vivo. Para operar 24/5 hace falta
+dejar el PC encendido (o un VPS con Windows). El instalador no está firmado: la
+primera vez Windows SmartScreen pedirá confirmación.
+
 ## Tests y CI
 
 ```bash
