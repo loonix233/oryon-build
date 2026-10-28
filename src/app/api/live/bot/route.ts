@@ -120,7 +120,7 @@ export async function POST(request: Request) {
       {
         ok: false,
         error:
-          "Activa el trading algorítmico en MetaTrader 5 (Herramientas > Opciones > Asesores Expertos).",
+          "El trading algorítmico está apagado en MetaTrader 5. Pulsa el botón «Trading algorítmico» de la barra de herramientas y comprueba que Herramientas > Opciones > Asesores expertos lo permite.",
       },
       { status: 400 },
     );

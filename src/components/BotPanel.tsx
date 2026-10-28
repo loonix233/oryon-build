@@ -95,7 +95,11 @@ export function BotPanel({
   }, [markets]);
 
   const canRun =
-    Boolean(strategy) && chosen.length > 0 && account.ok && account.demo;
+    Boolean(strategy) &&
+    chosen.length > 0 &&
+    account.ok &&
+    account.demo &&
+    account.tradeAllowed;
 
   const toggle = (data: string) => {
     setSelected((current) =>
@@ -205,8 +209,9 @@ export function BotPanel({
       )}
       {account.ok && account.demo && !account.tradeAllowed && (
         <div className="mt-5 rounded-xl border border-down/40 bg-down/5 px-5 py-4 text-[12px] leading-relaxed text-down">
-          El trading algorítmico está apagado en MetaTrader 5. Actívalo en
-          Herramientas &gt; Opciones &gt; Asesores expertos.
+          El trading algorítmico está apagado en MetaTrader 5. Pulsa el botón
+          «Trading algorítmico» de la barra de herramientas y comprueba que
+          Herramientas &gt; Opciones &gt; Asesores expertos lo permite.
         </div>
       )}
 

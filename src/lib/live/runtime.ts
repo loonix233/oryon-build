@@ -628,7 +628,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       !health.terminal.trade_allowed
     ) {
       throw new Error(
-        "El trading algorítmico está desactivado en MT5 (Herramientas > Opciones > Asesores Expertos).",
+        "El trading algorítmico está desactivado en MT5. Pulsa el botón «Trading algorítmico» de la barra de herramientas.",
       );
     }
 
@@ -994,7 +994,7 @@ export async function startDeployment(deploymentId: string): Promise<void> {
   }
   if (deployment.mode === "live" && !health.terminal.trade_allowed) {
     throw new Error(
-      "Activa el trading algorítmico en MT5 (Herramientas > Opciones > Asesores Expertos).",
+      "Activa el trading algorítmico en MT5: pulsa el botón «Trading algorítmico» de la barra de herramientas.",
     );
   }
   if (
