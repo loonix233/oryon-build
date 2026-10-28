@@ -906,7 +906,7 @@ producción genera una copia del esquema con `provider = "postgresql"` y la apli
 contra la base Postgres del proyecto:
 
 ```bash
-npm run vercel:build   # genera, aplica el esquema y compila
+npm run build   # detecta el entorno: SQLite en local, Postgres en Vercel
 ```
 
 Pasos:
@@ -918,9 +918,11 @@ Pasos:
    - `DATABASE_URL` — cadena de Postgres.
    - `ORYON_APP_URL` — `https://<tu-proyecto>.vercel.app` (sin barra final).
    - `ORYON_COOKIE_SECURE=true`.
+   - `ORYON_ALLOWED_EMAIL` — el único correo que puede entrar (modo privado).
    - `RESEND_API_KEY` y `ORYON_MAIL_FROM` para los correos reales.
-4. Despliega. `vercel.json` usa `npm run vercel:build`, que hace
-   `prisma db push` sobre la base vacía y luego `next build`.
+4. Despliega. El script `build` detecta que `DATABASE_URL` es de Postgres,
+   genera el esquema equivalente, hace `prisma db push` y luego `next build`.
+   En tu PC, con `DATABASE_URL="file:./dev.db"`, compila directamente con SQLite.
 
 **Lo que no funciona en Vercel**: la ejecución en vivo y el espejo necesitan los
 puentes locales de MetaTrader 5 en `127.0.0.1:8765` y `:8766`. En la nube esas
