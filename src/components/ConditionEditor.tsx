@@ -7,6 +7,8 @@ import type {
   IndicatorSpec,
   Operand,
 } from "@/lib/strategy/schema";
+import { FieldHelp } from "@/components/FieldHelp";
+import { HELP } from "@/lib/ui/help";
 
 const COMPARATORS: Array<{ value: Comparator; label: string }> = [
   { value: "gt", label: ">" },
@@ -77,8 +79,14 @@ export function ConditionEditor({
   return (
     <div className="flex flex-col rounded-lg border border-line bg-surface">
       <header className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-3">
-        <div>
-          <p className="text-[12px] font-medium text-ink">{title}</p>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink">
+            <p>{title}</p>
+            <FieldHelp
+              text={HELP.conditions.operators}
+              label="Qué significan los operadores"
+            />
+          </div>
           <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
             {hint}
           </p>

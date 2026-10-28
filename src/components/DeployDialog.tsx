@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
 import { useRouter } from "next/navigation";
 import { formatNumber } from "@/lib/format";
+import { FieldHelp } from "@/components/FieldHelp";
+import { HELP } from "@/lib/ui/help";
 
 interface SymbolRow {
   name: string;
@@ -235,8 +237,12 @@ export function DeployDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
                 versión
+                <FieldHelp
+                  text={HELP.deploy.version}
+                  label="Qué versión se ejecuta"
+                />
               </span>
               <select
                 value={versionId}
@@ -253,8 +259,12 @@ export function DeployDialog({
             </label>
 
             <div className="flex flex-col gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
                 modo
+                <FieldHelp
+                  text={HELP.deploy.mode}
+                  label="Diferencia entre simulación y órdenes reales"
+                />
               </span>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -284,8 +294,12 @@ export function DeployDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
               símbolo del bróker
+              <FieldHelp
+                text={HELP.deploy.symbol}
+                label="Qué símbolo del bróker elegir"
+              />
             </span>
             <input
               value={query}
@@ -346,8 +360,12 @@ export function DeployDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
                 tamaño por operación (% del equity)
+                <FieldHelp
+                  text={HELP.deploy.risk}
+                  label="Qué es el tamaño por operación"
+                />
               </span>
               <input
                 value={riskPct}
@@ -357,8 +375,12 @@ export function DeployDialog({
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
                 límite de pérdida diaria (%)
+                <FieldHelp
+                  text={HELP.deploy.dailyLoss}
+                  label="Qué es el límite de pérdida diaria"
+                />
               </span>
               <input
                 value={maxDailyLossPct}

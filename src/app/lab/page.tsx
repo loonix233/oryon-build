@@ -4,6 +4,7 @@ import { PageHelp } from "@/components/PageHelp";
 import { StrategyLab } from "@/components/StrategyLab";
 import { getSessionUser } from "@/lib/auth/session";
 import { loadStrategyForLab } from "@/lib/persistence/queries";
+import { METRIC_HELP } from "@/lib/ui/help";
 
 export const metadata = {
   title: "Laboratorio",
@@ -50,6 +51,14 @@ export default function LabPage({
             { title: "Robustez", body: "Walk-forward y mapa de sensibilidad comprueban si el resultado aguanta fuera de la muestra o depende de un parámetro afinado al milímetro." },
           ]}
           note="Un backtest bonito no garantiza ganar: mide el pasado con costes estimados. Antes de operar en real, pásalo por demo."
+        />
+
+        <PageHelp
+          label="Qué significa cada cifra"
+          title="Cómo leer los resultados del backtest"
+          intro="Cada métrica cuenta una parte de la historia. Ninguna sirve sola: mira el retorno junto al drawdown, y el número de operaciones antes de fiarte."
+          items={METRIC_HELP.map((item) => ({ ...item }))}
+          note="Los campos del editor tienen un «?» al lado con su explicación. Ábrelo sin salir de la página."
         />
 
         <Suspense fallback={<LabSkeleton />}>

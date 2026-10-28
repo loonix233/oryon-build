@@ -6,6 +6,7 @@ import { AiOperatorPanel } from "@/components/AiOperatorPanel";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
 import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
 import { ConditionEditor } from "@/components/ConditionEditor";
+import { FieldHelp } from "@/components/FieldHelp";
 import { OptimizePanel } from "@/components/OptimizePanel";
 import { ResultChart } from "@/components/ResultChart";
 import { RetryNotice } from "@/components/RetryNotice";
@@ -27,6 +28,7 @@ import type {
 } from "@/lib/strategy/schema";
 import { validateStrategy } from "@/lib/strategy/schema";
 import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
+import { HELP } from "@/lib/ui/help";
 
 const DRAFT_KEY = "oryon:lab-draft";
 
@@ -584,7 +586,7 @@ export function StrategyLab({
             <p className={SECTION_TITLE}>Mercado</p>
 
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Mercado">
+              <Field label="Mercado" help={HELP.lab.market}>
                 <select
                   value={strategy.market}
                   onChange={(event) =>
@@ -600,7 +602,7 @@ export function StrategyLab({
                 </select>
               </Field>
 
-              <Field label="Temporalidad">
+              <Field label="Temporalidad" help={HELP.lab.timeframe}>
                 <select
                   value={strategy.timeframe}
                   onChange={(event) =>
@@ -626,7 +628,7 @@ export function StrategyLab({
               onChange={changeSymbol}
             />
 
-            <Field label="Dirección" className="mt-2">
+            <Field label="Dirección" help={HELP.lab.direction} className="mt-2">
               <select
                 value={strategy.direction}
                 onChange={(event) =>
@@ -645,21 +647,33 @@ export function StrategyLab({
               </select>
             </Field>
 
-            <label className="mt-3 flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-[11px] text-muted">
               <input
                 type="checkbox"
                 checked={strategy.reverseOnOpposite}
                 onChange={(event) =>
                   update("reverseOnOpposite", event.target.checked)
                 }
-                className="h-3.5 w-3.5 accent-[#1c4a3a]"
+                className="mt-0.5 h-3.5 w-3.5 accent-[#1c4a3a]"
               />
-              Revertir en señal contraria
+              <span className="flex flex-wrap items-center gap-1.5">
+                Revertir en señal contraria
+                <FieldHelp
+                  text={HELP.lab.reverse}
+                  label="Qué es revertir en señal contraria"
+                />
+              </span>
             </label>
           </div>
 
           <div className="border-t border-line/70 p-5">
-            <p className={SECTION_TITLE}>Indicadores</p>
+            <div className={`${SECTION_TITLE} flex items-center gap-1.5`}>
+              <p>Indicadores</p>
+              <FieldHelp
+                text={HELP.lab.indicators}
+                label="Qué son los indicadores y el periodo"
+              />
+            </div>
 
             {strategy.indicators.length === 0 ? (
               <p className="text-[12px] text-muted">
@@ -720,27 +734,27 @@ export function StrategyLab({
             <p className={SECTION_TITLE}>Riesgo y costes</p>
 
             <div className="grid grid-cols-2 gap-2">
-              <Field label="Tamaño (%)">
+              <Field label="Tamaño (%)" help={HELP.lab.positionSize}>
                 <NumberInput
                   value={strategy.risk.positionSizePct}
                   onChange={(value) => updateRisk("positionSizePct", value)}
                 />
               </Field>
-              <Field label="Stop loss (%)">
+              <Field label="Stop loss (%)" help={HELP.lab.stopLoss}>
                 <NumberInput
                   value={strategy.risk.stopLossPct}
                   onChange={(value) => updateRisk("stopLossPct", value)}
                   nullable
                 />
               </Field>
-              <Field label="Take profit (%)">
+              <Field label="Take profit (%)" help={HELP.lab.takeProfit}>
                 <NumberInput
                   value={strategy.risk.takeProfitPct}
                   onChange={(value) => updateRisk("takeProfitPct", value)}
                   nullable
                 />
               </Field>
-              <Field label="Velas máx.">
+              <Field label="Velas máx." help={HELP.lab.maxBars}>
                 <NumberInput
                   value={strategy.risk.maxBarsInTrade}
                   onChange={(value) => updateRisk("maxBarsInTrade", value)}
@@ -751,21 +765,21 @@ export function StrategyLab({
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2">
-              <Field label="Spread %">
+              <Field label="Spread %" help={HELP.lab.spread}>
                 <NumberInput
                   value={strategy.costs.spreadPct}
                   onChange={(value) => updateCost("spreadPct", value ?? 0)}
                   step={0.001}
                 />
               </Field>
-              <Field label="Comisión %">
+              <Field label="Comisión %" help={HELP.lab.commission}>
                 <NumberInput
                   value={strategy.costs.commissionPct}
                   onChange={(value) => updateCost("commissionPct", value ?? 0)}
                   step={0.001}
                 />
               </Field>
-              <Field label="Slippage %">
+              <Field label="Slippage %" help={HELP.lab.slippage}>
                 <NumberInput
                   value={strategy.costs.slippagePct}
                   onChange={(value) => updateCost("slippagePct", value ?? 0)}
@@ -776,9 +790,13 @@ export function StrategyLab({
           </div>
 
           <div className="border-t border-line/70 bg-surface-2/60 p-5">
-            <p className="mb-2 text-[10px] uppercase tracking-[0.14em] text-muted/80">
-              Datos
-            </p>
+            <div className="mb-2 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-muted/80">
+              <p>Datos</p>
+              <FieldHelp
+                text={`${HELP.lab.dataReal} ${HELP.lab.dataSynthetic}`}
+                label="Qué son los datos reales y sintéticos"
+              />
+            </div>
             <div className="mb-4 flex overflow-hidden rounded-full border border-line">
               {(["real", "synthetic"] as const).map((source) => (
                 <button
@@ -796,7 +814,7 @@ export function StrategyLab({
               ))}
             </div>
 
-            <Field label="Velas de la muestra">
+            <Field label="Velas de la muestra" help={HELP.lab.bars}>
               <select
                 value={bars}
                 onChange={(event) => setBars(Number(event.target.value))}
@@ -883,7 +901,13 @@ export function StrategyLab({
             {saveOpen && (
               <div className="mt-3 rounded-lg border border-line bg-surface-2/70 p-3">
                 <label className="block text-[10px] uppercase tracking-[0.14em] text-muted">
-                  Nombre
+                  <span className="mb-1.5 flex items-center gap-1.5">
+                    Nombre
+                    <FieldHelp
+                      text={HELP.lab.saveName}
+                      label="Qué es el nombre de la estrategia"
+                    />
+                  </span>
                   <input
                     value={saveName}
                     onChange={(event) => setSaveName(event.target.value)}
@@ -892,7 +916,13 @@ export function StrategyLab({
                   />
                 </label>
                 <label className="mt-2.5 block text-[10px] uppercase tracking-[0.14em] text-muted">
-                  Nota de la versión
+                  <span className="mb-1.5 flex items-center gap-1.5">
+                    Nota de la versión
+                    <FieldHelp
+                      text={HELP.lab.saveNote}
+                      label="Qué es la nota de la versión"
+                    />
+                  </span>
                   <textarea
                     value={saveMessage}
                     onChange={(event) => setSaveMessage(event.target.value)}
@@ -1206,9 +1236,13 @@ export function StrategyLab({
 
         <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
           <div className="mb-4">
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-              Constructor de reglas
-            </h3>
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+                <h3>Constructor de reglas</h3>
+                <FieldHelp
+                  text={HELP.lab.conditions}
+                  label="Cómo se leen las condiciones"
+                />
+              </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
               Combina condiciones con Y / O. Las salidas son opcionales: si no
               defines ninguna, la posición se cierra por stop, objetivo o tiempo.
@@ -1325,7 +1359,7 @@ function SymbolPicker({
 
   return (
     <div className="mt-2 flex flex-col gap-2">
-      <Field label="Símbolo">
+      <Field label="Símbolo" help={HELP.lab.symbol}>
         <select
           value={custom ? "__custom" : value}
           onChange={(event) => {
@@ -1378,17 +1412,20 @@ function SymbolPicker({
 
 function Field({
   label,
+  help,
   children,
   className = "",
 }: {
   label: string;
+  help?: string;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-[10px] uppercase tracking-[0.14em] text-muted/80">
+      <span className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-muted/80">
         {label}
+        {help ? <FieldHelp text={help} label={`Qué es ${label}`} /> : null}
       </span>
       {children}
     </label>

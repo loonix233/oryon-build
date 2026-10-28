@@ -4,11 +4,13 @@ import type { Prisma } from "@prisma/client";
 import { Nav } from "@/components/Nav";
 import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
+import { FieldHelp } from "@/components/FieldHelp";
 import { FollowSignalButton } from "@/components/FollowSignalButton";
 import { MirrorPanel } from "@/components/MirrorPanel";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
+import { HELP } from "@/lib/ui/help";
 import { ensureMirrorRuntime } from "@/lib/copy/mirror";
 import { sourceHealth } from "@/lib/copy/source";
 import {
@@ -498,7 +500,7 @@ async function CopyContent({
             <input type="hidden" name="orden" value={sortParam} />
           )}
 
-          <FilterField label="Riesgo">
+          <FilterField label="Riesgo" help={HELP.copy.risk}>
             <select name="riesgo" defaultValue={risk} className={FIELD_CLASS}>
               <option value="">Cualquiera</option>
               <option value="bajo">Bajo</option>
@@ -508,7 +510,10 @@ async function CopyContent({
             </select>
           </FilterField>
 
-          <FilterField label="Beneficio mínimo este mes (%)">
+          <FilterField
+            label="Beneficio mínimo este mes (%)"
+            help={HELP.copy.monthly}
+          >
             <input
               type="number"
               name="mes"
@@ -520,7 +525,7 @@ async function CopyContent({
             />
           </FilterField>
 
-          <FilterField label="Drawdown máximo (%)">
+          <FilterField label="Drawdown máximo (%)" help={HELP.copy.dd}>
             <input
               type="number"
               name="dd"
@@ -533,7 +538,10 @@ async function CopyContent({
             />
           </FilterField>
 
-          <FilterField label="Antigüedad mínima (semanas)">
+          <FilterField
+            label="Antigüedad mínima (semanas)"
+            help={HELP.copy.weeks}
+          >
             <input
               type="number"
               name="semanas"
@@ -545,7 +553,7 @@ async function CopyContent({
             />
           </FilterField>
 
-          <FilterField label="Operaciones mínimas">
+          <FilterField label="Operaciones mínimas" help={HELP.copy.ops}>
             <input
               type="number"
               name="ops"
@@ -557,7 +565,7 @@ async function CopyContent({
             />
           </FilterField>
 
-          <FilterField label="Ratio de beneficio mínimo">
+          <FilterField label="Ratio de beneficio mínimo" help={HELP.copy.pf}>
             <input
               type="number"
               name="pf"
@@ -569,7 +577,7 @@ async function CopyContent({
             />
           </FilterField>
 
-          <FilterField label="Precio máximo (USD/mes)">
+          <FilterField label="Precio máximo (USD/mes)" help={HELP.copy.price}>
             <input
               type="number"
               name="precio"
@@ -581,7 +589,7 @@ async function CopyContent({
             />
           </FilterField>
 
-          <FilterField label="Suscriptores mínimos">
+          <FilterField label="Suscriptores mínimos" help={HELP.copy.subs}>
             <input
               type="number"
               name="subs"
@@ -923,15 +931,18 @@ const FIELD_CLASS =
 
 function FilterField({
   label,
+  help,
   children,
 }: {
   label: string;
+  help?: string;
   children: React.ReactNode;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted/70">
+      <span className="flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted/70">
         {label}
+        {help ? <FieldHelp text={help} label={`Qué es ${label}`} /> : null}
       </span>
       {children}
     </label>

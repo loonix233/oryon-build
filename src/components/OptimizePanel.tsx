@@ -26,7 +26,9 @@ import {
 } from "@/lib/backtest/walkforward-optimize";
 import { formatNumber, formatPct } from "@/lib/format";
 import type { Strategy } from "@/lib/strategy/schema";
+import { FieldHelp } from "@/components/FieldHelp";
 import { RetryNotice } from "@/components/RetryNotice";
+import { HELP } from "@/lib/ui/help";
 import {
   retryAfterSeconds,
   useRetryCountdown,
@@ -560,7 +562,13 @@ export function OptimizePanel({
                             }
                             className="h-3.5 w-3.5 accent-accent"
                           />
-                          <span className="font-medium">{axis.label}</span>
+                          <span className="flex items-center gap-1.5 font-medium">
+                            {axis.label}
+                            <FieldHelp
+                              text={`${HELP.optimize.axis} ${HELP.optimize.range}`}
+                              label={`Qué hace optimizar ${axis.label}`}
+                            />
+                          </span>
                           <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
                             {axis.detail}
                           </span>
@@ -618,8 +626,12 @@ export function OptimizePanel({
 
               <div className="mt-4 flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
+                  <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
                     Objetivo
+                    <FieldHelp
+                      text={HELP.optimize.objective}
+                      label="Qué es el objetivo de la optimización"
+                    />
                   </span>
                   <select
                     value={objective}
@@ -649,8 +661,12 @@ export function OptimizePanel({
                 </div>
 
                 <label className="ml-auto flex flex-col gap-1">
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
+                  <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
                     Tramos
+                    <FieldHelp
+                      text={HELP.optimize.folds}
+                      label="Qué son los tramos del walk-forward"
+                    />
                   </span>
                   <select
                     value={folds}

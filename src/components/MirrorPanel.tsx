@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FieldHelp } from "@/components/FieldHelp";
+import { HELP } from "@/lib/ui/help";
 
 export interface MirrorLinkView {
   enabled: boolean;
@@ -219,8 +221,12 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
 
           <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line/60 pt-3">
             <label className="flex flex-col gap-1.5">
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
+              <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
                 riesgo por operación (%)
+                <FieldHelp
+                  text={HELP.mirror.risk}
+                  label="Qué es el riesgo por operación del espejo"
+                />
               </span>
               <input
                 type="number"
@@ -233,8 +239,12 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
+              <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
                 máximo de posiciones
+                <FieldHelp
+                  text={HELP.mirror.maxPositions}
+                  label="Qué es el máximo de posiciones"
+                />
               </span>
               <input
                 type="number"
@@ -247,8 +257,12 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
               />
             </label>
             <label className="col-span-2 flex flex-col gap-1.5">
-              <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
+              <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
                 pérdida diaria máxima (%)
+                <FieldHelp
+                  text={HELP.mirror.dailyLoss}
+                  label="Qué es la pérdida diaria máxima"
+                />
               </span>
               <input
                 type="number"

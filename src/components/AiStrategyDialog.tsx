@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { groupLabel } from "@/lib/strategy/describe";
 import type { Strategy } from "@/lib/strategy/schema";
+import { FieldHelp } from "@/components/FieldHelp";
+import { HELP } from "@/lib/ui/help";
 
 interface Proposal {
   strategy: Strategy;
@@ -141,9 +143,13 @@ export function AiStrategyDialog({
         <div className="px-6 py-5">
           <label
             htmlFor="ai-prompt"
-            className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70"
+            className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70"
           >
             qué quieres probar
+            <FieldHelp
+              text={HELP.ai.prompt}
+              label="Cómo describir la estrategia a la IA"
+            />
           </label>
           <textarea
             id="ai-prompt"
