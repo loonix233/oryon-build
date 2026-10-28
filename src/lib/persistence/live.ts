@@ -6,12 +6,37 @@ import type { Strategy } from "@/lib/strategy/schema";
 export type DeploymentStatus = "stopped" | "running" | "error";
 export type DeploymentMode = "dry" | "live";
 
+let liveSchemaReady = false;
+
+/**
+ * La app de escritorio conserva su base entre versiones. Este `ALTER`
+ * idempotente añade la columna del piloto sin obligar a reinstalar ni perder
+ * datos. En Vercel el esquema ya llega actualizado por `prisma db push`.
+ */
+export async function ensureLiveSchema(): Promise<void> {
+  if (liveSchemaReady) return;
+  try {
+    const columns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+      'PRAGMA table_info("Deployment")',
+    );
+    if (!columns.some((column) => column.name === "botName")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "botName" TEXT NOT NULL DEFAULT \'\'',
+      );
+    }
+  } catch {
+    // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
+  }
+  liveSchemaReady = true;
+}
+
 export interface LiveDeploymentSummary {
   id: string;
   status: DeploymentStatus;
   mode: DeploymentMode;
   symbol: string;
   timeframe: string;
+  botName: string;
   magic: number;
   riskPct: number;
   maxDailyLossPct: number;
@@ -78,6 +103,7 @@ function toSummary(
     mode: string;
     symbol: string;
     timeframe: string;
+    botName: string;
     magic: number;
     riskPct: number;
     maxDailyLossPct: number;
@@ -100,6 +126,7 @@ function toSummary(
     mode: row.mode === "live" ? "live" : "dry",
     symbol: row.symbol,
     timeframe: row.timeframe,
+    botName: row.botName,
     magic: row.magic,
     riskPct: row.riskPct,
     maxDailyLossPct: row.maxDailyLossPct,
@@ -143,6 +170,7 @@ const summaryInclude = {
 export async function listLiveDeployments(
   userId: string,
 ): Promise<LiveDeploymentSummary[]> {
+  await ensureLiveSchema();
   const rows = await prisma.deployment.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
@@ -155,6 +183,7 @@ export async function getLiveDeployment(
   userId: string,
   id: string,
 ): Promise<LiveDeploymentDetail | null> {
+  await ensureLiveSchema();
   const row = await prisma.deployment.findFirst({
     where: { id, userId },
     include: {
@@ -242,8 +271,11 @@ export async function createLiveDeployment(
     riskPct: number;
     maxDailyLossPct: number;
     allowReal: boolean;
+    /** Vacío o ausente = despliegue suelto; con texto = grupo del piloto. */
+    botName?: string;
   },
 ): Promise<CreateDeploymentResult> {
+  await ensureLiveSchema();
   const version = await prisma.strategyVersion.findFirst({
     where: { id: input.versionId, strategy: { userId } },
     select: { id: true, definition: true },
@@ -254,11 +286,12 @@ export async function createLiveDeployment(
 
   const strategy = version.definition as unknown as Strategy;
   const symbol = input.symbol.trim().toUpperCase();
+  const botName = (input.botName ?? "").trim().slice(0, 80);
   if (!symbol) {
     return { ok: false, error: "Elige un símbolo del bróker." };
   }
 
-  if (!symbolMatchesStrategy(strategy.symbol, symbol)) {
+  if (!botName && !symbolMatchesStrategy(strategy.symbol, symbol)) {
     return {
       ok: false,
       error: `El símbolo ${symbol} no corresponde a la estrategia, que se evalúa sobre ${strategy.symbol}. Elige la variante de tu bróker (por ejemplo ${strategy.symbol}.a).`,
@@ -276,6 +309,7 @@ export async function createLiveDeployment(
       status: "stopped",
       mode,
       symbol,
+      botName,
       timeframe: strategy.timeframe,
       magic: await nextMagic(),
       riskPct,

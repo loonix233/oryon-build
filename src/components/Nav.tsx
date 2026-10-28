@@ -28,6 +28,9 @@ export function Nav() {
           <Link href="/operar" className="transition-colors hover:text-ink">
             Operar
           </Link>
+          <Link href="/bot" className="transition-colors hover:text-ink">
+            Piloto
+          </Link>
           <span className="hidden h-4 w-px bg-line sm:block" />
           <Link
             href="/lab"

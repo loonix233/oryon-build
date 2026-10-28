@@ -109,6 +109,17 @@ export const HELP = {
     prompt:
       "Describe la idea en lenguaje normal. La IA la convierte en una estrategia válida y editable; no ejecuta ni envía órdenes.",
   },
+
+  bot: {
+    risk:
+      "Porcentaje del capital que el piloto arriesga sumando todas sus posiciones. Se reparte a partes iguales entre los mercados activos: nunca se multiplica el riesgo por el número de mercados.",
+    totalRisk:
+      "Riesgo conjunto del piloto. Con 3 % y seis mercados, cada posición arriesga un 0,5 %. Subirlo aumenta el tamaño de todas las operaciones del piloto.",
+    dailyLoss:
+      "Si el conjunto del piloto pierde este porcentaje en un día, cierra lo abierto y detiene todos sus mercados hasta que lo vuelvas a activar. Es un freno común, no por mercado.",
+    markets:
+      "Solo se pueden marcar los mercados que tu bróker permite operar ahora mismo. Los índices y las cripto solo aparecen disponibles si el bróker ofrece el CFD correspondiente; los ETF no se usan como sustituto.",
+  },
 } as const;
 
 /** Glosario de métricas del backtest, para la ayuda de la sección. */

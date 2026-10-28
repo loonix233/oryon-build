@@ -15,6 +15,10 @@ import {
   type BridgeSymbol,
   type BridgeTick,
 } from "@/lib/live/bridge";
+import {
+  dataSymbolFor,
+  marketForBrokerSymbol,
+} from "@/lib/live/symbols";
 import { prisma } from "@/lib/db";
 import type { Strategy } from "@/lib/strategy/schema";
 
@@ -54,6 +58,10 @@ interface ActivePosition {
 
 function timeframeMs(timeframe: Strategy["timeframe"]): number {
   return TIMEFRAME_MINUTES[timeframe] * 60_000;
+}
+
+function isTimeframe(value: string): value is Strategy["timeframe"] {
+  return value in TIMEFRAME_MINUTES;
 }
 
 function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): number {
@@ -512,6 +520,79 @@ async function realizeDailyLoss(deploymentId: string): Promise<number> {
   return closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0);
 }
 
+/** Pérdida cerrada hoy de todos los despliegues de un mismo piloto. */
+async function realizeBotLoss(
+  userId: string,
+  botName: string,
+): Promise<number> {
+  const start = new Date();
+  start.setUTCHours(0, 0, 0, 0);
+  const closed = await prisma.liveOrder.findMany({
+    where: {
+      status: "closed",
+      closedAt: { gte: start },
+      pnl: { not: null },
+      deployment: { userId, botName },
+    },
+    select: { pnl: true },
+  });
+  return closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0);
+}
+
+/**
+ * Freno de emergencia del piloto: cierra lo abierto, apaga todos sus
+ * despliegues y los deja en error con el motivo visible.
+ */
+async function haltBot(
+  userId: string,
+  botName: string,
+  message: string,
+): Promise<void> {
+  const rows = await prisma.deployment.findMany({
+    where: { userId, botName, status: { in: ["running", "error"] } },
+    select: { id: true, magic: true, symbol: true, mode: true },
+  });
+
+  for (const row of rows) {
+    stopTimer(row.id);
+
+    if (row.mode === "live") {
+      try {
+        const { positions } = await bridgePositions({
+          magic: row.magic,
+          symbol: row.symbol,
+        });
+        for (const position of positions) {
+          try {
+            await bridgeClose({ ticket: String(position.ticket) });
+          } catch {
+            // Si una posición no se puede cerrar, mantiene su stop en el bróker.
+          }
+        }
+        if (positions.length > 0) {
+          await prisma.liveOrder.updateMany({
+            where: { deploymentId: row.id, status: "open" },
+            data: {
+              status: "closed",
+              closedAt: new Date(),
+              pnl: positions.reduce((sum, position) => sum + position.profit, 0),
+              reason: "límite del piloto",
+            },
+          });
+        }
+      } catch {
+        // El puente puede estar caído; se detiene igualmente el despliegue.
+      }
+    }
+
+    await prisma.deployment.update({
+      where: { id: row.id },
+      data: { status: "error", stoppedAt: new Date(), lastError: message },
+    });
+    await logEvent(row.id, "error", message);
+  }
+}
+
 async function tickDeployment(deploymentId: string): Promise<void> {
   if (state.locks.has(deploymentId)) return;
   state.locks.add(deploymentId);
@@ -523,7 +604,20 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     });
     if (!deployment || deployment.status !== "running") return;
 
-    const strategy = deployment.version.definition as unknown as Strategy;
+    const definition = deployment.version.definition as unknown as Strategy;
+    /**
+     * El despliegue manda sobre el símbolo: así una misma estrategia puede
+     * vigilar varios mercados a la vez. Las reglas, indicadores y costes se
+     * mantienen; solo cambian el símbolo y el proveedor de datos.
+     */
+    const strategy: Strategy = {
+      ...definition,
+      symbol: dataSymbolFor(deployment.symbol),
+      market: marketForBrokerSymbol(deployment.symbol),
+      timeframe: isTimeframe(deployment.timeframe)
+        ? deployment.timeframe
+        : definition.timeframe,
+    };
 
     const health = await bridgeHealth();
     if (!health.terminal.connected) {
@@ -566,7 +660,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         bars: 400,
       },
       "real",
-      { bypassCache: true },
+      { bypassCache: timeframeMs(strategy.timeframe) <= 5 * 60_000 },
     );
 
     if (loaded.source !== "real") {
@@ -661,6 +755,23 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     const baseBalance =
       deployment.mode === "dry" ? account.balance + dryRealized : account.balance;
     await snapshot(deploymentId, baseBalance, openPnl);
+
+    if (deployment.botName) {
+      const botLoss = await realizeBotLoss(deployment.userId, deployment.botName);
+      const botBaseline = account.balance - botLoss;
+      const botLimit =
+        deployment.maxDailyLossPct > 0
+          ? -(botBaseline * deployment.maxDailyLossPct) / 100
+          : null;
+      if (botLimit !== null && botLoss <= botLimit) {
+        await haltBot(
+          deployment.userId,
+          deployment.botName,
+          `Límite de pérdida diaria del piloto alcanzado (${botLoss.toFixed(2)} ${account.currency}).`,
+        );
+        return;
+      }
+    }
 
     const dailyLimit =
       deployment.maxDailyLossPct > 0
@@ -920,7 +1031,12 @@ export async function startDeployment(deploymentId: string): Promise<void> {
   );
 
   ensureTimer(deploymentId);
-  void tickDeployment(deploymentId);
+  // Escalonamos el primer ciclo: un piloto con muchos mercados no debe
+  // disparar todas las descargas al proveedor de datos a la vez.
+  setTimeout(
+    () => void tickDeployment(deploymentId),
+    500 + Math.floor(Math.random() * 8_000),
+  );
 }
 
 export async function stopDeployment(

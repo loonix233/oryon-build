@@ -66,12 +66,20 @@ export default function OperatePage() {
               siempre en simulación: usa precios reales sin arriesgar dinero.
             </p>
           </div>
-          <Link
-            href="/strategies"
-            className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:self-auto"
-          >
-            Elegir estrategia
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/bot"
+              className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
+            >
+              Piloto automático
+            </Link>
+            <Link
+              href="/strategies"
+              className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:self-auto"
+            >
+              Elegir estrategia
+            </Link>
+          </div>
         </header>
 
         <PageHelp
@@ -213,6 +221,11 @@ async function Operate() {
                     v{deployment.version} · {deployment.symbol} ·{" "}
                     {deployment.timeframe}
                   </p>
+                  {deployment.botName && (
+                    <p className="mt-1.5 inline-flex rounded-full border border-accent/30 bg-accent/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
+                      {deployment.botName}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1.5">
                   <span

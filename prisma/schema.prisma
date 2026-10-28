@@ -146,6 +146,8 @@ model Deployment {
   mode            String        @default("dry")
   /// Símbolo exacto del bróker, puede diferir del símbolo de la estrategia.
   symbol          String
+  /// Cadena vacía = despliegue suelto. Con texto = pertenece a un piloto multi-mercado.
+  botName         String        @default("")
   timeframe       String
   magic           Int
   riskPct         Float         @default(1)
@@ -165,6 +167,7 @@ model Deployment {
   snapshots       LiveSnapshot[]
 
   @@index([userId, status])
+  @@index([userId, botName])
   @@index([status])
 }
 
