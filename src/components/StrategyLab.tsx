@@ -1249,7 +1249,7 @@ export function StrategyLab({
             </p>
           </div>
 
-          <div className="grid gap-3 xl:grid-cols-2">
+          <div className="grid gap-3">
             <ConditionEditor
               title="Entrada en largo"
               hint="cuándo abrir"

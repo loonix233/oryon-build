@@ -144,13 +144,15 @@ function pipeLogs(child, name) {
   child.stderr?.on("data", write);
 }
 
-function startServer({ port, dbPath, token }) {
+function startServer({ port, dbPath, token, bridgePort }) {
   const entry = path.join(APP_DIR, "server.js");
   if (!fs.existsSync(entry)) {
     throw new Error(
       "No encuentro el servidor compilado. Ejecuta `npm run desktop:build`.",
     );
   }
+
+  const bridgeUrl = `http://127.0.0.1:${bridgePort}`;
 
   const child = spawn(process.execPath, [entry], {
     cwd: APP_DIR,
@@ -170,7 +172,7 @@ function startServer({ port, dbPath, token }) {
       // Y al abrir, la sesión de esa cuenta se crea sola (sin pantalla de login).
       ORYON_DESKTOP_AUTOLOGIN: "true",
       ORYON_BRIDGE_TOKEN: token,
-      ORYON_BRIDGE_URL: process.env.ORYON_BRIDGE_URL || "http://127.0.0.1:8765",
+      ORYON_BRIDGE_URL: bridgeUrl,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -193,8 +195,48 @@ function startServer({ port, dbPath, token }) {
   return child;
 }
 
-/** Arranca el puente de MT5 con Python, si está instalado. */
-function startBridge(token) {
+/**
+ * Supervisión del puente de MT5.
+ *
+ * El puente es un proceso Python aparte: puede caerse si el terminal se
+ * reinicia o si Python falla. Lo relanzamos solos y, además, comprobamos su
+ * salud cada 15 s. Usamos un puerto libre por arranque para que un puente
+ * viejo de otra sesión no bloquee el actual.
+ */
+let bridgeScript = "";
+let bridgeTokenValue = "";
+let bridgePortValue = 0;
+let bridgeChild = null;
+let bridgeRestartTimer = null;
+let bridgeWatchdog = null;
+let bridgeAttempt = 0;
+let bridgeHealthFailures = 0;
+
+function bridgeHealth() {
+  return new Promise((resolve) => {
+    const request = http.get(
+      {
+        host: "127.0.0.1",
+        port: bridgePortValue,
+        path: "/health",
+        headers: { "x-oryon-token": bridgeTokenValue },
+        timeout: 5_000,
+      },
+      (response) => {
+        response.resume();
+        resolve(response.statusCode === 200);
+      },
+    );
+    request.on("error", () => resolve(false));
+    request.on("timeout", () => {
+      request.destroy();
+      resolve(false);
+    });
+  });
+}
+
+/** Arranca y vigila el puente de MT5 con Python, si está instalado. */
+function startBridge(token, port) {
   if (process.env.ORYON_DESKTOP_BRIDGE === "0") return;
 
   const script = path.join(APP_DIR, "bridge", "oryon_mt5_bridge.py");
@@ -203,41 +245,93 @@ function startBridge(token) {
     return;
   }
 
-  const candidates = process.env.ORYON_PYTHON
-    ? [[process.env.ORYON_PYTHON, [script]]]
-    : [
-        ["python", [script]],
-        ["py", ["-3", script]],
-      ];
+  bridgeScript = script;
+  bridgeTokenValue = token;
+  bridgePortValue = port;
 
-  const tryNext = (index) => {
-    if (index >= candidates.length) {
-      log("Python no disponible: el puente de MT5 queda apagado.");
+  spawnBridge();
+
+  if (bridgeWatchdog) clearInterval(bridgeWatchdog);
+  bridgeWatchdog = setInterval(async () => {
+    if (shuttingDown || !bridgePortValue) return;
+    const ok = await bridgeHealth();
+    if (ok) {
+      bridgeHealthFailures = 0;
       return;
     }
-    const [command, args] = candidates[index];
-    const child = spawn(command, args, {
-      cwd: APP_DIR,
-      windowsHide: true,
-      env: { ...process.env, ORYON_BRIDGE_TOKEN: token },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let started = false;
-    child.on("spawn", () => {
-      started = true;
-      log(`Puente de MT5 arrancado con ${command}`);
-    });
-    child.on("error", () => {
-      if (!started) tryNext(index + 1);
-    });
-    child.on("exit", (code) => {
-      log(`Puente de MT5 terminado con código ${code}`);
-    });
-    pipeLogs(child, "mt5");
-    children.push(child);
-  };
+    bridgeHealthFailures += 1;
+    log(`Puente de MT5 sin responder (${bridgeHealthFailures}/4).`);
+    if (bridgeHealthFailures >= 4) {
+      bridgeHealthFailures = 0;
+      log("Reiniciando el puente de MT5 por salud.");
+      spawnBridge();
+    }
+  }, 15_000);
+  bridgeWatchdog.unref?.();
+}
 
-  tryNext(0);
+function spawnBridge() {
+  if (shuttingDown || !bridgeScript || !bridgeTokenValue || !bridgePortValue) {
+    return;
+  }
+
+  if (bridgeChild && !bridgeChild.killed) {
+    try {
+      bridgeChild.kill();
+    } catch {
+      // ya estaba cerrado
+    }
+  }
+
+  const candidates = process.env.ORYON_PYTHON
+    ? [[process.env.ORYON_PYTHON, [bridgeScript]]]
+    : [
+        ["python", [bridgeScript]],
+        ["py", ["-3", bridgeScript]],
+      ];
+  const [command, args] = candidates[bridgeAttempt % candidates.length];
+  bridgeAttempt += 1;
+
+  const child = spawn(command, args, {
+    cwd: APP_DIR,
+    windowsHide: true,
+    env: {
+      ...process.env,
+      ORYON_BRIDGE_PORT: String(bridgePortValue),
+      ORYON_BRIDGE_TOKEN: bridgeTokenValue,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  bridgeChild = child;
+
+  let started = false;
+  child.on("spawn", () => {
+    started = true;
+    log(
+      `Puente de MT5 arrancado con ${command} en 127.0.0.1:${bridgePortValue}`,
+    );
+  });
+  child.on("error", () => {
+    if (!started) scheduleBridgeRestart();
+  });
+  child.on("exit", (code) => {
+    log(`Puente de MT5 terminado con código ${code}`);
+    if (bridgeChild === child) bridgeChild = null;
+    scheduleBridgeRestart();
+  });
+  pipeLogs(child, "mt5");
+  children.push(child);
+}
+
+function scheduleBridgeRestart() {
+  if (shuttingDown || bridgeRestartTimer) return;
+  bridgeRestartTimer = setTimeout(() => {
+    bridgeRestartTimer = null;
+    if (shuttingDown) return;
+    log("Relanzando el puente de MT5.");
+    spawnBridge();
+  }, 4_000);
+  bridgeRestartTimer.unref?.();
 }
 
 function buildMenu() {
@@ -340,9 +434,11 @@ async function boot() {
 
   const dbPath = prepareDatabase();
   const port = await findFreePort();
-  startServer({ port, dbPath, token });
+  // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
+  const bridgePort = await findFreePort();
+  startServer({ port, dbPath, token, bridgePort });
   await waitForServer(`http://127.0.0.1:${port}/`);
-  startBridge(token);
+  startBridge(token, bridgePort);
   // Entra directo con la única cuenta de la instalación; si aún no existe,
   // la ruta lleva al registro de la primera cuenta.
   await createWindow(`http://127.0.0.1:${port}/api/auth/desktop?next=/`);

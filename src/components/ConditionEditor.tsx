@@ -125,15 +125,17 @@ export function ConditionEditor({
           conditions.map((condition, index) => (
             <div
               key={index}
-              className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-1.5"
+              className="flex flex-wrap items-center gap-1.5"
             >
-              <OperandEditor
-                value={condition.left}
-                indicators={indicators}
-                onChange={(left) =>
-                  updateCondition(index, { ...condition, left })
-                }
-              />
+              <div className="min-w-[160px] flex-1">
+                <OperandEditor
+                  value={condition.left}
+                  indicators={indicators}
+                  onChange={(left) =>
+                    updateCondition(index, { ...condition, left })
+                  }
+                />
+              </div>
 
               <select
                 value={condition.op}
@@ -143,7 +145,7 @@ export function ConditionEditor({
                     op: event.target.value as Comparator,
                   })
                 }
-                className="field-sm w-[74px] text-center"
+                className="field-sm w-[74px] shrink-0 text-center"
                 aria-label="Comparador"
               >
                 {COMPARATORS.map((comparator) => (
@@ -153,18 +155,20 @@ export function ConditionEditor({
                 ))}
               </select>
 
-              <OperandEditor
-                value={condition.right}
-                indicators={indicators}
-                onChange={(right) =>
-                  updateCondition(index, { ...condition, right })
-                }
-              />
+              <div className="min-w-[160px] flex-1">
+                <OperandEditor
+                  value={condition.right}
+                  indicators={indicators}
+                  onChange={(right) =>
+                    updateCondition(index, { ...condition, right })
+                  }
+                />
+              </div>
 
               <button
                 type="button"
                 onClick={() => removeCondition(index)}
-                className="px-1 text-[13px] leading-none text-muted/60 transition hover:text-down"
+                className="shrink-0 px-1 text-[13px] leading-none text-muted/60 transition hover:text-down"
                 aria-label="Eliminar condición"
               >
                 ×
@@ -212,7 +216,7 @@ function OperandEditor({
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-1">
+    <div className="flex w-full min-w-0 items-center gap-1">
       <select
         value={value.type}
         onChange={(event) => switchType(event.target.value as Operand["type"])}
@@ -233,7 +237,7 @@ function OperandEditor({
               field: event.target.value as typeof PRICE_FIELDS[number],
             })
           }
-          className="field-sm"
+          className="field-sm min-w-0 flex-1"
           aria-label="Campo de precio"
         >
           {PRICE_FIELDS.map((field) => (
@@ -250,7 +254,7 @@ function OperandEditor({
           onChange={(event) =>
             onChange({ type: "indicator", indicatorId: event.target.value })
           }
-          className="field-sm"
+          className="field-sm min-w-0 flex-1"
           aria-label="Indicador"
         >
           {indicators.length === 0 ? (
@@ -276,7 +280,7 @@ function OperandEditor({
               value: Number(event.target.value),
             })
           }
-          className="field-sm min-w-0 font-mono"
+          className="field-sm min-w-0 flex-1 font-mono"
           aria-label="Valor"
         />
       )}

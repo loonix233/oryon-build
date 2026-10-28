@@ -29,6 +29,8 @@ const MAX_CANDLE_AGE_FACTOR = 1.5;
 interface LiveState {
   timers: Map<string, ReturnType<typeof setInterval>>;
   locks: Set<string>;
+  /** Momento en que empezó el ciclo en curso, para detectar cuelgues. */
+  lockSince: Map<string, number>;
   booted: boolean;
 }
 
@@ -41,8 +43,11 @@ const state: LiveState =
   (globalForLive.__oryonLive = {
     timers: new Map(),
     locks: new Set(),
+    lockSince: new Map(),
     booted: false,
   });
+// Una versión anterior del runtime no tenía `lockSince`: lo completamos.
+if (!state.lockSince) state.lockSince = new Map();
 
 interface ActivePosition {
   ticket: string;
@@ -594,8 +599,16 @@ async function haltBot(
 }
 
 async function tickDeployment(deploymentId: string): Promise<void> {
-  if (state.locks.has(deploymentId)) return;
+  if (state.locks.has(deploymentId)) {
+    const since = state.lockSince.get(deploymentId) ?? 0;
+    // Un ciclo no debería durar más de dos minutos. Si se cuelga (por ejemplo,
+    // el proveedor de datos no responde), lo liberamos para no bloquear el
+    // despliegue para siempre.
+    if (Date.now() - since < 120_000) return;
+    state.locks.delete(deploymentId);
+  }
   state.locks.add(deploymentId);
+  state.lockSince.set(deploymentId, Date.now());
 
   try {
     const deployment = await prisma.deployment.findUnique({
@@ -926,6 +939,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     }
   } finally {
     state.locks.delete(deploymentId);
+    state.lockSince.delete(deploymentId);
   }
 }
 
@@ -986,7 +1000,11 @@ export async function startDeployment(deploymentId: string): Promise<void> {
     include: { version: true },
   });
   if (!deployment) throw new Error("Despliegue no encontrado.");
-  if (deployment.status === "running") return;
+  if (deployment.status === "running") {
+    // Puede que el proceso se haya reiniciado y el temporizador se perdiera.
+    ensureTimer(deploymentId);
+    return;
+  }
 
   const health = await bridgeHealth();
   if (!health.terminal.connected) {
