@@ -42,7 +42,7 @@ step("Next.js en modo standalone");
 rmSync(appDir, { recursive: true, force: true });
 rmSync(join(root, ".next"), { recursive: true, force: true });
 run("npx next build", {
-  env: { ...process.env, ORYON_DESKTOP_BUILD: "1" },
+  env: { ...process.env, ORYON_DESKTOP_BUILD: "1", ORYON_SINGLE_USER: "true" },
 });
 
 if (!existsSync(join(standaloneDir, "server.js"))) {
