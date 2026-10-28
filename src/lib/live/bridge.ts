@@ -131,7 +131,42 @@ export interface BridgeDeal {
   magic: number;
 }
 
+/**
+ * El puente habla con MetaTrader 5, que no es seguro entre hilos. Aunque el
+ * servidor Python acepta peticiones en paralelo, todas acaban llamando a la
+ * misma API de MT5. Con el piloto abierto hay varios despliegues pidiendo a la
+ * vez; los serializamos aquí para que ninguna petición se quede esperando y
+ * acabe en un error de conexión.
+ */
+const globalForBridge = globalThis as unknown as {
+  __oryonBridgeQueue?: Promise<unknown>;
+};
+
+function serialize<T>(task: () => Promise<T>): Promise<T> {
+  const previous = globalForBridge.__oryonBridgeQueue ?? Promise.resolve();
+  const next = previous.then(task, task);
+  // La cola no debe romperse si una petición falla.
+  globalForBridge.__oryonBridgeQueue = next.catch(() => undefined);
+  return next;
+}
+
+function describeFetchError(error: unknown): string {
+  const cause = error as { name?: string; cause?: { code?: string } };
+  const code = cause?.cause?.code ?? cause?.name ?? "";
+  if (code === "TimeoutError" || code === "UND_ERR_CONNECT_TIMEOUT") {
+    return "El puente de MT5 no respondió a tiempo. Puede estar ocupado o colgado.";
+  }
+  if (code === "ECONNREFUSED") {
+    return "El puente de MT5 no está escuchando. Reinicia Oryon para relanzarlo.";
+  }
+  return "No se pudo contactar con el puente de MT5. ¿Está arrancado?";
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return serialize(() => callOnce<T>(path, init));
+}
+
+async function callOnce<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!TOKEN) {
     throw new BridgeError(
       "Falta ORYON_BRIDGE_TOKEN en el entorno de Oryon.",
@@ -151,10 +186,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
       },
     });
   } catch (error) {
-    throw new BridgeError(
-      "No se pudo contactar con el puente de MT5. ¿Está arrancado?",
-      error,
-    );
+    throw new BridgeError(describeFetchError(error), error);
   }
 
   const payload = (await response.json().catch(() => null)) as

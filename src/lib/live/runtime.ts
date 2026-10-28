@@ -976,9 +976,24 @@ export async function waitForIdle(
 
 export function ensureTimer(deploymentId: string): void {
   if (state.timers.has(deploymentId)) return;
+
+  // El piloto puede tener muchos mercados. Si todos los ciclos empezaran a la
+  // vez, el único puente de MT5 recibiría una ráfaga de peticiones. Repartimos
+  // el primer ciclo dentro del intervalo para que vayan escalonados.
+  let hash = 0;
+  for (let i = 0; i < deploymentId.length; i += 1) {
+    hash = (hash * 31 + deploymentId.charCodeAt(i)) % 997;
+  }
+  const offset = Math.floor((hash / 997) * TICK_MS);
+
   const timer = setInterval(() => {
     void tickDeployment(deploymentId);
   }, TICK_MS);
+  const starter = setTimeout(() => {
+    void tickDeployment(deploymentId);
+  }, offset);
+  starter.unref?.();
+  timer.unref?.();
   state.timers.set(deploymentId, timer);
 }
 
@@ -992,6 +1007,39 @@ export async function ensureRuntime(): Promise<void> {
   for (const deployment of running) {
     ensureTimer(deployment.id);
   }
+}
+
+/**
+ * Vigila que todos los despliegues en marcha tengan su temporizador.
+ *
+ * Next puede descartar temporizadores creados dentro de una petición cuando
+ * esta termina. Este planificador se arranca desde `instrumentation.ts`, fuera
+ * del contexto de una petición, y recrea los que falten. Así el piloto sigue
+ * operando aunque nadie tenga la web abierta.
+ */
+export function startScheduler(): void {
+  const globalForScheduler = globalThis as unknown as {
+    __oryonScheduler?: ReturnType<typeof setInterval>;
+  };
+  if (globalForScheduler.__oryonScheduler) return;
+
+  const timer = setInterval(() => {
+    void (async () => {
+      try {
+        const running = await prisma.deployment.findMany({
+          where: { status: "running" },
+          select: { id: true },
+        });
+        for (const deployment of running) {
+          ensureTimer(deployment.id);
+        }
+      } catch {
+        // Si la base está ocupada, el siguiente ciclo lo reintenta.
+      }
+    })();
+  }, 15_000);
+  timer.unref?.();
+  globalForScheduler.__oryonScheduler = timer;
 }
 
 export async function startDeployment(deploymentId: string): Promise<void> {
