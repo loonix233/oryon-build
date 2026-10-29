@@ -42,6 +42,9 @@ model User {
   pairingCodeHash  String           @default("")
   pairingExpiresAt DateTime?
   runnerPairedAt   DateTime?
+  telegram         TelegramAccount?
+  telegramSenders  TelegramSender[]
+  signals          Signal[]
 
   @@index([pairingCodeHash])
 }
@@ -444,4 +447,69 @@ model RunnerStrategy {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, versionId])
+}
+
+/// Cuenta de Telegram del cliente (userbot). La sesión NO se guarda aquí:
+/// vive cifrada en el PC, en la carpeta de datos de la app.
+model TelegramAccount {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  apiId      Int       @default(0)
+  apiHash    String    @default("")
+  phone      String    @default("")
+  /// disconnected | code | password | connected | error
+  status     String    @default("disconnected")
+  username   String    @default("")
+  lastError  String    @default("")
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Personas cuyo mensajes se aceptan. El filtro real es `senderId`; el nombre
+/// solo sirve para que el cliente lo reconozca.
+model TelegramSender {
+  id        String   @id @default(cuid())
+  userId    String
+  /// Chat donde se lee: @canal, enlace o id. Vacío = cualquier chat.
+  chatRef   String   @default("")
+  senderId  String   @default("")
+  username  String   @default("")
+  name      String   @default("")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatRef, senderId])
+}
+
+/// Cada mensaje que pasa por el filtro, con lo que se entendió y el motivo de
+/// rechazo si no se ejecutó. Es la auditoría que permite confiar en el bot.
+model Signal {
+  id         String   @id @default(cuid())
+  userId     String
+  chatId     String   @default("")
+  chatTitle  String   @default("")
+  messageId  String
+  senderId   String   @default("")
+  senderName String   @default("")
+  text       String   @default("")
+  hasPhoto   Boolean  @default(false)
+  /// open | close | modify | none
+  action     String   @default("none")
+  symbol     String   @default("")
+  side       String   @default("")
+  entry      Float?
+  sl         Float?
+  tp         Float?
+  confidence Float    @default(0)
+  /// received | ignored | parsed | rejected | executed | error
+  status     String   @default("received")
+  reason     String   @default("")
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatId, messageId])
+  @@index([userId, createdAt])
 }

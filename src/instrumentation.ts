@@ -20,6 +20,11 @@ export async function register() {
     // segundos qué debe ejecutar. Así los bots se manejan desde el navegador.
     const remote = await import("./lib/live/remote");
     remote.startRemoteRunner();
+
+    // Si el cliente ya conectó su Telegram, se retoma la escucha sin que
+    // tenga que volver a iniciar sesión al abrir la app.
+    const telegram = await import("./lib/telegram/client");
+    await telegram.resumeTelegram();
   } catch {
     // Sin base de datos todavía (por ejemplo, en el build) no hay nada que
     // arrancar; las páginas lo reintentarán al cargar.

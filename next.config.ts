@@ -9,6 +9,8 @@ const desktopBuild = process.env.ORYON_DESKTOP_BUILD === "1";
 
 const nextConfig: NextConfig = {
   output: desktopBuild ? "standalone" : undefined,
+  // GramJS usa websockets y crypto de Node: se queda fuera del bundle.
+  serverExternalPackages: ["telegram"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

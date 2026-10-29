@@ -772,6 +772,41 @@ solo queda su hash. El código de vinculación caduca a los 10 minutos y sirve
 una sola vez. Para instalaciones propias se puede fijar el token a mano con
 `ORYON_RUNNER_URL` y `ORYON_RUNNER_TOKEN` en el PC y en la web.
 
+## Señales de Telegram (copiar desde un canal)
+
+En **Copy → Señales de Telegram** el cliente conecta su propia cuenta y Oryon
+lee solo los mensajes de los traders que autorice. No hace falta meter un bot
+en el canal: se usa la cuenta del cliente (userbot), que ya está dentro.
+
+1. Crea una aplicación en <https://my.telegram.org> → *API development tools* y
+   copia `api_id` y `api_hash`.
+2. En la app de escritorio, **Copy → Señales de Telegram**, introduce esos dos
+   datos y el teléfono con prefijo. Telegram manda un código y, si la cuenta
+   tiene verificación en dos pasos, la contraseña.
+3. Añade al trader por su `@usuario`. Se guarda su **ID numérico**, no el
+   nombre, para que el filtro aguante renombres.
+4. Los mensajes aparecen en la bandeja con lo que Oryon entendió y el motivo si
+   se descartó. **En esta fase no se envía nada al bróker.**
+
+Qué se comprueba antes de dar una señal por buena:
+
+- Remitente permitido (y chat, si se indica).
+- Símbolo reconocible, lado de la operación y precios coherentes (el stop en el
+  lado correcto respecto a la entrada).
+- Si las reglas no entienden el texto, se consulta al modelo; por debajo del
+  70 % de confianza se queda como «no es orden».
+
+La sesión se guarda en `%APPDATA%/Oryon/telegram-session.txt` (solo en el PC)
+y se puede revocar desde Telegram → *Dispositivos*. La base central no guarda
+sesiones ni credenciales.
+
+**Fotos:** requieren un modelo con visión (`ORYON_AI_API_KEY` + `ORYON_AI_MODEL`).
+Sin él, la imagen se marca como rechazada con el motivo, no se inventa nada.
+
+**Aviso:** automatizar una cuenta personal no está soportado por Telegram y
+puede acarrear limitaciones. Úsalo con una cuenta secundaria y en demo hasta
+validar la lectura.
+
 ## Generación con IA
 
 El laboratorio incluye **Proponer con IA**: describes la estrategia en español y

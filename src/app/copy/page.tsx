@@ -8,6 +8,7 @@ import { FieldHelp } from "@/components/FieldHelp";
 import { FollowSignalButton } from "@/components/FollowSignalButton";
 import { MirrorPanel } from "@/components/MirrorPanel";
 import { PageHelp } from "@/components/PageHelp";
+import { TelegramPanel } from "@/components/TelegramPanel";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { HELP } from "@/lib/ui/help";
@@ -101,6 +102,8 @@ export default function CopyPage({
           ]}
           note="Muchas señales son gratis; las de pago se cobran en MQL5. Un buen historial no elimina el riesgo de ruina: prueba siempre en demo."
         />
+
+        <TelegramPanel />
 
         <Suspense fallback={<CopySkeleton />}>
           <CopyContent searchParams={searchParams} />
