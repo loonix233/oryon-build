@@ -213,17 +213,26 @@ async function applyConfig(
   });
 
   if (!result.ok) {
+    // Si el bróker rechaza algún mercado, decirlo: «ninguno se puede operar»
+    // a secas no ayuda a corregir la selección.
+    const detail = (result.invalid ?? [])
+      .map((item) => `${item.symbol}: ${item.reason}`)
+      .join(" · ");
+    const message = detail
+      ? `${result.error} ${detail}.`
+      : result.error;
     await writeState({
       fingerprint: previous.fingerprint,
       config: previous.config,
-      lastError: result.error,
+      lastError: message.slice(0, 500),
     });
-    return result.error;
+    return message;
   }
 
-  const failures = result.errors
-    .map((item) => `${item.symbol}: ${item.reason}`)
-    .join(" · ");
+  const failures = [
+    ...result.errors.map((item) => `${item.symbol}: ${item.reason}`),
+    ...result.invalid.map((item) => `${item.symbol}: ${item.reason}`),
+  ].join(" · ");
   await writeState({
     fingerprint: nextFingerprint,
     config,

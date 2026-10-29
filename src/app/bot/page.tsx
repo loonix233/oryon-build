@@ -62,9 +62,11 @@ export default function BotPage() {
         {HOSTED ? <RunnerPanel /> : null}
         {DESKTOP && !HOSTED ? <PairDevicePanel /> : null}
 
-        <Suspense fallback={<BotSkeleton />}>
-          <BotLoader />
-        </Suspense>
+        {HOSTED ? null : (
+          <Suspense fallback={<BotSkeleton />}>
+            <BotLoader />
+          </Suspense>
+        )}
       </main>
     </>
   );
