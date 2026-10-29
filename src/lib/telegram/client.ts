@@ -60,10 +60,11 @@ async function createClient(
   apiId: number,
   apiHash: string,
 ): Promise<TelegramClient> {
-  const { TelegramClient: Client } = await import("telegram");
-  const { StringSession } = await import("telegram/sessions");
+  // `sessions` sale del mismo paquete que el cliente: si se importa por
+  // separado, GramJS no reconoce la sesión ("Only StringSession...").
+  const { TelegramClient: Client, sessions } = await import("telegram");
 
-  return new Client(new StringSession(session), apiId, apiHash, {
+  return new Client(new sessions.StringSession(session), apiId, apiHash, {
     connectionRetries: 3,
     autoReconnect: true,
   });
