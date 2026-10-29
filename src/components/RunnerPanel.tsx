@@ -185,10 +185,11 @@ export function RunnerPanel() {
     <section className="mb-6 rounded-xl border border-line bg-surface p-5">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 pb-4">
         <div>
-          <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-accent">
+          {/* Un <details> dentro de <p> rompe el HTML y desajusta la hidratación. */}
+          <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-accent">
             Control remoto
             <FieldHelp text={HELP.runner.what} label="Cómo funciona" />
-          </p>
+          </span>
           <h2 className="mt-2 font-display text-[24px] leading-none text-ink">
             Tu PC ejecuta lo que ordenes aquí
           </h2>
@@ -326,10 +327,10 @@ export function RunnerPanel() {
           </div>
 
           <div>
-            <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+            <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
               Mercados
               <FieldHelp text={HELP.runner.markets} label="Qué mercados puedo elegir" />
-            </p>
+            </span>
             <div className="mt-2 flex flex-col gap-3">
               {groups.map(({ group, markets }) => (
                 <div key={group}>
