@@ -749,6 +749,29 @@ El tick corre cada 5 segundos mientras `npm run dev` esté vivo. Solo funciona
 con el PC encendido y los dos terminales abiertos: no hay servidor remoto ni
 ejecución en la nube.
 
+## Operar y piloto desde la web
+
+La web publicada no puede hablar con MetaTrader 5: el piloto se ejecuta en tu
+PC y la web solo manda órdenes y enseña el estado real.
+
+1. Abre la app de escritorio en el PC (con MetaTrader 5 y el puente en marcha).
+2. En la web, entra en **Piloto automático** y pulsa *Generar código de
+   vinculación*.
+3. En la app, entra en **Piloto automático** → *Vincular este PC* y pega el
+   código de 8 caracteres.
+4. En unos segundos el PC aparecerá conectado. Elige estrategia, mercados y
+   riesgo y pulsa *Activar bot en mi PC*.
+
+El PC consulta la orden cada 20 s (`/api/runner/pull`), arranca o detiene los
+despliegues en su MetaTrader y publica el estado en `/api/runner/report`. La
+pestaña **Operar** muestra ese estado cuando estás en la web y el puente local
+cuando estás en la app de escritorio.
+
+El token del PC se guarda en `%APPDATA%/Oryon/runner.json`; en la base de la web
+solo queda su hash. El código de vinculación caduca a los 10 minutos y sirve
+una sola vez. Para instalaciones propias se puede fijar el token a mano con
+`ORYON_RUNNER_URL` y `ORYON_RUNNER_TOKEN` en el PC y en la web.
+
 ## Generación con IA
 
 El laboratorio incluye **Proponer con IA**: describes la estrategia en español y

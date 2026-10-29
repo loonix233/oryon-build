@@ -80,6 +80,22 @@ function bridgeToken() {
   return token;
 }
 
+/** Token compartido con la web para mandar órdenes a este PC. */
+function runnerSettings() {
+  const config = readConfig();
+  const url = (
+    process.env.ORYON_RUNNER_URL ||
+    config.runnerUrl ||
+    "https://oryon-six.vercel.app"
+  ).replace(/\/+$/, "");
+
+  // El token llega del emparejamiento con la web (runner.json). No se genera
+  // uno al azar aquí: nunca coincidiría con el que espera la web.
+  const token = process.env.ORYON_RUNNER_TOKEN || config.runnerToken || "";
+
+  return { url, token };
+}
+
 /** La base vive en datos de usuario, nunca en Archivos de programa. */
 function prepareDatabase() {
   const target = path.join(dataDir(), "oryon.db");
@@ -144,7 +160,7 @@ function pipeLogs(child, name) {
   child.stderr?.on("data", write);
 }
 
-function startServer({ port, dbPath, token, bridgePort }) {
+function startServer({ port, dbPath, token, bridgePort, runner }) {
   const entry = path.join(APP_DIR, "server.js");
   if (!fs.existsSync(entry)) {
     throw new Error(
@@ -173,6 +189,10 @@ function startServer({ port, dbPath, token, bridgePort }) {
       ORYON_DESKTOP_AUTOLOGIN: "true",
       ORYON_BRIDGE_TOKEN: token,
       ORYON_BRIDGE_URL: bridgeUrl,
+      // Control remoto desde la web: este PC pregunta qué ejecutar.
+      ORYON_RUNNER_URL: runner.url,
+      ORYON_RUNNER_TOKEN: runner.token,
+      ORYON_DATA_DIR: dataDir(),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -436,7 +456,7 @@ async function boot() {
   const port = await findFreePort();
   // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
   const bridgePort = await findFreePort();
-  startServer({ port, dbPath, token, bridgePort });
+  startServer({ port, dbPath, token, bridgePort, runner: runnerSettings() });
   await waitForServer(`http://127.0.0.1:${port}/`);
   startBridge(token, bridgePort);
   // Entra directo con la única cuenta de la instalación; si aún no existe,

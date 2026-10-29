@@ -1,0 +1,57 @@
+import { prisma } from "@/lib/db";
+import { authorizeRunner } from "@/lib/runner/auth";
+
+/** El PC pregunta qué debe ejecutar. */
+export async function GET(request: Request) {
+  const auth = await authorizeRunner(request);
+  if (!auth.ok) {
+    return Response.json(
+      { ok: false, error: auth.error },
+      { status: auth.status },
+    );
+  }
+
+  const bot = await prisma.remoteBot.findUnique({
+    where: { userId: auth.userId },
+  });
+
+  if (!bot) {
+    return Response.json({
+      ok: true,
+      config: {
+        enabled: false,
+        versionId: "",
+        strategyName: "",
+        symbols: [],
+        riskPct: 3,
+        maxDailyLossPct: 3,
+        updatedAt: null,
+      },
+    });
+  }
+
+  let symbols: string[] = [];
+  try {
+    const parsed = JSON.parse(bot.symbols) as unknown;
+    if (Array.isArray(parsed)) {
+      symbols = parsed.filter(
+        (item): item is string => typeof item === "string",
+      );
+    }
+  } catch {
+    symbols = [];
+  }
+
+  return Response.json({
+    ok: true,
+    config: {
+      enabled: bot.enabled,
+      versionId: bot.versionId,
+      strategyName: bot.strategyName,
+      symbols,
+      riskPct: bot.riskPct,
+      maxDailyLossPct: bot.maxDailyLossPct,
+      updatedAt: bot.updatedAt,
+    },
+  });
+}

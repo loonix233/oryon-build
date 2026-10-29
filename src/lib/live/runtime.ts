@@ -1000,6 +1000,13 @@ export function ensureTimer(deploymentId: string): void {
 export async function ensureRuntime(): Promise<void> {
   if (state.booted) return;
   state.booted = true;
+  try {
+    // La base de escritorio se actualiza en caliente al añadir columnas nuevas.
+    const { ensureRunnerColumns } = await import("@/lib/runner/schema");
+    await ensureRunnerColumns();
+  } catch {
+    // Base todavía sin crear (build): las páginas lo reintentarán.
+  }
   const running = await prisma.deployment.findMany({
     where: { status: "running" },
     select: { id: true },

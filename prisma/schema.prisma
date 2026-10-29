@@ -18,21 +18,32 @@ datasource db {
 }
 
 model User {
-  id              String      @id @default(cuid())
-  email           String      @unique
-  name            String?
+  id               String           @id @default(cuid())
+  email            String           @unique
+  name             String?
   /// Hash scrypt de la contraseña. Vacío en cuentas antiguas sin acceso.
-  passwordHash    String      @default("")
+  passwordHash     String           @default("")
   /// Fecha en que se confirmó el correo; null si aún no se ha verificado.
-  emailVerifiedAt DateTime?
-  createdAt       DateTime    @default(now())
-  strategies      Strategy[]
-  deployments     Deployment[]
-  sessions        Session[]
-  aiProposals     AiProposal[]
-  emailTokens     EmailToken[]
-  copyFollows     CopyFollow[]
-  mirrorLink      MirrorLink?
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime         @default(now())
+  strategies       Strategy[]
+  deployments      Deployment[]
+  sessions         Session[]
+  aiProposals      AiProposal[]
+  emailTokens      EmailToken[]
+  copyFollows      CopyFollow[]
+  mirrorLink       MirrorLink?
+  remoteBot        RemoteBot?
+  runnerInfo       RunnerInfo?
+  runnerStrategies RunnerStrategy[]
+  /// SHA-256 del token con el que el PC se identifica ante la web.
+  runnerTokenHash  String           @default("")
+  /// SHA-256 del código temporal de emparejamiento (se borra al usarlo).
+  pairingCodeHash  String           @default("")
+  pairingExpiresAt DateTime?
+  runnerPairedAt   DateTime?
+
+  @@index([pairingCodeHash])
 }
 
 /// Token de un solo uso para verificar el correo o restablecer la contraseña.
@@ -79,17 +90,17 @@ model Strategy {
 }
 
 model StrategyVersion {
-  id         String        @id @default(cuid())
-  strategyId String
-  version    Int
+  id          String        @id @default(cuid())
+  strategyId  String
+  version     Int
   /// Definición completa según src/lib/strategy/schema.ts
-  definition Json
+  definition  Json
   /// Mensaje del autor o del generador de IA.
-  message    String        @default("")
-  createdBy  String        @default("user")
-  createdAt  DateTime      @default(now())
-  strategy   Strategy      @relation(fields: [strategyId], references: [id], onDelete: Cascade)
-  runs       BacktestRun[]
+  message     String        @default("")
+  createdBy   String        @default("user")
+  createdAt   DateTime      @default(now())
+  strategy    Strategy      @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  runs        BacktestRun[]
   deployments Deployment[]
   aiProposals AiProposal[]
 
@@ -98,26 +109,26 @@ model StrategyVersion {
 }
 
 model BacktestRun {
-  id         String          @id @default(cuid())
-  versionId  String
-  status     String          @default("completed")
+  id             String          @id @default(cuid())
+  versionId      String
+  status         String          @default("completed")
   /// Métricas agregadas (BacktestMetrics).
-  metrics    Json
+  metrics        Json
   /// Curva de equity reducida para gráficos.
-  equityCurve Json?
-  dataSource String          @default("synthetic")
-  provider   String          @default("")
-  symbol     String          @default("")
-  timeframe  String          @default("")
-  bars       Int
+  equityCurve    Json?
+  dataSource     String          @default("synthetic")
+  provider       String          @default("")
+  symbol         String          @default("")
+  timeframe      String          @default("")
+  bars           Int
   /// Columnas desnormalizadas para listar y ordenar sin abrir el JSON.
-  netProfitPct   Float       @default(0)
-  maxDrawdownPct Float       @default(0)
-  totalTrades    Int         @default(0)
-  winRatePct     Float       @default(0)
-  startedAt  DateTime        @default(now())
-  finishedAt DateTime?
-  version    StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  netProfitPct   Float           @default(0)
+  maxDrawdownPct Float           @default(0)
+  totalTrades    Int             @default(0)
+  winRatePct     Float           @default(0)
+  startedAt      DateTime        @default(now())
+  finishedAt     DateTime?
+  version        StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
   @@index([versionId, startedAt])
 }
@@ -137,31 +148,31 @@ model Dataset {
 
 /// Estrategia publicada para operar en vivo a través del puente de MT5.
 model Deployment {
-  id              String        @id @default(cuid())
+  id              String            @id @default(cuid())
   userId          String
   versionId       String
   /// stopped | running | error
-  status          String        @default("stopped")
+  status          String            @default("stopped")
   /// dry (simulación) | live (órdenes al bróker)
-  mode            String        @default("dry")
+  mode            String            @default("dry")
   /// Símbolo exacto del bróker, puede diferir del símbolo de la estrategia.
   symbol          String
   /// Cadena vacía = despliegue suelto. Con texto = pertenece a un piloto multi-mercado.
-  botName         String        @default("")
+  botName         String            @default("")
   timeframe       String
   magic           Int
-  riskPct         Float         @default(1)
-  maxDailyLossPct Float         @default(3)
-  allowReal       Boolean       @default(false)
+  riskPct         Float             @default(1)
+  maxDailyLossPct Float             @default(3)
+  allowReal       Boolean           @default(false)
   lastBarTime     DateTime?
   lastTickAt      DateTime?
-  lastError       String        @default("")
+  lastError       String            @default("")
   startedAt       DateTime?
   stoppedAt       DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  version         StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version         StrategyVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
   events          DeploymentEvent[]
   orders          LiveOrder[]
   snapshots       LiveSnapshot[]
@@ -225,37 +236,37 @@ model LiveSnapshot {
 /// Propuesta del operador IA. Se guarda para poder medirla después: el estado
 /// se resuelve con las velas posteriores (objetivo, stop o caducidad).
 model AiProposal {
-  id           String   @id @default(cuid())
+  id           String           @id @default(cuid())
   userId       String
   /// Versión de estrategia desde la que se pidió, si estaba guardada.
   versionId    String?
-  strategyName String   @default("")
+  strategyName String           @default("")
   symbol       String
   market       String
   timeframe    String
-  dataSource   String   @default("real")
-  provider     String   @default("")
-  model        String   @default("")
+  dataSource   String           @default("real")
+  provider     String           @default("")
+  model        String           @default("")
   /// long | short | wait
   action       String
   entry        Float?
   stop         Float?
   target       Float?
-  confidence   Int      @default(0)
-  horizon      String   @default("")
-  rationale    String   @default("")
-  invalidation String   @default("")
+  confidence   Int              @default(0)
+  horizon      String           @default("")
+  rationale    String           @default("")
+  invalidation String           @default("")
   /// Cierre y hora de la última vela usada al pedir la propuesta.
   lastClose    Float
   lastBarTime  DateTime
   /// wait | open | entered | hit_target | hit_stop | expired | untracked
-  status       String   @default("open")
+  status       String           @default("open")
   exitPrice    Float?
   exitPct      Float?
   enteredAt    DateTime?
   resolvedAt   DateTime?
-  createdAt    DateTime @default(now())
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime         @default(now())
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   version      StrategyVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
@@ -323,17 +334,17 @@ model CopySignalSnapshot {
 /// Señal que el usuario sigue o copia. La copia real la ejecuta MetaTrader 5
 /// con su suscripción de señales; aquí se guarda la decisión y el estado.
 model CopyFollow {
-  id         String     @id @default(cuid())
-  userId     String
-  signalId   String
+  id        String     @id @default(cuid())
+  userId    String
+  signalId  String
   /// watching | copied | paused
-  status     String     @default("watching")
-  copySince  DateTime?
-  notes      String     @default("")
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  signal     CopySignal @relation(fields: [signalId], references: [id], onDelete: Cascade)
+  status    String     @default("watching")
+  copySince DateTime?
+  notes     String     @default("")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signal    CopySignal @relation(fields: [signalId], references: [id], onDelete: Cascade)
 
   @@unique([userId, signalId])
   @@index([userId, status])
@@ -384,4 +395,53 @@ model MirrorOrder {
 
   @@unique([linkId, sourceTicket])
   @@index([linkId, status])
+}
+
+/// Lo que la web manda a la app de escritorio. La web no opera: solo guarda
+/// esta orden. El PC la consulta, arranca el piloto en su MetaTrader y reporta
+/// el estado. Así se puede gestionar el bot desde cualquier navegador.
+model RemoteBot {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  enabled         Boolean  @default(false)
+  /// Id de la versión de estrategia que existe en la base del PC.
+  versionId       String   @default("")
+  strategyName    String   @default("")
+  /// JSON con la lista de mercados del bróker (["EURUSD", ...]).
+  symbols         String   @default("[]")
+  riskPct         Float    @default(3)
+  maxDailyLossPct Float    @default(3)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Última señal de vida del PC que ejecuta los bots.
+model RunnerInfo {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  lastSeenAt DateTime?
+  host       String    @default("")
+  account    String    @default("")
+  equity     Float     @default(0)
+  /// JSON con los despliegues que están corriendo en el PC.
+  running    String    @default("[]")
+  lastError  String    @default("")
+  updatedAt  DateTime  @updatedAt
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Estrategias que el PC publica en la web para poder elegirlas desde el
+/// navegador. La definición vive en el PC; aquí solo hay una copia de lectura.
+model RunnerStrategy {
+  id           String   @id @default(cuid())
+  userId       String
+  versionId    String
+  strategyName String   @default("")
+  version      Int      @default(1)
+  definition   Json
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, versionId])
 }

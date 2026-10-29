@@ -15,6 +15,11 @@ export async function register() {
     const runtime = await import("./lib/live/runtime");
     await runtime.ensureRuntime();
     runtime.startScheduler();
+
+    // Y, si esta instalación está emparejada con la web, pregunta cada pocos
+    // segundos qué debe ejecutar. Así los bots se manejan desde el navegador.
+    const remote = await import("./lib/live/remote");
+    remote.startRemoteRunner();
   } catch {
     // Sin base de datos todavía (por ejemplo, en el build) no hay nada que
     // arrancar; las páginas lo reintentarán al cargar.

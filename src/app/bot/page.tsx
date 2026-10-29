@@ -8,6 +8,8 @@ import {
   type BotStrategyOption,
 } from "@/components/BotPanel";
 import { Nav } from "@/components/Nav";
+import { PairDevicePanel } from "@/components/PairDevicePanel";
+import { RunnerPanel } from "@/components/RunnerPanel";
 import { requireUser } from "@/lib/auth/session";
 import { bridgeHealth, bridgeSymbols } from "@/lib/live/bridge";
 import type { BridgeSymbol } from "@/lib/live/bridge";
@@ -19,6 +21,14 @@ import { getStrategySummaries } from "@/lib/persistence/queries";
 export const metadata = {
   title: "Piloto",
 };
+
+/**
+ * La web publicada no tiene MetaTrader al lado: allí manda el control remoto.
+ * La app de escritorio, en cambio, opera con su puente y solo necesita el
+ * emparejamiento para que la web pueda mandarle órdenes.
+ */
+const HOSTED = Boolean(process.env.VERCEL);
+const DESKTOP = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
 export default function BotPage() {
   return (
@@ -49,6 +59,9 @@ export default function BotPage() {
           </Link>
         </header>
 
+        {HOSTED ? <RunnerPanel /> : null}
+        {DESKTOP && !HOSTED ? <PairDevicePanel /> : null}
+
         <Suspense fallback={<BotSkeleton />}>
           <BotLoader />
         </Suspense>
@@ -59,6 +72,8 @@ export default function BotPage() {
 
 async function BotLoader() {
   const user = await requireUser();
+  // En la web no hay puente de MT5: el panel local no aplica.
+  if (HOSTED) return null;
   await ensureRuntime();
 
   const [summaries, deployments, account, symbols] = await Promise.all([

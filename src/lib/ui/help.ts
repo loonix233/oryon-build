@@ -120,6 +120,21 @@ export const HELP = {
     markets:
       "Solo se pueden marcar los mercados que tu bróker permite operar ahora mismo. Los índices y las cripto solo aparecen disponibles si el bróker ofrece el CFD correspondiente; los ETF no se usan como sustituto.",
   },
+
+  runner: {
+    what:
+      "La web no ejecuta MetaTrader 5: eso solo puede pasar en tu PC. Aquí dejas escrito qué debe ejecutar el PC. Oryon en el PC lo consulta cada 20 segundos, arranca o para el piloto y devuelve el estado real.",
+    strategy:
+      "Solo aparecen las estrategias guardadas en el PC que esté abierto y conectado. Si acabas de crear una, espera unos segundos a que se publique.",
+    markets:
+      "Los mercados que quieres vigilar. El PC descarta los que el bróker no permita operar en ese momento y te lo dirá en el estado.",
+    risk:
+      "Riesgo total del piloto, repartido entre los mercados activos. Con 3 % y nueve mercados, cada uno arriesga un 0,33 %.",
+    dailyLoss:
+      "Si el conjunto pierde este porcentaje en un día, el PC cierra el piloto y espera a que lo reactives.",
+    stop:
+      "Detener cierra las posiciones abiertas del piloto remoto y deja de vigilar el mercado en el PC. La estrategia guardada no se borra.",
+  },
 } as const;
 
 /** Glosario de métricas del backtest, para la ayuda de la sección. */

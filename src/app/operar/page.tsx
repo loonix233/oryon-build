@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AlgoTradingButton } from "@/components/AlgoTradingButton";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
+import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { bridgeHealth, type BridgeHealth } from "@/lib/live/bridge";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { listLiveDeployments } from "@/lib/persistence/live";
+import { runnerViews } from "@/lib/runner/view";
 
 export const metadata = {
   title: "Operar",
@@ -33,6 +36,20 @@ async function loadBridge(): Promise<
     };
   }
 }
+
+/**
+ * Estado que el PC publica en la web. En Vercel no hay MetaTrader, así que la
+ * página se apoya en el último informe del ejecutor remoto.
+ */
+async function loadRemote(userId: string) {
+  const [bot, info] = await Promise.all([
+    prisma.remoteBot.findUnique({ where: { userId } }),
+    prisma.runnerInfo.findUnique({ where: { userId } }),
+  ]);
+  return runnerViews({ bot, info, strategies: [] });
+}
+
+type RemoteView = Awaited<ReturnType<typeof loadRemote>>;
 
 function statusLabel(status: string): string {
   if (status === "running") return "en marcha";
@@ -105,199 +122,127 @@ export default function OperatePage() {
 async function Operate() {
   const user = await requireUser();
   await ensureRuntime();
-  const [deployments, bridge] = await Promise.all([
+  // En la web no hay puente que consultar: se evita esperar 3 s en cada visita.
+  const [deployments, remote] = await Promise.all([
     listLiveDeployments(user.id),
-    loadBridge(),
+    loadRemote(user.id),
   ]);
+  const bridge = process.env.VERCEL
+    ? { ok: false as const, error: "La web no habla con MetaTrader 5." }
+    : await loadBridge();
 
   return (
     <>
-      <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
-              puente de metaTrader 5
-            </h2>
-            {bridge.ok ? (
-              <>
-                <p className="mt-2 font-display text-[22px] leading-none text-ink">
-                  {bridge.health.account.login} · {bridge.health.account.server}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                  <span
-                    className={
-                      bridge.health.account.trade_mode === 0
-                        ? "text-accent"
-                        : "text-down"
-                    }
-                  >
-                    {bridge.health.account.trade_mode === 0
-                      ? "cuenta demo"
-                      : "cuenta real"}
-                  </span>
-                  <span>
-                    balance{" "}
-                    {formatNumber(bridge.health.account.balance)}{" "}
-                    {bridge.health.account.currency}
-                  </span>
-                  <span>
-                    equity {formatNumber(bridge.health.account.equity)}{" "}
-                    {bridge.health.account.currency}
-                  </span>
-                  <span
-                    className={
-                      bridge.health.terminal.trade_allowed
-                        ? "text-up"
-                        : "text-down"
-                    }
-                  >
-                    algo trading{" "}
-                    {bridge.health.terminal.trade_allowed ? "activo" : "apagado"}
-                  </span>
-                  <span>build {bridge.health.terminal.build}</span>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 font-display text-[22px] leading-none text-down">
-                  Sin conexión
-                </p>
-                <p className="mt-3 max-w-xl text-[12px] leading-relaxed text-muted">
-                  {bridge.error} Arranca el puente con{" "}
-                  <code className="font-mono text-[11px]">
-                    npm run mt5:bridge
-                  </code>{" "}
-                  y deja MetaTrader 5 abierto con la sesión iniciada.
-                </p>
-              </>
-            )}
-          </div>
-          <span
-            className={`rounded-full border px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] ${
-              bridge.ok
-                ? "border-up/40 bg-up/10 text-up"
-                : "border-down/40 bg-down/10 text-down"
-            }`}
-          >
-            {bridge.ok ? "conectado" : "desconectado"}
-          </span>
-        </div>
-      </section>
+      {bridge.ok ? (
+        <BridgeCard health={bridge.health} />
+      ) : (
+        <RemoteCard remote={remote} />
+      )}
 
       <h2 className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
         Despliegues
       </h2>
 
-      {deployments.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
-          <p className="font-display text-[26px] text-ink">
-            Todavía no hay despliegues
-          </p>
-          <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
-            Abre una estrategia guardada y pulsa <em>Operar en MT5</em> para
-            crear un despliegue en simulación o con órdenes reales.
-          </p>
-          <Link
-            href="/strategies"
-            className="mt-6 inline-block rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
-          >
-            Ir a la biblioteca
-          </Link>
-        </div>
-      ) : (
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {deployments.map((deployment) => (
-            <Link
-              key={deployment.id}
-              href={`/operar/${deployment.id}`}
-              className="card-shadow-sm group flex flex-col rounded-xl border border-line bg-surface p-5 transition hover:border-accent/40"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-display text-[22px] leading-none text-ink">
-                    {deployment.strategyName}
-                  </p>
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                    v{deployment.version} · {deployment.symbol} ·{" "}
-                    {deployment.timeframe}
-                  </p>
-                  {deployment.botName && (
-                    <p className="mt-1.5 inline-flex rounded-full border border-accent/30 bg-accent/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
-                      {deployment.botName}
+      {bridge.ok ? (
+        deployments.length === 0 ? (
+          <EmptyLocal />
+        ) : (
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {deployments.map((deployment) => (
+              <Link
+                key={deployment.id}
+                href={`/operar/${deployment.id}`}
+                className="card-shadow-sm group flex flex-col rounded-xl border border-line bg-surface p-5 transition hover:border-accent/40"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-[22px] leading-none text-ink">
+                      {deployment.strategyName}
                     </p>
-                  )}
+                    <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                      v{deployment.version} · {deployment.symbol} ·{" "}
+                      {deployment.timeframe}
+                    </p>
+                    {deployment.botName && (
+                      <p className="mt-1.5 inline-flex rounded-full border border-accent/30 bg-accent/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
+                        {deployment.botName}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${statusClass(
+                        deployment.status,
+                      )}`}
+                    >
+                      {statusLabel(deployment.status)}
+                    </span>
+                    <span
+                      className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
+                        deployment.mode === "live" ? "text-down" : "text-muted/80"
+                      }`}
+                    >
+                      {deployment.mode === "live" ? "real" : "simulación"}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${statusClass(
-                      deployment.status,
-                    )}`}
-                  >
-                    {statusLabel(deployment.status)}
+
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line/60 pt-3 font-mono text-[10px]">
+                  <div>
+                    <dt className="text-muted/60">equity</dt>
+                    <dd className="mt-0.5 text-[12px] text-ink/85">
+                      {deployment.equity === null
+                        ? "—"
+                        : formatNumber(deployment.equity)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted/60">abierto</dt>
+                    <dd
+                      className={`mt-0.5 text-[12px] ${
+                        (deployment.openPnl ?? 0) >= 0 ? "text-up" : "text-down"
+                      }`}
+                    >
+                      {deployment.openPnl === null
+                        ? "—"
+                        : formatNumber(deployment.openPnl)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted/60">cerrado</dt>
+                    <dd
+                      className={`mt-0.5 text-[12px] ${
+                        deployment.closedPnl >= 0 ? "text-up" : "text-down"
+                      }`}
+                    >
+                      {formatNumber(deployment.closedPnl)}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 font-mono text-[9px] text-muted/70">
+                  <span>
+                    {deployment.closedTrades} operaciones ·{" "}
+                    {deployment.openOrders} abiertas
                   </span>
-                  <span
-                    className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
-                      deployment.mode === "live" ? "text-down" : "text-muted/80"
-                    }`}
-                  >
-                    {deployment.mode === "live" ? "real" : "simulación"}
+                  <span>
+                    {deployment.lastTickAt
+                      ? formatDateTime(new Date(deployment.lastTickAt))
+                      : "sin ciclos"}
                   </span>
                 </div>
-              </div>
 
-              <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-line/60 pt-3 font-mono text-[10px]">
-                <div>
-                  <dt className="text-muted/60">equity</dt>
-                  <dd className="mt-0.5 text-[12px] text-ink/85">
-                    {deployment.equity === null
-                      ? "—"
-                      : formatNumber(deployment.equity)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted/60">abierto</dt>
-                  <dd
-                    className={`mt-0.5 text-[12px] ${
-                      (deployment.openPnl ?? 0) >= 0 ? "text-up" : "text-down"
-                    }`}
-                  >
-                    {deployment.openPnl === null
-                      ? "—"
-                      : formatNumber(deployment.openPnl)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted/60">cerrado</dt>
-                  <dd
-                    className={`mt-0.5 text-[12px] ${
-                      deployment.closedPnl >= 0 ? "text-up" : "text-down"
-                    }`}
-                  >
-                    {formatNumber(deployment.closedPnl)}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 font-mono text-[9px] text-muted/70">
-                <span>
-                  {deployment.closedTrades} operaciones ·{" "}
-                  {deployment.openOrders} abiertas
-                </span>
-                <span>
-                  {deployment.lastTickAt
-                    ? formatDateTime(new Date(deployment.lastTickAt))
-                    : "sin ciclos"}
-                </span>
-              </div>
-
-              {deployment.lastError && (
-                <p className="mt-2 line-clamp-2 rounded-md border border-down/20 bg-down/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-down">
-                  {deployment.lastError}
-                </p>
-              )}
-            </Link>
-          ))}
-        </div>
+                {deployment.lastError && (
+                  <p className="mt-2 line-clamp-2 rounded-md border border-down/20 bg-down/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-down">
+                    {deployment.lastError}
+                  </p>
+                )}
+              </Link>
+            ))}
+          </div>
+        )
+      ) : (
+        <RemoteDeployments remote={remote} />
       )}
 
       <p className="mt-8 border-t border-line/60 pt-4 text-[10px] leading-relaxed text-muted/70">
@@ -307,6 +252,224 @@ async function Operate() {
         de pasar a órdenes reales.
       </p>
     </>
+  );
+}
+
+function BridgeCard({ health }: { health: BridgeHealth }) {
+  return (
+    <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
+            puente de metaTrader 5
+          </h2>
+          <p className="mt-2 font-display text-[22px] leading-none text-ink">
+            {health.account.login} · {health.account.server}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+            <span
+              className={
+                health.account.trade_mode === 0 ? "text-accent" : "text-down"
+              }
+            >
+              {health.account.trade_mode === 0 ? "cuenta demo" : "cuenta real"}
+            </span>
+            <span>
+              balance {formatNumber(health.account.balance)}{" "}
+              {health.account.currency}
+            </span>
+            <span>
+              equity {formatNumber(health.account.equity)}{" "}
+              {health.account.currency}
+            </span>
+            <span
+              className={health.terminal.trade_allowed ? "text-up" : "text-down"}
+            >
+              algo trading {health.terminal.trade_allowed ? "activo" : "apagado"}
+            </span>
+            <span>build {health.terminal.build}</span>
+          </div>
+          {health.account.trade_mode === 0 &&
+          !health.terminal.trade_allowed ? (
+            <div className="mt-3">
+              <p className="text-[12px] text-down">
+                Sin el trading algorítmico, MT5 rechaza todas las órdenes.
+              </p>
+              <AlgoTradingButton />
+            </div>
+          ) : null}
+        </div>
+        <span className="rounded-full border border-up/40 bg-up/10 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-up">
+          conectado
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * En la web no hay puente: se muestra el PC que ejecuta el piloto. La web solo
+ * guarda la orden; el estado real llega en el informe del ejecutor.
+ */
+function RemoteCard({ remote }: { remote: RemoteView }) {
+  const status = remote.status;
+  const running = status.running.filter((row) => row.status === "running");
+
+  return (
+    <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
+            tu PC con metaTrader 5
+          </h2>
+          <p
+            className={`mt-2 font-display text-[22px] leading-none ${
+              status.online ? "text-ink" : "text-muted"
+            }`}
+          >
+            {status.online
+              ? status.account || status.host || "PC conectado"
+              : "PC sin conexión"}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+            {status.online ? (
+              <>
+                <span className="text-up">
+                  {running.length} en marcha · {status.running.length} despliegues
+                </span>
+                {status.equity > 0 ? (
+                  <span>equity {formatNumber(status.equity)}</span>
+                ) : null}
+              </>
+            ) : (
+              <span>
+                {status.lastSeenAt
+                  ? `última señal ${formatDateTime(new Date(status.lastSeenAt))}`
+                  : "todavía no se ha conectado"}
+              </span>
+            )}
+          </div>
+          <p className="mt-3 max-w-xl text-[12px] leading-relaxed text-muted">
+            La web no habla con MetaTrader 5: el piloto se ejecuta en tu PC con
+            la app de Oryon abierta. Desde <em>Piloto automático</em> eliges
+            estrategia y mercados; el PC los aplica en menos de 20 segundos.
+          </p>
+          {status.lastError ? (
+            <p className="mt-3 rounded-md border border-down/20 bg-down/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-down">
+              {status.lastError}
+            </p>
+          ) : null}
+          <Link
+            href="/bot"
+            className="mt-4 inline-block rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+          >
+            {running.length > 0 ? "Gestionar el piloto" : "Configurar el piloto"}
+          </Link>
+        </div>
+        <span
+          className={`rounded-full border px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] ${
+            status.online
+              ? "border-up/40 bg-up/10 text-up"
+              : "border-line bg-surface-2 text-muted"
+          }`}
+        >
+          {status.online ? "conectado" : "desconectado"}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+function RemoteDeployments({ remote }: { remote: RemoteView }) {
+  const rows = remote.status.running;
+
+  if (rows.length === 0) {
+    return (
+      <div className="mt-4 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
+        <p className="font-display text-[26px] text-ink">
+          {remote.status.online
+            ? "El PC está listo, sin piloto en marcha"
+            : "No hay despliegues todavía"}
+        </p>
+        <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
+          {remote.status.online
+            ? "Elige una estrategia y los mercados que quieres vigilar; Oryon los abrirá en MetaTrader 5."
+            : "Abre Oryon en tu PC y empareja la app para que la web pueda enviarle órdenes. Después configura el piloto desde aquí."}
+        </p>
+        <Link
+          href="/bot"
+          className="mt-6 inline-block rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+        >
+          Ir al piloto automático
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 grid gap-4 md:grid-cols-2">
+      {rows.map((row) => (
+        <div
+          key={row.symbol}
+          className="card-shadow-sm flex flex-col rounded-xl border border-line bg-surface p-5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate font-display text-[22px] leading-none text-ink">
+                {row.symbol}
+              </p>
+              <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                piloto remoto · {row.openOrders} posición
+                {row.openOrders === 1 ? "" : "es"} abierta
+                {row.openOrders === 1 ? "" : "s"}
+              </p>
+            </div>
+            <span
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${statusClass(
+                row.status,
+              )}`}
+            >
+              {statusLabel(row.status)}
+            </span>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 font-mono text-[9px] text-muted/70">
+            <span>
+              {row.lastTickAt
+                ? `último ciclo ${formatDateTime(new Date(row.lastTickAt))}`
+                : "sin ciclos"}
+            </span>
+            <span>cerrado {formatNumber(row.closedPnl)}</span>
+          </div>
+
+          {row.lastError ? (
+            <p className="mt-2 line-clamp-2 rounded-md border border-down/20 bg-down/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-down">
+              {row.lastError}
+            </p>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EmptyLocal() {
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
+      <p className="font-display text-[26px] text-ink">
+        Todavía no hay despliegues
+      </p>
+      <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
+        Abre una estrategia guardada y pulsa <em>Operar en MT5</em> para crear
+        un despliegue en simulación o con órdenes reales.
+      </p>
+      <Link
+        href="/strategies"
+        className="mt-6 inline-block rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+      >
+        Ir a la biblioteca
+      </Link>
+    </div>
   );
 }
 

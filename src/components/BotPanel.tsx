@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AlgoTradingButton } from "@/components/AlgoTradingButton";
 import { FieldHelp } from "@/components/FieldHelp";
 import { PageHelp } from "@/components/PageHelp";
 import { formatNumber } from "@/lib/format";
@@ -209,9 +210,11 @@ export function BotPanel({
       )}
       {account.ok && account.demo && !account.tradeAllowed && (
         <div className="mt-5 rounded-xl border border-down/40 bg-down/5 px-5 py-4 text-[12px] leading-relaxed text-down">
-          El trading algorítmico está apagado en MetaTrader 5. Pulsa el botón
-          «Trading algorítmico» de la barra de herramientas y comprueba que
-          Herramientas &gt; Opciones &gt; Asesores expertos lo permite.
+          El trading algorítmico está apagado en MetaTrader 5. Oryon puede
+          encenderlo solo: cierra MT5, lo vuelve a abrir con la opción activa y
+          lo comprueba. También puedes pulsar el botón «Trading algorítmico» de
+          la barra de herramientas.
+          <AlgoTradingButton onDone={() => window.location.reload()} />
         </div>
       )}
 

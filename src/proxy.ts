@@ -14,6 +14,16 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "oryon_session";
 const PUBLIC_PAGES = new Set(["/", "/lab", "/login", "/register", "/recuperar", "/verificar"]);
 const PUBLIC_PREFIXES = ["/recuperar/"];
+/**
+ * El PC no trae cookie de sesión: se identifica con su token de ejecutor.
+ * Estas rutas comprueban ese token por dentro; `redeem` valida un código
+ * temporal porque todavía no hay token.
+ */
+const RUNNER_PUBLIC = new Set([
+  "/api/runner/pull",
+  "/api/runner/report",
+  "/api/runner/pair/redeem",
+]);
 const PUBLIC_API = new Set([
   "/api/auth/login",
   "/api/auth/register",
@@ -34,7 +44,13 @@ export function proxy(request: NextRequest) {
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (pathname.startsWith("/api")) {
-    if (PUBLIC_API.has(pathname) || hasSession) return NextResponse.next();
+    if (
+      PUBLIC_API.has(pathname) ||
+      hasSession ||
+      RUNNER_PUBLIC.has(pathname)
+    ) {
+      return NextResponse.next();
+    }
 
     return NextResponse.json(
       { ok: false, error: "Inicia sesión para continuar." },
