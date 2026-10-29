@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { FieldHelp } from "@/components/FieldHelp";
+import { PhoneInput } from "@/components/PhoneInput";
 
 interface Account {
   status: string;
@@ -90,7 +91,8 @@ export function TelegramPanel() {
 
   const [apiId, setApiId] = useState("");
   const [apiHash, setApiHash] = useState("");
-  const [phone, setPhone] = useState("");
+  const [dial, setDial] = useState("34");
+  const [number, setNumber] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -160,7 +162,7 @@ export function TelegramPanel() {
       await request("/api/telegram/login/start", {
         apiId: Number(apiId),
         apiHash,
-        phone,
+        phone: `+${dial}${number.replace(/\D/g, "")}`,
       });
       setNotice("Código enviado. Míralo en tu app de Telegram.");
       await load();
@@ -368,17 +370,18 @@ export function TelegramPanel() {
                   placeholder="0123456789abcdef…"
                 />
               </label>
-              <label className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
                   teléfono
                 </span>
-                <input
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  className="field font-mono"
-                  placeholder="+34600111222"
+                <PhoneInput
+                  dial={dial}
+                  number={number}
+                  onDialChange={setDial}
+                  onNumberChange={setNumber}
+                  disabled={busy}
                 />
-              </label>
+              </div>
               <p className="text-[11px] leading-relaxed text-muted sm:col-span-3">
                 Se obtienen en{" "}
                 <a
@@ -389,13 +392,19 @@ export function TelegramPanel() {
                 >
                   my.telegram.org
                 </a>{" "}
-                → API development tools. La sesión se guarda cifrada en este PC,
-                nunca en la web.
+                → API development tools. Usa el número de la cuenta: eliges el
+                país y escribes el número sin el prefijo. La sesión se guarda
+                cifrada en este PC, nunca en la web.
               </p>
               <div className="sm:col-span-3">
                 <button
                   type="submit"
-                  disabled={busy || !apiId || !apiHash || !phone}
+                  disabled={
+                    busy ||
+                    !apiId ||
+                    !apiHash ||
+                    number.replace(/\D/g, "").length < 6
+                  }
                   className="rounded-full bg-accent px-5 py-2 text-[12px] text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {busy ? "Enviando…" : "Enviar código"}
@@ -530,6 +539,11 @@ export function TelegramPanel() {
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                 probar una lectura
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                Esto es solo un banco de pruebas: no ejecuta nada. Cuando
+                conectes la cuenta y añadas al trader, sus mensajes se leen y
+                clasifican solos, sin que toques nada.
               </p>
               <form onSubmit={testMessage} className="mt-2 flex flex-col gap-2">
                 <textarea

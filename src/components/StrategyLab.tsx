@@ -684,24 +684,28 @@ export function StrategyLab({
                 {strategy.indicators.map((indicator) => (
                   <div
                     key={indicator.id}
-                    className="flex items-center justify-between gap-2"
+                    className="flex flex-wrap items-center gap-2"
                   >
-                    <span className="min-w-0 truncate font-mono text-[11px] tracking-wide text-ink/75">
+                    <span
+                      title={`${indicator.kind.toUpperCase()} · ${indicator.id} · periodo ${indicator.period}`}
+                      className="min-w-[90px] flex-1 truncate font-mono text-[11px] tracking-wide text-ink/75"
+                    >
                       {indicator.kind.toUpperCase()}
-                      <span className="text-muted"> · {indicator.id}</span>
+                      <span className="text-muted"> · {indicator.period}</span>
                     </span>
                     <input
                       type="number"
                       min={1}
                       max={500}
                       value={indicator.period}
+                      aria-label={`Periodo de ${indicator.kind.toUpperCase()}`}
                       onChange={(event) =>
                         updateIndicatorPeriod(
                           indicator.id,
                           Number(event.target.value),
                         )
                       }
-                      className="field w-[62px] shrink-0 text-right font-mono"
+                      className="field w-[64px] shrink-0 text-right font-mono"
                     />
                     <button
                       type="button"

@@ -127,7 +127,7 @@ export function ConditionEditor({
               key={index}
               className="flex flex-wrap items-center gap-1.5"
             >
-              <div className="min-w-[160px] flex-1">
+              <div className="min-w-[210px] flex-1">
                 <OperandEditor
                   value={condition.left}
                   indicators={indicators}
@@ -155,7 +155,7 @@ export function ConditionEditor({
                 ))}
               </select>
 
-              <div className="min-w-[160px] flex-1">
+              <div className="min-w-[210px] flex-1">
                 <OperandEditor
                   value={condition.right}
                   indicators={indicators}
