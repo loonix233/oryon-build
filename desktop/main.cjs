@@ -96,6 +96,21 @@ function runnerSettings() {
   return { url, token };
 }
 
+/**
+ * IA opcional para leer fotos y mensajes raros.
+ *
+ * El paquete no lleva .env: lo que se configure aquí (config.json) se pasa al
+ * servidor. Para el proveedor local no hace falta clave.
+ */
+function aiSettings() {
+  const config = readConfig();
+  return {
+    baseUrl: process.env.ORYON_AI_BASE_URL || config.aiBaseUrl || "",
+    model: process.env.ORYON_AI_MODEL || config.aiModel || "",
+    key: process.env.ORYON_AI_API_KEY || config.aiKey || "",
+  };
+}
+
 /** La base vive en datos de usuario, nunca en Archivos de programa. */
 function prepareDatabase() {
   const target = path.join(dataDir(), "oryon.db");
@@ -160,7 +175,7 @@ function pipeLogs(child, name) {
   child.stderr?.on("data", write);
 }
 
-function startServer({ port, dbPath, token, bridgePort, runner }) {
+function startServer({ port, dbPath, token, bridgePort, runner, ai }) {
   const entry = path.join(APP_DIR, "server.js");
   if (!fs.existsSync(entry)) {
     throw new Error(
@@ -193,6 +208,9 @@ function startServer({ port, dbPath, token, bridgePort, runner }) {
       ORYON_RUNNER_URL: runner.url,
       ORYON_RUNNER_TOKEN: runner.token,
       ORYON_DATA_DIR: dataDir(),
+      ...(ai.baseUrl ? { ORYON_AI_BASE_URL: ai.baseUrl } : {}),
+      ...(ai.model ? { ORYON_AI_MODEL: ai.model } : {}),
+      ...(ai.key ? { ORYON_AI_API_KEY: ai.key } : {}),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -456,7 +474,14 @@ async function boot() {
   const port = await findFreePort();
   // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
   const bridgePort = await findFreePort();
-  startServer({ port, dbPath, token, bridgePort, runner: runnerSettings() });
+  startServer({
+    port,
+    dbPath,
+    token,
+    bridgePort,
+    runner: runnerSettings(),
+    ai: aiSettings(),
+  });
   await waitForServer(`http://127.0.0.1:${port}/`);
   startBridge(token, bridgePort);
   // Entra directo con la única cuenta de la instalación; si aún no existe,

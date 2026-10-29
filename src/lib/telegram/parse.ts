@@ -56,8 +56,8 @@ const ALIASES: Record<string, string> = {
   SPX: "SPX500",
 };
 
-const BUY_RE = /\b(buy|long|compra|comprar|compramos|compr\u00e9)\b/i;
-const SELL_RE = /\b(sell|short|venta|vender|vendemos)\b/i;
+const BUY_RE = /\b(buy|long|largo|compra|comprar|compramos|compr\u00e9)\b/i;
+const SELL_RE = /\b(sell|short|corto|venta|vender|vendemos)\b/i;
 const CLOSE_RE = /\b(close|cerrar|cerramos|cierro|salir|salimos)\b/i;
 const MODIFY_RE = /\b(mover|mueve|modificar|modifica|trailing|breakeven|be)\b/i;
 

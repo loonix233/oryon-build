@@ -30,6 +30,16 @@ describe("lectura de señales", () => {
     expect(parseSignalText("vender plata").symbol).toBe("XAGUSD");
   });
 
+  it("entiende largo y corto", () => {
+    const largo = parseSignalText("ponme largo en oro");
+    expect(largo.side).toBe("buy");
+    expect(largo.symbol).toBe("XAUUSD");
+
+    const corto = parseSignalText("corto en EURUSD");
+    expect(corto.side).toBe("sell");
+    expect(corto.symbol).toBe("EURUSD");
+  });
+
   it("reconoce una orden de cierre", () => {
     const parsed = parseSignalText("cerrar oro");
     expect(parsed.action).toBe("close");
