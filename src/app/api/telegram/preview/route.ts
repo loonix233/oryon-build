@@ -8,7 +8,8 @@ Devuelve SOLO un objeto JSON con esta forma:
 Reglas:
 - "none" si el mensaje no es una orden.
 - symbol en mayúsculas, sin sufijos. Traduce oro→XAUUSD, plata→XAGUSD.
-- No inventes datos; si dudas, baja la confianza.`;
+- "confidence" SIEMPRE un número entre 0 y 1 (nunca texto).
+- No inventes datos. Si dudas, baja la confianza.`;
 
 /**
  * Prueba de lectura sin guardar nada: sirve para calibrar antes de conectar

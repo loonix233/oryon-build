@@ -25,6 +25,7 @@ Reglas:
 - "modify" si solo mueve stop, objetivo o aplica breakeven.
 - symbol en mayúsculas, sin sufijos del bróker. Traduce oro→XAUUSD, plata→XAGUSD.
 - Precios numéricos sin separadores de miles. Si no aparecen, null.
+- "confidence" SIEMPRE un número entre 0 y 1 (nunca texto).
 - No inventes datos. Si dudas, baja la confianza.`;
 
 function chatMatches(

@@ -222,6 +222,21 @@ export function parseAiSignal(value: unknown): ParsedSignal | null {
   const number = (value: unknown): number | null =>
     typeof value === "number" && Number.isFinite(value) ? value : null;
 
+  const confidence = (() => {
+    if (typeof raw.confidence === "number") {
+      return Math.min(1, Math.max(0, raw.confidence));
+    }
+    if (typeof raw.confidence === "string") {
+      const text = raw.confidence.toLowerCase();
+      if (text.includes("alta") || text.includes("high")) return 0.9;
+      if (text.includes("media") || text.includes("medium")) return 0.6;
+      if (text.includes("baja") || text.includes("low")) return 0.3;
+      const numeric = Number(text.replace(",", "."));
+      if (Number.isFinite(numeric)) return Math.min(1, Math.max(0, numeric));
+    }
+    return 0.5;
+  })();
+
   const parsed: ParsedSignal = {
     action,
     symbol,
@@ -229,10 +244,7 @@ export function parseAiSignal(value: unknown): ParsedSignal | null {
     entry: number(raw.entry),
     sl: number(raw.sl),
     tp: number(raw.tp),
-    confidence:
-      typeof raw.confidence === "number"
-        ? Math.min(1, Math.max(0, raw.confidence))
-        : 0.5,
+    confidence,
     reason:
       typeof raw.reason === "string" && raw.reason.trim()
         ? raw.reason.trim().slice(0, 200)
