@@ -74,13 +74,13 @@ export function PhoneInput({
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="field flex w-[112px] shrink-0 items-center gap-1.5 font-mono text-[12px] disabled:opacity-50"
+        className="field-sm flex w-[86px] shrink-0 items-center gap-1 font-mono disabled:opacity-50"
       >
-        <span className="inline-flex w-7 shrink-0 justify-center rounded border border-line px-1 font-mono text-[9px] text-muted">
+        <span className="inline-flex w-5 shrink-0 justify-center rounded border border-line px-0.5 font-mono text-[8.5px] text-muted">
           {selected.code}
         </span>
         <span>+{selected.dial}</span>
-        <span className="ml-auto text-[9px] text-muted">▾</span>
+        <span className="ml-auto text-[8px] text-muted">▾</span>
       </button>
 
       <input
@@ -132,7 +132,7 @@ export function PhoneInput({
                       : "text-muted"
                   }`}
                 >
-                  <span className="inline-flex w-7 shrink-0 justify-center rounded border border-line px-1 font-mono text-[9px] text-muted">
+                  <span className="inline-flex w-5 shrink-0 justify-center rounded border border-line px-0.5 font-mono text-[8.5px] text-muted">
                     {country.code}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{country.name}</span>
