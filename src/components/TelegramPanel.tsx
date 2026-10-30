@@ -359,7 +359,7 @@ export function TelegramPanel() {
           ) : null}
 
           {status === "disconnected" || status === "error" ? (
-            <form onSubmit={startLogin} className="grid gap-3 sm:grid-cols-2">
+            <form onSubmit={startLogin} className="grid gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1.5">
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
                   api_id
@@ -383,7 +383,7 @@ export function TelegramPanel() {
                   placeholder="0123456789abcdef…"
                 />
               </label>
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <div className="flex flex-col gap-1.5">
                 <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
                   teléfono
                 </span>
@@ -395,7 +395,7 @@ export function TelegramPanel() {
                   disabled={busy}
                 />
               </div>
-              <p className="text-[11px] leading-relaxed text-muted sm:col-span-2">
+              <p className="text-[11px] leading-relaxed text-muted sm:col-span-3">
                 Se obtienen en{" "}
                 <a
                   href="https://my.telegram.org"
@@ -409,7 +409,7 @@ export function TelegramPanel() {
                 país y escribes el número sin el prefijo. La sesión se guarda
                 cifrada en este PC, nunca en la web.
               </p>
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-3">
                 <button
                   type="submit"
                   disabled={

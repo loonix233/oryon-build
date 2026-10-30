@@ -92,7 +92,7 @@ export function PhoneInput({
         autoComplete="tel-national"
         placeholder="600 111 222"
         aria-label="Número de teléfono"
-        className="field min-w-0 flex-1 font-mono disabled:opacity-50"
+        className="field-sm min-w-0 flex-1 font-mono disabled:opacity-50"
       />
 
       {open ? (
