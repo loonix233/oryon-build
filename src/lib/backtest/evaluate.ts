@@ -1,3 +1,4 @@
+import { detectPattern } from "@/lib/backtest/patterns";
 import type { Series } from "@/lib/backtest/indicators";
 import type { Candle } from "@/lib/market/types";
 import type {
@@ -28,6 +29,12 @@ export function operandValue(
       if (!series) return null;
       return series[index];
     }
+    case "pattern":
+      // Los patrones son booleanos: 1 si se cumple y 0 si no. Se comparan con
+      // un valor (por ejemplo, `> 0`).
+      return detectPattern(candles, index, operand.pattern, operand.bars)
+        ? 1
+        : 0;
   }
 }
 

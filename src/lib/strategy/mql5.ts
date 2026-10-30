@@ -92,8 +92,111 @@ function operandExpr(operand: Operand, shift: number): string {
       return mqlNumber(operand.value);
     case "indicator":
       return `g_${operand.indicatorId}[${shift}]`;
+    case "pattern":
+      switch (operand.pattern) {
+        case "bullishEngulfing":
+          return `PatBullEngulf(TF, ${shift})`;
+        case "bearishEngulfing":
+          return `PatBearEngulf(TF, ${shift})`;
+        case "hammer":
+          return `PatHammer(TF, ${shift})`;
+        case "shootingStar":
+          return `PatShootingStar(TF, ${shift})`;
+        case "doji":
+          return `PatDoji(TF, ${shift})`;
+        case "breakoutHigh":
+          return `PatBreakHigh(TF, ${operand.bars}, ${shift})`;
+        case "breakoutLow":
+          return `PatBreakLow(TF, ${operand.bars}, ${shift})`;
+      }
   }
 }
+
+/** Velas máximas que necesita una ruptura para poder evaluarse. */
+function patternBars(group: ConditionGroup | null): number {
+  if (!group) return 0;
+  let max = 0;
+  for (const node of group.conditions) {
+    if ("mode" in node) {
+      max = Math.max(max, patternBars(node));
+      continue;
+    }
+    for (const operand of [node.left, node.right]) {
+      if (operand.type === "pattern") max = Math.max(max, operand.bars);
+    }
+  }
+  return max;
+}
+
+const PATTERN_HELPERS = `//--- Patrones de velas
+int PatBullEngulf(ENUM_TIMEFRAMES tf, int s)
+{
+   double o1 = iOpen(_Symbol, tf, s), c1 = iClose(_Symbol, tf, s);
+   double o2 = iOpen(_Symbol, tf, s + 1), c2 = iClose(_Symbol, tf, s + 1);
+   if(c1 > o1 && c2 < o2 && o1 <= c2 && c1 >= o2 && (c1 - o1) > (o2 - c2)) return 1;
+   return 0;
+}
+
+int PatBearEngulf(ENUM_TIMEFRAMES tf, int s)
+{
+   double o1 = iOpen(_Symbol, tf, s), c1 = iClose(_Symbol, tf, s);
+   double o2 = iOpen(_Symbol, tf, s + 1), c2 = iClose(_Symbol, tf, s + 1);
+   if(c1 < o1 && c2 > o2 && o1 >= c2 && c1 <= o2 && (o1 - c1) > (c2 - o2)) return 1;
+   return 0;
+}
+
+int PatHammer(ENUM_TIMEFRAMES tf, int s)
+{
+   double o = iOpen(_Symbol, tf, s), c = iClose(_Symbol, tf, s);
+   double h = iHigh(_Symbol, tf, s), l = iLow(_Symbol, tf, s);
+   double body = MathAbs(c - o), range = h - l;
+   double lower = MathMin(o, c) - l, upper = h - MathMax(o, c);
+   if(range <= 0.0) return 0;
+   if(body <= range * 0.35 && lower >= body * 2.0 && upper <= range * 0.25) return 1;
+   return 0;
+}
+
+int PatShootingStar(ENUM_TIMEFRAMES tf, int s)
+{
+   double o = iOpen(_Symbol, tf, s), c = iClose(_Symbol, tf, s);
+   double h = iHigh(_Symbol, tf, s), l = iLow(_Symbol, tf, s);
+   double body = MathAbs(c - o), range = h - l;
+   double lower = MathMin(o, c) - l, upper = h - MathMax(o, c);
+   if(range <= 0.0) return 0;
+   if(body <= range * 0.35 && upper >= body * 2.0 && lower <= range * 0.25) return 1;
+   return 0;
+}
+
+int PatDoji(ENUM_TIMEFRAMES tf, int s)
+{
+   double o = iOpen(_Symbol, tf, s), c = iClose(_Symbol, tf, s);
+   double h = iHigh(_Symbol, tf, s), l = iLow(_Symbol, tf, s);
+   double range = h - l;
+   if(range <= 0.0) return 0;
+   return (MathAbs(c - o) <= range * 0.1) ? 1 : 0;
+}
+
+int PatBreakHigh(ENUM_TIMEFRAMES tf, int bars, int s)
+{
+   double highest = -1e308;
+   for(int i = 1; i <= bars; i++)
+   {
+      double value = iHigh(_Symbol, tf, s + i);
+      if(value > highest) highest = value;
+   }
+   return (iClose(_Symbol, tf, s) > highest) ? 1 : 0;
+}
+
+int PatBreakLow(ENUM_TIMEFRAMES tf, int bars, int s)
+{
+   double lowest = 1e308;
+   for(int i = 1; i <= bars; i++)
+   {
+      double value = iLow(_Symbol, tf, s + i);
+      if(value < lowest) lowest = value;
+   }
+   return (iClose(_Symbol, tf, s) < lowest) ? 1 : 0;
+}`;
 
 function conditionExpr(condition: Condition): string {
   const left = operandExpr(condition.left, 1);
@@ -153,8 +256,18 @@ function indicatorHandle(strategy: Strategy, id: string): string {
 export function exportToMql5(strategy: Strategy): Mql5Export {
   const warnings: string[] = [];
   const tf = TIMEFRAME[strategy.timeframe];
+  const patternWindow = Math.max(
+    patternBars(strategy.entry.long),
+    patternBars(strategy.entry.short),
+    patternBars(strategy.exit.long),
+    patternBars(strategy.exit.short),
+  );
   const minBars =
-    Math.max(3, ...strategy.indicators.map((indicator) => indicator.period)) + 3;
+    Math.max(
+      3,
+      patternWindow + 2,
+      ...strategy.indicators.map((indicator) => indicator.period),
+    ) + 3;
 
   warnings.push(
     "El tamaño se calcula como % del equity convertido a lotes con el contrato del símbolo; tu bróker puede redondear o exigir mínimos distintos. Con cuentas pequeñas el cálculo puede quedar por debajo del lote mínimo y el EA no abrirá la operación.",
@@ -269,6 +382,8 @@ const int MIN_BARS = ${minBars};
 ${indicatorGlobals}
 
 CTrade trade;
+
+${PATTERN_HELPERS}
 
 //+------------------------------------------------------------------+
 int OnInit()

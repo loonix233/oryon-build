@@ -17,6 +17,16 @@ const COMPARATOR_LABEL: Record<Comparator, string> = {
 
 const PRICE_LABEL = "precio";
 
+const PATTERN_LABEL: Record<string, string> = {
+  bullishEngulfing: "envolvente alcista",
+  bearishEngulfing: "envolvente bajista",
+  hammer: "martillo",
+  shootingStar: "estrella fugaz",
+  doji: "doji",
+  breakoutHigh: "ruptura de máximo",
+  breakoutLow: "ruptura de mínimo",
+};
+
 export function operandLabel(
   operand: Operand,
   indicators: IndicatorSpec[],
@@ -33,6 +43,12 @@ export function operandLabel(
       return indicator
         ? `${indicator.kind.toUpperCase()}(${indicator.period})`
         : operand.indicatorId;
+    }
+    case "pattern": {
+      const label = PATTERN_LABEL[operand.pattern] ?? operand.pattern;
+      return operand.pattern === "breakoutHigh" || operand.pattern === "breakoutLow"
+        ? `${label} (${operand.bars})`
+        : label;
     }
   }
 }

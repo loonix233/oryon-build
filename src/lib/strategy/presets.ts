@@ -1,4 +1,4 @@
-﻿import { SCHEMA_VERSION, type Strategy } from "@/lib/strategy/schema";
+import { SCHEMA_VERSION, type Strategy } from "@/lib/strategy/schema";
 
 /**
  * Estrategias de ejemplo. Se usan como punto de partida en el laboratorio y
@@ -117,9 +117,107 @@ export const rsiMeanReversionStrategy: Strategy = {
   costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
 };
 
+export const engulfingTrendStrategy: Strategy = {
+  schemaVersion: SCHEMA_VERSION,
+  name: "Envolvente con tendencia",
+  description:
+    "Entra cuando una vela envolvente aparece a favor de la tendencia de la EMA 50. Stop y objetivo fijos con ratio 1:2.",
+  market: "forex",
+  symbol: "EURUSD",
+  timeframe: "1h",
+  direction: "both",
+  reverseOnOpposite: true,
+  indicators: [{ id: "ema_50", kind: "ema", period: 50, source: "close" }],
+  entry: {
+    long: {
+      mode: "all",
+      conditions: [
+        {
+          left: { type: "pattern", pattern: "bullishEngulfing", bars: 20 },
+          op: "gt",
+          right: { type: "constant", value: 0 },
+        },
+        {
+          left: { type: "price", field: "close" },
+          op: "gt",
+          right: { type: "indicator", indicatorId: "ema_50" },
+        },
+      ],
+    },
+    short: {
+      mode: "all",
+      conditions: [
+        {
+          left: { type: "pattern", pattern: "bearishEngulfing", bars: 20 },
+          op: "gt",
+          right: { type: "constant", value: 0 },
+        },
+        {
+          left: { type: "price", field: "close" },
+          op: "lt",
+          right: { type: "indicator", indicatorId: "ema_50" },
+        },
+      ],
+    },
+  },
+  exit: { long: null, short: null },
+  risk: {
+    positionSizePct: 100,
+    stopLossPct: 1.5,
+    takeProfitPct: 3,
+    maxBarsInTrade: 48,
+  },
+  costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
+};
+
+export const breakoutStrategy: Strategy = {
+  schemaVersion: SCHEMA_VERSION,
+  name: "Ruptura de 20 velas",
+  description:
+    "Compra cuando el cierre supera el máximo de las 20 velas anteriores y vende cuando pierde el mínimo. Stop ajustado y objetivo 1:2.",
+  market: "forex",
+  symbol: "EURUSD",
+  timeframe: "1h",
+  direction: "both",
+  reverseOnOpposite: true,
+  indicators: [],
+  entry: {
+    long: {
+      mode: "all",
+      conditions: [
+        {
+          left: { type: "pattern", pattern: "breakoutHigh", bars: 20 },
+          op: "gt",
+          right: { type: "constant", value: 0 },
+        },
+      ],
+    },
+    short: {
+      mode: "all",
+      conditions: [
+        {
+          left: { type: "pattern", pattern: "breakoutLow", bars: 20 },
+          op: "gt",
+          right: { type: "constant", value: 0 },
+        },
+      ],
+    },
+  },
+  exit: { long: null, short: null },
+  risk: {
+    positionSizePct: 100,
+    stopLossPct: 1.2,
+    takeProfitPct: 2.4,
+    maxBarsInTrade: 72,
+  },
+  costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
+};
+
 export const strategyPresets: Strategy[] = [
   emaCrossStrategy,
   rsiMeanReversionStrategy,
+  engulfingTrendStrategy,
+  breakoutStrategy,
 ];
 
 export function cloneStrategy(strategy: Strategy): Strategy {

@@ -21,6 +21,16 @@ const COMPARATORS: Array<{ value: Comparator; label: string }> = [
 
 const PRICE_FIELDS = ["open", "high", "low", "close"] as const;
 
+const PATTERNS: Array<{ value: string; label: string }> = [
+  { value: "bullishEngulfing", label: "envolvente ↑" },
+  { value: "bearishEngulfing", label: "envolvente ↓" },
+  { value: "hammer", label: "martillo" },
+  { value: "shootingStar", label: "estrella fugaz" },
+  { value: "doji", label: "doji" },
+  { value: "breakoutHigh", label: "ruptura máx" },
+  { value: "breakoutLow", label: "ruptura mín" },
+];
+
 interface ConditionEditorProps {
   title: string;
   hint: string;
@@ -210,13 +220,15 @@ function OperandEditor({
           ? { type: "indicator", indicatorId: first.id }
           : { type: "price", field: "close" },
       );
+    } else if (type === "pattern") {
+      onChange({ type: "pattern", pattern: "bullishEngulfing", bars: 20 });
     } else {
       onChange({ type: "constant", value: 0 });
     }
   };
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-1">
+    <div className="flex w-full min-w-0 flex-wrap items-center gap-1">
       <select
         value={value.type}
         onChange={(event) => switchType(event.target.value as Operand["type"])}
@@ -225,6 +237,7 @@ function OperandEditor({
       >
         <option value="price">precio</option>
         <option value="indicator">ind.</option>
+        <option value="pattern">patrón</option>
         <option value="constant">valor</option>
       </select>
 
@@ -267,6 +280,42 @@ function OperandEditor({
             ))
           )}
         </select>
+      )}
+
+      {value.type === "pattern" && (
+        <>
+          <select
+            value={value.pattern}
+            onChange={(event) =>
+              onChange({
+                ...value,
+                pattern: event.target.value as typeof value.pattern,
+              })
+            }
+            className="field-sm min-w-0 flex-1"
+            aria-label="Patrón"
+          >
+            {PATTERNS.map((pattern) => (
+              <option key={pattern.value} value={pattern.value}>
+                {pattern.label}
+              </option>
+            ))}
+          </select>
+          {(value.pattern === "breakoutHigh" ||
+            value.pattern === "breakoutLow") && (
+            <input
+              type="number"
+              min={2}
+              max={200}
+              value={value.bars}
+              onChange={(event) =>
+                onChange({ ...value, bars: Number(event.target.value) })
+              }
+              aria-label="Velas de la ruptura"
+              className="field-sm w-[52px] shrink-0 text-right font-mono"
+            />
+          )}
+        </>
       )}
 
       {value.type === "constant" && (

@@ -27,6 +27,16 @@ export const indicatorSchema = z.object({
   source: z.enum(["open", "high", "low", "close"]).default("close"),
 });
 
+export const patternKindSchema = z.enum([
+  "bullishEngulfing",
+  "bearishEngulfing",
+  "hammer",
+  "shootingStar",
+  "doji",
+  "breakoutHigh",
+  "breakoutLow",
+]);
+
 export const operandSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("price"),
@@ -34,6 +44,12 @@ export const operandSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("indicator"), indicatorId: z.string().min(1) }),
   z.object({ type: z.literal("constant"), value: z.number().finite() }),
+  z.object({
+    type: z.literal("pattern"),
+    pattern: patternKindSchema,
+    /** Velas para las rupturas de máximo/mínimo. */
+    bars: z.number().int().min(2).max(200).default(20),
+  }),
 ]);
 
 export const comparatorSchema = z.enum([
@@ -52,6 +68,7 @@ export const conditionSchema = z.object({
 });
 
 export type Operand = z.infer<typeof operandSchema>;
+export type PatternKind = z.infer<typeof patternKindSchema>;
 export type Comparator = z.infer<typeof comparatorSchema>;
 export type Condition = z.infer<typeof conditionSchema>;
 
