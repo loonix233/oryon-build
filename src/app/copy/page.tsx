@@ -690,7 +690,7 @@ async function CopyContent({
             return (
               <article
                 key={signal.id}
-                className="card-shadow-sm flex flex-col rounded-xl border border-line bg-surface p-5"
+                className="card-shadow-sm flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
