@@ -21,7 +21,6 @@ asar: false
 npmRebuild: false
 
 win:
-  icon: desktop/oryon.ico
   target:
     - target: nsis
       arch:
