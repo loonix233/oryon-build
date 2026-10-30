@@ -1,14 +1,53 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { COUNTRIES, normalizeCountrySearch } from "@/lib/ui/countries";
+import { getCountries, getCountryCallingCode } from "libphonenumber-js";
 
 /**
  * Teléfono con selector de país.
  *
- * Se busca por nombre o prefijo y se guarda el prefijo aparte del número. El
- * valor final que viaja a Telegram es `+<prefijo><número>`.
+ * La lista sale de libphonenumber: están todos los países y sus prefijos
+ * reales. Los nombres se traducen con `Intl.DisplayNames` en español.
  */
+interface Option {
+  code: string;
+  name: string;
+  dial: string;
+}
+
+const REGION_NAMES = (() => {
+  try {
+    return new Intl.DisplayNames(["es"], { type: "region" });
+  } catch {
+    return null;
+  }
+})();
+
+const COUNTRIES: Option[] = getCountries()
+  .map((code) => {
+    let dial = "";
+    try {
+      dial = getCountryCallingCode(code);
+    } catch {
+      dial = "";
+    }
+    return {
+      code,
+      name: REGION_NAMES?.of(code) ?? code,
+      dial,
+    };
+  })
+  .filter((country) => country.dial)
+  .sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+function normalize(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
 export function PhoneInput({
   dial,
   number,
@@ -31,15 +70,13 @@ export function PhoneInput({
     COUNTRIES.find((country) => country.dial === dial) ?? COUNTRIES[0];
 
   const filtered = useMemo(() => {
-    const needle = normalizeCountrySearch(query);
+    const needle = normalize(query);
     if (!needle) return COUNTRIES;
 
     const digits = needle.replace(/\D/g, "");
     return COUNTRIES.filter((country) => {
-      if (normalizeCountrySearch(country.name).includes(needle)) return true;
+      if (normalize(country.name).includes(needle)) return true;
       if (country.code.toLowerCase() === needle) return true;
-      // Buscar por prefijo solo si se han escrito números; si no, «mex»
-      // haría que todos los países coincidieran con una cadena vacía.
       return digits.length > 0 && country.dial.startsWith(digits);
     });
   }, [query]);
@@ -132,7 +169,7 @@ export function PhoneInput({
                       : "text-muted"
                   }`}
                 >
-                  <span className="inline-flex w-5 shrink-0 justify-center rounded border border-line px-0.5 font-mono text-[8.5px] text-muted">
+                  <span className="inline-flex w-7 shrink-0 justify-center rounded border border-line px-1 font-mono text-[9px] text-muted">
                     {country.code}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{country.name}</span>

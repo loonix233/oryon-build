@@ -2,6 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NavUser } from "@/components/NavUser";
 
+const LINKS = [
+  { href: "/lab", label: "Laboratorio" },
+  { href: "/strategies", label: "Estrategias" },
+  { href: "/operador", label: "Operador" },
+  { href: "/copy", label: "Copy" },
+  { href: "/operar", label: "Operar" },
+  { href: "/bot", label: "Piloto" },
+];
+
 export function Nav() {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
@@ -12,32 +21,27 @@ export function Nav() {
           </span>
         </Link>
 
-        <nav className="flex items-center gap-4 text-[13px] text-muted sm:gap-6">
-          <Link href="/lab" className="transition-colors hover:text-ink">
-            Laboratorio
-          </Link>
-          <Link href="/strategies" className="transition-colors hover:text-ink">
-            Estrategias
-          </Link>
-          <Link href="/operador" className="transition-colors hover:text-ink">
-            Operador
-          </Link>
-          <Link href="/copy" className="transition-colors hover:text-ink">
-            Copy
-          </Link>
-          <Link href="/operar" className="transition-colors hover:text-ink">
-            Operar
-          </Link>
-          <Link href="/bot" className="transition-colors hover:text-ink">
-            Piloto
-          </Link>
-          <span className="hidden h-4 w-px bg-line sm:block" />
+        {/* Escritorio: enlaces en línea. En móvil se pliegan en «Menú». */}
+        <nav className="hidden items-center gap-6 text-[13px] text-muted md:flex">
+          {LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="transition-colors hover:text-ink"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <span className="h-4 w-px bg-line" />
           <Link
             href="/lab"
-            className="hidden rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:block"
+            className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
             Abrir editor
           </Link>
+        </nav>
+
+        <div className="flex items-center gap-2">
           <Suspense
             fallback={
               <span className="h-7 w-24 animate-pulse rounded-full bg-surface-2" />
@@ -45,7 +49,31 @@ export function Nav() {
           >
             <NavUser />
           </Suspense>
-        </nav>
+
+          <details className="relative md:hidden">
+            <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full border border-line text-[11px] text-muted marker:content-none">
+              <span aria-hidden>☰</span>
+              <span className="sr-only">Menú</span>
+            </summary>
+            <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-paper p-2 shadow-xl">
+              {LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              <Link
+                href="/lab"
+                className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"
+              >
+                Abrir editor
+              </Link>
+            </div>
+          </details>
+        </div>
       </div>
     </header>
   );
