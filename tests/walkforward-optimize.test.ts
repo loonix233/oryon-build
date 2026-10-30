@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { walkForwardOptimize } from "@/lib/backtest/walkforward-optimize";
 import { generateCandles } from "@/lib/market/synthetic";
-import type { Strategy } from "@/lib/strategy/schema";
+import { DEFAULT_RISK, type Strategy } from "@/lib/strategy/schema";
 
 const candles = generateCandles({
   symbol: "BTCUSD",
@@ -36,6 +36,7 @@ function alwaysLong(): Strategy {
     },
     exit: { long: null, short: null },
     risk: {
+      ...DEFAULT_RISK,
       positionSizePct: 100,
       stopLossPct: 2,
       takeProfitPct: 4,

@@ -1,5 +1,7 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { saveStrategy } from "@/lib/persistence/mutations";
+import { validateStrategy } from "@/lib/strategy/schema";
+import { enqueueTesterJob } from "@/lib/tester/store";
 
 export async function POST(request: Request) {
   const user = await getApiUser();
@@ -28,5 +30,23 @@ export async function POST(request: Request) {
     message: typeof payload.message === "string" ? payload.message : undefined,
   });
 
-  return Response.json(result, { status: result.ok ? 200 : 422 });
+  // Cada versión guardada se prueba sola en el Strategy Tester. Si el PC está
+  // apagado, el trabajo espera en la cola; no bloquea el guardado.
+  let testerJobId: string | null = null;
+  if (result.ok) {
+    const validation = validateStrategy(payload.definition);
+    if (validation.ok) {
+      const enqueued = await enqueueTesterJob({
+        userId: user.id,
+        versionId: result.versionId,
+        definition: { ...validation.strategy, name: result.name },
+      });
+      testerJobId = enqueued.jobId ?? null;
+    }
+  }
+
+  return Response.json(
+    { ...result, testerJobId },
+    { status: result.ok ? 200 : 422 },
+  );
 }

@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "@/lib/db";
+import { runTesterJob } from "@/lib/desktop/tester";
 import { bridgeHealth } from "@/lib/live/bridge";
 import { REMOTE_BOT_PREFIX, startBot, stopRemoteBots } from "@/lib/live/bot";
 import {
@@ -9,6 +10,7 @@ import {
   readRunnerCredentials,
   type RunnerCredentials,
 } from "@/lib/runner/device";
+import { testerRunData, type TesterJobView } from "@/lib/tester/store";
 
 /**
  * Ejecutor remoto.
@@ -42,7 +44,11 @@ interface AppliedState {
 }
 
 const globalForRemote = globalThis as unknown as {
-  __oryonRemote?: { timer?: ReturnType<typeof setInterval>; busy?: boolean };
+  __oryonRemote?: {
+    timer?: ReturnType<typeof setInterval>;
+    busy?: boolean;
+    testerBusy?: boolean;
+  };
 };
 const state = (globalForRemote.__oryonRemote ??= {});
 
@@ -314,6 +320,140 @@ async function report(
   }
 }
 
+async function pullTesterJob(
+  credentials: RunnerCredentials,
+): Promise<TesterJobView | null> {
+  const response = await webFetch(credentials, "/api/runner/pull?tester=1");
+  const payload = (await response.json().catch(() => null)) as
+    | { ok?: boolean; job?: TesterJobView | null; error?: string }
+    | null;
+  if (!response.ok || !payload?.ok) {
+    throw new Error(payload?.error ?? `La web respondió HTTP ${response.status}.`);
+  }
+  return payload.job ?? null;
+}
+
+async function reportTester(
+  credentials: RunnerCredentials,
+  jobId: string,
+  result: Awaited<ReturnType<typeof runTesterJob>>,
+): Promise<void> {
+  const response = await webFetch(credentials, "/api/runner/report", {
+    method: "POST",
+    body: JSON.stringify({
+      tester: {
+        jobId,
+        ok: result.ok,
+        error: result.error,
+        report: result.report,
+        reportHtml: result.reportHtml,
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(payload?.error ?? `La web respondió HTTP ${response.status}.`);
+  }
+}
+
+/**
+ * Procesa una prueba de la base local. El PC también puede probar las
+ * estrategias que se guardan desde su propia ventana, sin pasar por Vercel.
+ */
+async function runLocalTesterJob(): Promise<void> {
+  await prisma.testerJob.updateMany({
+    where: {
+      status: "running",
+      startedAt: { lt: new Date(Date.now() - 25 * 60 * 1000) },
+    },
+    data: {
+      status: "queued",
+      startedAt: null,
+      lastError: "La prueba anterior no terminó; se vuelve a intentar.",
+    },
+  });
+
+  const job = await prisma.testerJob.findFirst({
+    where: { status: "queued" },
+    orderBy: { requestedAt: "asc" },
+    select: { id: true, definition: true, params: true },
+  });
+  if (!job) return;
+
+  await prisma.testerJob.update({
+    where: { id: job.id },
+    data: { status: "running", startedAt: new Date(), lastError: "" },
+  });
+
+  const result = await runTesterJob({
+    id: job.id,
+    definition: job.definition,
+    params: job.params,
+  });
+
+  if (!result.ok || !result.report) {
+    await prisma.testerJob.update({
+      where: { id: job.id },
+      data: {
+        status: "error",
+        finishedAt: new Date(),
+        lastError: (result.error || "La prueba falló sin detalle.").slice(0, 1_500),
+      },
+    });
+    return;
+  }
+
+  const params = job.params as { model?: unknown } | null;
+  const data = testerRunData(
+    result.report,
+    result.reportHtml,
+    typeof params?.model === "string" ? params.model : "",
+  );
+
+  await prisma.$transaction([
+    prisma.testerRun.upsert({
+      where: { jobId: job.id },
+      create: { jobId: job.id, ...data },
+      update: data,
+    }),
+    prisma.testerJob.update({
+      where: { id: job.id },
+      data: { status: "done", finishedAt: new Date(), lastError: "" },
+    }),
+  ]);
+}
+
+/**
+ * Una prueba a la vez: dos terminales de MT5 sobre la misma carpeta portátil se
+ * pisarían. Primero se atiende la cola de la web y, si está vacía, la local.
+ */
+async function pumpTester(credentials: RunnerCredentials): Promise<void> {
+  if (state.testerBusy) return;
+  state.testerBusy = true;
+
+  try {
+    const job = await pullTesterJob(credentials).catch(() => null);
+    if (job) {
+      const result = await runTesterJob({
+        id: job.id,
+        definition: job.definition,
+        params: job.params,
+      });
+      await reportTester(credentials, job.id, result).catch(() => undefined);
+      return;
+    }
+
+    await runLocalTesterJob();
+  } catch {
+    // El siguiente ciclo lo reintenta. Un fallo de prueba no para el piloto.
+  } finally {
+    state.testerBusy = false;
+  }
+}
+
 async function cycle(): Promise<void> {
   if (state.busy) return;
   state.busy = true;
@@ -341,6 +481,9 @@ async function cycle(): Promise<void> {
     }
 
     await report(user.id, credentials, lastError);
+
+    // La prueba va en paralelo: el latido y el piloto no esperan a MT5.
+    void pumpTester(credentials);
   } catch {
     // Sin red o sin base: el siguiente ciclo lo reintenta.
   } finally {

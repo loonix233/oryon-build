@@ -3,6 +3,7 @@ import type { Strategy } from "@/lib/strategy/schema";
 import { evaluateGroup } from "@/lib/backtest/evaluate";
 import { computeIndicatorMap } from "@/lib/backtest/indicators";
 import { computeMetrics } from "@/lib/backtest/metrics";
+import { atrAt, buildExitPlan, manageStop } from "@/lib/strategy/exits";
 import type {
   BacktestOptions,
   BacktestResult,
@@ -19,6 +20,8 @@ interface OpenPosition {
   notional: number;
   stopPrice: number | null;
   targetPrice: number | null;
+  /** Mejor cierre desde la entrada; alimenta breakeven y trailing. */
+  bestPrice: number;
   entryCost: number;
 }
 
@@ -178,6 +181,29 @@ export function runBacktest(
       }
     }
 
+    // 3c. Breakeven y trailing: se aplican al cierre de la vela para no usar
+    // el máximo/mínimo de una vela que aún no había terminado.
+    if (position) {
+      position.bestPrice =
+        position.side === "long"
+          ? Math.max(position.bestPrice, candle.close)
+          : Math.min(position.bestPrice, candle.close);
+
+      const needsAtr = strategy.risk.trailingMode === "atr";
+      const atr = needsAtr
+        ? atrAt(candles, i, strategy.risk.trailingAtrPeriod)
+        : null;
+
+      position.stopPrice = manageStop({
+        risk: strategy.risk,
+        side: position.side,
+        entry: position.entryPrice,
+        bestPrice: position.bestPrice,
+        stopPrice: position.stopPrice,
+        atr,
+      });
+    }
+
     if (!position) {
       // 4. Entrada. Solo se evalúa si no hay posición abierta.
       const canLong = strategy.direction !== "short";
@@ -204,8 +230,13 @@ export function runBacktest(
         const entryCost = notional * rate;
         equity -= entryCost;
 
-        const stopLossPct = strategy.risk.stopLossPct;
-        const takeProfitPct = strategy.risk.takeProfitPct;
+        const plan = buildExitPlan({
+          risk: strategy.risk,
+          side,
+          entry: candle.close,
+          candles,
+          index: i,
+        });
 
         position = {
           side,
@@ -213,18 +244,9 @@ export function runBacktest(
           entryPrice: candle.close,
           notional,
           entryCost,
-          stopPrice:
-            stopLossPct === null
-              ? null
-              : side === "long"
-                ? candle.close * (1 - stopLossPct / 100)
-                : candle.close * (1 + stopLossPct / 100),
-          targetPrice:
-            takeProfitPct === null
-              ? null
-              : side === "long"
-                ? candle.close * (1 + takeProfitPct / 100)
-                : candle.close * (1 - takeProfitPct / 100),
+          stopPrice: plan.stopPrice,
+          targetPrice: plan.targetPrice,
+          bestPrice: candle.close,
         };
       }
     }

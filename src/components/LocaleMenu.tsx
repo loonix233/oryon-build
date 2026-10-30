@@ -77,6 +77,7 @@ export function LocaleMenu({ compact = false }: { compact?: boolean }) {
   }, [open]);
 
   const choose = (code: Locale) => {
+    // eslint-disable-next-line react-hooks/immutability
     document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
     window.location.reload();
   };

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { DeployDialog } from "@/components/DeployDialog";
 import { Nav } from "@/components/Nav";
+import { TesterPanel } from "@/components/TesterPanel";
 import { requireUser } from "@/lib/auth/session";
 import {
   formatDate,
@@ -211,6 +212,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                     Sin ejecuciones registradas en esta versión.
                   </p>
                 )}
+
+                <TesterPanel
+                  strategyId={strategy.id}
+                  versionId={version.id}
+                  defaultSymbol={strategy.symbol}
+                  defaultTimeframe={strategy.timeframe}
+                  tester={version.tester}
+                />
               </div>
             </article>
           );

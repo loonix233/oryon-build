@@ -195,7 +195,10 @@ export function StrategyLab({
     setStrategy((current) => ({ ...current, [key]: value }));
   };
 
-  const updateRisk = (key: keyof Strategy["risk"], value: number | null) => {
+  const updateRisk = <K extends keyof Strategy["risk"]>(
+    key: K,
+    value: Strategy["risk"][K],
+  ) => {
     setStrategy((current) => ({
       ...current,
       risk: { ...current.risk, [key]: value },
@@ -741,21 +744,7 @@ export function StrategyLab({
               <Field label="Tamaño (%)" help={HELP.lab.positionSize}>
                 <NumberInput
                   value={strategy.risk.positionSizePct}
-                  onChange={(value) => updateRisk("positionSizePct", value)}
-                />
-              </Field>
-              <Field label="Stop loss (%)" help={HELP.lab.stopLoss}>
-                <NumberInput
-                  value={strategy.risk.stopLossPct}
-                  onChange={(value) => updateRisk("stopLossPct", value)}
-                  nullable
-                />
-              </Field>
-              <Field label="Take profit (%)" help={HELP.lab.takeProfit}>
-                <NumberInput
-                  value={strategy.risk.takeProfitPct}
-                  onChange={(value) => updateRisk("takeProfitPct", value)}
-                  nullable
+                  onChange={(value) => updateRisk("positionSizePct", value ?? 100)}
                 />
               </Field>
               <Field label="Velas máx." help={HELP.lab.maxBars}>
@@ -766,6 +755,274 @@ export function StrategyLab({
                   integer
                 />
               </Field>
+            </div>
+
+            <div className="mt-4 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
+                Stop loss
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Patrón" help={HELP.lab.stopMode}>
+                  <select
+                    className="field"
+                    value={strategy.risk.stopLossMode}
+                    onChange={(event) =>
+                      updateRisk(
+                        "stopLossMode",
+                        event.target.value as Strategy["risk"]["stopLossMode"],
+                      )
+                    }
+                  >
+                    <option value="percent">Porcentaje</option>
+                    <option value="atr">ATR (volatilidad)</option>
+                    <option value="swing">Swing (mínimo/máximo)</option>
+                    <option value="none">Sin stop</option>
+                  </select>
+                </Field>
+
+                {strategy.risk.stopLossMode === "percent" ? (
+                  <Field label="Stop (%)" help={HELP.lab.stopLoss}>
+                    <NumberInput
+                      value={strategy.risk.stopLossPct}
+                      onChange={(value) => updateRisk("stopLossPct", value)}
+                      nullable
+                    />
+                  </Field>
+                ) : null}
+
+                {strategy.risk.stopLossMode === "atr" ? (
+                  <>
+                    <Field label="ATR (velas)" help={HELP.lab.stopAtr}>
+                      <NumberInput
+                        value={strategy.risk.stopLossAtrPeriod}
+                        onChange={(value) =>
+                          updateRisk("stopLossAtrPeriod", value ?? 14)
+                        }
+                        integer
+                      />
+                    </Field>
+                    <Field label="Múltiplo ATR" help={HELP.lab.stopAtr}>
+                      <NumberInput
+                        value={strategy.risk.stopLossAtrMultiple}
+                        onChange={(value) =>
+                          updateRisk("stopLossAtrMultiple", value ?? 2)
+                        }
+                      />
+                    </Field>
+                  </>
+                ) : null}
+
+                {strategy.risk.stopLossMode === "swing" ? (
+                  <>
+                    <Field label="Velas del swing" help={HELP.lab.stopSwing}>
+                      <NumberInput
+                        value={strategy.risk.stopLossLookback}
+                        onChange={(value) =>
+                          updateRisk("stopLossLookback", value ?? 10)
+                        }
+                        integer
+                      />
+                    </Field>
+                    <Field label="Margen (%)" help={HELP.lab.stopSwing}>
+                      <NumberInput
+                        value={strategy.risk.stopLossBufferPct}
+                        onChange={(value) =>
+                          updateRisk("stopLossBufferPct", value ?? 0)
+                        }
+                        step={0.01}
+                      />
+                    </Field>
+                  </>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
+                Take profit
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Patrón" help={HELP.lab.takeMode}>
+                  <select
+                    className="field"
+                    value={strategy.risk.takeProfitMode}
+                    onChange={(event) =>
+                      updateRisk(
+                        "takeProfitMode",
+                        event.target.value as Strategy["risk"]["takeProfitMode"],
+                      )
+                    }
+                  >
+                    <option value="percent">Porcentaje</option>
+                    <option value="atr">ATR (volatilidad)</option>
+                    <option value="swing">Swing (máximo/mínimo)</option>
+                    <option value="none">Sin objetivo</option>
+                  </select>
+                </Field>
+
+                {strategy.risk.takeProfitMode === "percent" ? (
+                  <Field label="Objetivo (%)" help={HELP.lab.takeProfit}>
+                    <NumberInput
+                      value={strategy.risk.takeProfitPct}
+                      onChange={(value) => updateRisk("takeProfitPct", value)}
+                      nullable
+                    />
+                  </Field>
+                ) : null}
+
+                {strategy.risk.takeProfitMode === "atr" ? (
+                  <>
+                    <Field label="ATR (velas)" help={HELP.lab.takeAtr}>
+                      <NumberInput
+                        value={strategy.risk.takeProfitAtrPeriod}
+                        onChange={(value) =>
+                          updateRisk("takeProfitAtrPeriod", value ?? 14)
+                        }
+                        integer
+                      />
+                    </Field>
+                    <Field label="Múltiplo ATR" help={HELP.lab.takeAtr}>
+                      <NumberInput
+                        value={strategy.risk.takeProfitAtrMultiple}
+                        onChange={(value) =>
+                          updateRisk("takeProfitAtrMultiple", value ?? 3)
+                        }
+                      />
+                    </Field>
+                  </>
+                ) : null}
+
+                {strategy.risk.takeProfitMode === "swing" ? (
+                  <>
+                    <Field label="Velas del swing" help={HELP.lab.takeSwing}>
+                      <NumberInput
+                        value={strategy.risk.takeProfitLookback}
+                        onChange={(value) =>
+                          updateRisk("takeProfitLookback", value ?? 10)
+                        }
+                        integer
+                      />
+                    </Field>
+                    <Field label="Margen (%)" help={HELP.lab.takeSwing}>
+                      <NumberInput
+                        value={strategy.risk.takeProfitBufferPct}
+                        onChange={(value) =>
+                          updateRisk("takeProfitBufferPct", value ?? 0)
+                        }
+                        step={0.01}
+                      />
+                    </Field>
+                  </>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
+                Trailing stop
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Modo" help={HELP.lab.trailingMode}>
+                  <select
+                    className="field"
+                    value={strategy.risk.trailingMode}
+                    onChange={(event) =>
+                      updateRisk(
+                        "trailingMode",
+                        event.target.value as Strategy["risk"]["trailingMode"],
+                      )
+                    }
+                  >
+                    <option value="none">Sin trailing</option>
+                    <option value="percent">Porcentaje</option>
+                    <option value="atr">ATR (volatilidad)</option>
+                  </select>
+                </Field>
+                <Field label="Activar tras (%)" help={HELP.lab.trailingActivation}>
+                  <NumberInput
+                    value={strategy.risk.trailingActivationPct}
+                    onChange={(value) =>
+                      updateRisk("trailingActivationPct", value ?? 0)
+                    }
+                    step={0.1}
+                  />
+                </Field>
+
+                {strategy.risk.trailingMode === "percent" ? (
+                  <Field label="Distancia (%)" help={HELP.lab.trailingMode}>
+                    <NumberInput
+                      value={strategy.risk.trailingPct}
+                      onChange={(value) => updateRisk("trailingPct", value ?? 1)}
+                      step={0.1}
+                    />
+                  </Field>
+                ) : null}
+
+                {strategy.risk.trailingMode === "atr" ? (
+                  <>
+                    <Field label="ATR (velas)" help={HELP.lab.trailingMode}>
+                      <NumberInput
+                        value={strategy.risk.trailingAtrPeriod}
+                        onChange={(value) =>
+                          updateRisk("trailingAtrPeriod", value ?? 14)
+                        }
+                        integer
+                      />
+                    </Field>
+                    <Field label="Múltiplo ATR" help={HELP.lab.trailingMode}>
+                      <NumberInput
+                        value={strategy.risk.trailingAtrMultiple}
+                        onChange={(value) =>
+                          updateRisk("trailingAtrMultiple", value ?? 1.5)
+                        }
+                        step={0.1}
+                      />
+                    </Field>
+                  </>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <label className="flex items-center gap-2 text-[11px] text-ink/85">
+                <input
+                  type="checkbox"
+                  checked={strategy.risk.breakevenEnabled}
+                  onChange={(event) =>
+                    updateRisk("breakevenEnabled", event.target.checked)
+                  }
+                />
+                <span className="flex items-center gap-1.5">
+                  Mover el stop a la entrada (breakeven)
+                  <FieldHelp
+                    text={HELP.lab.breakeven}
+                    label="Qué es el breakeven"
+                  />
+                </span>
+              </label>
+
+              {strategy.risk.breakevenEnabled ? (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Field label="Activar tras (%)" help={HELP.lab.breakeven}>
+                    <NumberInput
+                      value={strategy.risk.breakevenTriggerPct}
+                      onChange={(value) =>
+                        updateRisk("breakevenTriggerPct", value ?? 1)
+                      }
+                      step={0.1}
+                    />
+                  </Field>
+                  <Field label="Margen (%)" help={HELP.lab.breakeven}>
+                    <NumberInput
+                      value={strategy.risk.breakevenOffsetPct}
+                      onChange={(value) =>
+                        updateRisk("breakevenOffsetPct", value ?? 0)
+                      }
+                      step={0.01}
+                    />
+                  </Field>
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2">

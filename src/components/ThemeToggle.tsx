@@ -31,6 +31,8 @@ export function ThemeToggle() {
 
   useEffect(() => {
     const saved = storedTheme();
+    // El tema guardado solo existe en el navegador: se aplica al montar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setChoice(saved);
     applyTheme(saved);
 
@@ -68,6 +70,8 @@ export function ThemeChoiceGroup() {
   const [choice, setChoice] = useState<ThemeChoice>("system");
 
   useEffect(() => {
+    // La preferencia vive en localStorage; se lee al montar en el navegador.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setChoice(storedTheme());
   }, []);
 

@@ -334,6 +334,29 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
   const targetDefault = strategy.risk.takeProfitPct ?? 0;
   const barsDefault = strategy.risk.maxBarsInTrade ?? 0;
 
+  const stopMode =
+    strategy.risk.stopLossMode === "atr"
+      ? "ORYON_ATR"
+      : strategy.risk.stopLossMode === "swing"
+        ? "ORYON_SWING"
+        : strategy.risk.stopLossMode === "none"
+          ? "ORYON_NONE"
+          : "ORYON_PERCENT";
+  const targetMode =
+    strategy.risk.takeProfitMode === "atr"
+      ? "ORYON_ATR"
+      : strategy.risk.takeProfitMode === "swing"
+        ? "ORYON_SWING"
+        : strategy.risk.takeProfitMode === "none"
+          ? "ORYON_NONE"
+          : "ORYON_PERCENT";
+  const trailingMode =
+    strategy.risk.trailingMode === "percent"
+      ? "ORYON_TRAIL_PERCENT"
+      : strategy.risk.trailingMode === "atr"
+        ? "ORYON_TRAIL_ATR"
+        : "ORYON_TRAIL_NONE";
+
   const reversalLines: string[] = [];
 
   if (strategy.reverseOnOpposite) {
@@ -369,9 +392,42 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
 //--- Estrategia: ${name}
 //--- Símbolo de referencia: ${strategy.symbol} · ${strategy.market} · ${strategy.timeframe}
 
+enum ENUM_ORYON_EXIT
+{
+   ORYON_PERCENT = 0,   // Porcentaje del precio
+   ORYON_ATR     = 1,   // Múltiplo de ATR
+   ORYON_SWING   = 2,   // Detrás del último swing
+   ORYON_NONE    = 3    // Sin stop / sin objetivo
+};
+
+enum ENUM_ORYON_TRAIL
+{
+   ORYON_TRAIL_NONE    = 0,   // Sin trailing
+   ORYON_TRAIL_PERCENT = 1,   // Porcentaje
+   ORYON_TRAIL_ATR     = 2    // Múltiplo de ATR
+};
+
 input double InpRiskPercent    = ${mqlNumber(strategy.risk.positionSizePct)};   // % del equity por operación
-input double InpStopLossPct    = ${mqlNumber(stopDefault)};   // Stop loss en % (0 = sin stop)
-input double InpTakeProfitPct  = ${mqlNumber(targetDefault)};   // Take profit en % (0 = sin objetivo)
+input ENUM_ORYON_EXIT InpStopMode = ${stopMode}; // Patrón del stop
+input double InpStopLossPct    = ${mqlNumber(stopDefault)};   // Stop en % (reserva y modo porcentaje)
+input int    InpStopAtrPeriod  = ${strategy.risk.stopLossAtrPeriod};      // Periodo ATR del stop
+input double InpStopAtrMultiple = ${mqlNumber(strategy.risk.stopLossAtrMultiple)};   // Múltiplo ATR del stop
+input int    InpStopLookback   = ${strategy.risk.stopLossLookback};      // Velas del swing del stop
+input double InpStopBufferPct  = ${mqlNumber(strategy.risk.stopLossBufferPct)};   // Margen del swing del stop (%)
+input ENUM_ORYON_EXIT InpTargetMode = ${targetMode}; // Patrón del objetivo
+input double InpTakeProfitPct  = ${mqlNumber(targetDefault)};   // Objetivo en % (reserva y modo porcentaje)
+input int    InpTargetAtrPeriod = ${strategy.risk.takeProfitAtrPeriod};      // Periodo ATR del objetivo
+input double InpTargetAtrMultiple = ${mqlNumber(strategy.risk.takeProfitAtrMultiple)};   // Múltiplo ATR del objetivo
+input int    InpTargetLookback = ${strategy.risk.takeProfitLookback};      // Velas del swing del objetivo
+input double InpTargetBufferPct = ${mqlNumber(strategy.risk.takeProfitBufferPct)};   // Margen del swing del objetivo (%)
+input ENUM_ORYON_TRAIL InpTrailingMode = ${trailingMode}; // Trailing stop
+input double InpTrailingPct    = ${mqlNumber(strategy.risk.trailingPct)};   // Trailing por porcentaje
+input int    InpTrailingAtrPeriod = ${strategy.risk.trailingAtrPeriod};      // Periodo ATR del trailing
+input double InpTrailingAtrMultiple = ${mqlNumber(strategy.risk.trailingAtrMultiple)};   // Múltiplo ATR del trailing
+input double InpTrailingActivationPct = ${mqlNumber(strategy.risk.trailingActivationPct)};   // % a favor antes de arrastrar
+input bool   InpBreakeven      = ${strategy.risk.breakevenEnabled ? "true" : "false"};      // Mover el stop a la entrada
+input double InpBreakevenTriggerPct = ${mqlNumber(strategy.risk.breakevenTriggerPct)};   // % a favor para breakeven
+input double InpBreakevenOffsetPct = ${mqlNumber(strategy.risk.breakevenOffsetPct)};   // Margen del breakeven (%)
 input int    InpMaxBars        = ${barsDefault};      // Cierre por tiempo en velas (0 = sin límite)
 input long   InpMagic          = 20261025; // Magic number
 input int    InpSlippagePoints = 10;       // Deslizamiento máximo (puntos)
@@ -456,6 +512,109 @@ double NormalizeLots(double lots)
 }
 
 //+------------------------------------------------------------------+
+double OryonAtr(int period, int shift)
+{
+   if(period < 1) period = 14;
+   if(shift < 0) shift = 0;
+   double sum = 0.0;
+   for(int i = 0; i < period; i++)
+   {
+      double high = iHigh(_Symbol, TF, shift + i);
+      double low = iLow(_Symbol, TF, shift + i);
+      double prevClose = iClose(_Symbol, TF, shift + i + 1);
+      if(high <= 0.0 || low <= 0.0 || prevClose <= 0.0) return 0.0;
+      double tr = high - low;
+      tr = MathMax(tr, MathAbs(high - prevClose));
+      tr = MathMax(tr, MathAbs(low - prevClose));
+      sum += tr;
+   }
+   return sum / period;
+}
+
+//+------------------------------------------------------------------+
+double OryonSwingLevel(bool isLong, int lookback, int shift)
+{
+   if(lookback < 2) lookback = 2;
+   double level = 0.0;
+   for(int i = 0; i < lookback; i++)
+   {
+      double value = isLong ? iLow(_Symbol, TF, shift + i)
+                            : iHigh(_Symbol, TF, shift + i);
+      if(value <= 0.0) continue;
+      if(level <= 0.0) level = value;
+      else level = isLong ? MathMin(level, value) : MathMax(level, value);
+   }
+   return level;
+}
+
+//+------------------------------------------------------------------+
+double OryonStopPrice(bool isLong, double price)
+{
+   double stop = 0.0;
+   if(InpStopMode == ORYON_PERCENT && InpStopLossPct > 0.0)
+      stop = isLong ? price * (1.0 - InpStopLossPct / 100.0)
+                    : price * (1.0 + InpStopLossPct / 100.0);
+   else if(InpStopMode == ORYON_ATR)
+   {
+      double atr = OryonAtr(InpStopAtrPeriod, 1);
+      if(atr > 0.0)
+         stop = isLong ? price - atr * InpStopAtrMultiple
+                       : price + atr * InpStopAtrMultiple;
+   }
+   else if(InpStopMode == ORYON_SWING)
+   {
+      double level = OryonSwingLevel(isLong, InpStopLookback, 1);
+      if(level > 0.0)
+         stop = isLong ? level * (1.0 - InpStopBufferPct / 100.0)
+                       : level * (1.0 + InpStopBufferPct / 100.0);
+   }
+
+   // Si el patrón no dio un precio válido, el porcentaje hace de reserva.
+   if(stop <= 0.0 || (isLong && stop >= price) || (!isLong && stop <= price))
+   {
+      if(InpStopLossPct > 0.0)
+         stop = isLong ? price * (1.0 - InpStopLossPct / 100.0)
+                       : price * (1.0 + InpStopLossPct / 100.0);
+      else
+         stop = 0.0;
+   }
+   return stop > 0.0 ? NormalizeDouble(stop, _Digits) : 0.0;
+}
+
+//+------------------------------------------------------------------+
+double OryonTargetPrice(bool isLong, double price)
+{
+   double target = 0.0;
+   if(InpTargetMode == ORYON_PERCENT && InpTakeProfitPct > 0.0)
+      target = isLong ? price * (1.0 + InpTakeProfitPct / 100.0)
+                      : price * (1.0 - InpTakeProfitPct / 100.0);
+   else if(InpTargetMode == ORYON_ATR)
+   {
+      double atr = OryonAtr(InpTargetAtrPeriod, 1);
+      if(atr > 0.0)
+         target = isLong ? price + atr * InpTargetAtrMultiple
+                         : price - atr * InpTargetAtrMultiple;
+   }
+   else if(InpTargetMode == ORYON_SWING)
+   {
+      double level = OryonSwingLevel(!isLong, InpTargetLookback, 1);
+      if(level > 0.0)
+         target = isLong ? level * (1.0 - InpTargetBufferPct / 100.0)
+                         : level * (1.0 + InpTargetBufferPct / 100.0);
+   }
+
+   if(target <= 0.0 || (isLong && target <= price) || (!isLong && target >= price))
+   {
+      if(InpTakeProfitPct > 0.0)
+         target = isLong ? price * (1.0 + InpTakeProfitPct / 100.0)
+                         : price * (1.0 - InpTakeProfitPct / 100.0);
+      else
+         target = 0.0;
+   }
+   return target > 0.0 ? NormalizeDouble(target, _Digits) : 0.0;
+}
+
+//+------------------------------------------------------------------+
 void OpenTrade(bool isLong)
 {
    double price = isLong
@@ -481,19 +640,8 @@ void OpenTrade(bool isLong)
       return;
    }
 
-   double sl = 0.0;
-   double tp = 0.0;
-   if(InpStopLossPct > 0.0)
-      sl = isLong
-         ? price * (1.0 - InpStopLossPct / 100.0)
-         : price * (1.0 + InpStopLossPct / 100.0);
-   if(InpTakeProfitPct > 0.0)
-      tp = isLong
-         ? price * (1.0 + InpTakeProfitPct / 100.0)
-         : price * (1.0 - InpTakeProfitPct / 100.0);
-
-   sl = NormalizeDouble(sl, _Digits);
-   tp = NormalizeDouble(tp, _Digits);
+   double sl = OryonStopPrice(isLong, price);
+   double tp = OryonTargetPrice(isLong, price);
 
    bool sent = isLong
       ? trade.Buy(lots, _Symbol, 0.0, sl, tp, "oryon")
@@ -519,6 +667,70 @@ ${signalFunction("LongEntry", strategy.entry.long)}
 ${signalFunction("ShortEntry", strategy.entry.short)}
 ${signalFunction("ExitLong", strategy.exit.long)}
 ${signalFunction("ExitShort", strategy.exit.short)}
+//+------------------------------------------------------------------+
+void ManageStop()
+{
+   if(InpTrailingMode == ORYON_TRAIL_NONE && !InpBreakeven) return;
+   if(!SelectMyPosition()) return;
+
+   bool isLong = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY;
+   double entry = PositionGetDouble(POSITION_PRICE_OPEN);
+   double currentSl = PositionGetDouble(POSITION_SL);
+   double currentTp = PositionGetDouble(POSITION_TP);
+   double price = isLong ? SymbolInfoDouble(_Symbol, SYMBOL_BID)
+                         : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   if(entry <= 0.0 || price <= 0.0) return;
+
+   datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
+   int entryShift = iBarShift(_Symbol, TF, opened, false);
+   if(entryShift < 1) entryShift = 1;
+
+   double best = entry;
+   for(int i = entryShift; i >= 1; i--)
+   {
+      double close = iClose(_Symbol, TF, i);
+      if(close <= 0.0) continue;
+      best = isLong ? MathMax(best, close) : MathMin(best, close);
+   }
+
+   double moved = isLong ? (best - entry) / entry * 100.0
+                         : (entry - best) / entry * 100.0;
+   double candidate = 0.0;
+
+   if(InpBreakeven && moved >= InpBreakevenTriggerPct)
+      candidate = isLong ? entry * (1.0 + InpBreakevenOffsetPct / 100.0)
+                         : entry * (1.0 - InpBreakevenOffsetPct / 100.0);
+
+   if(InpTrailingMode != ORYON_TRAIL_NONE &&
+      (InpTrailingActivationPct <= 0.0 || moved >= InpTrailingActivationPct))
+   {
+      double trail = 0.0;
+      if(InpTrailingMode == ORYON_TRAIL_PERCENT && InpTrailingPct > 0.0)
+         trail = isLong ? best * (1.0 - InpTrailingPct / 100.0)
+                        : best * (1.0 + InpTrailingPct / 100.0);
+      else if(InpTrailingMode == ORYON_TRAIL_ATR)
+      {
+         double atr = OryonAtr(InpTrailingAtrPeriod, 1);
+         if(atr > 0.0)
+            trail = isLong ? best - atr * InpTrailingAtrMultiple
+                           : best + atr * InpTrailingAtrMultiple;
+      }
+      if(trail > 0.0)
+         candidate = candidate <= 0.0 ? trail
+            : (isLong ? MathMax(candidate, trail) : MathMin(candidate, trail));
+   }
+
+   if(candidate <= 0.0) return;
+   bool tighter = currentSl <= 0.0 ||
+      (isLong ? candidate > currentSl : candidate < currentSl);
+   bool validSide = isLong ? candidate < price : candidate > price;
+   if(!tighter || !validSide) return;
+
+   double stop = NormalizeDouble(candidate, _Digits);
+   if(!trade.PositionModify(_Symbol, stop, currentTp))
+      Print("Oryon: no se pudo arrastrar el stop a ", stop, ": ", trade.ResultComment());
+}
+
 //+------------------------------------------------------------------+
 void ManagePosition()
 {
@@ -569,7 +781,9 @@ void OnTick()
 
    ManagePosition();
 
-   if(!SelectMyPosition())
+   if(SelectMyPosition())
+      ManageStop();
+   else
       CheckEntries();
 }
 //+------------------------------------------------------------------+

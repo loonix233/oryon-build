@@ -7,6 +7,7 @@ import {
   bridgeClose,
   bridgeDeals,
   bridgeHealth,
+  bridgeModify,
   bridgeOrder,
   bridgePositions,
   bridgeSymbol,
@@ -21,6 +22,12 @@ import {
 } from "@/lib/live/symbols";
 import { prisma } from "@/lib/db";
 import type { Strategy } from "@/lib/strategy/schema";
+import {
+  atrAt,
+  bestPriceSince,
+  buildExitPlan,
+  manageStop,
+} from "@/lib/strategy/exits";
 
 const TICK_MS = 30_000;
 /** Margen para considerar que los datos de mercado siguen vivos. */
@@ -111,30 +118,13 @@ function lotsFor(
   return round(Math.min(lots, maximum), 8);
 }
 
-function stopLossPrice(
-  strategy: Strategy,
+function stopIsTighter(
+  current: number | null,
+  candidate: number,
   side: "long" | "short",
-  entry: number,
-  digits: number,
-): number | null {
-  const pct = strategy.risk.stopLossPct;
-  if (pct === null || pct <= 0) return null;
-  const price =
-    side === "long" ? entry * (1 - pct / 100) : entry * (1 + pct / 100);
-  return round(price, digits);
-}
-
-function takeProfitPrice(
-  strategy: Strategy,
-  side: "long" | "short",
-  entry: number,
-  digits: number,
-): number | null {
-  const pct = strategy.risk.takeProfitPct;
-  if (pct === null || pct <= 0) return null;
-  const price =
-    side === "long" ? entry * (1 + pct / 100) : entry * (1 - pct / 100);
-  return round(price, digits);
+): boolean {
+  if (current === null || current <= 0) return true;
+  return side === "long" ? candidate > current : candidate < current;
 }
 
 function dryPnl(
@@ -439,6 +429,8 @@ async function openPosition(
   tick: BridgeTick,
   side: "long" | "short",
   signalBar: Candle,
+  candles: Candle[],
+  signalIndex: number,
   dryRun: boolean,
 ): Promise<boolean> {
   const price = side === "long" ? tick.ask : tick.bid;
@@ -452,8 +444,24 @@ async function openPosition(
     return false;
   }
 
-  const sl = stopLossPrice(strategy, side, price, symbol.digits);
-  const tp = takeProfitPrice(strategy, side, price, symbol.digits);
+  const plan = buildExitPlan({
+    risk: strategy.risk,
+    side,
+    entry: price,
+    candles,
+    index: signalIndex,
+    digits: symbol.digits,
+  });
+  const sl = plan.stopPrice;
+  const tp = plan.targetPrice;
+
+  if (plan.notes.length > 0) {
+    await logEvent(deploymentId, "warn", plan.notes.join(" "), {
+      sl,
+      tp,
+      mode: strategy.risk.stopLossMode,
+    });
+  }
 
   try {
     const result = await bridgeOrder({
@@ -810,6 +818,80 @@ async function tickDeployment(deploymentId: string): Promise<void> {
 
     if (!isNewBar) return;
 
+    // Breakeven y trailing: se calculan con velas ya cerradas. El stop nuevo
+    // se aplica antes de comprobar las salidas de esta vela.
+    if (
+      position &&
+      (strategy.risk.trailingMode !== "none" || strategy.risk.breakevenEnabled)
+    ) {
+      const best =
+        bestPriceSince(
+          candles,
+          position.openedBarTime,
+          position.side,
+          signalIndex - 1,
+        ) ?? position.entryPrice;
+      const atr =
+        strategy.risk.trailingMode === "atr"
+          ? atrAt(candles, signalIndex - 1, strategy.risk.trailingAtrPeriod)
+          : null;
+      const nextStop = manageStop({
+        risk: strategy.risk,
+        side: position.side,
+        entry: position.entryPrice,
+        bestPrice: best,
+        stopPrice: position.sl,
+        atr,
+        digits: symbol.digits,
+      });
+
+      if (
+        nextStop !== null &&
+        stopIsTighter(position.sl, nextStop, position.side)
+      ) {
+        if (position.source === "live") {
+          try {
+            const modified = await bridgeModify({
+              ticket: Number(position.ticket),
+              sl: nextStop,
+              tp: position.tp ?? null,
+            });
+            if (modified.ok) {
+              position.sl = nextStop;
+              await prisma.liveOrder.updateMany({
+                where: {
+                  deploymentId,
+                  status: "open",
+                  ticket: position.ticket,
+                },
+                data: { sl: nextStop },
+              });
+              await logEvent(
+                deploymentId,
+                "info",
+                `Stop arrastrado a ${nextStop}.`,
+                { sl: nextStop },
+              );
+            }
+          } catch {
+            // Si el bróker rechaza el cambio, el stop anterior sigue protegiendo.
+          }
+        } else {
+          position.sl = nextStop;
+          await prisma.liveOrder.updateMany({
+            where: { deploymentId, status: "open" },
+            data: { sl: nextStop },
+          });
+          await logEvent(
+            deploymentId,
+            "info",
+            `Stop simulado arrastrado a ${nextStop}.`,
+            { sl: nextStop },
+          );
+        }
+      }
+    }
+
     const longEntry = strategy.entry.long
       ? evaluateGroup(strategy.entry.long, candles, indicators, signalIndex)
       : false;
@@ -907,6 +989,8 @@ async function tickDeployment(deploymentId: string): Promise<void> {
             tick,
             oppositeSide,
             signalBar,
+            candles,
+            signalIndex,
             deployment.mode === "dry",
           );
         }
@@ -927,6 +1011,8 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       tick,
       side,
       signalBar,
+      candles,
+      signalIndex,
       deployment.mode === "dry",
     );
   } catch (error) {

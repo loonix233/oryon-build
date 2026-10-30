@@ -17,6 +17,39 @@ export interface RunSummary {
   winRatePct: number;
 }
 
+export interface TesterRunSummary {
+  symbol: string;
+  timeframe: string;
+  model: string;
+  currency: string;
+  netProfit: number;
+  netProfitPct: number;
+  maxDrawdownPct: number;
+  totalTrades: number;
+  winRatePct: number;
+  profitFactor: number;
+  sharpeRatio: number;
+  expectedPayoff: number;
+  recoveryFactor: number;
+  historyQuality: number;
+  bars: number;
+  ticks: number;
+  fromDate: Date | null;
+  toDate: Date | null;
+  createdAt: Date;
+}
+
+export interface TesterJobSummary {
+  id: string;
+  status: string;
+  requestedAt: Date;
+  startedAt: Date | null;
+  finishedAt: Date | null;
+  lastError: string;
+  params: Record<string, unknown>;
+  run: TesterRunSummary | null;
+}
+
 export interface VersionSummary {
   id: string;
   version: number;
@@ -25,6 +58,7 @@ export interface VersionSummary {
   createdBy: string;
   runCount: number;
   latestRun: RunSummary | null;
+  tester: TesterJobSummary | null;
 }
 
 export interface StrategySummary {
@@ -58,6 +92,39 @@ const runSelect = {
   maxDrawdownPct: true,
   totalTrades: true,
   winRatePct: true,
+} as const;
+
+const testerSelect = {
+  id: true,
+  status: true,
+  requestedAt: true,
+  startedAt: true,
+  finishedAt: true,
+  lastError: true,
+  params: true,
+  run: {
+    select: {
+      symbol: true,
+      timeframe: true,
+      model: true,
+      currency: true,
+      netProfit: true,
+      netProfitPct: true,
+      maxDrawdownPct: true,
+      totalTrades: true,
+      winRatePct: true,
+      profitFactor: true,
+      sharpeRatio: true,
+      expectedPayoff: true,
+      recoveryFactor: true,
+      historyQuality: true,
+      bars: true,
+      ticks: true,
+      fromDate: true,
+      toDate: true,
+      createdAt: true,
+    },
+  },
 } as const;
 
 function readMeta(definition: unknown): {
@@ -111,6 +178,7 @@ export async function getStrategySummaries(
             createdBy: latest.createdBy,
             runCount: latest._count.runs,
             latestRun: latest.runs[0] ?? null,
+            tester: null,
           }
         : null,
     };
@@ -129,6 +197,11 @@ export async function getStrategyDetail(
         include: {
           _count: { select: { runs: true } },
           runs: { orderBy: { startedAt: "desc" }, take: 1, select: runSelect },
+          testerJobs: {
+            orderBy: { requestedAt: "desc" },
+            take: 1,
+            select: testerSelect,
+          },
         },
       },
     },
@@ -144,6 +217,20 @@ export async function getStrategyDetail(
     createdBy: version.createdBy,
     runCount: version._count.runs,
     latestRun: version.runs[0] ?? null,
+    tester: version.testerJobs[0]
+      ? {
+          id: version.testerJobs[0].id,
+          status: version.testerJobs[0].status,
+          requestedAt: version.testerJobs[0].requestedAt,
+          startedAt: version.testerJobs[0].startedAt,
+          finishedAt: version.testerJobs[0].finishedAt,
+          lastError: version.testerJobs[0].lastError,
+          params:
+            (version.testerJobs[0].params as Record<string, unknown> | null) ??
+            {},
+          run: version.testerJobs[0].run,
+        }
+      : null,
   }));
 
   const latest = versions.at(-1) ?? null;

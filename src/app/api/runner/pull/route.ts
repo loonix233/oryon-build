@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { authorizeRunner } from "@/lib/runner/auth";
+import { pullTesterJob } from "@/lib/tester/store";
 
 /** El PC pregunta qué debe ejecutar. */
 export async function GET(request: Request) {
@@ -9,6 +10,14 @@ export async function GET(request: Request) {
       { ok: false, error: auth.error },
       { status: auth.status },
     );
+  }
+
+  // El PC solo pide trabajo de pruebas cuando está libre. Así una prueba larga
+  // no bloquea el piloto ni deja trabajos marcados como «en curso» sin dueño.
+  const tester = new URL(request.url).searchParams.get("tester");
+  if (tester === "1") {
+    const job = await pullTesterJob(auth.userId);
+    return Response.json({ ok: true, job });
   }
 
   const bot = await prisma.remoteBot.findUnique({

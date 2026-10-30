@@ -5,7 +5,7 @@ import {
 } from "@/lib/backtest/sensitivity";
 import type { OptimizeAxis } from "@/lib/backtest/optimize";
 import { generateCandles } from "@/lib/market/synthetic";
-import type { Strategy } from "@/lib/strategy/schema";
+import { DEFAULT_RISK, type Strategy } from "@/lib/strategy/schema";
 
 const candles = generateCandles({
   symbol: "BTCUSD",
@@ -40,6 +40,7 @@ function alwaysLong(entryAbove = 0): Strategy {
     },
     exit: { long: null, short: null },
     risk: {
+      ...DEFAULT_RISK,
       positionSizePct: 100,
       stopLossPct: 2,
       takeProfitPct: 4,

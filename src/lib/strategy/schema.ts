@@ -89,6 +89,11 @@ export const conditionGroupSchema: z.ZodType<ConditionGroup> = z.lazy(() =>
   }),
 );
 
+/** Cómo se coloca el stop o el objetivo. */
+export const exitModeSchema = z.enum(["percent", "atr", "swing", "none"]);
+/** Cómo se arrastra el stop a medida que el precio avanza. */
+export const trailingModeSchema = z.enum(["none", "percent", "atr"]);
+
 export const riskSchema = z.object({
   /** % del equity asignado a cada operación. */
   positionSizePct: z.number().min(0.1).max(100).default(100),
@@ -98,6 +103,37 @@ export const riskSchema = z.object({
   takeProfitPct: z.number().min(0).max(100).nullable().default(4),
   /** Cierre forzoso tras N velas. `null` lo desactiva. */
   maxBarsInTrade: z.number().int().min(1).max(10_000).nullable().default(null),
+
+  /**
+   * Patrón del stop. `percent` usa `stopLossPct`; `atr` lo coloca a N ATR;
+   * `swing` lo pone detrás del último mínimo/máximo; `none` opera sin stop.
+   * Los valores por defecto conservan el comportamiento anterior.
+   */
+  stopLossMode: exitModeSchema.default("percent"),
+  stopLossAtrPeriod: z.number().int().min(1).max(200).default(14),
+  stopLossAtrMultiple: z.number().min(0.1).max(20).default(2),
+  stopLossLookback: z.number().int().min(2).max(200).default(10),
+  stopLossBufferPct: z.number().min(0).max(5).default(0.05),
+
+  /** Patrón del objetivo, con la misma lógica que el stop. */
+  takeProfitMode: exitModeSchema.default("percent"),
+  takeProfitAtrPeriod: z.number().int().min(1).max(200).default(14),
+  takeProfitAtrMultiple: z.number().min(0.1).max(20).default(3),
+  takeProfitLookback: z.number().int().min(2).max(200).default(10),
+  takeProfitBufferPct: z.number().min(0).max(5).default(0.05),
+
+  /** Trailing stop: acerca el stop al precio cuando la operación va a favor. */
+  trailingMode: trailingModeSchema.default("none"),
+  trailingPct: z.number().min(0.01).max(100).default(1),
+  trailingAtrPeriod: z.number().int().min(1).max(200).default(14),
+  trailingAtrMultiple: z.number().min(0.1).max(20).default(1.5),
+  /** % de recorrido a favor antes de empezar a arrastrar. 0 = desde ya. */
+  trailingActivationPct: z.number().min(0).max(100).default(0),
+
+  /** Breakeven: mueve el stop a la entrada (o un poco mejor) al ganar X %. */
+  breakevenEnabled: z.boolean().default(false),
+  breakevenTriggerPct: z.number().min(0).max(100).default(1),
+  breakevenOffsetPct: z.number().min(0).max(5).default(0.05),
 });
 
 export const costsSchema = z.object({
@@ -136,6 +172,32 @@ export type IndicatorSpec = z.infer<typeof indicatorSchema>;
 export type Strategy = z.infer<typeof strategySchema>;
 export type StrategyInput = z.input<typeof strategySchema>;
 export type MarketSymbol = { market: Market; timeframe: Timeframe };
+
+/** Valores por defecto del riesgo; el editor y los ejemplos parten de aquí. */
+export const DEFAULT_RISK: Strategy["risk"] = {
+  positionSizePct: 100,
+  stopLossPct: 2,
+  takeProfitPct: 4,
+  maxBarsInTrade: null,
+  stopLossMode: "percent",
+  stopLossAtrPeriod: 14,
+  stopLossAtrMultiple: 2,
+  stopLossLookback: 10,
+  stopLossBufferPct: 0.05,
+  takeProfitMode: "percent",
+  takeProfitAtrPeriod: 14,
+  takeProfitAtrMultiple: 3,
+  takeProfitLookback: 10,
+  takeProfitBufferPct: 0.05,
+  trailingMode: "none",
+  trailingPct: 1,
+  trailingAtrPeriod: 14,
+  trailingAtrMultiple: 1.5,
+  trailingActivationPct: 0,
+  breakevenEnabled: false,
+  breakevenTriggerPct: 1,
+  breakevenOffsetPct: 0.05,
+};
 
 /**
  * Valida una estrategia y devuelve errores legibles en lugar de lanzar.

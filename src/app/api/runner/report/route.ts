@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { authorizeRunner } from "@/lib/runner/auth";
+import { coerceTesterReport } from "@/lib/strategy/tester";
+import { applyTesterResult } from "@/lib/tester/store";
 
 interface IncomingDeployment {
   symbol?: unknown;
@@ -27,9 +29,9 @@ function number(value: unknown): number {
 }
 
 /**
- * El PC cuenta qué está pasando: latido, despliegues y estrategias guardadas.
- * Así el navegador puede mostrar el estado real y elegir una estrategia sin
- * tener que duplicar la base de datos del escritorio.
+ * El PC cuenta qué está pasando: latido, despliegues, estrategias guardadas y
+ * resultados del Strategy Tester. Así el navegador puede mostrar el estado real
+ * y elegir una estrategia sin duplicar la base de datos del escritorio.
  */
 export async function POST(request: Request) {
   const auth = await authorizeRunner(request);
@@ -57,39 +59,76 @@ export async function POST(request: Request) {
     running?: unknown;
     lastError?: unknown;
     strategies?: unknown;
+    tester?: unknown;
   };
 
-  const deployments = Array.isArray(payload.running)
-    ? (payload.running as IncomingDeployment[]).slice(0, 40).map((item) => ({
-        symbol: text(item.symbol, 40),
-        status: text(item.status, 20),
-        lastTickAt: text(item.lastTickAt, 40),
-        openOrders: number(item.openOrders),
-        closedPnl: number(item.closedPnl),
-        lastError: text(item.lastError, 300),
-      }))
-    : [];
+  // Resultado de una prueba. Puede llegar solo, sin latido.
+  if (payload.tester && typeof payload.tester === "object") {
+    const incoming = payload.tester as {
+      jobId?: unknown;
+      ok?: unknown;
+      error?: unknown;
+      report?: unknown;
+      reportHtml?: unknown;
+    };
+    const jobId = text(incoming.jobId, 60);
+    if (!jobId) {
+      return Response.json(
+        { ok: false, error: "Falta el identificador del trabajo." },
+        { status: 400 },
+      );
+    }
 
-  await prisma.runnerInfo.upsert({
-    where: { userId: auth.userId },
-    create: {
-      userId: auth.userId,
+    const saved = await applyTesterResult(
+      {
+        jobId,
+        ok: incoming.ok === true,
+        error: text(incoming.error, 1_500),
+        report: coerceTesterReport(incoming.report),
+        reportHtml: text(incoming.reportHtml, 2_000_000),
+      },
+      auth.userId,
+    );
+
+    if (!saved.ok) {
+      return Response.json(saved, { status: 404 });
+    }
+  }
+
+  const hasHeartbeat =
+    payload.host !== undefined ||
+    payload.account !== undefined ||
+    payload.equity !== undefined ||
+    payload.running !== undefined ||
+    payload.lastError !== undefined;
+
+  if (hasHeartbeat) {
+    const deployments = Array.isArray(payload.running)
+      ? (payload.running as IncomingDeployment[]).slice(0, 40).map((item) => ({
+          symbol: text(item.symbol, 40),
+          status: text(item.status, 20),
+          lastTickAt: text(item.lastTickAt, 40),
+          openOrders: number(item.openOrders),
+          closedPnl: number(item.closedPnl),
+          lastError: text(item.lastError, 300),
+        }))
+      : [];
+
+    const heartbeat = {
       lastSeenAt: new Date(),
       host: text(payload.host, 120),
       account: text(payload.account, 120),
       equity: number(payload.equity),
       running: JSON.stringify(deployments),
       lastError: text(payload.lastError, 500),
-    },
-    update: {
-      lastSeenAt: new Date(),
-      host: text(payload.host, 120),
-      account: text(payload.account, 120),
-      equity: number(payload.equity),
-      running: JSON.stringify(deployments),
-      lastError: text(payload.lastError, 500),
-    },
-  });
+    };
+
+    await prisma.runnerInfo.upsert({
+      where: { userId: auth.userId },
+      create: { userId: auth.userId, ...heartbeat },
+      update: heartbeat,
+    });
+  }
 
   const strategies = Array.isArray(payload.strategies)
     ? (payload.strategies as IncomingStrategy[]).slice(0, 60)

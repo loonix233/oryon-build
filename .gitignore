@@ -68,3 +68,7 @@ bridge.log
 /desktop/build/
 .vercel
 .env*
+
+# herramientas de agentes (no forman parte de la app)
+/.agents/
+/skills-lock.json

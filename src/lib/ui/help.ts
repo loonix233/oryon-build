@@ -21,8 +21,26 @@ export const HELP = {
       "Porcentaje del capital que se pone en cada operación. En el backtest se aplica al equity disponible en ese momento.",
     stopLoss:
       "Si el precio se mueve este porcentaje en contra, la operación se cierra para limitar la pérdida. Vacío = sin stop.",
+    stopMode:
+      "Cómo se coloca el stop. Porcentaje usa una distancia fija; ATR se adapta a la volatilidad (más amplio cuando el mercado se mueve mucho); swing lo pone detrás del último mínimo/máximo; sin stop deja la operación sin protección.",
+    stopAtr:
+      "El ATR mide cuánto se mueve el precio por vela. El stop se coloca a N veces ese movimiento: 2 significa el doble de la volatilidad reciente. Un múltiplo mayor aguanta más ruido, pero arriesga más por operación.",
+    stopSwing:
+      "Coloca el stop detrás del mínimo más bajo (en largo) o del máximo más alto (en corto) de las últimas velas. El margen añade un pequeño colchón para que el stop no quede pegado al nivel.",
     takeProfit:
       "Si el precio se mueve este porcentaje a favor, la operación se cierra con beneficio. Vacío = sin objetivo.",
+    takeMode:
+      "Cómo se coloca el objetivo. Porcentaje usa una distancia fija; ATR busca un múltiplo de la volatilidad; swing apunta al último máximo/mínimo relevante; sin objetivo deja que cierren el stop, el trailing o la señal.",
+    takeAtr:
+      "Distancia del objetivo medida en ATR. Con 3, el objetivo está a tres veces el movimiento medio reciente. Más múltiplo = objetivo más lejano y menos aciertos, pero mayor beneficio por acierto.",
+    takeSwing:
+      "Apunta al máximo más alto (en largo) o al mínimo más bajo (en corto) de las últimas velas. El margen acerca el objetivo un poco para intentar ejecutarlo antes de que el precio rebote.",
+    trailingMode:
+      "Trailing stop: cuando la operación gana, el stop se acerca al precio para proteger el beneficio. Porcentaje usa una distancia fija; ATR se adapta a la volatilidad. Nunca aleja el stop, solo lo aprieta.",
+    trailingActivation:
+      "Cuánto tiene que ganar la operación antes de empezar a arrastrar el stop. 0 empieza desde el primer momento; 1 significa que primero debe ganar un 1 %.",
+    breakeven:
+      "Cuando la operación gana el porcentaje indicado, el stop se mueve a la entrada (más un pequeño margen). Así, si el precio se da la vuelta, la operación se cierra sin pérdida en vez de volver al stop inicial.",
     maxBars:
       "Cierra la operación después de N velas aunque no haya tocado stop ni objetivo. Vacío = sin límite de tiempo.",
     spread:

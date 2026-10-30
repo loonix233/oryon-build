@@ -1,4 +1,8 @@
-import { SCHEMA_VERSION, type Strategy } from "@/lib/strategy/schema";
+import {
+  DEFAULT_RISK,
+  SCHEMA_VERSION,
+  type Strategy,
+} from "@/lib/strategy/schema";
 
 /**
  * Estrategias de ejemplo. Se usan como punto de partida en el laboratorio y
@@ -43,10 +47,19 @@ export const emaCrossStrategy: Strategy = {
   },
   exit: { long: null, short: null },
   risk: {
+    ...DEFAULT_RISK,
     positionSizePct: 100,
     stopLossPct: 2,
     takeProfitPct: 4,
     maxBarsInTrade: null,
+    stopLossMode: "atr",
+    stopLossAtrMultiple: 2.5,
+    takeProfitMode: "atr",
+    takeProfitAtrMultiple: 4,
+    trailingMode: "atr",
+    trailingAtrMultiple: 1.5,
+    breakevenEnabled: true,
+    breakevenTriggerPct: 1,
   },
   costs: { spreadPct: 0.01, commissionPct: 0.02, slippagePct: 0.01 },
 };
@@ -109,10 +122,18 @@ export const rsiMeanReversionStrategy: Strategy = {
     },
   },
   risk: {
+    ...DEFAULT_RISK,
     positionSizePct: 100,
     stopLossPct: 1.5,
     takeProfitPct: 3,
     maxBarsInTrade: 72,
+    stopLossMode: "swing",
+    stopLossLookback: 12,
+    takeProfitMode: "percent",
+    trailingMode: "percent",
+    trailingPct: 1.2,
+    breakevenEnabled: true,
+    breakevenTriggerPct: 1,
   },
   costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
 };
@@ -162,10 +183,19 @@ export const engulfingTrendStrategy: Strategy = {
   },
   exit: { long: null, short: null },
   risk: {
+    ...DEFAULT_RISK,
     positionSizePct: 100,
     stopLossPct: 1.5,
     takeProfitPct: 3,
     maxBarsInTrade: 48,
+    stopLossMode: "swing",
+    stopLossLookback: 8,
+    takeProfitMode: "atr",
+    takeProfitAtrMultiple: 3,
+    trailingMode: "atr",
+    trailingAtrMultiple: 1.2,
+    breakevenEnabled: true,
+    breakevenTriggerPct: 0.8,
   },
   costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
 };
@@ -205,10 +235,19 @@ export const breakoutStrategy: Strategy = {
   },
   exit: { long: null, short: null },
   risk: {
+    ...DEFAULT_RISK,
     positionSizePct: 100,
     stopLossPct: 1.2,
     takeProfitPct: 2.4,
     maxBarsInTrade: 72,
+    stopLossMode: "atr",
+    stopLossAtrMultiple: 2,
+    takeProfitMode: "atr",
+    takeProfitAtrMultiple: 4,
+    trailingMode: "atr",
+    trailingAtrMultiple: 2,
+    breakevenEnabled: true,
+    breakevenTriggerPct: 1,
   },
   costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
 };

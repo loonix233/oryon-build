@@ -36,6 +36,7 @@ model User {
   remoteBot        RemoteBot?
   runnerInfo       RunnerInfo?
   runnerStrategies RunnerStrategy[]
+  testerJobs       TesterJob[]
   /// SHA-256 del token con el que el PC se identifica ante la web.
   runnerTokenHash  String           @default("")
   /// SHA-256 del código temporal de emparejamiento (se borra al usarlo).
@@ -106,6 +107,7 @@ model StrategyVersion {
   runs        BacktestRun[]
   deployments Deployment[]
   aiProposals AiProposal[]
+  testerJobs  TesterJob[]
 
   @@unique([strategyId, version])
   @@index([strategyId, createdAt])
@@ -134,6 +136,65 @@ model BacktestRun {
   version        StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
   @@index([versionId, startedAt])
+}
+
+/// Prueba automática de una estrategia en el Strategy Tester de MetaTrader 5.
+/// La web encola el trabajo; el PC escribe el EA, lo compila, lo ejecuta en un
+/// terminal portátil y devuelve el informe real. La definición se congela al
+/// encolar para que la prueba no cambie si luego se edita la estrategia.
+model TesterJob {
+  id          String          @id @default(cuid())
+  userId      String
+  versionId   String
+  /// Definición completa (Strategy) que se va a probar.
+  definition  Json
+  /// Parámetros de la prueba (TesterParams): símbolo, periodo, fechas, modelo…
+  params      Json
+  /// queued | running | done | error
+  status      String          @default("queued")
+  requestedAt DateTime        @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  lastError   String          @default("")
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version     StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  run         TesterRun?
+
+  @@index([userId, status, requestedAt])
+  @@index([versionId, requestedAt])
+}
+
+/// Métricas reales que devuelve el Strategy Tester para un trabajo.
+model TesterRun {
+  id               String    @id @default(cuid())
+  jobId            String    @unique
+  symbol           String    @default("")
+  timeframe        String    @default("")
+  fromDate         DateTime?
+  toDate           DateTime?
+  model            String    @default("")
+  currency         String    @default("")
+  initialDeposit   Float     @default(0)
+  netProfit        Float     @default(0)
+  netProfitPct     Float     @default(0)
+  grossProfit      Float     @default(0)
+  grossLoss        Float     @default(0)
+  profitFactor     Float     @default(0)
+  expectedPayoff   Float     @default(0)
+  recoveryFactor   Float     @default(0)
+  sharpeRatio      Float     @default(0)
+  maxDrawdown      Float     @default(0)
+  maxDrawdownPct   Float     @default(0)
+  totalTrades      Int       @default(0)
+  profitableTrades Int       @default(0)
+  winRatePct       Float     @default(0)
+  historyQuality   Float     @default(0)
+  bars             Int       @default(0)
+  ticks            Int       @default(0)
+  /// Informe HTML completo de MT5, por si se quiere descargar.
+  reportHtml       String    @default("")
+  createdAt        DateTime  @default(now())
+  job              TesterJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 }
 
 model Dataset {
