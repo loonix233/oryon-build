@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { I18nProvider } from "@/components/I18nProvider";
+import { dictionaryFor } from "@/lib/i18n/dictionaries";
+import { getLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,6 +22,9 @@ const serif = Instrument_Serif({
   style: ["normal", "italic"],
 });
 
+// La cabecera lee la cookie de idioma: la ruta espera a la petición.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: {
     default: "Oryon",
@@ -28,18 +34,30 @@ export const metadata: Metadata = {
     "Constructor de estrategias con IA y laboratorio de backtesting determinista para forex y cripto.",
 };
 
-export default function RootLayout({
+/** Aplica el tema guardado antes del primer pintado para evitar el destello. */
+const THEME_SCRIPT = `(function(){try{var v=localStorage.getItem('oryon-theme')||'system';var dark=v==='dark'||(v==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}})();`;
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await getLocale();
+  const messages = dictionaryFor(locale);
+
   return (
     <html
-      lang="es"
+      lang={locale}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${serif.variable} h-full`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-paper font-sans text-ink">
-        {children}
+        <I18nProvider locale={locale} messages={messages}>
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

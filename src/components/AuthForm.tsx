@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useT } from "@/components/I18nProvider";
 import { safeNextPath } from "@/lib/auth/next-path";
 
 type Mode = "login" | "register";
@@ -26,6 +27,7 @@ const COPY: Record<
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const copy = COPY[mode];
+  const t = useT();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -39,12 +41,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setError(null);
 
     if (mode === "register" && password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("Las contraseñas no coinciden."));
       return;
     }
 
     if (mode === "register" && password.length < 8) {
-      setError("La contraseña necesita al menos 8 caracteres.");
+      setError(t("La contraseña necesita al menos 8 caracteres."));
       return;
     }
 
@@ -67,7 +69,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       } | null;
 
       if (!response.ok || !payload?.ok) {
-        setError(payload?.error ?? "No se pudo completar la operación.");
+        setError(payload?.error ?? t("No se pudo completar la operación."));
         return;
       }
 
@@ -80,7 +82,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       );
       router.refresh();
     } catch {
-      setError("No hay conexión con el servidor. Inténtalo de nuevo.");
+      setError(t("No hay conexión con el servidor. Inténtalo de nuevo."));
     } finally {
       setBusy(false);
     }
@@ -91,7 +93,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {mode === "register" && (
         <label className="flex flex-col gap-1.5">
           <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-            nombre <span className="normal-case tracking-normal">(opcional)</span>
+            {t("nombre")}{" "}
+            <span className="normal-case tracking-normal">{t("(opcional)")}</span>
           </span>
           <input
             type="text"
@@ -125,10 +128,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <label className="flex flex-col gap-1.5">
         <span className="flex items-baseline justify-between gap-3">
           <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-            contraseña
+            {t("contraseña")}
           </span>
           {copy.passwordHint && (
-            <span className="text-[10px] text-muted/70">{copy.passwordHint}</span>
+            <span className="text-[10px] text-muted/70">{t(copy.passwordHint)}</span>
           )}
         </span>
         <input
@@ -147,7 +150,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {mode === "register" && (
         <label className="flex flex-col gap-1.5">
           <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-            repetir contraseña
+            {t("repetir contraseña")}
           </span>
           <input
             type="password"
@@ -177,7 +180,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         disabled={busy}
         className="mt-1 rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? copy.busy : copy.submit}
+        {busy ? t(copy.busy) : t(copy.submit)}
       </button>
 
       {mode === "login" && (
@@ -185,13 +188,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
           href="/recuperar"
           className="text-center text-[11.5px] text-muted transition hover:text-ink"
         >
-          ¿Olvidaste tu contraseña?
+          {t("¿Olvidaste tu contraseña?")}
         </Link>
       )}
 
       <p className="mt-1 text-[10.5px] leading-relaxed text-muted/70">
-        Al continuar aceptas que Oryon guarde tu correo y tus estrategias en esta
-        instalación. No se envían a terceros.
+        {t("Al continuar aceptas que Oryon guarde tu correo y tus estrategias en esta instalación. No se envían a terceros.")}
       </p>
     </form>
   );

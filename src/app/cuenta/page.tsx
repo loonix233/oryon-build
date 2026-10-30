@@ -4,6 +4,7 @@ import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
+import { PreferencesPanel } from "@/components/PreferencesPanel";
 
 export const metadata = {
   title: "Cuenta",
@@ -52,6 +53,8 @@ export default function CuentaPage({
         <Suspense fallback={<Banner />}>
           <VerificationNotice searchParams={searchParams} />
         </Suspense>
+
+        <PreferencesPanel />
 
         <Suspense
           fallback={

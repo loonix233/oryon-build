@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { AuthShell } from "@/components/AuthShell";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = {
   title: "Entrar",
@@ -34,19 +35,21 @@ export default async function LoginPage({
     redirect("/api/auth/desktop");
   }
 
+  const t = await getT();
+
   return (
     <AuthShell
-      eyebrow="acceso"
-      title="Entrar en Oryon"
-      subtitle="Entra para guardar estrategias, usar la IA, consultar tu historial y operar. El laboratorio puedes probarlo sin cuenta."
+      eyebrow={t("acceso")}
+      title={t("Entrar en Oryon")}
+      subtitle={t("Entra para guardar estrategias, usar la IA, consultar tu historial y operar. El laboratorio puedes probarlo sin cuenta.")}
       footer={
         REGISTRATION_CLOSED ? (
           <span className="text-muted/70">
-            Instalación privada · acceso solo con la cuenta del propietario
+            {t("Instalación privada · acceso solo con la cuenta del propietario")}
           </span>
         ) : (
           <>
-            ¿Todavía no tienes cuenta?{" "}
+            {t("¿Todavía no tienes cuenta?")}{" "}
             <Suspense fallback={<RegisterLink />}>
               <RegisterLinkWithNext searchParams={searchParams} />
             </Suspense>

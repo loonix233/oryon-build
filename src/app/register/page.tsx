@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/AuthForm";
+import { getT } from "@/lib/i18n/server";
 import { AuthShell } from "@/components/AuthShell";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { prisma } from "@/lib/db";
@@ -48,12 +49,14 @@ async function RegistrationGate({
   return <OpenForm searchParams={searchParams} />;
 }
 
-function Closed() {
+async function Closed() {
+  const t = await getT();
+
   return (
     <AuthShell
-      eyebrow="acceso restringido"
-      title="Registro cerrado"
-      subtitle="Esta instalación es de un solo usuario. Entra con la cuenta del propietario; no se pueden crear cuentas nuevas."
+      eyebrow={t("acceso restringido")}
+      title={t("Registro cerrado")}
+      subtitle={t("Esta instalación es de un solo usuario. Entra con la cuenta del propietario; no se pueden crear cuentas nuevas.")}
       footer={
         <Link href="/login" className="text-accent transition hover:underline">
           Entrar
@@ -61,35 +64,38 @@ function Closed() {
       }
     >
       <p className="text-[12.5px] leading-relaxed text-muted">
-        Si has llegado aquí por error, vuelve a la pantalla de acceso. El
-        registro solo se abre en una instalación sin ninguna cuenta creada.
+        {t("Si has llegado aquí por error, vuelve a la pantalla de acceso. El registro solo se abre en una instalación sin ninguna cuenta creada.")}
       </p>
     </AuthShell>
   );
 }
 
-function Checking() {
+async function Checking() {
+  const t = await getT();
+
   return (
     <AuthShell
-      eyebrow="acceso"
+      eyebrow={t("acceso")}
       title="Oryon"
-      subtitle="Comprobando el estado del registro…"
-      footer={<span className="text-muted">Acceso privado</span>}
+      subtitle={t("Comprobando el estado del registro…")}
+      footer={<span className="text-muted">{t("Acceso privado")}</span>}
     >
-      <p className="text-[12.5px] leading-relaxed text-muted">Un momento.</p>
+      <p className="text-[12.5px] leading-relaxed text-muted">{t("Un momento.")}</p>
     </AuthShell>
   );
 }
 
-function OpenForm({ searchParams }: { searchParams: RegisterSearchParams }) {
+async function OpenForm({ searchParams }: { searchParams: RegisterSearchParams }) {
+  const t = await getT();
+
   return (
     <AuthShell
-      eyebrow="nueva cuenta"
-      title="Crear tu cuenta"
-      subtitle="Un correo y una contraseña. Las estrategias y despliegues quedan ligados solo a esta cuenta."
+      eyebrow={t("nueva cuenta")}
+      title={t("Crear tu cuenta")}
+      subtitle={t("Un correo y una contraseña. Las estrategias y despliegues quedan ligados solo a esta cuenta.")}
       footer={
         <>
-          ¿Ya tienes cuenta?{" "}
+          {t("¿Ya tienes cuenta?")}{" "}
           <Suspense fallback={<LoginLink />}>
             <LoginLinkWithNext searchParams={searchParams} />
           </Suspense>

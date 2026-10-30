@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { HeroPreview } from "@/components/HeroPreview";
+import { getT } from "@/lib/i18n/server";
 
 const pillars = [
   {
@@ -46,6 +47,8 @@ export default function Home() {
 }
 
 async function HomeContent() {
+  const t = await getT();
+
   return (
     <>
       <Nav />
@@ -57,20 +60,18 @@ async function HomeContent() {
             <div>
               <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
                 <span className="h-px w-7 bg-accent/40" />
-                MVP · forex y cripto
+                {t("MVP · forex y cripto")}
               </p>
 
               <h1 className="mt-7 text-balance font-display text-[54px] leading-[0.98] tracking-[-0.02em] text-ink sm:text-[72px]">
-                Forja estrategias.
+                {t("Forja estrategias.")}
                 <br />
-                <span className="italic text-accent">Mídelas</span> antes de
-                creértelas.
+                <span className="italic text-accent">{t("Mídelas")}</span>{" "}
+                {t("antes de creértelas.")}
               </h1>
 
               <p className="mt-7 max-w-md text-pretty text-[15px] leading-[1.75] text-muted">
-                Oryon reúne el constructor de estrategias y el laboratorio de
-                backtesting en un solo lugar. La IA propone, el editor visual
-                ajusta y el motor comprueba.
+                {t("Oryon reúne el constructor de estrategias y el laboratorio de backtesting en un solo lugar. La IA propone, el editor visual ajusta y el motor comprueba.")}
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -78,18 +79,18 @@ async function HomeContent() {
                   href="/lab"
                   className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
                 >
-                  Abrir el laboratorio
+                  {t("Abrir el laboratorio")}
                 </Link>
                 <Link
                   href="/strategies"
                   className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
                 >
-                  Ver estrategias
+                  {t("Ver estrategias")}
                 </Link>
               </div>
 
               <p className="mt-7 font-mono text-[10px] tracking-[0.14em] text-muted/80">
-                Ejecución local opcional · MetaTrader 5 vía puente
+                {t("Ejecución local opcional · MetaTrader 5 vía puente")}
               </p>
             </div>
 
@@ -99,15 +100,15 @@ async function HomeContent() {
 
         <section className="mx-auto w-full max-w-6xl px-6 pt-10">
           <PageHelp
-            title="Qué puedes hacer en Oryon"
-            intro="Cuatro piezas que comparten el mismo formato de estrategia: lo que pruebas, lo que guardas y lo que opera es siempre lo mismo."
+            title={t("Qué puedes hacer en Oryon")}
+            intro={t("Cuatro piezas que comparten el mismo formato de estrategia: lo que pruebas, lo que guardas y lo que opera es siempre lo mismo.")}
             items={[
-              { title: "Laboratorio", body: "Construye la estrategia, pásale un backtest con costes y comprueba su robustez con walk-forward y sensibilidad." },
-              { title: "Biblioteca", body: "Cada guardado crea una versión inmutable. Compara dos versiones y despliega la que aguante los datos." },
-              { title: "Operar", body: "Conecta MetaTrader 5 por el puente local y deja que el motor abra y cierre por ti, en demo o en real con permiso explícito." },
-              { title: "Copy trading", body: "Ordena señales públicas de MQL5 o replica una cuenta origen con su contraseña de inversor. Los límites de riesgo son tuyos." },
+              { title: t("Laboratorio"), body: t("Construye la estrategia, pásale un backtest con costes y comprueba su robustez con walk-forward y sensibilidad.") },
+              { title: t("Biblioteca"), body: t("Cada guardado crea una versión inmutable. Compara dos versiones y despliega la que aguante los datos.") },
+              { title: t("Operar"), body: t("Conecta MetaTrader 5 por el puente local y deja que el motor abra y cierre por ti, en demo o en real con permiso explícito.") },
+              { title: t("Copy trading"), body: t("Ordena señales públicas de MQL5 o replica una cuenta origen con su contraseña de inversor. Los límites de riesgo son tuyos.") },
             ]}
-            note="Oryon no promete rentabilidad: mide, ejecuta lo que le pides y deja rastro de cada decisión. Empieza siempre en demo."
+            note={t("Oryon no promete rentabilidad: mide, ejecuta lo que le pides y deja rastro de cada decisión. Empieza siempre en demo.")}
           />
         </section>
 
@@ -117,9 +118,9 @@ async function HomeContent() {
             {guarantees.map((item) => (
               <div key={item.label} className="py-5 sm:px-6 sm:first:pl-0">
                 <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent-2/80">
-                  {item.label}
+                  {t(item.label)}
                 </p>
-                <p className="mt-1 text-[13px] text-ink/75">{item.value}</p>
+                <p className="mt-1 text-[13px] text-ink/75">{t(item.value)}</p>
               </div>
             ))}
           </div>
@@ -129,10 +130,10 @@ async function HomeContent() {
         <section className="mx-auto w-full max-w-6xl px-6 py-20">
           <div className="mb-10 flex items-end justify-between">
             <h2 className="font-display text-[34px] leading-none text-ink">
-              Tres piezas, un flujo
+              {t("Tres piezas, un flujo")}
             </h2>
             <span className="hidden font-mono text-[10px] uppercase tracking-[0.22em] text-muted sm:block">
-              describe → ajusta → mide
+              {t("describe → ajusta → mide")}
             </span>
           </div>
 
@@ -149,10 +150,10 @@ async function HomeContent() {
                   <span className="h-1.5 w-1.5 rounded-full bg-accent-2/50 transition group-hover:bg-accent-2" />
                 </div>
                 <h3 className="mt-6 font-display text-[26px] leading-none text-ink">
-                  {pillar.title}
+                  {t(pillar.title)}
                 </h3>
                 <p className="mt-3 text-[13.5px] leading-[1.75] text-muted">
-                  {pillar.body}
+                  {t(pillar.body)}
                 </p>
               </article>
             ))}
@@ -169,16 +170,15 @@ async function HomeContent() {
             <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-lg">
                 <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-paper/60">
-                  empieza en un minuto
+                  {t("empieza en un minuto")}
                 </p>
                 <h2 className="mt-4 font-display text-[38px] leading-[1.05] text-paper sm:text-[44px]">
-                  El motor ya está listo.
+                  {t("El motor ya está listo.")}
                   <br />
-                  <span className="italic text-paper/80">Falta tu estrategia.</span>
+                  <span className="italic text-paper/80">{t("Falta tu estrategia.")}</span>
                 </h2>
                 <p className="mt-4 max-w-md text-[13.5px] leading-[1.75] text-paper/70">
-                  Elige un preset, ajusta los parámetros y ejecuta el backtest.
-                  Sin registro, sin tarjeta, sin promesas.
+                  {t("Elige un preset, ajusta los parámetros y ejecuta el backtest. Sin registro, sin tarjeta, sin promesas.")}
                 </p>
               </div>
 
@@ -186,7 +186,7 @@ async function HomeContent() {
                 href="/lab"
                 className="self-start rounded-full bg-paper px-7 py-3 text-[13px] font-medium text-accent transition hover:bg-white"
               >
-                Abrir el laboratorio
+                {t("Abrir el laboratorio")}
               </Link>
             </div>
           </div>
@@ -197,19 +197,18 @@ async function HomeContent() {
           <div className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 md:grid-cols-[300px_minmax(0,1fr)]">
             <div>
               <h2 className="font-display text-[34px] leading-[1.05] text-ink">
-                Lo que el MVP
+                {t("Lo que el MVP")}
                 <br />
-                <span className="italic text-accent">sí</span> hace
+                <span className="italic text-accent">{t("sí")}</span> {t("hace")}
               </h2>
               <p className="mt-4 max-w-[250px] text-[13px] leading-[1.75] text-muted">
-                Sin promesas de rentabilidad. Sin ejecución real todavía. Solo
-                definición, validación y medición.
+                {t("Sin promesas de rentabilidad. Sin ejecución real todavía. Solo definición, validación y medición.")}
               </p>
               <Link
                 href="/lab"
                 className="mt-6 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-accent transition hover:gap-3"
               >
-                probar ahora <span aria-hidden>→</span>
+                {t("probar ahora")} <span aria-hidden>→</span>
               </Link>
             </div>
 
@@ -220,7 +219,7 @@ async function HomeContent() {
                   className="flex items-start gap-3 bg-surface px-5 py-4 text-[13.5px] leading-relaxed text-ink/80"
                 >
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-2/70" />
-                  {item}
+                  {t(item)}
                 </li>
               ))}
             </ul>
@@ -232,8 +231,7 @@ async function HomeContent() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-10 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <span className="font-mono tracking-[0.18em]">ORYON · v0.1.0</span>
           <span className="max-w-md leading-relaxed sm:text-right">
-            El rendimiento pasado no garantiza resultados futuros. Herramienta de
-            análisis, no asesoramiento financiero.
+            {t("El rendimiento pasado no garantiza resultados futuros. Herramienta de análisis, no asesoramiento financiero.")}
           </span>
         </div>
       </footer>

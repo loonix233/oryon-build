@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LocaleSelect } from "@/components/LocaleSelect";
 import { NavUser } from "@/components/NavUser";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { getT } from "@/lib/i18n/server";
 
 const LINKS = [
   { href: "/lab", label: "Laboratorio" },
@@ -11,7 +14,9 @@ const LINKS = [
   { href: "/bot", label: "Piloto" },
 ];
 
-export function Nav() {
+export async function Nav() {
+  const t = await getT();
+
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
@@ -29,7 +34,7 @@ export function Nav() {
               href={link.href}
               className="transition-colors hover:text-ink"
             >
-              {link.label}
+              {t(link.label)}
             </Link>
           ))}
           <span className="h-4 w-px bg-line" />
@@ -37,11 +42,13 @@ export function Nav() {
             href="/lab"
             className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
-            Abrir editor
+            {t("Abrir editor")}
           </Link>
         </nav>
 
         <div className="flex items-center gap-2">
+          <LocaleSelect compact />
+          <ThemeToggle />
           <Suspense
             fallback={
               <span className="h-7 w-24 animate-pulse rounded-full bg-surface-2" />
@@ -53,7 +60,7 @@ export function Nav() {
           <details className="relative md:hidden">
             <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full border border-line text-[11px] text-muted marker:content-none">
               <span aria-hidden>☰</span>
-              <span className="sr-only">Menú</span>
+              <span className="sr-only">{t("Menú")}</span>
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-paper p-2 shadow-xl">
               {LINKS.map((link) => (
@@ -62,14 +69,14 @@ export function Nav() {
                   href={link.href}
                   className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               ))}
               <Link
                 href="/lab"
                 className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"
               >
-                Abrir editor
+                {t("Abrir editor")}
               </Link>
             </div>
           </details>

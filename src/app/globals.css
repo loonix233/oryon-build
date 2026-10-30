@@ -22,6 +22,56 @@ html {
   color-scheme: light;
 }
 
+/* Tema oscuro: se activa con data-theme="dark" en <html>. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #101310;
+  --color-ink: #ece7dc;
+  --color-surface: #191d19;
+  --color-surface-2: #222822;
+  --color-line: #303730;
+  --color-line-soft: #272d27;
+  --color-muted: #a4aa9f;
+  --color-accent: #7fb69c;
+  --color-accent-2: #e0a15a;
+  --color-up: #4cc79a;
+  --color-down: #e07a6f;
+}
+
+html[data-theme="dark"] .card-shadow {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 18px 40px -24px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="dark"] .card-shadow-sm {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 10px 24px -18px rgba(0, 0, 0, 0.75);
+}
+
+html[data-theme="dark"] .hero-glow {
+  background:
+    radial-gradient(
+      ellipse 55% 50% at 12% 0%,
+      rgba(127, 182, 156, 0.12),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 45% 45% at 88% 10%,
+      rgba(224, 161, 90, 0.1),
+      transparent 65%
+    );
+}
+
+html[data-theme="dark"] * {
+  scrollbar-color: #3a423a transparent;
+}
+
+html[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: #3a423a;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
@@ -99,6 +149,11 @@ body {
 
 .field:hover {
   border-color: #d3cab9;
+}
+
+html[data-theme="dark"] .field:hover,
+html[data-theme="dark"] .field-sm:hover {
+  border-color: #46503f;
 }
 
 .field:focus {
