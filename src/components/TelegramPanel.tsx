@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FieldHelp } from "@/components/FieldHelp";
 import { PhoneInput } from "@/components/PhoneInput";
 
@@ -101,6 +101,7 @@ export function TelegramPanel() {
   const [chatRef, setChatRef] = useState("");
 
   const [probe, setProbe] = useState("");
+  const probeRef = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState<{ source: string; parsed: ParsedPreview; note?: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -120,6 +121,18 @@ export function TelegramPanel() {
       setLoading(false);
     }
   }, []);
+
+  // La caja de prueba crece sola al escribir, sin tirador para redimensionar.
+  useEffect(() => {
+    const element = probeRef.current;
+    if (!element) return;
+
+    element.style.height = "auto";
+    const max = 260;
+    const next = Math.min(element.scrollHeight, max);
+    element.style.height = `${next}px`;
+    element.style.overflowY = element.scrollHeight > max ? "auto" : "hidden";
+  }, [probe]);
 
   useEffect(() => {
     const kick = setTimeout(() => void load(), 0);
@@ -547,11 +560,13 @@ export function TelegramPanel() {
               </p>
               <form onSubmit={testMessage} className="mt-2 flex flex-col gap-2">
                 <textarea
+                  ref={probeRef}
                   value={probe}
                   onChange={(event) => setProbe(event.target.value)}
                   rows={4}
                   placeholder="BUY XAUUSD @ 2345.10 SL 2338 TP 2360"
-                  className="field font-mono text-[12px]"
+                  className="field min-h-[96px] resize-none font-mono text-[12px] leading-relaxed"
+                  style={{ overflowY: "hidden" }}
                 />
                 <button
                   type="submit"
