@@ -1,6 +1,6 @@
 "use client";
 
-import { LocaleSelect } from "@/components/LocaleSelect";
+import { LocaleMenu } from "@/components/LocaleMenu";
 import { ThemeChoiceGroup } from "@/components/ThemeToggle";
 
 /** Preferencias de la cuenta: idioma y tema. */
@@ -20,7 +20,7 @@ export function PreferencesPanel() {
           <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
             idioma
           </span>
-          <LocaleSelect />
+          <LocaleMenu />
         </div>
         <div className="flex flex-col gap-2">
           <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">

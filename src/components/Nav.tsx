@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { LocaleSelect } from "@/components/LocaleSelect";
+import { LocaleMenu } from "@/components/LocaleMenu";
 import { NavUser } from "@/components/NavUser";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getT } from "@/lib/i18n/server";
@@ -22,7 +22,7 @@ export async function Nav() {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Link href="/" className="group flex items-baseline gap-2">
           <span className="font-display text-[23px] leading-none tracking-tight text-ink">
-            oryon
+            Oryon
           </span>
         </Link>
 
@@ -47,7 +47,7 @@ export async function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <LocaleSelect compact />
+          <LocaleMenu compact />
           <ThemeToggle />
           <Suspense
             fallback={
