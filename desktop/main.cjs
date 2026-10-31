@@ -372,62 +372,6 @@ function scheduleBridgeRestart() {
   bridgeRestartTimer.unref?.();
 }
 
-function buildMenu() {
-  const template = [
-    {
-      label: "Oryon",
-      submenu: [
-        {
-          label: "Abrir carpeta de datos",
-          click: () => shell.openPath(dataDir()),
-        },
-        { type: "separator" },
-        {
-          label: "Abrir registro",
-          click: () => shell.openPath(logPath()),
-        },
-        { type: "separator" },
-        { role: "quit", label: "Salir" },
-      ],
-    },
-    {
-      label: "Ver",
-      submenu: [
-        { role: "reload", label: "Recargar" },
-        { role: "forceReload", label: "Forzar recarga" },
-        { role: "toggleDevTools", label: "Herramientas de desarrollo" },
-        { type: "separator" },
-        { role: "resetZoom", label: "Zoom normal" },
-        { role: "zoomIn", label: "Acercar" },
-        { role: "zoomOut", label: "Alejar" },
-        { type: "separator" },
-        { role: "togglefullscreen", label: "Pantalla completa" },
-      ],
-    },
-    {
-      label: "Ayuda",
-      submenu: [
-        {
-          label: "Acerca de Oryon",
-          click: () =>
-            dialog.showMessageBox({
-              type: "info",
-              title: "Oryon",
-              message: `Oryon ${app.getVersion()}`,
-              detail:
-                "Constructor de estrategias, backtest y ejecución local con MetaTrader 5.\n\nTodo corre en este PC. La ejecución en vivo se detiene al cerrar la app.",
-            }),
-        },
-        {
-          label: "Abrir carpeta de datos",
-          click: () => shell.openPath(dataDir()),
-        },
-      ],
-    },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
-}
-
 async function createWindow(url) {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -501,7 +445,8 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    buildMenu();
+    // Sin menú nativo: la ventana muestra solo la interfaz de Oryon.
+    Menu.setApplicationMenu(null);
     try {
       await boot();
     } catch (error) {
