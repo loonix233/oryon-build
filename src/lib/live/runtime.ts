@@ -2,7 +2,7 @@ import { evaluateGroup } from "@/lib/backtest/evaluate";
 import { computeIndicatorMap } from "@/lib/backtest/indicators";
 import { loadCandles } from "@/lib/market/data";
 import { TIMEFRAME_MINUTES } from "@/lib/market/types";
-import type { Candle, Market } from "@/lib/market/types";
+import type { Candle } from "@/lib/market/types";
 import {
   bridgeClose,
   bridgeDeals,
@@ -674,7 +674,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     const { symbol, tick } = await bridgeSymbol(deployment.symbol);
     if (!tick || tick.bid <= 0 || tick.ask <= 0) {
       if (marketClosedNow(strategy.market)) {
-        await noteMarketClosed(deploymentId, deployment.symbol, strategy.market);
+        await noteMarketClosed(deploymentId, deployment.symbol);
         return;
       }
       throw new Error(
@@ -709,7 +709,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       // En fin de semana las velas se quedan congeladas: es lo normal, no un
       // fallo. Se espera en silencio y se avisa como mucho una vez por hora.
       if (marketClosedNow(strategy.market)) {
-        await noteMarketClosed(deploymentId, deployment.symbol, strategy.market);
+        await noteMarketClosed(deploymentId, deployment.symbol);
         return;
       }
       throw new Error(
@@ -1051,7 +1051,6 @@ async function tickDeployment(deploymentId: string): Promise<void> {
 async function noteMarketClosed(
   deploymentId: string,
   symbol: string,
-  market: Market,
 ): Promise<void> {
   const last = state.closedNote.get(deploymentId) ?? 0;
   if (Date.now() - last < 60 * 60 * 1000) return;

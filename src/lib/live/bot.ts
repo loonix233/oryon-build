@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
 import { bridgeHealth, bridgeSymbol } from "@/lib/live/bridge";
 import { ensureRuntime, startDeployment, stopDeployment } from "@/lib/live/runtime";
+import { marketClosedNow } from "@/lib/live/session";
+import { marketForBrokerSymbol } from "@/lib/live/symbols";
 import {
   createLiveDeployment,
   ensureLiveSchema,
@@ -152,10 +154,17 @@ export async function startBot(input: StartBotInput): Promise<StartBotResult> {
           reason: "el bróker no permite operar con este símbolo",
         });
       } else if (!info.tick || info.tick.bid <= 0 || info.tick.ask <= 0) {
-        invalid.push({
-          symbol,
-          reason: "el mercado está cerrado o no hay precios",
-        });
+        // Sin precios puede ser fin de semana. El bróker sí permite operar el
+        // símbolo, así que el piloto se configura igual y el runtime esperará
+        // a la apertura en vez de obligar a hacerlo un lunes por la mañana.
+        if (marketClosedNow(marketForBrokerSymbol(symbol))) {
+          valid.push(symbol);
+        } else {
+          invalid.push({
+            symbol,
+            reason: "el mercado está cerrado o no hay precios",
+          });
+        }
       } else {
         valid.push(symbol);
       }
