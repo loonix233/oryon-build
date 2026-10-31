@@ -20,7 +20,7 @@ export function AuthShell({
   return (
     <main className="hero-glow flex min-h-screen flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-6">
-        <span className="font-display text-[23px] leading-none tracking-tight text-ink">
+        <span className="font-display text-[28px] leading-none tracking-tight text-ink">
           Oryon
         </span>
         <span className="h-3.5 w-px bg-line" />

@@ -21,7 +21,7 @@ export async function Nav() {
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Link href="/" className="group flex items-baseline gap-2">
-          <span className="font-display text-[23px] leading-none tracking-tight text-ink">
+          <span className="font-display text-[28px] leading-none tracking-tight text-ink">
             Oryon
           </span>
         </Link>
