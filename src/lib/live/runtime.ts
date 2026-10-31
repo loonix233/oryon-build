@@ -674,6 +674,9 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     const { symbol, tick } = await bridgeSymbol(deployment.symbol);
     if (!tick || tick.bid <= 0 || tick.ask <= 0) {
       if (marketClosedNow(strategy.market)) {
+        await prisma.deployment
+          .update({ where: { id: deploymentId }, data: { lastTickAt: new Date() } })
+          .catch(() => undefined);
         await noteMarketClosed(deploymentId, deployment.symbol);
         return;
       }
@@ -709,6 +712,9 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       // En fin de semana las velas se quedan congeladas: es lo normal, no un
       // fallo. Se espera en silencio y se avisa como mucho una vez por hora.
       if (marketClosedNow(strategy.market)) {
+        await prisma.deployment
+          .update({ where: { id: deploymentId }, data: { lastTickAt: new Date() } })
+          .catch(() => undefined);
         await noteMarketClosed(deploymentId, deployment.symbol);
         return;
       }
