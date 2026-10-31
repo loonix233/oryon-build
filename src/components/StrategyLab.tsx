@@ -1683,12 +1683,14 @@ function Field({
   className?: string;
 }) {
   return (
-    <label className={`block ${className}`}>
+    <label className={`flex h-full flex-col ${className}`}>
       <span className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-muted/80">
         {label}
         {help ? <FieldHelp text={help} label={`Qué es ${label}`} /> : null}
       </span>
-      {children}
+      {/* En una fila, las etiquetas pueden ocupar una o dos líneas. Empujar el
+          control al fondo mantiene todos los campos alineados. */}
+      <div className="mt-auto">{children}</div>
     </label>
   );
 }
