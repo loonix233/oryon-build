@@ -919,9 +919,9 @@ export function StrategyLab({
 
             <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
               <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
-                Trailing stop
+                Trailing stop y breakeven
               </p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label="Modo" help={HELP.lab.trailingMode}>
                   <select
                     className="field"
@@ -980,49 +980,48 @@ export function StrategyLab({
                     </Field>
                   </>
                 ) : null}
-              </div>
-            </div>
 
-            <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
-              <label className="flex items-center gap-2 text-[11px] text-ink/85">
-                <input
-                  type="checkbox"
-                  checked={strategy.risk.breakevenEnabled}
-                  onChange={(event) =>
-                    updateRisk("breakevenEnabled", event.target.checked)
-                  }
-                />
-                <span className="flex items-center gap-1.5">
-                  Mover el stop a la entrada (breakeven)
-                  <FieldHelp
-                    text={HELP.lab.breakeven}
-                    label="Qué es el breakeven"
+                <label className="field flex min-h-[34px] cursor-pointer items-center gap-2 sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={strategy.risk.breakevenEnabled}
+                    onChange={(event) =>
+                      updateRisk("breakevenEnabled", event.target.checked)
+                    }
+                    className="h-3.5 w-3.5 shrink-0 accent-[#1c4a3a]"
                   />
-                </span>
-              </label>
+                  <span className="flex items-center gap-1.5 text-[12px] leading-snug text-ink/85">
+                    Mover el stop a la entrada (breakeven)
+                    <FieldHelp
+                      text={HELP.lab.breakeven}
+                      label="Qué es el breakeven"
+                    />
+                  </span>
+                </label>
 
-              {strategy.risk.breakevenEnabled ? (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <Field label="Activar tras (%)" help={HELP.lab.breakeven}>
-                    <NumberInput
-                      value={strategy.risk.breakevenTriggerPct}
-                      onChange={(value) =>
-                        updateRisk("breakevenTriggerPct", value ?? 1)
-                      }
-                      step={0.1}
-                    />
-                  </Field>
-                  <Field label="Margen (%)" help={HELP.lab.breakeven}>
-                    <NumberInput
-                      value={strategy.risk.breakevenOffsetPct}
-                      onChange={(value) =>
-                        updateRisk("breakevenOffsetPct", value ?? 0)
-                      }
-                      step={0.01}
-                    />
-                  </Field>
-                </div>
-              ) : null}
+                {strategy.risk.breakevenEnabled ? (
+                  <>
+                    <Field label="Activar tras (%)" help={HELP.lab.breakeven}>
+                      <NumberInput
+                        value={strategy.risk.breakevenTriggerPct}
+                        onChange={(value) =>
+                          updateRisk("breakevenTriggerPct", value ?? 1)
+                        }
+                        step={0.1}
+                      />
+                    </Field>
+                    <Field label="Margen (%)" help={HELP.lab.breakeven}>
+                      <NumberInput
+                        value={strategy.risk.breakevenOffsetPct}
+                        onChange={(value) =>
+                          updateRisk("breakevenOffsetPct", value ?? 0)
+                        }
+                        step={0.01}
+                      />
+                    </Field>
+                  </>
+                ) : null}
+              </div>
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2">
