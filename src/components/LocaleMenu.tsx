@@ -44,12 +44,6 @@ function Check() {
   );
 }
 
-/**
- * Selector de idioma con menú propio.
- *
- * Se usa en la cabecera (compacto) y en preferencias (con el nombre completo).
- * La elección se guarda en cookie y se recarga para que el servidor traduzca.
- */
 export function LocaleMenu({ compact = false }: { compact?: boolean }) {
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -108,7 +102,7 @@ export function LocaleMenu({ compact = false }: { compact?: boolean }) {
           aria-hidden
           className={`text-[8px] transition ${open ? "rotate-180" : ""}`}
         >
-          ▾
+          v
         </span>
       </button>
 
