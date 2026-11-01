@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 /**
  * Rate limiter en memoria: 1 mensaje por hora por clave (IP o usuario).
  * En Vercel (serverless) el estado no persiste entre instancias, pero
- * sirve como protecciÃ³n bÃ¡sica.
+ * sirve como proteccion basica.
  */
 const lastSent = new Map<string, number>();
 const ONE_HOUR = 60 * 60 * 1000;

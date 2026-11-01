@@ -96,7 +96,7 @@ export function ContactForm() {
         disabled={status === "sending"}
         className="self-start rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {status === "sending" ? "EnviandoÃ¢â‚¬Â¦" : "Enviar mensaje"}
+        {status === "sending" ? "Enviando..." : "Enviar mensaje"}
       </button>
 
       {feedback ? (
