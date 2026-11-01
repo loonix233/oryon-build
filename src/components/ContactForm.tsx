@@ -80,7 +80,7 @@ export function ContactForm() {
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="field min-h-[120px] resize-y"
+          className="field min-h-[120px] resize-none"
           placeholder="Describe tu problema o sugerenciaâ€¦"
           required
           minLength={10}
