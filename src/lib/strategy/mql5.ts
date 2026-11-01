@@ -428,6 +428,11 @@ input double InpTrailingActivationPct = ${mqlNumber(strategy.risk.trailingActiva
 input bool   InpBreakeven      = ${strategy.risk.breakevenEnabled ? "true" : "false"};      // Mover el stop a la entrada
 input double InpBreakevenTriggerPct = ${mqlNumber(strategy.risk.breakevenTriggerPct)};   // % a favor para breakeven
 input double InpBreakevenOffsetPct = ${mqlNumber(strategy.risk.breakevenOffsetPct)};   // Margen del breakeven (%)
+input ENUM_ORYON_TRAIL InpTrailingTpMode = ${strategy.risk.trailingTakeProfitMode === "percent" ? "ORYON_TRAIL_PERCENT" : strategy.risk.trailingTakeProfitMode === "atr" ? "ORYON_TRAIL_ATR" : "ORYON_TRAIL_NONE"}; // Trailing del objetivo
+input double InpTrailingTpPct    = ${mqlNumber(strategy.risk.trailingTakeProfitPct)};   // Distancia del trailing del objetivo (%)
+input int    InpTrailingTpAtrPeriod = ${strategy.risk.trailingTakeProfitAtrPeriod};      // Periodo ATR del trailing del objetivo
+input double InpTrailingTpAtrMultiple = ${mqlNumber(strategy.risk.trailingTakeProfitAtrMultiple)};   // M�ltiplo ATR del trailing del objetivo
+input double InpTrailingTpActivationPct = ${mqlNumber(strategy.risk.trailingTakeProfitActivationPct)};   // % a favor antes de arrastrar el objetivo
 input int    InpMaxBars        = ${barsDefault};      // Cierre por tiempo en velas (0 = sin límite)
 input long   InpMagic          = 20261025; // Magic number
 input int    InpSlippagePoints = 10;       // Deslizamiento máximo (puntos)
@@ -670,7 +675,7 @@ ${signalFunction("ExitShort", strategy.exit.short)}
 //+------------------------------------------------------------------+
 void ManageStop()
 {
-   if(InpTrailingMode == ORYON_TRAIL_NONE && !InpBreakeven) return;
+   if(InpTrailingMode == ORYON_TRAIL_NONE && !InpBreakeven && InpTrailingTpMode == ORYON_TRAIL_NONE) return;
    if(!SelectMyPosition()) return;
 
    bool isLong = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY;
@@ -720,15 +725,47 @@ void ManageStop()
             : (isLong ? MathMax(candidate, trail) : MathMin(candidate, trail));
    }
 
-   if(candidate <= 0.0) return;
-   bool tighter = currentSl <= 0.0 ||
-      (isLong ? candidate > currentSl : candidate < currentSl);
-   bool validSide = isLong ? candidate < price : candidate > price;
-   if(!tighter || !validSide) return;
+   // Trailing del objetivo: lo aleja a favor, nunca lo acerca.
+   double target = currentTp;
+   if(InpTrailingTpMode != ORYON_TRAIL_NONE &&
+      (InpTrailingTpActivationPct <= 0.0 || moved >= InpTrailingTpActivationPct))
+   {
+      double tpTrail = 0.0;
+      if(InpTrailingTpMode == ORYON_TRAIL_PERCENT && InpTrailingTpPct > 0.0)
+         tpTrail = isLong ? best * (1.0 + InpTrailingTpPct / 100.0)
+                          : best * (1.0 - InpTrailingTpPct / 100.0);
+      else if(InpTrailingTpMode == ORYON_TRAIL_ATR)
+      {
+         double atrTp = OryonAtr(InpTrailingTpAtrPeriod, 1);
+         if(atrTp > 0.0)
+            tpTrail = isLong ? best + atrTp * InpTrailingTpAtrMultiple
+                             : best - atrTp * InpTrailingTpAtrMultiple;
+      }
+      if(tpTrail > 0.0)
+      {
+         bool betterTp = currentTp <= 0.0 ||
+            (isLong ? tpTrail > currentTp : tpTrail < currentTp);
+         if(betterTp) target = NormalizeDouble(tpTrail, _Digits);
+      }
+   }
 
-   double stop = NormalizeDouble(candidate, _Digits);
-   if(!trade.PositionModify(_Symbol, stop, currentTp))
-      Print("Oryon: no se pudo arrastrar el stop a ", stop, ": ", trade.ResultComment());
+   double stop = currentSl;
+   if(candidate > 0.0)
+   {
+      bool tighter = currentSl <= 0.0 ||
+         (isLong ? candidate > currentSl : candidate < currentSl);
+      bool validSide = isLong ? candidate < price : candidate > price;
+      if(tighter && validSide)
+         stop = NormalizeDouble(candidate, _Digits);
+   }
+
+   bool changed = (stop != currentSl && stop > 0.0) || (target != currentTp && target > 0.0);
+   if(!changed) return;
+
+   double finalStop = stop > 0.0 ? stop : currentSl;
+   double finalTp = target > 0.0 ? target : currentTp;
+   if(!trade.PositionModify(_Symbol, finalStop, finalTp))
+      Print("Oryon: no se pudo arrastrar stop/objetivo: ", trade.ResultComment());
 }
 
 //+------------------------------------------------------------------+

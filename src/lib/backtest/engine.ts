@@ -3,7 +3,12 @@ import type { Strategy } from "@/lib/strategy/schema";
 import { evaluateGroup } from "@/lib/backtest/evaluate";
 import { computeIndicatorMap } from "@/lib/backtest/indicators";
 import { computeMetrics } from "@/lib/backtest/metrics";
-import { atrAt, buildExitPlan, manageStop } from "@/lib/strategy/exits";
+import {
+  atrAt,
+  buildExitPlan,
+  manageStop,
+  manageTarget,
+} from "@/lib/strategy/exits";
 import type {
   BacktestOptions,
   BacktestResult,
@@ -202,6 +207,21 @@ export function runBacktest(
         stopPrice: position.stopPrice,
         atr,
       });
+
+      // Trailing take profit: arrastra el objetivo a favor.
+      const needsTpAtr = strategy.risk.trailingTakeProfitMode === "atr";
+      const tpAtr = needsTpAtr
+        ? atrAt(candles, i, strategy.risk.trailingTakeProfitAtrPeriod)
+        : null;
+      const nextTarget = manageTarget({
+        risk: strategy.risk,
+        side: position.side,
+        entry: position.entryPrice,
+        bestPrice: position.bestPrice,
+        targetPrice: position.targetPrice,
+        atr: tpAtr,
+      });
+      if (nextTarget !== null) position.targetPrice = nextTarget;
     }
 
     if (!position) {

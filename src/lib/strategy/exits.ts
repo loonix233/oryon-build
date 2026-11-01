@@ -328,6 +328,54 @@ export function manageStop(input: ManageStopInput): number | null {
   return decimals === null ? next : round(next, decimals);
 }
 
+export interface ManageTargetInput {
+  risk: Strategy["risk"];
+  side: ExitSide;
+  entry: number;
+  bestPrice: number;
+  targetPrice: number | null;
+  atr?: number | null;
+  digits?: number;
+}
+
+export function manageTarget(input: ManageTargetInput): number | null {
+  const { risk, side, entry, bestPrice, targetPrice, atr, digits } = input;
+  if (targetPrice === null) return null;
+
+  const mode = risk.trailingTakeProfitMode ?? "none";
+  if (mode === "none") return targetPrice;
+
+  const activation = risk.trailingTakeProfitActivationPct ?? 0;
+  const moved = favorablePct(side, entry, bestPrice);
+  if (activation > 0 && moved < activation) return targetPrice;
+
+  let candidate: number | null = null;
+  if (mode === "percent" && risk.trailingTakeProfitPct > 0) {
+    candidate = side === "long"
+      ? bestPrice * (1 + risk.trailingTakeProfitPct / 100)
+      : bestPrice * (1 - risk.trailingTakeProfitPct / 100);
+  } else if (
+    mode === "atr" &&
+    atr !== null &&
+    atr !== undefined &&
+    atr > 0
+  ) {
+    candidate = side === "long"
+      ? bestPrice + atr * risk.trailingTakeProfitAtrMultiple
+      : bestPrice - atr * risk.trailingTakeProfitAtrMultiple;
+  }
+
+  if (candidate === null) return targetPrice;
+
+  const better = side === "long"
+    ? candidate > targetPrice
+    : candidate < targetPrice;
+  if (!better) return targetPrice;
+
+  const decimals = clampDigits(digits);
+  return decimals === null ? candidate : round(candidate, decimals);
+}
+
 /** Mejor cierre entre la entrada y la vela actual, para el trailing. */
 export function bestPriceSince(
   candles: Candle[],

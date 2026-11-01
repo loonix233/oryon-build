@@ -130,6 +130,14 @@ export const riskSchema = z.object({
   /** % de recorrido a favor antes de empezar a arrastrar. 0 = desde ya. */
   trailingActivationPct: z.number().min(0).max(100).default(0),
 
+  /** Trailing take profit: arrastra el objetivo a favor cuando el precio avanza. */
+  trailingTakeProfitMode: trailingModeSchema.default("none"),
+  trailingTakeProfitPct: z.number().min(0.01).max(100).default(2),
+  trailingTakeProfitAtrPeriod: z.number().int().min(1).max(200).default(14),
+  trailingTakeProfitAtrMultiple: z.number().min(0.1).max(20).default(3),
+  /** % de recorrido a favor antes de empezar a arrastrar el objetivo. 0 = desde ya. */
+  trailingTakeProfitActivationPct: z.number().min(0).max(100).default(0),
+
   /** Breakeven: mueve el stop a la entrada (o un poco mejor) al ganar X %. */
   breakevenEnabled: z.boolean().default(false),
   breakevenTriggerPct: z.number().min(0).max(100).default(1),
@@ -194,6 +202,11 @@ export const DEFAULT_RISK: Strategy["risk"] = {
   trailingAtrPeriod: 14,
   trailingAtrMultiple: 1.5,
   trailingActivationPct: 0,
+  trailingTakeProfitMode: "none",
+  trailingTakeProfitPct: 2,
+  trailingTakeProfitAtrPeriod: 14,
+  trailingTakeProfitAtrMultiple: 3,
+  trailingTakeProfitActivationPct: 0,
   breakevenEnabled: false,
   breakevenTriggerPct: 1,
   breakevenOffsetPct: 0.05,

@@ -1021,6 +1021,125 @@ export function StrategyLab({
                     </Field>
                   </>
                 ) : null}
+
+                <label className="field flex min-h-[34px] cursor-pointer items-center gap-2 sm:col-span-2">
+                  <input
+                    type="checkbox"
+                    checked={
+                      (strategy.risk.trailingTakeProfitMode ?? "none") !== "none"
+                    }
+                    onChange={(event) =>
+                      updateRisk(
+                        "trailingTakeProfitMode",
+                        event.target.checked ? "percent" : "none",
+                      )
+                    }
+                    className="h-3.5 w-3.5 shrink-0 accent-[#1c4a3a]"
+                  />
+                  <span className="flex items-center gap-1.5 text-[12px] leading-snug text-ink/85">
+                    Arrastrar el objetivo (trailing take profit)
+                    <FieldHelp
+                      text="Cuando la operación va a favor, el objetivo se aleja del precio para capturar más beneficio. Solo se mueve a favor, nunca se acerca."
+                      label="Qué es el trailing take profit"
+                    />
+                  </span>
+                </label>
+
+                {(strategy.risk.trailingTakeProfitMode ?? "none") !== "none" ? (
+                  <>
+                    <Field label="Modo objetivo" help={HELP.lab.trailingMode}>
+                      <select
+                        className="field"
+                        value={strategy.risk.trailingTakeProfitMode ?? "percent"}
+                        onChange={(event) =>
+                          updateRisk(
+                            "trailingTakeProfitMode",
+                            event.target.value as Strategy["risk"]["trailingTakeProfitMode"],
+                          )
+                        }
+                      >
+                        <option value="percent">Porcentaje</option>
+                        <option value="atr">ATR (volatilidad)</option>
+                      </select>
+                    </Field>
+                    <Field
+                      label="Activar tras (%)"
+                      help={HELP.lab.trailingActivation}
+                    >
+                      <NumberInput
+                        value={
+                          strategy.risk.trailingTakeProfitActivationPct ?? 0
+                        }
+                        onChange={(value) =>
+                          updateRisk(
+                            "trailingTakeProfitActivationPct",
+                            value ?? 0,
+                          )
+                        }
+                        step={0.1}
+                      />
+                    </Field>
+
+                    {(strategy.risk.trailingTakeProfitMode ?? "percent") ===
+                    "percent" ? (
+                      <Field
+                        label="Distancia (%)"
+                        help={HELP.lab.trailingMode}
+                      >
+                        <NumberInput
+                          value={strategy.risk.trailingTakeProfitPct ?? 2}
+                          onChange={(value) =>
+                            updateRisk(
+                              "trailingTakeProfitPct",
+                              value ?? 2,
+                            )
+                          }
+                          step={0.1}
+                        />
+                      </Field>
+                    ) : null}
+
+                    {(strategy.risk.trailingTakeProfitMode ?? "percent") ===
+                    "atr" ? (
+                      <>
+                        <Field
+                          label="ATR (velas)"
+                          help={HELP.lab.trailingMode}
+                        >
+                          <NumberInput
+                            value={
+                              strategy.risk.trailingTakeProfitAtrPeriod ?? 14
+                            }
+                            onChange={(value) =>
+                              updateRisk(
+                                "trailingTakeProfitAtrPeriod",
+                                value ?? 14,
+                              )
+                            }
+                            integer
+                          />
+                        </Field>
+                        <Field
+                          label="Múltiplo ATR"
+                          help={HELP.lab.trailingMode}
+                        >
+                          <NumberInput
+                            value={
+                              strategy.risk.trailingTakeProfitAtrMultiple ?? 3
+                            }
+                            onChange={(value) =>
+                              updateRisk(
+                                "trailingTakeProfitAtrMultiple",
+                                value ?? 3,
+                              )
+                            }
+                            step={0.1}
+                          />
+                        </Field>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
               </div>
             </div>
 

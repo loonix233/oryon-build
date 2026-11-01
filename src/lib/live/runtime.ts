@@ -28,6 +28,7 @@ import {
   bestPriceSince,
   buildExitPlan,
   manageStop,
+  manageTarget,
 } from "@/lib/strategy/exits";
 
 const TICK_MS = 30_000;
@@ -843,7 +844,9 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     // se aplica antes de comprobar las salidas de esta vela.
     if (
       position &&
-      (strategy.risk.trailingMode !== "none" || strategy.risk.breakevenEnabled)
+      (strategy.risk.trailingMode !== "none" ||
+        strategy.risk.breakevenEnabled ||
+        (strategy.risk.trailingTakeProfitMode ?? "none") !== "none")
     ) {
       const best =
         bestPriceSince(
@@ -856,6 +859,15 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         strategy.risk.trailingMode === "atr"
           ? atrAt(candles, signalIndex - 1, strategy.risk.trailingAtrPeriod)
           : null;
+      const tpAtr =
+        strategy.risk.trailingTakeProfitMode === "atr"
+          ? atrAt(
+              candles,
+              signalIndex - 1,
+              strategy.risk.trailingTakeProfitAtrPeriod,
+            )
+          : null;
+
       const nextStop = manageStop({
         risk: strategy.risk,
         side: position.side,
@@ -866,48 +878,84 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         digits: symbol.digits,
       });
 
-      if (
-        nextStop !== null &&
-        stopIsTighter(position.sl, nextStop, position.side)
-      ) {
+      const nextTarget = manageTarget({
+        risk: strategy.risk,
+        side: position.side,
+        entry: position.entryPrice,
+        bestPrice: best,
+        targetPrice: position.tp,
+        atr: tpAtr,
+        digits: symbol.digits,
+      });
+
+      const stopChanged =
+        nextStop !== null && stopIsTighter(position.sl, nextStop, position.side);
+      const targetChanged =
+        nextTarget !== null && nextTarget !== position.tp;
+
+      if (stopChanged || targetChanged) {
+        const newSl = stopChanged ? nextStop : position.sl;
+        const newTp = targetChanged ? nextTarget : position.tp;
         if (position.source === "live") {
           try {
             const modified = await bridgeModify({
               ticket: Number(position.ticket),
-              sl: nextStop,
-              tp: position.tp ?? null,
+              sl: newSl ?? null,
+              tp: newTp ?? null,
             });
             if (modified.ok) {
-              position.sl = nextStop;
-              await prisma.liveOrder.updateMany({
-                where: {
-                  deploymentId,
-                  status: "open",
-                  ticket: position.ticket,
-                },
-                data: { sl: nextStop },
-              });
+              if (stopChanged) {
+                position.sl = newSl;
+                await prisma.liveOrder.updateMany({
+                  where: {
+                    deploymentId,
+                    status: "open",
+                    ticket: position.ticket,
+                  },
+                  data: { sl: newSl },
+                });
+              }
+              if (targetChanged) {
+                position.tp = newTp;
+                await prisma.liveOrder.updateMany({
+                  where: {
+                    deploymentId,
+                    status: "open",
+                    ticket: position.ticket,
+                  },
+                  data: { tp: newTp },
+                });
+              }
               await logEvent(
                 deploymentId,
                 "info",
-                `Stop arrastrado a ${nextStop}.`,
-                { sl: nextStop },
+                `Stop/objetivo actualizados: SL ${newSl}, TP ${newTp}.`,
+                { sl: newSl, tp: newTp },
               );
             }
           } catch {
-            // Si el bróker rechaza el cambio, el stop anterior sigue protegiendo.
+            // Si el bróker rechaza el cambio, los valores anteriores siguen.
           }
         } else {
-          position.sl = nextStop;
-          await prisma.liveOrder.updateMany({
-            where: { deploymentId, status: "open" },
-            data: { sl: nextStop },
-          });
+          if (stopChanged) {
+            position.sl = newSl;
+            await prisma.liveOrder.updateMany({
+              where: { deploymentId, status: "open" },
+              data: { sl: newSl },
+            });
+          }
+          if (targetChanged) {
+            position.tp = newTp;
+            await prisma.liveOrder.updateMany({
+              where: { deploymentId, status: "open" },
+              data: { tp: newTp },
+            });
+          }
           await logEvent(
             deploymentId,
             "info",
-            `Stop simulado arrastrado a ${nextStop}.`,
-            { sl: nextStop },
+            `Stop/objetivo simulados actualizados: SL ${newSl}, TP ${newTp}.`,
+            { sl: newSl, tp: newTp },
           );
         }
       }
