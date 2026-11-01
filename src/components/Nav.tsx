@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/copy", label: "Copy" },
   { href: "/operar", label: "Operar" },
   { href: "/bot", label: "Piloto" },
+  { href: "/contacto", label: "Contacto" },
 ];
 
 export async function Nav() {
