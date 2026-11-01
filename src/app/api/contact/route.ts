@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 /**
  * Rate limiter en memoria: 1 mensaje por hora por clave (IP o usuario).
  * En Vercel (serverless) el estado no persiste entre instancias, pero
- * sirve como protecciÃƒÂ³n bÃƒÂ¡sica.
+ * sirve como protecciÃ³n bÃ¡sica.
  */
 const lastSent = new Map<string, number>();
 const ONE_HOUR = 60 * 60 * 1000;
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "JSON no vÃƒÂ¡lido." }, { status: 400 });
+    return NextResponse.json({ error: "JSON no valido." }, { status: 400 });
   }
 
   const payload = body as {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   }
   if (!email || !email.includes("@")) {
     return NextResponse.json(
-      { error: "Escribe un correo vÃƒÂ¡lido." },
+      { error: "Escribe un correo valido." },
       { status: 400 },
     );
   }
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   }
   if (message.length > 2000) {
     return NextResponse.json(
-      { error: "El mensaje es demasiado largo (mÃƒÂ¡ximo 2000 caracteres)." },
+      { error: "El mensaje es demasiado largo (maximo 2000 caracteres)." },
       { status: 400 },
     );
   }
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 
   lastSent.set(key, now);
 
-  // Limpieza periÃƒÂ³dica para no crecer indefinidamente.
+  // Limpieza periodica para no crecer indefinidamente.
   if (lastSent.size > 1000) {
     const cutoff = now - ONE_HOUR;
     for (const [k, v] of lastSent) {
@@ -102,10 +102,10 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("[contact]", error);
-    // Revertir el rate limit si el envÃƒÂ­o falla.
+    // Revertir el rate limit si el envio falla.
     lastSent.delete(key);
     return NextResponse.json(
-      { error: "No se pudo enviar el mensaje. IntÃƒÂ©ntalo mÃƒÂ¡s tarde." },
+      { error: "No se pudo enviar el mensaje. Intentarlo mas tarde." },
       { status: 500 },
     );
   }
