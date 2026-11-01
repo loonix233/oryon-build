@@ -29,7 +29,7 @@ export function ContactForm() {
       }
 
       setStatus("ok");
-      setFeedback(data.message ?? "Mensaje enviado.");
+      setFeedback(data.message ?? "Mensaje enviado. Te responderé pronto.");
       setName("");
       setEmail("");
       setMessage("");
@@ -101,11 +101,7 @@ export function ContactForm() {
 
       {feedback ? (
         <p
-          className={`rounded-lg border px-4 py-2.5 text-[12px] leading-relaxed ${
-            status === "ok"
-              ? "border-up/40 bg-up/10 text-up"
-              : "border-down/40 bg-down/5 text-down"
-          }`}
+          className={`rounded-lg border px-4 py-2.5 text-[12px] leading-relaxed ${status === "ok" ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/5 text-down"}`}
         >
           {feedback}
         </p>
