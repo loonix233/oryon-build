@@ -88,7 +88,7 @@ export async function POST(request: Request) {
 
   try {
     await sendEmail({
-      to: "hugo@gmail.com",
+      to: "hugo.losilla09@gmail.com",
       subject: `[Oryon Contacto] ${name} <${email}>`,
       text: [
         `Nombre: ${name}`,
