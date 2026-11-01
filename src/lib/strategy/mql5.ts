@@ -6,12 +6,12 @@ import type {
 } from "@/lib/strategy/schema";
 
 /**
- * Exportacin a MQL5.
+ * Exportación a MQL5.
  *
- * Genera un expert advisor legible a partir de la misma definicin que usa el
- * editor y el motor. No intenta ser una traduccin byte a byte del backtest:
- * el EA opera con el brker (ejecucin a mercado, stops del lado del servidor),
- * as que el resultado puede diferir. Las advertencias se muestran en la UI.
+ * Genera un expert advisor legible a partir de la misma definición que usa el
+ * editor y el motor. No intenta ser una traducción byte a byte del backtest:
+ * el EA opera con el bróker (ejecución a mercado, stops del lado del servidor),
+ * así que el resultado puede diferir. Las advertencias se muestran en la UI.
  */
 
 const TIMEFRAME: Record<Strategy["timeframe"], string> = {
@@ -74,13 +74,14 @@ function slug(value: string): string {
 }
 
 /**
- * MetaEditor es ms feliz con ASCII puro. Los acentos solo aparecen en
- * comentarios y mensajes, as que se transliteran sin tocar la lgica.
+ * MetaEditor es más feliz con ASCII puro. Los acentos solo aparecen en
+ * comentarios y mensajes, así que se transliteran sin tocar la lógica.
  */
 function ascii(value: string): string {
   return value
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/·/g, "-");
 }
 
 function operandExpr(operand: Operand, shift: number): string {
@@ -111,7 +112,7 @@ function operandExpr(operand: Operand, shift: number): string {
   }
 }
 
-/** Velas mximas que necesita una ruptura para poder evaluarse. */
+/** Velas máximas que necesita una ruptura para poder evaluarse. */
 function patternBars(group: ConditionGroup | null): number {
   if (!group) return 0;
   let max = 0;
@@ -269,21 +270,21 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
     ) + 3;
 
   warnings.push(
-    "El tamao se calcula como % del equity convertido a lotes con el contrato del smbolo; tu brker puede redondear o exigir mnimos distintos. Con cuentas pequeas el clculo puede quedar por debajo del lote mnimo y el EA no abrir la operacin.",
-    "Spread, comisin y slippage no se configuran en el EA: ajstalos en el Strategy Tester o en las condiciones de tu brker.",
-    "El EA entra a mercado al abrir la vela siguiente; Oryon ejecuta al cierre de la vela de seal. Los precios pueden diferir por el hueco de apertura.",
-    "El stop y el objetivo los gestiona el brker. Si una vela toca ambos, el resultado puede no coincidir con el motor de Oryon.",
+    "El tamaño se calcula como % del equity convertido a lotes con el contrato del símbolo; tu bróker puede redondear o exigir mínimos distintos. Con cuentas pequeñas el cálculo puede quedar por debajo del lote mínimo y el EA no abrirá la operación.",
+    "Spread, comisión y slippage no se configuran en el EA: ajústalos en el Strategy Tester o en las condiciones de tu bróker.",
+    "El EA entra a mercado al abrir la vela siguiente; Oryon ejecuta al cierre de la vela de señal. Los precios pueden diferir por el hueco de apertura.",
+    "El stop y el objetivo los gestiona el bróker. Si una vela toca ambos, el resultado puede no coincidir con el motor de Oryon.",
   );
 
   if (strategy.direction === "both" && strategy.reverseOnOpposite) {
     warnings.push(
-      "Con reversin activada, una seal contraria cierra la posicin y abre la opuesta en la misma vela. Comprueba si tu cuenta es netting o hedging.",
+      "Con reversión activada, una señal contraria cierra la posición y abre la opuesta en la misma vela. Comprueba si tu cuenta es netting o hedging.",
     );
   }
 
   if (strategy.market === "forex") {
     warnings.push(
-      `El EA opera el smbolo del grfico, no ${strategy.symbol} de forma fija. Adjntalo al equivalente exacto de tu brker (por ejemplo, EURUSD.a).`,
+      `El EA opera el símbolo del gráfico, no «${strategy.symbol}» de forma fija. Adjúntalo al equivalente exacto de tu bróker (por ejemplo, EURUSD.a).`,
     );
   }
 
@@ -373,13 +374,13 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
 
   const reversalBlock =
     reversalLines.length > 0
-      ? `\n   // Reversin en seal contraria.\n${reversalLines.join("\n")}\n`
+      ? `\n   // Reversión en señal contraria.\n${reversalLines.join("\n")}\n`
       : "";
 
   const code = `//+------------------------------------------------------------------+
 //| oryon_${slug(strategy.name)}.mq5
 //| Generado por Oryon. Estrategia como datos, no como promesas.
-//| Revisa el cdigo y prubalo en el Strategy Tester antes de operar.
+//| Revisa el código y pruébalo en el Strategy Tester antes de operar.
 //+------------------------------------------------------------------+
 #property copyright "Oryon"
 #property version   "1.00"
@@ -389,13 +390,13 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
 #include <Trade\\Trade.mqh>
 
 //--- Estrategia: ${name}
-//--- Smbolo de referencia: ${strategy.symbol}  ${strategy.market}  ${strategy.timeframe}
+//--- Símbolo de referencia: ${strategy.symbol} · ${strategy.market} · ${strategy.timeframe}
 
 enum ENUM_ORYON_EXIT
 {
    ORYON_PERCENT = 0,   // Porcentaje del precio
-   ORYON_ATR     = 1,   // Mltiplo de ATR
-   ORYON_SWING   = 2,   // Detrs del ltimo swing
+   ORYON_ATR     = 1,   // Múltiplo de ATR
+   ORYON_SWING   = 2,   // Detrás del último swing
    ORYON_NONE    = 3    // Sin stop / sin objetivo
 };
 
@@ -403,26 +404,26 @@ enum ENUM_ORYON_TRAIL
 {
    ORYON_TRAIL_NONE    = 0,   // Sin trailing
    ORYON_TRAIL_PERCENT = 1,   // Porcentaje
-   ORYON_TRAIL_ATR     = 2    // Mltiplo de ATR
+   ORYON_TRAIL_ATR     = 2    // Múltiplo de ATR
 };
 
-input double InpRiskPercent    = ${mqlNumber(strategy.risk.positionSizePct)};   // % del equity por operacin
-input ENUM_ORYON_EXIT InpStopMode = ${stopMode}; // Patrn del stop
+input double InpRiskPercent    = ${mqlNumber(strategy.risk.positionSizePct)};   // % del equity por operación
+input ENUM_ORYON_EXIT InpStopMode = ${stopMode}; // Patrón del stop
 input double InpStopLossPct    = ${mqlNumber(stopDefault)};   // Stop en % (reserva y modo porcentaje)
 input int    InpStopAtrPeriod  = ${strategy.risk.stopLossAtrPeriod};      // Periodo ATR del stop
-input double InpStopAtrMultiple = ${mqlNumber(strategy.risk.stopLossAtrMultiple)};   // Mltiplo ATR del stop
+input double InpStopAtrMultiple = ${mqlNumber(strategy.risk.stopLossAtrMultiple)};   // Múltiplo ATR del stop
 input int    InpStopLookback   = ${strategy.risk.stopLossLookback};      // Velas del swing del stop
 input double InpStopBufferPct  = ${mqlNumber(strategy.risk.stopLossBufferPct)};   // Margen del swing del stop (%)
-input ENUM_ORYON_EXIT InpTargetMode = ${targetMode}; // Patrn del objetivo
+input ENUM_ORYON_EXIT InpTargetMode = ${targetMode}; // Patrón del objetivo
 input double InpTakeProfitPct  = ${mqlNumber(targetDefault)};   // Objetivo en % (reserva y modo porcentaje)
 input int    InpTargetAtrPeriod = ${strategy.risk.takeProfitAtrPeriod};      // Periodo ATR del objetivo
-input double InpTargetAtrMultiple = ${mqlNumber(strategy.risk.takeProfitAtrMultiple)};   // Mltiplo ATR del objetivo
+input double InpTargetAtrMultiple = ${mqlNumber(strategy.risk.takeProfitAtrMultiple)};   // Múltiplo ATR del objetivo
 input int    InpTargetLookback = ${strategy.risk.takeProfitLookback};      // Velas del swing del objetivo
 input double InpTargetBufferPct = ${mqlNumber(strategy.risk.takeProfitBufferPct)};   // Margen del swing del objetivo (%)
 input ENUM_ORYON_TRAIL InpTrailingMode = ${trailingMode}; // Trailing stop
 input double InpTrailingPct    = ${mqlNumber(strategy.risk.trailingPct)};   // Trailing por porcentaje
 input int    InpTrailingAtrPeriod = ${strategy.risk.trailingAtrPeriod};      // Periodo ATR del trailing
-input double InpTrailingAtrMultiple = ${mqlNumber(strategy.risk.trailingAtrMultiple)};   // Mltiplo ATR del trailing
+input double InpTrailingAtrMultiple = ${mqlNumber(strategy.risk.trailingAtrMultiple)};   // Múltiplo ATR del trailing
 input double InpTrailingActivationPct = ${mqlNumber(strategy.risk.trailingActivationPct)};   // % a favor antes de arrastrar
 input bool   InpBreakeven      = ${strategy.risk.breakevenEnabled ? "true" : "false"};      // Mover el stop a la entrada
 input double InpBreakevenTriggerPct = ${mqlNumber(strategy.risk.breakevenTriggerPct)};   // % a favor para breakeven
@@ -430,11 +431,11 @@ input double InpBreakevenOffsetPct = ${mqlNumber(strategy.risk.breakevenOffsetPc
 input ENUM_ORYON_TRAIL InpTrailingTpMode = ${strategy.risk.trailingTakeProfitMode === "percent" ? "ORYON_TRAIL_PERCENT" : strategy.risk.trailingTakeProfitMode === "atr" ? "ORYON_TRAIL_ATR" : "ORYON_TRAIL_NONE"}; // Trailing del objetivo
 input double InpTrailingTpPct    = ${mqlNumber(strategy.risk.trailingTakeProfitPct)};   // Distancia del trailing del objetivo (%)
 input int    InpTrailingTpAtrPeriod = ${strategy.risk.trailingTakeProfitAtrPeriod};      // Periodo ATR del trailing del objetivo
-input double InpTrailingTpAtrMultiple = ${mqlNumber(strategy.risk.trailingTakeProfitAtrMultiple)};   // Multiplo ATR del trailing del objetivo
+input double InpTrailingTpAtrMultiple = ${mqlNumber(strategy.risk.trailingTakeProfitAtrMultiple)};   // M�ltiplo ATR del trailing del objetivo
 input double InpTrailingTpActivationPct = ${mqlNumber(strategy.risk.trailingTakeProfitActivationPct)};   // % a favor antes de arrastrar el objetivo
-input int    InpMaxBars        = ${barsDefault};      // Cierre por tiempo en velas (0 = sin lmite)
+input int    InpMaxBars        = ${barsDefault};      // Cierre por tiempo en velas (0 = sin límite)
 input long   InpMagic          = 20261025; // Magic number
-input int    InpSlippagePoints = 10;       // Deslizamiento mximo (puntos)
+input int    InpSlippagePoints = 10;       // Deslizamiento máximo (puntos)
 
 const ENUM_TIMEFRAMES TF = ${tf};
 const int MIN_BARS = ${minBars};
@@ -498,7 +499,7 @@ void CloseCurrent()
 {
    ulong ticket = (ulong)PositionGetInteger(POSITION_TICKET);
    if(!trade.PositionClose(ticket))
-      Print("Oryon: no se pudo cerrar la posicin ", ticket, ": ", trade.ResultComment());
+      Print("Oryon: no se pudo cerrar la posición ", ticket, ": ", trade.ResultComment());
 }
 
 //+------------------------------------------------------------------+
@@ -573,7 +574,7 @@ double OryonStopPrice(bool isLong, double price)
                        : level * (1.0 + InpStopBufferPct / 100.0);
    }
 
-   // Si el patrn no dio un precio vlido, el porcentaje hace de reserva.
+   // Si el patrón no dio un precio válido, el porcentaje hace de reserva.
    if(stop <= 0.0 || (isLong && stop >= price) || (!isLong && stop <= price))
    {
       if(InpStopLossPct > 0.0)
@@ -631,7 +632,7 @@ void OpenTrade(bool isLong)
    double lots = NormalizeLots(notional / (price * contract));
    if(lots <= 0.0)
    {
-      Print("Oryon: el tamao calculado es menor que el lote mnimo del smbolo.");
+      Print("Oryon: el tamaño calculado es menor que el lote mínimo del símbolo.");
       return;
    }
 

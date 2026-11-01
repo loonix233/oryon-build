@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "JSON no valido." }, { status: 400 });
+    return NextResponse.json({ error: "JSON no válido." }, { status: 400 });
   }
 
   const payload = body as {
@@ -34,13 +34,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Escribe tu nombre." }, { status: 400 });
   }
   if (!email || !email.includes("@")) {
-    return NextResponse.json({ error: "Escribe un correo valido." }, { status: 400 });
+    return NextResponse.json({ error: "Escribe un correo válido." }, { status: 400 });
   }
   if (!message || message.length < 10) {
     return NextResponse.json({ error: "El mensaje debe tener al menos 10 caracteres." }, { status: 400 });
   }
   if (message.length > 2000) {
-    return NextResponse.json({ error: "El mensaje es demasiado largo (maximo 2000 caracteres)." }, { status: 400 });
+    return NextResponse.json({ error: "El mensaje es demasiado largo (máximo 2000 caracteres)." }, { status: 400 });
   }
 
   const key = clientKey(request);
@@ -84,10 +84,10 @@ export async function POST(request: Request) {
     console.error("[contact]", error);
     lastSent.delete(key);
     return NextResponse.json(
-      { error: "No se pudo enviar el mensaje. Intentarlo mas tarde." },
+      { error: "No se pudo enviar el mensaje. Inténtalo más tarde." },
       { status: 500 },
     );
   }
 
-  return NextResponse.json({ ok: true, message: "Mensaje enviado. Te respondere pronto." });
+  return NextResponse.json({ ok: true, message: "Mensaje enviado. Te responderé pronto." });
 }
