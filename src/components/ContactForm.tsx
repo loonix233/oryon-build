@@ -81,7 +81,7 @@ export function ContactForm() {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           className="field min-h-[120px] resize-none"
-          placeholder="Describe tu problema o sugerenciaâ€¦"
+          placeholder="Describe tu problema o sugerencia..."
           required
           minLength={10}
           maxLength={2000}
@@ -96,7 +96,7 @@ export function ContactForm() {
         disabled={status === "sending"}
         className="self-start rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {status === "sending" ? "Enviandoâ€¦" : "Enviar mensaje"}
+        {status === "sending" ? "EnviandoÃ¢â‚¬Â¦" : "Enviar mensaje"}
       </button>
 
       {feedback ? (
