@@ -339,7 +339,8 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             {money(data.closedPnl)}
           </p>
           <p className="mt-1 font-mono text-[9px] text-muted/70">
-            {data.closedTrades} operaciones
+            {data.closedTrades}{" "}
+            {data.closedTrades === 1 ? "operación" : "operaciones"}
           </p>
         </div>
       </div>

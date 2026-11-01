@@ -222,8 +222,10 @@ async function Operate() {
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3 font-mono text-[9px] text-muted/70">
                   <span>
-                    {deployment.closedTrades} operaciones ·{" "}
-                    {deployment.openOrders} abiertas
+                    {deployment.closedTrades}{" "}
+                    {deployment.closedTrades === 1 ? "operación" : "operaciones"} ·{" "}
+                    {deployment.openOrders}{" "}
+                    {deployment.openOrders === 1 ? "abierta" : "abiertas"}
                   </span>
                   <span>
                     {deployment.lastTickAt

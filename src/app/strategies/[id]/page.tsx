@@ -191,7 +191,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                       dd {formatNumber(run.maxDrawdownPct)}%
                     </span>
                     <span className="text-muted">
-                      {run.totalTrades} operaciones
+                      {run.totalTrades}{" "}
+                      {run.totalTrades === 1 ? "operación" : "operaciones"}
                     </span>
                     <span className="text-muted">
                       {run.symbol} · {run.timeframe}

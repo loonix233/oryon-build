@@ -231,8 +231,9 @@ export function TesterPanel({
               dd {formatNumber(run.maxDrawdownPct)}%
             </span>
             <span className="text-muted">
-              {run.totalTrades} operaciones · {formatNumber(run.winRatePct, 0)}%
-              acierto
+              {run.totalTrades}{" "}
+              {run.totalTrades === 1 ? "operación" : "operaciones"} ·{" "}
+              {formatNumber(run.winRatePct, 0)}% acierto
             </span>
             <span className="text-muted">
               PF {formatNumber(run.profitFactor, 2)} · Sharpe{" "}
