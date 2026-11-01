@@ -12,7 +12,15 @@ import { NextResponse, type NextRequest } from "next/server";
  * estrategias, usar la IA, ver el historial y operar siguen cerrados.
  */
 const SESSION_COOKIE = "oryon_session";
-const PUBLIC_PAGES = new Set(["/", "/lab", "/login", "/register", "/recuperar", "/verificar"]);
+const PUBLIC_PAGES = new Set([
+  "/",
+  "/lab",
+  "/login",
+  "/register",
+  "/recuperar",
+  "/verificar",
+  "/contacto",
+]);
 const PUBLIC_PREFIXES = ["/recuperar/"];
 /**
  * El PC no trae cookie de sesión: se identifica con su token de ejecutor.
@@ -37,6 +45,7 @@ const PUBLIC_API = new Set([
   "/api/optimize",
   "/api/optimize/walkforward",
   "/api/optimize/sensitivity",
+  "/api/contact",
 ]);
 
 export function proxy(request: NextRequest) {
