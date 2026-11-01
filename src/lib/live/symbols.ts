@@ -73,6 +73,9 @@ export const MARKET_UNIVERSE: MarketChoice[] = [
   { data: "SOLUSDT", label: "Solana", group: "Cripto" },
   { data: "XRPUSDT", label: "XRP", group: "Cripto" },
   { data: "DOGEUSDT", label: "Dogecoin", group: "Cripto" },
+  { data: "LTCUSDT", label: "Litecoin", group: "Cripto" },
+  { data: "BCHUSDT", label: "Bitcoin Cash", group: "Cripto" },
+  { data: "BNBUSDT", label: "BNB", group: "Cripto" },
 ];
 
 /**
