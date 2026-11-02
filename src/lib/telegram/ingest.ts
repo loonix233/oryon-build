@@ -6,6 +6,7 @@ import {
   parseSignalText,
   type ParsedSignal,
 } from "@/lib/telegram/parse";
+import { bridgeOrder, bridgeClose, bridgeModify, bridgeAccount, bridgePositions, bridgeSymbol, BridgeError } from "@/lib/live/bridge";
 
 /**
  * Recibe un mensaje ya descargado, aplica los dos filtros y lo guarda.
@@ -13,8 +14,8 @@ import {
  * Filtro 1: remitente (y chat) en la lista blanca.
  * Filtro 2: el texto o la imagen se convierte en una orden y se valida.
  *
- * En esta fase no se envía nada al bróker: las órdenes quedan como `parsed`
- * para revisarlas en la bandeja. La ejecución se activa más adelante.
+ * Si el usuario tiene auto-ejecución activada y la confianza supera el umbral,
+ * la orden se envía al bróker automáticamente.
  */
 const SYSTEM_PROMPT = `Eres un extractor de órdenes de trading. Recibes un mensaje de un canal de señales.
 Devuelve SOLO un objeto JSON con esta forma:
@@ -54,6 +55,180 @@ function rejected(parsed: ParsedSignal): boolean {
   );
 }
 
+/** Magic propio para señales de Telegram: distinto del espejo y de los despliegues. */
+const TELEGRAM_MAGIC = 770002;
+
+async function getTelegramAccountSettings(userId: string) {
+  const account = await prisma.telegramAccount.findUnique({
+    where: { userId },
+    select: {
+      autoExecuteEnabled: true,
+      autoExecuteMinConfidence: true,
+      autoExecuteRiskPct: true,
+      autoExecuteMaxPositions: true,
+      autoExecuteAllowReal: true,
+    },
+  });
+  return account ?? {
+    autoExecuteEnabled: false,
+    autoExecuteMinConfidence: 0.5,
+    autoExecuteRiskPct: 1,
+    autoExecuteMaxPositions: 3,
+    autoExecuteAllowReal: false,
+  };
+}
+
+async function executeSignalTrade(
+  userId: string,
+  parsed: ParsedSignal,
+  settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>
+): Promise<{ ok: boolean; error?: string; ticket?: string }> {
+  const { autoExecuteAllowReal, autoExecuteRiskPct, autoExecuteMaxPositions } = settings;
+
+  // Verificar cuenta destino
+  const dest = await bridgeAccount();
+  if (dest.account.trade_mode !== 0 && !autoExecuteAllowReal) {
+    return { ok: false, error: "La cuenta destino es real. Activa 'Permitir cuenta real' en ajustes de Telegram." };
+  }
+
+  // Verificar límite de posiciones abiertas con este magic
+  const positions = await bridgePositions({ magic: TELEGRAM_MAGIC });
+  if (positions.positions.length >= autoExecuteMaxPositions) {
+    return { ok: false, error: `Límite de ${autoExecuteMaxPositions} posiciones simultáneas alcanzado.` };
+  }
+
+  // Obtener info del símbolo para calcular volumen
+  let contractSize = 100_000; // default forex
+  try {
+    const symbolInfo = await bridgeSymbol(parsed.symbol);
+    contractSize = symbolInfo.symbol.contract_size;
+  } catch {
+    // Usar default si no se puede obtener
+  }
+
+  const destEquity = dest.account.equity;
+  const price = parsed.entry ?? (parsed.side === "buy" ? (await bridgeSymbol(parsed.symbol)).tick?.ask : (await bridgeSymbol(parsed.symbol)).tick?.bid) ?? 0;
+  const sl = parsed.sl ?? 0;
+
+  // Calcular volumen basado en riesgo
+  let volume = 0.01;
+  if (price > 0 && sl > 0 && destEquity > 0 && contractSize > 0) {
+    const distance = Math.abs(price - sl);
+    if (distance > 0) {
+      volume = Math.floor((destEquity * autoExecuteRiskPct / 100) / (distance * contractSize) * 100) / 100;
+    }
+  }
+  if (volume < 0.01) volume = 0.01;
+
+  // Ejecutar orden
+  try {
+    const result = await bridgeOrder({
+      symbol: parsed.symbol,
+      side: parsed.side as "buy" | "sell",
+      volume,
+      sl: parsed.sl ?? null,
+      tp: parsed.tp ?? null,
+      magic: TELEGRAM_MAGIC,
+      comment: `tg-signal`.slice(0, 31),
+      deviation: 30,
+    });
+
+    if (!result.ok) {
+      return { ok: false, error: result.comment || "Orden rechazada por el bróker" };
+    }
+
+    return { ok: true, ticket: result.ticket };
+  } catch (error) {
+    if (error instanceof BridgeError) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: false, error: error instanceof Error ? error.message : "Error desconocido al enviar orden" };
+  }
+}
+
+async function executeSignalClose(
+  userId: string,
+  parsed: ParsedSignal,
+  settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>
+): Promise<{ ok: boolean; error?: string }> {
+  const { autoExecuteAllowReal } = settings;
+
+  const dest = await bridgeAccount();
+  if (dest.account.trade_mode !== 0 && !autoExecuteAllowReal) {
+    return { ok: false, error: "La cuenta destino es real. Activa 'Permitir cuenta real' en ajustes de Telegram." };
+  }
+
+  try {
+    if (parsed.symbol) {
+      // Cerrar solo posiciones de ese símbolo con el magic de Telegram
+      const positions = await bridgePositions({ magic: TELEGRAM_MAGIC, symbol: parsed.symbol });
+      for (const pos of positions.positions) {
+        const result = await bridgeClose({ ticket: pos.ticket });
+        if (!result.closed[0]?.ok) {
+          return { ok: false, error: `Error cerrando ${pos.ticket}: ${result.closed[0]?.comment}` };
+        }
+      }
+    } else {
+      // Cerrar todas las posiciones con el magic de Telegram
+      const positions = await bridgePositions({ magic: TELEGRAM_MAGIC });
+      for (const pos of positions.positions) {
+        const result = await bridgeClose({ ticket: pos.ticket });
+        if (!result.closed[0]?.ok) {
+          return { ok: false, error: `Error cerrando ${pos.ticket}: ${result.closed[0]?.comment}` };
+        }
+      }
+    }
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof BridgeError) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: false, error: error instanceof Error ? error.message : "Error desconocido al cerrar" };
+  }
+}
+
+async function executeSignalModify(
+  userId: string,
+  parsed: ParsedSignal,
+  settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>
+): Promise<{ ok: boolean; error?: string }> {
+  const { autoExecuteAllowReal } = settings;
+
+  const dest = await bridgeAccount();
+  if (dest.account.trade_mode !== 0 && !autoExecuteAllowReal) {
+    return { ok: false, error: "La cuenta destino es real. Activa 'Permitir cuenta real' en ajustes de Telegram." };
+  }
+
+  if (!parsed.symbol) {
+    return { ok: false, error: "Se requiere símbolo para modificar" };
+  }
+
+  try {
+    const positions = await bridgePositions({ magic: TELEGRAM_MAGIC, symbol: parsed.symbol });
+    if (positions.positions.length === 0) {
+      return { ok: false, error: "No hay posición abierta para ese símbolo" };
+    }
+
+    // Modificar la primera posición encontrada (o todas)
+    for (const pos of positions.positions) {
+      const result = await bridgeModify({
+        ticket: pos.ticket,
+        sl: parsed.sl ?? null,
+        tp: parsed.tp ?? null,
+      });
+      if (!result.ok) {
+        return { ok: false, error: `Error modificando ${pos.ticket}: ${result.comment}` };
+      }
+    }
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof BridgeError) {
+      return { ok: false, error: error.message };
+    }
+    return { ok: false, error: error instanceof Error ? error.message : "Error desconocido al modificar" };
+  }
+}
+
 export async function ingestSignal(input: {
   userId: string;
   chatId: string;
@@ -78,6 +253,9 @@ export async function ingestSignal(input: {
       chatMatches(sender.chatRef, input.chatId, input.chatTitle),
   );
   if (!allowed) return;
+
+  // Obtener configuración de auto-ejecución del usuario
+  const autoExecSettings = await getTelegramAccountSettings(input.userId);
 
   let parsed: ParsedSignal | null = null;
   let aiError = "";
@@ -159,6 +337,48 @@ export async function ingestSignal(input: {
       ? "rejected"
       : "parsed";
 
+  // Auto-ejecución si está activada y la confianza supera el umbral
+  let executionResult: { ok: boolean; error?: string; ticket?: string } | null = null;
+  let finalStatus = status;
+
+  if (autoExecSettings.autoExecuteEnabled && isOrder(parsed) && !rejected(parsed)) {
+    const meetsThreshold = parsed.confidence >= autoExecSettings.autoExecuteMinConfidence;
+    const hasRequiredData = parsed.action === "open" 
+      ? (parsed.symbol && parsed.side && parsed.entry !== null)
+      : parsed.action === "close"
+        ? true // close puede no tener símbolo (cerrar todo)
+        : parsed.symbol !== ""; // modify requiere símbolo
+
+    if (meetsThreshold && hasRequiredData) {
+      try {
+        switch (parsed.action) {
+          case "open":
+            executionResult = await executeSignalTrade(input.userId, parsed, autoExecSettings);
+            break;
+          case "close":
+            executionResult = await executeSignalClose(input.userId, parsed, autoExecSettings);
+            break;
+          case "modify":
+            executionResult = await executeSignalModify(input.userId, parsed, autoExecSettings);
+            break;
+        }
+
+        if (executionResult?.ok) {
+          finalStatus = "executed";
+          parsed.reason = executionResult.ticket 
+            ? `Ejecutado automáticamente (ticket: ${executionResult.ticket}). ${parsed.reason}`
+            : `Ejecutado automáticamente. ${parsed.reason}`;
+        } else {
+          finalStatus = "error";
+          parsed.reason = `Error en auto-ejecución: ${executionResult?.error}. ${parsed.reason}`;
+        }
+      } catch (error) {
+        finalStatus = "error";
+        parsed.reason = `Excepción en auto-ejecución: ${error instanceof Error ? error.message : "desconocido"}. ${parsed.reason}`;
+      }
+    }
+  }
+
   try {
     await prisma.signal.create({
       data: {
@@ -177,7 +397,7 @@ export async function ingestSignal(input: {
         sl: parsed.sl,
         tp: parsed.tp,
         confidence: parsed.confidence,
-        status,
+        status: finalStatus,
         reason: parsed.reason.slice(0, 300),
       },
     });

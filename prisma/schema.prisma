@@ -513,19 +513,29 @@ model RunnerStrategy {
 /// Cuenta de Telegram del cliente (userbot). La sesión NO se guarda aquí:
 /// vive cifrada en el PC, en la carpeta de datos de la app.
 model TelegramAccount {
-  id         String    @id @default(cuid())
-  userId     String    @unique
-  apiId      Int       @default(0)
-  apiHash    String    @default("")
-  phone      String    @default("")
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  apiId                 Int       @default(0)
+  apiHash               String    @default("")
+  phone                 String    @default("")
   /// disconnected | code | password | connected | error
-  status     String    @default("disconnected")
-  username   String    @default("")
-  lastError  String    @default("")
-  lastSeenAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status                String    @default("disconnected")
+  username              String    @default("")
+  lastError             String    @default("")
+  lastSeenAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Ejecución automática de señales de Telegram
+  autoExecuteEnabled    Boolean   @default(false)
+  /// Umbral mínimo de confianza (0-1) para auto-ejecutar. Ej: 0.5 = 50%
+  autoExecuteMinConfidence Float    @default(0.5)
+  /// Riesgo por operación en % del equity (similar al espejo)
+  autoExecuteRiskPct    Float     @default(1)
+  /// Máximo de posiciones abiertas simultáneas por señales de Telegram
+  autoExecuteMaxPositions Int      @default(3)
+  /// Permitir operar en cuenta real (sin esto solo dry-run)
+  autoExecuteAllowReal  Boolean   @default(false)
 }
 
 /// Personas cuyo mensajes se aceptan. El filtro real es `senderId`; el nombre
