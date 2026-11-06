@@ -40,29 +40,6 @@ interface SignalRow {
   createdAt: string;
 }
 
-interface BotChat {
-  id: string;
-  title: string;
-  type: string;
-}
-
-interface BotSender {
-  id: string;
-  name: string;
-  username: string;
-  chatId: string;
-  chatTitle: string;
-}
-
-interface BotState {
-  active: boolean;
-  username: string;
-  canReadAll: boolean;
-  lastError: string;
-  chats: BotChat[];
-  senders: BotSender[];
-}
-
 interface JoinedChat {
   chatId: string;
   title: string;
@@ -79,9 +56,7 @@ interface StatusPayload {
   userStatus?: string;
   hasUserSession?: boolean;
   reason?: string;
-  mode?: "user" | "bot";
   retentionDays?: number;
-  bot?: BotState | null;
   account: Account | null;
   senders: Sender[];
   signals: SignalRow[];
@@ -133,9 +108,6 @@ export function TelegramPanel() {
   const [number, setNumber] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
-
-  // Bot propio: opcional.
-  const [token, setToken] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [chats, setChats] = useState<JoinedChat[]>([]);
@@ -317,7 +289,7 @@ export function TelegramPanel() {
   const logoutAccount = async () => {
     if (
       !window.confirm(
-        "¿Desconectar Telegram en este PC? Se cerrará la cuenta personal y el bot.",
+        "¿Desconectar Telegram en este PC? Se cerrará la cuenta personal.",
       )
     ) {
       return;
@@ -378,90 +350,6 @@ export function TelegramPanel() {
       await loadChats();
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : "Error.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const connectBot = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const payload = await request("/api/telegram/bot", { token });
-      const bot = payload.bot as
-        | { username?: string; canReadAll?: boolean }
-        | undefined;
-      setNotice(
-        bot?.canReadAll === false
-          ? `Bot @${bot.username ?? ""} conectado. Para grupos, activa «Group Privacy» en @BotFather.`
-          : `Bot @${bot?.username ?? ""} conectado. La cuenta personal sigue leyendo los canales privados.`,
-      );
-      setToken("");
-      await load();
-    } catch (botError) {
-      setError(botError instanceof Error ? botError.message : "Error.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const disconnectBot = async () => {
-    if (
-      !window.confirm(
-        "¿Desconectar solo el bot? La cuenta personal seguirá leyendo tus canales privados.",
-      )
-    ) {
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await request("/api/telegram/bot", undefined, "DELETE");
-      setNotice("Bot desconectado. La cuenta personal sigue activa.");
-      await load();
-    } catch (logoutError) {
-      setError(logoutError instanceof Error ? logoutError.message : "Error.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const allowDetected = async (item: BotSender) => {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await request("/api/telegram/senders", {
-        senderId: item.id,
-        name: item.name,
-        username: item.username,
-        chatRef: item.chatId,
-      });
-      setNotice(`${item.name || item.username || item.id} añadido a la lista.`);
-      await load();
-    } catch (allowError) {
-      setError(allowError instanceof Error ? allowError.message : "Error.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const allowChat = async (item: BotChat) => {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await request("/api/telegram/senders", {
-        chatOnly: true,
-        chatRef: item.id,
-      });
-      setNotice(`Leyendo todo lo que se publique en ${item.title}.`);
-      await load();
-    } catch (allowError) {
-      setError(allowError instanceof Error ? allowError.message : "Error.");
     } finally {
       setBusy(false);
     }
@@ -552,18 +440,9 @@ export function TelegramPanel() {
   };
 
   const account = data?.account ?? null;
-  const bot = data?.bot ?? null;
   const userConnected = Boolean(data?.userConnected);
-  const botActive = Boolean(bot?.active);
-  const connected = Boolean(data?.connected);
   const userStatus = data?.userStatus ?? "disconnected";
   const savedSenders = data?.senders ?? [];
-  const detected = (bot?.senders ?? []).filter(
-    (item) =>
-      !savedSenders.some(
-        (saved) => saved.senderId === item.id && saved.chatRef === item.chatId,
-      ),
-  );
 
   return (
     <section className="card-shadow-sm mb-8 rounded-xl border border-line bg-surface p-5">
@@ -582,21 +461,19 @@ export function TelegramPanel() {
           <p className="mt-2 max-w-2xl text-[12px] leading-[1.7] text-muted">
             Con tu propia cuenta de Telegram, Oryon lee los canales y grupos
             privados donde ya eres miembro. No hay que añadir ningún bot ni
-            hacerlo administrador. El bot es opcional.
+            hacerlo administrador.
           </p>
         </div>
         <span
           className={`rounded-full border px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] ${
-            connected
+            userConnected
               ? "border-up/40 bg-up/10 text-up"
               : "border-line bg-surface-2 text-muted"
           }`}
         >
           {userConnected
             ? `leyendo${account?.username ? ` · @${account.username}` : ""}`
-            : botActive
-              ? `bot conectado${bot?.username ? ` · @${bot.username}` : ""}`
-              : "sin conectar"}
+            : "sin conectar"}
         </span>
       </header>
 
@@ -622,8 +499,8 @@ export function TelegramPanel() {
                   </p>
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted">
                     Leo los canales privados donde ya estás, sin meter ningún bot
-                    ni hacerlo administrador. Si un mensaje llega también por el
-                    bot, se descarta una sola vez.
+                    ni hacerlo administrador. Cada mensaje se procesa una sola vez
+                    aunque llegue repetido.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -840,158 +717,6 @@ export function TelegramPanel() {
             </div>
           ) : null}
 
-          <div className="rounded-lg border border-line bg-surface-2/30 px-4 py-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                  bot propio · opcional
-                </p>
-                <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted">
-                  Solo hace falta si quieres leer chats donde tú no estás. Para
-                  tus canales privados no se necesita: los lee tu cuenta.
-                </p>
-              </div>
-              {botActive ? (
-                <span className="rounded-full border border-up/40 bg-up/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-up">
-                  @{bot?.username || "bot"}
-                </span>
-              ) : null}
-            </div>
-
-            {botActive ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3 py-2">
-                <div>
-                  <p className="font-mono text-[11px] text-ink">
-                    @{bot?.username || "—"}
-                  </p>
-                  <p className="text-[10.5px] text-muted">
-                    {bot?.canReadAll
-                      ? "lee todos los mensajes de los grupos donde está"
-                      : "solo mensajes directos y canales; en grupos, solo los que empiezan por /"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void disconnectBot()}
-                  disabled={busy}
-                  className="rounded-full border border-line px-4 py-1.5 text-[11px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
-                >
-                  Desconectar bot
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={connectBot} className="mt-3 flex flex-col gap-2">
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-                    token del bot
-                  </span>
-                  <input
-                    value={token}
-                    onChange={(event) => setToken(event.target.value)}
-                    className="field max-w-xl font-mono"
-                    placeholder="123456789:AAH…"
-                    spellCheck={false}
-                    autoComplete="off"
-                  />
-                </label>
-                <div>
-                  <button
-                    type="submit"
-                    disabled={busy || token.trim().length < 20}
-                    className="rounded-full border border-line px-4 py-1.5 text-[11.5px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-40"
-                  >
-                    {busy ? "Conectando…" : "Conectar bot"}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {botActive && bot?.lastError ? (
-              <p className="mt-2 text-[11px] text-down">{bot.lastError}</p>
-            ) : null}
-          </div>
-
-          {botActive && bot && (bot.chats.length > 0 || detected.length > 0) ? (
-            <div className="rounded-lg border border-line bg-surface-2/30 px-4 py-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                lo que ve tu bot
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Chats y personas que han escrito desde que el bot está conectado.
-                Para copiar sus señales, permite al trader o elige el chat entero.
-              </p>
-
-              {bot.chats.length > 0 ? (
-                <div className="mt-3 flex flex-col gap-1.5">
-                  {bot.chats.map((item) => {
-                    const readingAll = savedSenders.some(
-                      (saved) =>
-                        saved.senderId === "" && saved.chatRef === item.id,
-                    );
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-[12px] text-ink">
-                            {item.title}
-                          </p>
-                          <p className="truncate font-mono text-[9.5px] text-muted">
-                            {item.type || "chat"} · id {item.id}
-                          </p>
-                        </div>
-                        {readingAll ? (
-                          <span className="rounded-full border border-up/40 bg-up/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-up">
-                            leyendo todo
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void allowChat(item)}
-                            disabled={busy}
-                            className="shrink-0 rounded-full border border-accent/40 px-2.5 py-1 text-[10px] text-accent transition hover:bg-accent/10 disabled:opacity-40"
-                          >
-                            Leer todo este chat
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
-
-              {detected.length > 0 ? (
-                <div className="mt-3 flex flex-col gap-1.5">
-                  {detected.map((item) => (
-                    <div
-                      key={`${item.id}-${item.chatId}`}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-[12px] text-ink">
-                          {item.name || item.username || item.id}
-                        </p>
-                        <p className="truncate font-mono text-[9.5px] text-muted">
-                          @{item.username || "—"} · id {item.id} ·{" "}
-                          {item.chatTitle || item.chatId}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void allowDetected(item)}
-                        disabled={busy}
-                        className="shrink-0 rounded-full border border-accent/40 px-2.5 py-1 text-[10px] text-accent transition hover:bg-accent/10 disabled:opacity-40"
-                      >
-                        Permitir
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
           <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
             <div>
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
@@ -1000,9 +725,7 @@ export function TelegramPanel() {
               <p className="mt-2 text-[11px] leading-relaxed text-muted">
                 {userConnected
                   ? "Con la cuenta personal puedes añadir al trader por su @usuario. Los canales privados que ya lees no necesitan lista blanca."
-                  : botActive
-                    ? "La Bot API no puede buscar @usuarios. Escribe en el grupo y permite al trader desde la lista de arriba, o lee el chat entero."
-                    : "Conecta tu cuenta personal o el bot para gestionar remitentes."}
+                  : "Conecta tu cuenta personal para gestionar remitentes."}
               </p>
 
               <div className="mt-3 flex flex-col gap-1.5">
