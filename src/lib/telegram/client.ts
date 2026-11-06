@@ -31,6 +31,8 @@ interface TelegramState {
   /** Temporizador que revisa los canales públicos en segundo plano. */
   channelTimer?: ReturnType<typeof setTimeout>;
   channelPolling?: boolean;
+  /** Recupera periódicamente lo que el aviso en vivo pudiera perder. */
+  syncTimer?: ReturnType<typeof setTimeout>;
 }
 
 const globalForTelegram = globalThis as unknown as {
@@ -215,6 +217,7 @@ async function finishLogin(client: TelegramClient): Promise<void> {
   }
   await attachListener(client);
   startChannelPoller();
+  startSyncPoller();
 }
 
 /** Paso 2: código recibido. Puede pedir la contraseña de 2FA. */
@@ -272,6 +275,7 @@ export async function submitPassword(
 export async function logoutTelegram(userId?: string): Promise<void> {
   await ensureTelegramSchema();
   stopChannelPoller();
+  stopSyncPoller();
   if (state.client) {
     await state.client.disconnect().catch(() => undefined);
   }
@@ -297,6 +301,7 @@ export async function logoutTelegram(userId?: string): Promise<void> {
 /** Corta la sesión personal sin borrarla (al cambiar al modo bot). */
 export async function pauseTelegramUserbot(): Promise<void> {
   stopChannelPoller();
+  stopSyncPoller();
   if (state.client) {
     await state.client.disconnect().catch(() => undefined);
   }
@@ -341,6 +346,7 @@ export async function resumeTelegram(): Promise<void> {
     state.connectedUserId = account.userId;
     await attachListener(client);
     startChannelPoller();
+    startSyncPoller();
     await saveAccount(account.userId, { status: "connected", username: state.username });
   } catch (error) {
     await saveAccount(account.userId, { status: "error", lastError: describeError(error) });
@@ -888,6 +894,49 @@ export async function syncJoinedChats(
   }
 
   return results;
+}
+
+/**
+ * Red de seguridad del aviso en vivo.
+ *
+ * Si una actualización se pierde (corte de red, suspensión del PC o reconexión
+ * de Telegram), este repaso vuelve a leer los últimos mensajes de los chats
+ * activos. `ingestSignal` descarta lo que ya estaba, así que no duplica nada.
+ */
+const SYNC_POLL_MS = 120_000;
+
+function stopSyncPoller(): void {
+  if (state.syncTimer) clearTimeout(state.syncTimer);
+  state.syncTimer = undefined;
+}
+
+function startSyncPoller(delay = SYNC_POLL_MS): void {
+  if (state.syncTimer) return;
+  if (!state.client || !state.connectedUserId) return;
+
+  const userId = state.connectedUserId;
+  state.syncTimer = setTimeout(() => {
+    state.syncTimer = undefined;
+    void pollSync(userId);
+  }, delay);
+}
+
+async function pollSync(userId: string): Promise<void> {
+  const client = state.client;
+  if (!client || !client.connected || state.connectedUserId !== userId) return;
+
+  try {
+    await syncJoinedChats(userId);
+  } catch (error) {
+    console.warn(
+      "[telegram] no se pudieron recuperar los mensajes:",
+      describeError(error),
+    );
+  } finally {
+    if (state.client === client && state.connectedUserId === userId) {
+      startSyncPoller();
+    }
+  }
 }
 
 /* ------------------------------------------------------------------ *
