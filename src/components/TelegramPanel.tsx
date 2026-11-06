@@ -121,6 +121,7 @@ export function TelegramPanel() {
   } | null>(null);
 
   const chatsLoaded = useRef(false);
+  const caughtUp = useRef(false);
 
   const loadChats = useCallback(async () => {
     try {
@@ -211,6 +212,29 @@ export function TelegramPanel() {
     }
     return payload;
   };
+
+  // Al abrir el panel, recupera lo publicado mientras estaba cerrado. El aviso
+  // en vivo es la vía principal; esto cubre cortes de red o suspensión del PC.
+  useEffect(() => {
+    if (!data?.userConnected) {
+      caughtUp.current = false;
+      return;
+    }
+    if (caughtUp.current) return;
+    caughtUp.current = true;
+
+    const timer = setTimeout(() => {
+      void (async () => {
+        await fetch("/api/telegram/chats/sync", { method: "POST" }).catch(
+          () => null,
+        );
+        await load();
+        await loadChats();
+      })();
+    }, 1_000);
+
+    return () => clearTimeout(timer);
+  }, [data?.userConnected, load, loadChats]);
 
   const startLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -680,8 +704,8 @@ export function TelegramPanel() {
                 canales y grupos privados
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Los canales privados se leen solos. Activa también los grupos que
-                quieras copiar; el resto se ignora.
+                Los canales y grupos donde ya estás se leen solos. Silencia los
+                que no quieras copiar; el resto se ignora.
               </p>
               <div className="mt-3 flex flex-col gap-1.5">
                 {chats.map((chat) => (
@@ -709,7 +733,7 @@ export function TelegramPanel() {
                           : "border-line text-muted hover:border-accent/40 hover:text-accent"
                       }`}
                     >
-                      {chat.enabled ? "leyendo" : "activar"}
+                      {chat.enabled ? "silenciar" : "activar"}
                     </button>
                   </div>
                 ))}

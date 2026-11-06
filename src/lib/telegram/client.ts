@@ -441,24 +441,21 @@ async function resolveEntity(
 /**
  * ¿Se puede leer todo lo que se publique en este chat?
  *
- * - Canal de difusión (no supergrupo): sí por defecto. Es el caso típico de un
- *   canal privado de señales al que la cuenta ya está suscrita.
- * - Grupo o supergrupo: solo si el usuario lo activó en el panel.
+ * Los canales y grupos donde la cuenta ya es miembro se leen por defecto: el
+ * usuario está dentro y no hace falta ninguna invitación. Si en el panel se
+ * silencia un chat, su fila guardada manda y se deja de leer.
  *
- * La regla guardada en `TelegramChat` manda sobre el valor por defecto.
+ * Los mensajes privados de una persona no entran por aquí: siguen necesitando
+ * la lista blanca de remitentes.
  */
 async function chatTrusted(
   userId: string,
   chatId: string,
   peer: RawPeer | undefined,
-  entity: TelegramEntity | null,
 ): Promise<boolean> {
   const isGroupOrChannel =
     peer?.className === "PeerChannel" || peer?.className === "PeerChat";
   if (!isGroupOrChannel || !chatId) return false;
-
-  const isBroadcast =
-    peer?.className === "PeerChannel" && entity?.megagroup !== true;
 
   try {
     const saved = await prisma.telegramChat.findUnique({
@@ -470,7 +467,7 @@ async function chatTrusted(
     // La tabla aún no existe en una instalación recién migrada.
   }
 
-  return isBroadcast;
+  return true;
 }
 
 async function attachListener(client: TelegramClient): Promise<void> {
@@ -588,7 +585,7 @@ async function attachListener(client: TelegramClient): Promise<void> {
       // Los canales y grupos privados donde ya estás se leen directamente por
       // la sesión personal: no hace falta bot, invitación ni leer el aviso de
       // Windows, y llega el mensaje completo.
-      const trusted = await chatTrusted(userId, chatId, event.chatPeer, chat);
+      const trusted = await chatTrusted(userId, chatId, event.chatPeer);
 
       console.log("[telegram] 📩 Mensaje recibido:", {
         chatId,
@@ -753,8 +750,9 @@ export async function listJoinedChats(userId: string): Promise<JoinedChat[]> {
         chatId,
       kind,
       username: entity.username ?? "",
-      // Sin fila guardada: los canales privados se leen solos; los grupos no.
-      enabled: row ? row.enabled : kind === "canal",
+      // Sin fila guardada, todos los canales y grupos se leen solos. Silenciar
+      // uno crea la fila con enabled=false.
+      enabled: row ? row.enabled : true,
     });
   }
 
