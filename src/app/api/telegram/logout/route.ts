@@ -1,7 +1,13 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { logoutTelegram, telegramAvailable } from "@/lib/telegram/client";
+import { disconnectTelegramBot } from "@/lib/telegram/bot";
 
-/** Cierra la sesión de Telegram de este PC (no la de tu móvil). */
+/**
+ * Apaga Telegram en este PC.
+ *
+ * Desconecta el bot (si lo hay) y cierra la cuenta personal borrando su sesión.
+ * Para desconectar solo el bot está `DELETE /api/telegram/bot`.
+ */
 export async function POST() {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
@@ -13,6 +19,7 @@ export async function POST() {
     );
   }
 
-  await logoutTelegram();
+  await disconnectTelegramBot(user.id, { resumeUser: false });
+  await logoutTelegram(user.id);
   return Response.json({ ok: true });
 }

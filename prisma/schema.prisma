@@ -45,6 +45,8 @@ model User {
   runnerPairedAt   DateTime?
   telegram         TelegramAccount?
   telegramSenders  TelegramSender[]
+  telegramChannels TelegramChannel[]
+  telegramChats    TelegramChat[]
   signals          Signal[]
 
   @@index([pairingCodeHash])
@@ -523,6 +525,16 @@ model TelegramAccount {
   username              String    @default("")
   lastError             String    @default("")
   lastSeenAt            DateTime?
+  /// user = cuenta personal (GramJS) | bot = bot propio con token de BotFather
+  mode                  String    @default("user")
+  botId                 String    @default("")
+  botUsername           String    @default("")
+  /// El bot recibe todos los mensajes del grupo (modo privado desactivado)
+  botReadsAll           Boolean   @default(false)
+  /// Ultimo update_id confirmado a la Bot API
+  botOffset             Int       @default(0)
+  /// Dias que se conservan los mensajes de la bandeja. 0 = para siempre.
+  signalRetentionDays   Int       @default(7)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -553,6 +565,54 @@ model TelegramSender {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, chatRef, senderId])
+}
+
+/// Canal público que se lee «desde fuera» con la cuenta personal.
+///
+/// No hace falta entrar al canal ni añadir un bot: Oryon resuelve su @usuario y
+/// pide el historial nuevo cada pocos segundos. `lastMessageId` evita releer lo
+/// que ya entró en la bandeja.
+model TelegramChannel {
+  id            String    @id @default(cuid())
+  userId        String
+  /// Lo que escribió el usuario: @usuario o enlace público, ya normalizado.
+  ref           String
+  /// Id interno del chat (-100…), que no cambia aunque el canal se renombre.
+  chatId        String    @default("")
+  title         String    @default("")
+  username      String    @default("")
+  /// Último mensaje leído. 0 = aún sin referencia; solo entra lo posterior.
+  lastMessageId Int       @default(0)
+  enabled       Boolean   @default(true)
+  lastCheckedAt DateTime?
+  lastError     String    @default("")
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ref])
+  @@index([userId, enabled])
+}
+
+/// Grupo o canal privado del que la cuenta ya es miembro.
+///
+/// Aquí no se guarda ningún contenido: solo si Oryon debe leer todo lo que se
+/// publique en ese chat. Los canales privados entran activados por defecto; los
+/// grupos se activan a mano para no llenar la bandeja de conversaciones.
+model TelegramChat {
+  id        String   @id @default(cuid())
+  userId    String
+  /// Id interno (-100… para canales y supergrupos, -… para grupos).
+  chatId    String
+  title     String   @default("")
+  /// canal | grupo
+  kind      String   @default("canal")
+  username  String   @default("")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, chatId])
+  @@index([userId, enabled])
 }
 
 /// Cada mensaje que pasa por el filtro, con lo que se entendió y el motivo de

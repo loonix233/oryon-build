@@ -8,8 +8,6 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.ORYON_DISABLE_RUNTIME === "1") return;
-  // En Vercel no hay MetaTrader ni puente local: no hay nada que vigilar.
-  if (process.env.VERCEL) return;
 
   try {
     const runtime = await import("./lib/live/runtime");
@@ -21,10 +19,22 @@ export async function register() {
     const remote = await import("./lib/live/remote");
     remote.startRemoteRunner();
 
-    // Si el cliente ya conectó su Telegram, se retoma la escucha sin que
-    // tenga que volver a iniciar sesión al abrir la app.
-    const telegram = await import("./lib/telegram/client");
-    await telegram.resumeTelegram();
+    // La cuenta personal es la que lee los canales privados donde ya estás:
+    // no hace falta meter ningún bot como administrador. Si además hay token
+    // de bot, se retoma también; los mensajes repetidos se descartan solos.
+    try {
+      const telegram = await import("./lib/telegram/client");
+      await telegram.resumeTelegram();
+    } catch {
+      // Sin sesión guardada no hay nada que retomar.
+    }
+
+    try {
+      const bot = await import("./lib/telegram/bot");
+      await bot.resumeTelegramBot();
+    } catch {
+      // Sin token de bot no hay nada que retomar.
+    }
   } catch {
     // Sin base de datos todavía (por ejemplo, en el build) no hay nada que
     // arrancar; las páginas lo reintentarán al cargar.

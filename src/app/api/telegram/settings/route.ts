@@ -17,6 +17,7 @@ export async function GET(): Promise<Response> {
       autoExecuteRiskPct: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
+      signalRetentionDays: true,
       status: true,
       username: true,
     },
@@ -31,6 +32,7 @@ export async function GET(): Promise<Response> {
         autoExecuteRiskPct: 1,
         autoExecuteMaxPositions: 3,
         autoExecuteAllowReal: false,
+        signalRetentionDays: 7,
         connected: false,
         username: "",
       },
@@ -59,6 +61,7 @@ export async function POST(request: Request): Promise<Response> {
     autoExecuteRiskPct?: unknown;
     autoExecuteMaxPositions?: unknown;
     autoExecuteAllowReal?: unknown;
+    signalRetentionDays?: unknown;
   } | null;
 
   if (!body) {
@@ -93,6 +96,12 @@ export async function POST(request: Request): Promise<Response> {
     data.autoExecuteAllowReal = body.autoExecuteAllowReal;
   }
 
+  if (typeof body.signalRetentionDays === "number") {
+    // 0 = no borrar nunca; hasta 365 días.
+    const val = Math.max(0, Math.min(365, Math.floor(body.signalRetentionDays)));
+    data.signalRetentionDays = val;
+  }
+
   if (Object.keys(data).length === 0) {
     return Response.json(
       { ok: false, error: "No hay campos válidos para actualizar." },
@@ -110,6 +119,7 @@ export async function POST(request: Request): Promise<Response> {
       autoExecuteRiskPct: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
+      signalRetentionDays: true,
       status: true,
       username: true,
     },

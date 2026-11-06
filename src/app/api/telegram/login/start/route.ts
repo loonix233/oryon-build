@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await startLogin({ apiId, apiHash, phone });
+  const result = await startLogin({ apiId, apiHash, phone, userId: user.id });
   return Response.json(result, { status: result.ok ? 200 : 422 });
 }
 

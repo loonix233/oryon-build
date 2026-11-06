@@ -1,6 +1,8 @@
 import { isAiConfigured, requestAiJson, requestAiVisionJson } from "@/lib/ai/client";
 import { prisma } from "@/lib/db";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
+import { pruneTelegramSignals } from "@/lib/telegram/retention";
+import { senderAllowed } from "@/lib/telegram/match";
 import {
   parseAiSignal,
   parseSignalText,
@@ -28,20 +30,6 @@ Reglas:
 - Precios numéricos sin separadores de miles. Si no aparecen, null.
 - "confidence" SIEMPRE un número entre 0 y 1 (nunca texto).
 - No inventes datos. Si dudas, baja la confianza.`;
-
-function chatMatches(
-  chatRef: string,
-  chatId: string,
-  chatTitle: string,
-): boolean {
-  const ref = chatRef.trim();
-  if (!ref) return true;
-
-  if (ref.startsWith("@")) {
-    return chatTitle.toLowerCase().includes(ref.toLowerCase());
-  }
-  return ref === chatId;
-}
 
 function isOrder(parsed: ParsedSignal): boolean {
   return parsed.action === "open" || parsed.action === "close" || parsed.action === "modify";
@@ -229,30 +217,109 @@ async function executeSignalModify(
   }
 }
 
-export async function ingestSignal(input: {
+export interface IngestInput {
   userId: string;
   chatId: string;
   chatTitle: string;
+  chatUsername: string;
   messageId: string;
   senderId: string;
   senderName: string;
   text: string;
   image: Buffer | null;
-}): Promise<void> {
+  /** Canal añadido a propósito: entra sin pasar por la lista de remitentes. */
+  trusted?: boolean;
+}
+
+/**
+ * Mensajes que se están procesando ahora mismo.
+ *
+ * Pueden llegar dos copias del mismo mensaje (bot y cuenta personal, o dos
+ * sondeos solapados). El índice único de `Signal` evita el duplicado en la
+ * bandeja, pero llega demasiado tarde: antes hay que parsear y, si toca,
+ * ejecutar en el bróker. Esta marca corta la segunda copia antes de todo eso.
+ */
+const inFlightSignals = new Set<string>();
+
+function signalKey(input: IngestInput): string {
+  return `${input.userId}|${input.chatId}|${input.messageId}`;
+}
+
+/**
+ * Punto de entrada único para cualquier mensaje de Telegram.
+ *
+ * Antes de parsear o ejecutar nada comprueba si ese mensaje ya se procesó. Así
+ * el bot y la cuenta personal pueden convivir sin abrir dos operaciones por la
+ * misma señal.
+ */
+export async function ingestSignal(input: IngestInput): Promise<void> {
   await ensureTelegramSchema();
 
-  const senders = await prisma.telegramSender.findMany({
-    where: { userId: input.userId, enabled: true },
-  });
-  // Sin lista blanca no se lee nada: mejor no llenar la bandeja de ruido.
-  if (senders.length === 0) return;
+  const key = signalKey(input);
+  if (inFlightSignals.has(key)) {
+    console.log("[telegram] 🔁 Mensaje repetido mientras se procesaba; ignorado:", key);
+    return;
+  }
+  inFlightSignals.add(key);
 
-  const allowed = senders.some(
-    (sender) =>
-      sender.senderId === input.senderId &&
-      chatMatches(sender.chatRef, input.chatId, input.chatTitle),
-  );
-  if (!allowed) return;
+  try {
+    const existing = await prisma.signal
+      .findUnique({
+        where: {
+          userId_chatId_messageId: {
+            userId: input.userId,
+            chatId: input.chatId,
+            messageId: input.messageId,
+          },
+        },
+        select: { id: true },
+      })
+      .catch(() => null);
+    if (existing) {
+      console.log("[telegram] 🔁 Mensaje ya registrado; ignorado:", key);
+      return;
+    }
+
+    await ingestSignalOnce(input);
+  } finally {
+    inFlightSignals.delete(key);
+  }
+}
+
+async function ingestSignalOnce(input: IngestInput): Promise<void> {
+  // Aprovecha cada mensaje nuevo para tirar los que ya caducaron.
+  await pruneTelegramSignals(input.userId);
+
+  if (!input.trusted) {
+    // Solo se leen los remitentes de la lista blanca. Sin lista no entra nada:
+    // mejor no llenar la bandeja con el resto de conversaciones.
+    const senders = await prisma.telegramSender.findMany({
+      where: { userId: input.userId, enabled: true },
+    });
+    if (senders.length === 0) {
+      console.log("[telegram] ⚠️ Sin remitentes en la lista blanca; mensaje ignorado.");
+      return;
+    }
+
+    const allowed = senders.some((sender) =>
+      senderAllowed(sender, {
+        senderId: input.senderId,
+        chatId: input.chatId,
+        chatTitle: input.chatTitle,
+        chatUsername: input.chatUsername,
+      }),
+    );
+    if (!allowed) {
+      console.log("[telegram] ⛔ Mensaje fuera de la lista blanca:", {
+        senderId: input.senderId,
+        chatId: input.chatId,
+        chatTitle: input.chatTitle,
+      });
+      return;
+    }
+
+    console.log("[telegram] ✅ Mensaje aceptado por la lista blanca");
+  }
 
   // Obtener configuración de auto-ejecución del usuario
   const autoExecSettings = await getTelegramAccountSettings(input.userId);
@@ -331,6 +398,17 @@ export async function ingestSignal(input: {
     };
   }
 
+  console.log("[telegram] 📝 Señal parseada:", {
+    action: parsed.action,
+    symbol: parsed.symbol,
+    side: parsed.side,
+    entry: parsed.entry,
+    sl: parsed.sl,
+    tp: parsed.tp,
+    confidence: parsed.confidence,
+    reason: parsed.reason,
+  });
+
   const status = !isOrder(parsed)
     ? "ignored"
     : rejected(parsed)
@@ -342,6 +420,12 @@ export async function ingestSignal(input: {
   let finalStatus = status;
 
   if (autoExecSettings.autoExecuteEnabled && isOrder(parsed) && !rejected(parsed)) {
+    console.log("[telegram] 🤖 Auto-ejecución ACTIVADA, comprobando umbral...", {
+      enabled: autoExecSettings.autoExecuteEnabled,
+      minConfidence: autoExecSettings.autoExecuteMinConfidence,
+      parsedConfidence: parsed.confidence,
+      meetsThreshold: parsed.confidence >= autoExecSettings.autoExecuteMinConfidence,
+    });
     const meetsThreshold = parsed.confidence >= autoExecSettings.autoExecuteMinConfidence;
     const hasRequiredData = parsed.action === "open" 
       ? (parsed.symbol && parsed.side && parsed.entry !== null)
@@ -368,14 +452,25 @@ export async function ingestSignal(input: {
           parsed.reason = executionResult.ticket 
             ? `Ejecutado automáticamente (ticket: ${executionResult.ticket}). ${parsed.reason}`
             : `Ejecutado automáticamente. ${parsed.reason}`;
+          console.log("[telegram] ✅ Auto-ejecución EXITOSA:", { action: parsed.action, symbol: parsed.symbol, ticket: executionResult.ticket });
         } else {
           finalStatus = "error";
           parsed.reason = `Error en auto-ejecución: ${executionResult?.error}. ${parsed.reason}`;
+          console.log("[telegram] ❌ Auto-ejecución FALLÓ:", { action: parsed.action, symbol: parsed.symbol, error: executionResult?.error });
         }
       } catch (error) {
         finalStatus = "error";
         parsed.reason = `Excepción en auto-ejecución: ${error instanceof Error ? error.message : "desconocido"}. ${parsed.reason}`;
+        console.log("[telegram] 💥 Auto-ejecución EXCEPCIÓN:", { action: parsed.action, symbol: parsed.symbol, error: error instanceof Error ? error.message : "desconocido" });
       }
+    } else {
+      console.log("[telegram] ⏭️ Auto-ejecución NO ejecutada:", {
+        meetsThreshold,
+        hasRequiredData,
+        autoExecuteEnabled: autoExecSettings.autoExecuteEnabled,
+        minConfidence: autoExecSettings.autoExecuteMinConfidence,
+        parsedConfidence: parsed.confidence,
+      });
     }
   }
 
