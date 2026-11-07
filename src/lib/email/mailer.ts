@@ -1,12 +1,14 @@
 import { appendFile } from "node:fs/promises";
 import path from "node:path";
 import nodemailer from "nodemailer";
+import { resolveMailConfig, type MailDelivery } from "./settings";
 
 /**
  * Envío de correo con tres modos, en este orden:
  *
- * 1. **SMTP** (Gmail u otro): `GMAIL_USER` + `GMAIL_APP_PASSWORD`, o las
- *    variables `ORYON_SMTP_*`. Es el modo recomendado para uso real.
+ * 1. **SMTP** (Gmail u otro): `GMAIL_USER` + `GMAIL_APP_PASSWORD`, las
+ *    variables `ORYON_SMTP_*` o lo guardado en `mail.json` desde la app. Es el
+ *    modo recomendado para uso real.
  * 2. **Resend** si existe `RESEND_API_KEY` (una llamada HTTP).
  * 3. **Buzón local** si no hay nada: el mensaje se imprime en consola y se
  *    añade a `.mail-outbox.jsonl`. El enlace nunca se devuelve a quien pide la
@@ -17,68 +19,23 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Responde directamente al remitente del formulario. */
+  replyTo?: string;
 }
 
-export type EmailDelivery = "smtp" | "resend" | "outbox";
+export type EmailDelivery = MailDelivery;
 
 const OUTBOX_FILE = path.join(process.cwd(), ".mail-outbox.jsonl");
 
-interface SmtpConfig {
-  host: string;
-  port: number;
-  secure: boolean;
-  user: string;
-  pass: string;
-  from: string;
-}
-
-function smtpConfig(): SmtpConfig | null {
-  const gmailUser = process.env.GMAIL_USER?.trim();
-  const gmailPass = process.env.GMAIL_APP_PASSWORD?.trim();
-
-  if (gmailUser && gmailPass) {
-    return {
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true,
-      user: gmailUser,
-      // Google muestra la contraseña de aplicación con espacios; se ignoran.
-      pass: gmailPass.replace(/\s+/g, ""),
-      from: process.env.ORYON_MAIL_FROM ?? gmailUser,
-    };
-  }
-
-  const host = process.env.ORYON_SMTP_HOST?.trim();
-  const user = process.env.ORYON_SMTP_USER?.trim();
-  const pass = process.env.ORYON_SMTP_PASS?.trim();
-
-  if (!host || !user || !pass) return null;
-
-  const port = Number(process.env.ORYON_SMTP_PORT ?? 465);
-  const secure =
-    process.env.ORYON_SMTP_SECURE !== undefined
-      ? process.env.ORYON_SMTP_SECURE === "true"
-      : port === 465;
-
-  return {
-    host,
-    port: Number.isFinite(port) ? port : 465,
-    secure,
-    user,
-    pass,
-    from: process.env.ORYON_MAIL_FROM ?? user,
-  };
-}
-
-export function emailDelivery(): EmailDelivery {
-  if (smtpConfig()) return "smtp";
-  if (process.env.RESEND_API_KEY) return "resend";
-  return "outbox";
+export async function emailDelivery(): Promise<EmailDelivery> {
+  const config = await resolveMailConfig();
+  if (config.provider === "none") return "outbox";
+  return config.provider === "resend" ? "resend" : "smtp";
 }
 
 /** true si los correos salen de verdad; false en el buzón local. */
-export function sendsRealEmail(): boolean {
-  return emailDelivery() !== "outbox";
+export async function sendsRealEmail(): Promise<boolean> {
+  return (await emailDelivery()) !== "outbox";
 }
 
 /**
@@ -109,22 +66,23 @@ export function appOrigin(request: Request): string {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
-  const smtp = smtpConfig();
+  const config = await resolveMailConfig();
 
-  if (smtp) {
+  if (config.gmail) {
     const transporter = nodemailer.createTransport({
-      host: smtp.host,
-      port: smtp.port,
-      secure: smtp.secure,
-      auth: { user: smtp.user, pass: smtp.pass },
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user: config.gmail.user, pass: config.gmail.pass },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
     });
 
     await transporter.sendMail({
-      from: smtp.from,
+      from: config.from || config.gmail.user,
       to: message.to,
+      replyTo: message.replyTo,
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -133,22 +91,43 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
     return "smtp";
   }
 
-  if (process.env.RESEND_API_KEY) {
-    const from =
-      process.env.ORYON_MAIL_FROM ?? "Oryon <onboarding@resend.dev>";
+  if (config.smtp) {
+    const transporter = nodemailer.createTransport({
+      host: config.smtp.host,
+      port: config.smtp.port,
+      secure: config.smtp.secure,
+      auth: { user: config.smtp.user, pass: config.smtp.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+    });
 
+    await transporter.sendMail({
+      from: config.from || config.smtp.user,
+      to: message.to,
+      replyTo: message.replyTo,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+
+    return "smtp";
+  }
+
+  if (config.provider === "resend" && config.resendKey) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${config.resendKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from,
+        from: config.from || "Oryon <onboarding@resend.dev>",
         to: [message.to],
         subject: message.subject,
         text: message.text,
         html: message.html,
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
     });
 

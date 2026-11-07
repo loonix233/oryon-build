@@ -1,15 +1,15 @@
 import { getApiUser } from "@/lib/auth/api";
+import { buildContactEmail, parseContactPayload } from "@/lib/email/contact";
 import { sendEmail } from "@/lib/email/mailer";
+import { resolveMailConfig } from "@/lib/email/settings";
 import { NextResponse } from "next/server";
 
 const lastSent = new Map<string, number>();
 const ONE_HOUR = 60 * 60 * 1000;
 
-function clientKey(request: Request): string {
+function clientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() ?? "unknown";
-  const user = request.headers.get("x-oryon-user") ?? "";
-  return `${ip}:${user}`;
+  return forwarded?.split(",")[0]?.trim() ?? "unknown";
 }
 
 export async function POST(request: Request) {
@@ -20,36 +20,34 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "JSON no válido." }, { status: 400 });
   }
 
-  const payload = body as {
-    name?: unknown;
-    email?: unknown;
-    message?: unknown;
-  };
-
-  const name = typeof payload.name === "string" ? payload.name.trim() : "";
-  const email = typeof payload.email === "string" ? payload.email.trim() : "";
-  const message = typeof payload.message === "string" ? payload.message.trim() : "";
-
-  if (!name || name.length < 2) {
-    return NextResponse.json({ error: "Escribe tu nombre." }, { status: 400 });
-  }
-  if (!email || !email.includes("@")) {
-    return NextResponse.json({ error: "Escribe un correo válido." }, { status: 400 });
-  }
-  if (!message || message.length < 10) {
-    return NextResponse.json({ error: "El mensaje debe tener al menos 10 caracteres." }, { status: 400 });
-  }
-  if (message.length > 2000) {
-    return NextResponse.json({ error: "El mensaje es demasiado largo (máximo 2000 caracteres)." }, { status: 400 });
+  const parsed = parseContactPayload(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  const key = clientKey(request);
+  // El campo señuelo solo lo rellenan los bots. Se responde como si todo
+  // hubiera ido bien para no darles pistas.
+  if (parsed.spam) {
+    return NextResponse.json({
+      ok: true,
+      delivered: true,
+      delivery: "ignored",
+      message: "Mensaje recibido.",
+    });
+  }
+
+  const user = await getApiUser().catch(() => null);
+  const ip = clientIp(request);
+  const key = `${ip}:${user?.id ?? ""}`;
   const now = Date.now();
   const last = lastSent.get(key) ?? 0;
+
   if (now - last < ONE_HOUR) {
     const remaining = Math.ceil((ONE_HOUR - (now - last)) / 60000);
     return NextResponse.json(
-      { error: `Ya enviaste un mensaje. Espera ${remaining} minuto(s) antes de enviar otro.` },
+      {
+        error: `Ya enviaste un mensaje. Espera ${remaining} minuto(s) antes de enviar otro.`,
+      },
       { status: 429 },
     );
   }
@@ -58,36 +56,42 @@ export async function POST(request: Request) {
 
   if (lastSent.size > 1000) {
     const cutoff = now - ONE_HOUR;
-    for (const [k, v] of lastSent) {
-      if (v < cutoff) lastSent.delete(k);
+    for (const [storedKey, sentAt] of lastSent) {
+      if (sentAt < cutoff) lastSent.delete(storedKey);
     }
   }
 
-  const user = await getApiUser().catch(() => null);
-  const userEmail = user?.email ?? email;
-
   try {
-    await sendEmail({
-      to: "hugo.losilla09@gmail.com",
-      subject: `[Oryon Contacto] ${name} <${email}>`,
-      text: [
-        `Nombre: ${name}`,
-        `Correo: ${email}`,
-        `Usuario: ${userEmail}`,
-        `Fecha: ${new Date().toISOString()}`,
-        "",
-        message,
-      ].join("\n"),
-      html: `<p><strong>Nombre:</strong> ${name}</p><p><strong>Correo:</strong> ${email}</p><p><strong>Usuario:</strong> ${userEmail}</p><p><strong>Fecha:</strong> ${new Date().toISOString()}</p><hr/><p>${message.replace(/\n/g, "<br/>")}</p>`,
+    const config = await resolveMailConfig();
+    const email = buildContactEmail(parsed.value, {
+      userEmail: user?.email ?? "",
+      ip,
+      userAgent: request.headers.get("user-agent") ?? "",
+    });
+
+    const delivery = await sendEmail({
+      ...email,
+      to: config.recipient,
+    });
+    const delivered = delivery !== "outbox";
+
+    return NextResponse.json({
+      ok: true,
+      delivered,
+      delivery,
+      message: delivered
+        ? "Mensaje enviado. Te responderé pronto."
+        : "Mensaje guardado, pero el correo saliente aún no está configurado. Actívalo en Cuenta → Correo de salida.",
     });
   } catch (error) {
     console.error("[contact]", error);
     lastSent.delete(key);
     return NextResponse.json(
-      { error: "No se pudo enviar el mensaje. Inténtalo más tarde." },
+      {
+        error:
+          "No se pudo enviar el mensaje. Revisa la configuración de correo o inténtalo más tarde.",
+      },
       { status: 500 },
     );
   }
-
-  return NextResponse.json({ ok: true, message: "Mensaje enviado. Te responderé pronto." });
 }

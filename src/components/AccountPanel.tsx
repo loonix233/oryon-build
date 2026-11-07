@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MailSettingsPanel } from "@/components/MailSettingsPanel";
 
 interface AccountPanelProps {
   user: {
@@ -136,8 +137,11 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="flex flex-col gap-6">
+    <>
+      <MailSettingsPanel defaultEmail={user.email} />
+
+      <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="flex flex-col gap-6">
         <section className="card-shadow rounded-xl border border-line bg-surface">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
@@ -343,7 +347,8 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             </button>
           </form>
         </section>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
