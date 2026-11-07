@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
 import {
   CONTACT_PRIORITIES,
   CONTACT_REPLY_CHANNELS,
@@ -70,6 +71,7 @@ function Label({ children }: { children: React.ReactNode }) {
 }
 
 export function ContactForm() {
+  const t = useT();
   const [form, setForm] = useState<FormState>(INITIAL);
   const [status, setStatus] = useState<Status>("idle");
   const [feedback, setFeedback] = useState("");
@@ -99,25 +101,27 @@ export function ContactForm() {
 
       if (!response.ok || !data.ok) {
         setStatus("error");
-        setFeedback(data.error ?? "No se pudo enviar el mensaje.");
+        setFeedback(t(data.error ?? "No se pudo enviar el mensaje."));
         return;
       }
 
       if (data.delivered === false) {
         setStatus("warn");
         setFeedback(
-          data.message ??
-            "Mensaje guardado, pero el correo saliente aún no está configurado.",
+          t(
+            data.message ??
+              "Mensaje guardado, pero el correo saliente aún no está configurado.",
+          ),
         );
         return;
       }
 
       setStatus("ok");
-      setFeedback(data.message ?? "Mensaje enviado. Te responderé pronto.");
+      setFeedback(t(data.message ?? "Mensaje enviado. Te responderé pronto."));
       setForm(INITIAL);
     } catch {
       setStatus("error");
-      setFeedback("No se pudo conectar con el servidor.");
+      setFeedback(t("No se pudo conectar con el servidor."));
     }
   }
 
@@ -130,14 +134,15 @@ export function ContactForm() {
     >
       <div className="border-b border-line px-6 py-5 sm:px-8">
         <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
-          formulario
+          {t("formulario")}
         </p>
         <h2 className="mt-2 font-display text-[28px] leading-tight tracking-tight text-ink">
-          Cuéntame qué necesitas
+          {t("Cuéntame qué necesitas")}
         </h2>
         <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-          Cuanta más información me des, más rápido podré ayudarte. Los campos
-          con <span className="text-accent">*</span> son obligatorios.
+          {t(
+            "Cuanta más información me des, más rápido podré ayudarte. Los campos con * son obligatorios.",
+          )}
         </p>
       </div>
 
@@ -145,18 +150,18 @@ export function ContactForm() {
         <section>
           <SectionHeader
             step="01"
-            title="Tus datos"
-            hint="Solo los uso para responderte. No se publican ni se comparten."
+            title={t("Tus datos")}
+            hint={t("Solo los uso para responderte. No se publican ni se comparten.")}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <Label>Nombre *</Label>
+              <Label>{t("Nombre *")}</Label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(event) => update("name", event.target.value)}
                 className="field"
-                placeholder="Tu nombre"
+                placeholder={t("Tu nombre")}
                 autoComplete="name"
                 required
                 minLength={2}
@@ -165,13 +170,13 @@ export function ContactForm() {
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <Label>Correo *</Label>
+              <Label>{t("Correo *")}</Label>
               <input
                 type="email"
                 value={form.email}
                 onChange={(event) => update("email", event.target.value)}
                 className="field"
-                placeholder="tu@correo.com"
+                placeholder={t("tu@correo.com")}
                 autoComplete="email"
                 required
                 maxLength={160}
@@ -179,26 +184,26 @@ export function ContactForm() {
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <Label>Empresa o proyecto</Label>
+              <Label>{t("Empresa o proyecto")}</Label>
               <input
                 type="text"
                 value={form.company}
                 onChange={(event) => update("company", event.target.value)}
                 className="field"
-                placeholder="Opcional"
+                placeholder={t("Opcional")}
                 autoComplete="organization"
                 maxLength={80}
               />
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <Label>Teléfono</Label>
+              <Label>{t("Teléfono")}</Label>
               <input
                 type="tel"
                 value={form.phone}
                 onChange={(event) => update("phone", event.target.value)}
                 className="field"
-                placeholder="Opcional"
+                placeholder={t("Opcional")}
                 autoComplete="tel"
                 inputMode="tel"
                 maxLength={30}
@@ -210,12 +215,14 @@ export function ContactForm() {
         <section>
           <SectionHeader
             step="02"
-            title="El motivo"
-            hint="Elige la categoría que mejor encaje para enviarlo a la persona correcta."
+            title={t("El motivo")}
+            hint={t(
+              "Elige la categoría que mejor encaje para enviarlo a la persona correcta.",
+            )}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <Label>Motivo *</Label>
+              <Label>{t("Motivo *")}</Label>
               <select
                 value={form.topic}
                 onChange={(event) => update("topic", event.target.value)}
@@ -224,14 +231,14 @@ export function ContactForm() {
               >
                 {CONTACT_TOPICS.map((topic) => (
                   <option key={topic.value} value={topic.value}>
-                    {topic.label}
+                    {t(topic.label)}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <Label>Urgencia</Label>
+              <Label>{t("Urgencia")}</Label>
               <select
                 value={form.priority}
                 onChange={(event) => update("priority", event.target.value)}
@@ -239,7 +246,7 @@ export function ContactForm() {
               >
                 {CONTACT_PRIORITIES.map((priority) => (
                   <option key={priority.value} value={priority.value}>
-                    {priority.label}
+                    {t(priority.label)}
                   </option>
                 ))}
               </select>
@@ -247,13 +254,13 @@ export function ContactForm() {
           </div>
 
           <label className="mt-4 flex flex-col gap-1.5">
-            <Label>Asunto *</Label>
+            <Label>{t("Asunto *")}</Label>
             <input
               type="text"
               value={form.subject}
               onChange={(event) => update("subject", event.target.value)}
               className="field"
-              placeholder="Resume el tema en una línea"
+              placeholder={t("Resume el tema en una línea")}
               required
               minLength={3}
               maxLength={120}
@@ -264,22 +271,26 @@ export function ContactForm() {
         <section>
           <SectionHeader
             step="03"
-            title="El mensaje"
-            hint="Si es un error, indica qué estabas haciendo, el activo o la estrategia y lo que esperabas ver."
+            title={t("El mensaje")}
+            hint={t(
+              "Si es un error, indica qué estabas haciendo, el activo o la estrategia y lo que esperabas ver.",
+            )}
           />
           <label className="flex flex-col gap-1.5">
-            <Label>Detalle *</Label>
+            <Label>{t("Detalle *")}</Label>
             <textarea
               value={form.message}
               onChange={(event) => update("message", event.target.value)}
               className="field min-h-[160px] resize-y"
-              placeholder="Describe tu problema, duda o sugerencia con el mayor detalle posible..."
+              placeholder={t(
+                "Describe tu problema, duda o sugerencia con el mayor detalle posible...",
+              )}
               required
               minLength={20}
               maxLength={3000}
             />
             <span className="flex items-center justify-between font-mono text-[9px] text-muted/60">
-              <span>mínimo 20 caracteres</span>
+              <span>{t("mínimo 20 caracteres")}</span>
               <span>{form.message.length}/3000</span>
             </span>
           </label>
@@ -288,12 +299,14 @@ export function ContactForm() {
         <section>
           <SectionHeader
             step="04"
-            title="Cómo responderte"
-            hint="Si eliges Telegram, escribe tu usuario público. Nunca pido contraseñas ni códigos."
+            title={t("Cómo responderte")}
+            hint={t(
+              "Si eliges Telegram, escribe tu usuario público. Nunca pido contraseñas ni códigos.",
+            )}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
-              <Label>Prefiero respuesta</Label>
+              <Label>{t("Prefiero respuesta")}</Label>
               <select
                 value={form.replyVia}
                 onChange={(event) => update("replyVia", event.target.value)}
@@ -301,20 +314,20 @@ export function ContactForm() {
               >
                 {CONTACT_REPLY_CHANNELS.map((channel) => (
                   <option key={channel.value} value={channel.value}>
-                    {channel.label}
+                    {t(channel.label)}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="flex flex-col gap-1.5">
-              <Label>Usuario de Telegram</Label>
+              <Label>{t("Usuario de Telegram")}</Label>
               <input
                 type="text"
                 value={form.telegram}
                 onChange={(event) => update("telegram", event.target.value)}
                 className="field"
-                placeholder="@usuario (opcional)"
+                placeholder={t("@usuario (opcional)")}
                 maxLength={33}
               />
             </label>
@@ -329,8 +342,9 @@ export function ContactForm() {
               required
             />
             <span className="text-[11.5px] leading-relaxed text-muted">
-              Acepto que Oryon use estos datos únicamente para responderme. No
-              se ceden a terceros ni se usan para publicidad.{" "}
+              {t(
+                "Acepto que Oryon use estos datos únicamente para responderme. No se ceden a terceros ni se usan para publicidad.",
+              )}{" "}
               <span className="text-accent">*</span>
             </span>
           </label>
@@ -338,7 +352,7 @@ export function ContactForm() {
           {/* Señuelo anti-spam: invisible para personas. */}
           <div className="hidden" aria-hidden="true">
             <label>
-              No rellenar
+              {t("No rellenar")}
               <input
                 type="text"
                 tabIndex={-1}
@@ -353,14 +367,14 @@ export function ContactForm() {
 
       <div className="flex flex-col gap-4 border-t border-line px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="max-w-sm text-[10.5px] leading-relaxed text-muted/70">
-          Un mensaje por hora. Si es urgente, repite «urgente» en el asunto.
+          {t("Un mensaje por hora. Si es urgente, repite «urgente» en el asunto.")}
         </p>
         <button
           type="submit"
           disabled={sending}
           className="rounded-full bg-accent px-7 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {sending ? "Enviando…" : "Enviar mensaje"}
+          {sending ? t("Enviando…") : t("Enviar mensaje")}
         </button>
       </div>
 
