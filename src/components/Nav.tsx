@@ -41,10 +41,10 @@ export async function Nav() {
           ))}
           <span className="h-4 w-px bg-line" />
           <Link
-            href="/lab"
+            href="/descargar"
             className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
-            {t("Abrir editor")}
+            {t("Descargas")}
           </Link>
         </nav>
 
@@ -75,10 +75,10 @@ export async function Nav() {
                 </Link>
               ))}
               <Link
-                href="/lab"
+                href="/descargar"
                 className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"
               >
-                {t("Abrir editor")}
+                {t("Descargas")}
               </Link>
             </div>
           </details>
