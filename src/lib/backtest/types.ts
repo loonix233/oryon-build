@@ -2,7 +2,13 @@ import type { Market, Timeframe } from "@/lib/market/types";
 
 export type Side = "long" | "short";
 
-export type ExitReason = "signal" | "stop" | "target" | "time" | "end";
+export type ExitReason =
+  | "signal"
+  | "stop"
+  | "target"
+  | "time"
+  | "end"
+  | "limit";
 
 export interface Trade {
   side: Side;

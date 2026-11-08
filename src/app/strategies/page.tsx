@@ -39,6 +39,12 @@ export default async function StrategiesPage() {
           <div className="flex flex-wrap items-start gap-2 self-start sm:self-auto">
             <ImportStrategyButton />
             <Link
+              href="/cartera"
+              className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+            >
+              {t("Backtest de cartera")}
+            </Link>
+            <Link
               href="/lab"
               className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
             >

@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/riesgo", label: "Riesgo" },
   { href: "/lab", label: "Laboratorio" },
   { href: "/strategies", label: "Estrategias" },
+  { href: "/cartera", label: "Cartera" },
   { href: "/operador", label: "Operador" },
   { href: "/copy", label: "Copy" },
   { href: "/operar", label: "Operar" },

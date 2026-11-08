@@ -185,6 +185,69 @@ export async function getStrategySummaries(
   });
 }
 
+export interface PortfolioVersionOption {
+  id: string;
+  version: number;
+  createdAt: Date;
+  message: string;
+  market: string;
+  symbol: string;
+  timeframe: string;
+}
+
+export interface PortfolioStrategyOption {
+  id: string;
+  name: string;
+  description: string;
+  versions: PortfolioVersionOption[];
+}
+
+/**
+ * Estrategias y versiones que el usuario puede combinar en una cartera.
+ * Se devuelven todas las versiones para poder probar una cartera con la
+ * versión exacta que quieras, no solo con la última.
+ */
+export async function getPortfolioCandidates(
+  userId: string,
+): Promise<PortfolioStrategyOption[]> {
+  const rows = await prisma.strategy.findMany({
+    where: { userId },
+    orderBy: { updatedAt: "desc" },
+    include: {
+      versions: {
+        orderBy: { version: "desc" },
+        select: {
+          id: true,
+          version: true,
+          createdAt: true,
+          message: true,
+          definition: true,
+        },
+      },
+    },
+  });
+
+  return rows.flatMap((row) => {
+    const versions = row.versions.map((version) => ({
+      id: version.id,
+      version: version.version,
+      createdAt: version.createdAt,
+      message: version.message,
+      ...readMeta(version.definition),
+    }));
+
+    if (versions.length === 0) return [];
+    return [
+      {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        versions,
+      },
+    ];
+  });
+}
+
 export async function getStrategyDetail(
   userId: string,
   strategyId: string,

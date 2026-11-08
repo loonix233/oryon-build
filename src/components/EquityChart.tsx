@@ -9,6 +9,8 @@ interface EquityChartProps {
   initialEquity: number;
   /** Curva de buy & hold alineada con la muestra. */
   benchmark?: EquityPoint[];
+  /** Nombre de la serie principal. Por defecto, «estrategia». */
+  seriesLabel?: string;
 }
 
 const WIDTH = 1000;
@@ -20,6 +22,7 @@ export function EquityChart({
   points,
   initialEquity,
   benchmark = [],
+  seriesLabel = "estrategia",
 }: EquityChartProps) {
   const t = useT();
   if (points.length < 2) {
@@ -102,7 +105,7 @@ export function EquityChart({
             <span className="flex items-center gap-3 text-muted/70">
               <span className="flex items-center gap-1">
                 <span className="h-0.5 w-4 bg-up" />
-                {t("estrategia")}
+                {t(seriesLabel)}
               </span>
               <span className="flex items-center gap-1">
                 <span className="h-0.5 w-4 border-t border-dashed border-accent-2" />
