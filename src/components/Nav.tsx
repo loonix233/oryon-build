@@ -44,7 +44,7 @@ export async function Nav() {
             href="/descargar"
             className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
-            {t("Descargas")}
+            {t("Descargar")}
           </Link>
         </nav>
 
@@ -78,7 +78,7 @@ export async function Nav() {
                 href="/descargar"
                 className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"
               >
-                {t("Descargas")}
+                {t("Descargar")}
               </Link>
             </div>
           </details>
