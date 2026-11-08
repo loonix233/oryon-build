@@ -24,6 +24,7 @@ const PUBLIC_PAGES = new Set([
   "/",
   "/lab",
   "/empezar",
+  "/descargar",
   "/offline",
   "/login",
   "/register",

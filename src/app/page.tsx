@@ -95,6 +95,15 @@ async function HomeContent() {
                 </Link>
               </div>
 
+              <p className="mt-4 text-[12px] text-muted">
+                <Link
+                  href="/descargar"
+                  className="font-medium text-accent transition hover:underline"
+                >
+                  {t("Descargar Oryon para Windows")} →
+                </Link>
+              </p>
+
               <p className="mt-7 font-mono text-[10px] tracking-[0.14em] text-muted/80">
                 {t("Ejecución local opcional · MetaTrader 5 vía puente")}
               </p>

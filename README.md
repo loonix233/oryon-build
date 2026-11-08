@@ -1114,6 +1114,14 @@ Si el repositorio es privado, los usuarios no podrán descargar las
 actualizaciones: usa un repositorio público o cambia `publish` a un proveedor
 `generic` con una URL accesible.
 
+**Descarga desde la web**: `/descargar` lee el `latest.yml` del último release
+y muestra siempre la versión y el instalador actuales. Al publicar una versión
+nueva no hay que editar la web. Si prefieres alojar el `.exe` en un CDN,
+Vercel Blob o S3, define `ORYON_DESKTOP_DOWNLOAD_URL` con la URL directa y la
+página dejará de depender de GitHub. Importante: para que el **auto-update**
+detecte una versión nueva hay que subir `version` en `package.json`; reemplazar
+el `.exe` dentro del mismo release no cambia la versión que ve la app.
+
 **Lo que cambia respecto a la web**: todo corre en este PC, así que cerrar la
 app detiene el servidor y la ejecución en vivo. Para operar 24/5 hace falta
 dejar el PC encendido (o un VPS con Windows). El instalador no está firmado: la
