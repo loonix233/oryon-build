@@ -1,3 +1,4 @@
+import { indicatorLabel } from "@/lib/strategy/indicator-meta";
 import type {
   Comparator,
   Condition,
@@ -40,9 +41,7 @@ export function operandLabel(
       const indicator = indicators.find(
         (item) => item.id === operand.indicatorId,
       );
-      return indicator
-        ? `${indicator.kind.toUpperCase()}(${indicator.period})`
-        : operand.indicatorId;
+      return indicator ? indicatorLabel(indicator) : operand.indicatorId;
     }
     case "pattern": {
       const label = PATTERN_LABEL[operand.pattern] ?? operand.pattern;

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { DeleteAllStrategiesButton } from "@/components/DeleteAllStrategiesButton";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { Nav } from "@/components/Nav";
@@ -10,12 +11,15 @@ import {
   getStrategySummaries,
   type StrategySummary,
 } from "@/lib/persistence/queries";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Estrategias",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Estrategias") };
+}
 
-export default function StrategiesPage() {
+export default async function StrategiesPage() {
+  const t = await getT();
   return (
     <>
       <Nav />
@@ -25,30 +29,30 @@ export default function StrategiesPage() {
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
               <span className="h-px w-6 bg-accent/40" />
-              estrategias
+              {t("estrategias")}
             </p>
             <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
-              Biblioteca
+              {t("Biblioteca")}
             </h1>
           </div>
           <Link
             href="/lab"
             className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:self-auto"
           >
-            Crear en el laboratorio
+            {t("Crear en el laboratorio")}
           </Link>
         </header>
 
         <PageHelp
-          title="Tu biblioteca de estrategias"
-          intro="Cada fila es una estrategia con su última versión. Nada se borra por editar: las versiones antiguas quedan para comparar y auditar."
+          title={t("Tu biblioteca de estrategias")}
+          intro={t("Cada fila es una estrategia con su última versión. Nada se borra por editar: las versiones antiguas quedan para comparar y auditar.")}
           items={[
-            { title: "Versiones inmutables", body: "Guardar desde el laboratorio crea una versión nueva. Un backtest queda asociado a la versión exacta que lo produjo." },
-            { title: "Comparar", body: "Abre dos versiones en el comparador para ver métricas lado a lado y decidir con datos, no con memoria." },
-            { title: "Desplegar", body: "Desde la ficha pasas la versión a un despliegue en demo o real. El despliegue usa el JSON validado, no una copia editada a mano." },
-            { title: "Exportar", body: "Puedes descargar la definición en JSON o generar el asesor MQL5 para compilarlo en MetaEditor si prefieres ejecutarlo dentro del terminal." },
+            { title: t("Versiones inmutables"), body: t("Guardar desde el laboratorio crea una versión nueva. Un backtest queda asociado a la versión exacta que lo produjo.") },
+            { title: t("Comparar"), body: t("Abre dos versiones en el comparador para ver métricas lado a lado y decidir con datos, no con memoria.") },
+            { title: t("Desplegar"), body: t("Desde la ficha pasas la versión a un despliegue en demo o real. El despliegue usa el JSON validado, no una copia editada a mano.") },
+            { title: t("Exportar"), body: t("Puedes descargar la definición en JSON o generar el asesor MQL5 para compilarlo en MetaEditor si prefieres ejecutarlo dentro del terminal.") },
           ]}
-          note="Borrar una estrategia elimina también sus versiones y despliegues asociados. Exporta antes si quieres conservarla."
+          note={t("Borrar una estrategia elimina también sus versiones y despliegues asociados. Exporta antes si quieres conservarla.")}
         />
 
         <Suspense fallback={<LibrarySkeleton />}>
@@ -60,6 +64,7 @@ export default function StrategiesPage() {
 }
 
 async function Library() {
+  const t = await getT();
   const user = await requireUser();
   const strategies = await getStrategySummaries(user.id);
 
@@ -67,23 +72,21 @@ async function Library() {
     return (
       <div className="card-shadow-sm rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
         <p className="font-display text-[26px] text-ink">
-          Todavía no hay estrategias guardadas
+          {t("Todavía no hay estrategias guardadas")}
         </p>
         <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
-          Guarda una desde el laboratorio para conservar su historial de
-          versiones y ejecuciones. También puedes empezar importando los dos
-          ejemplos incluidos.
+          {t("Guarda una desde el laboratorio para conservar su historial de versiones y ejecuciones. También puedes empezar importando los ejemplos incluidos.")}
         </p>
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <ImportPresetsButton
-            label="Importar ejemplos"
+            label={t("Importar ejemplos")}
             className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
           />
           <Link
             href="/lab"
             className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
-            Ir al laboratorio
+            {t("Ir al laboratorio")}
           </Link>
         </div>
       </div>
@@ -97,6 +100,10 @@ async function Library() {
 
   return (
     <>
+      <div className="mb-4 flex justify-end">
+        <DeleteAllStrategiesButton count={strategies.length} />
+      </div>
+
       <div className="grid gap-5 md:grid-cols-2">
         {strategies.map((strategy) => (
           <StrategyCard key={strategy.id} strategy={strategy} />
@@ -106,11 +113,11 @@ async function Library() {
       <div className="mt-8 flex flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
           {strategies.length}{" "}
-          {strategies.length === 1 ? "estrategia" : "estrategias"} · {totalRuns}{" "}
-          {totalRuns === 1 ? "ejecución" : "ejecuciones"} en la última versión
+          {strategies.length === 1 ? t("estrategia") : t("estrategias")} · {totalRuns}{" "}
+          {totalRuns === 1 ? t("ejecución") : t("ejecuciones")} {t("en la última versión")}
         </p>
         <ImportPresetsButton
-          label="+ importar ejemplos que falten"
+          label={t("+ importar ejemplos que falten")}
           className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent disabled:opacity-50"
         />
       </div>
@@ -118,25 +125,27 @@ async function Library() {
   );
 }
 
-function StrategyCard({ strategy }: { strategy: StrategySummary }) {
+async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
+  const t = await getT();
   const run = strategy.latestVersion?.latestRun ?? null;
 
   return (
-    <article className="card-shadow-sm group flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30">
+    <div className="relative">
+      <article className="card-shadow-sm group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30">
       <div className="flex items-start justify-between gap-4 p-6">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
             {strategy.market} · {strategy.symbol} · {strategy.timeframe}
           </p>
           <h2 className="mt-2 font-display text-[25px] leading-tight text-ink">
-            {strategy.name}
+            {t(strategy.name)}
           </h2>
           <p className="mt-2 line-clamp-2 text-[13px] leading-[1.75] text-muted">
-            {strategy.description}
+            {t(strategy.description)}
           </p>
         </div>
         <span className="mt-1 shrink-0 rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-          v{strategy.versionCount}
+          {t("v")}{strategy.versionCount}
         </span>
       </div>
 
@@ -144,7 +153,7 @@ function StrategyCard({ strategy }: { strategy: StrategySummary }) {
         <dl className="grid grid-cols-3 gap-px border-t border-line/70 bg-line/70">
           <div className="bg-surface px-6 py-3">
             <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
-              retorno
+              {t("retorno")}
             </dt>
             <dd
               className={`mt-1 font-mono text-[13px] ${
@@ -156,7 +165,7 @@ function StrategyCard({ strategy }: { strategy: StrategySummary }) {
           </div>
           <div className="bg-surface px-6 py-3">
             <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
-              drawdown
+              {t("drawdown")}
             </dt>
             <dd className="mt-1 font-mono text-[13px] text-ink/85">
               {formatNumber(run.maxDrawdownPct)}%
@@ -164,7 +173,7 @@ function StrategyCard({ strategy }: { strategy: StrategySummary }) {
           </div>
           <div className="bg-surface px-6 py-3">
             <dt className="text-[9px] uppercase tracking-[0.18em] text-muted">
-              operaciones
+              {t("operaciones")}
             </dt>
             <dd className="mt-1 font-mono text-[13px] text-ink/85">
               {run.totalTrades}
@@ -173,7 +182,7 @@ function StrategyCard({ strategy }: { strategy: StrategySummary }) {
         </dl>
       ) : (
         <p className="border-t border-line/70 px-6 py-3 text-[11px] text-muted">
-          Sin ejecuciones registradas todavía.
+          {t("Sin ejecuciones registradas todavía.")}
         </p>
       )}
 
@@ -181,31 +190,32 @@ function StrategyCard({ strategy }: { strategy: StrategySummary }) {
         <span className="font-mono text-[10px] tracking-wide text-muted">
           {run
             ? `${run.symbol} · ${run.timeframe} · ${
-                run.dataSource === "real" ? run.provider : "sintéticos"
+                run.dataSource === "real" ? run.provider : t("sintéticos")
               }`
             : `actualizada ${formatDate(strategy.updatedAt)}`}
         </span>
         <div className="flex shrink-0 items-center gap-3">
-          <DeleteStrategyButton
-            strategyId={strategy.id}
-            name={strategy.name}
-            variant="inline"
-          />
           <Link
             href={`/strategies/${strategy.id}`}
             className="text-[12px] text-muted transition hover:text-accent"
           >
-            versiones
+            {t("versiones")}
           </Link>
           <Link
             href={`/lab?s=${strategy.id}`}
             className="text-[12px] text-accent transition group-hover:underline"
           >
-            abrir →
+            {t("abrir →")}
           </Link>
         </div>
       </div>
-    </article>
+      </article>
+      <DeleteStrategyButton
+        strategyId={strategy.id}
+        name={t(strategy.name)}
+        variant="cross"
+      />
+    </div>
   );
 }
 

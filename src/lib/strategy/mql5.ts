@@ -1,6 +1,8 @@
+import { indicatorParams } from "@/lib/strategy/indicator-meta";
 import type {
   Condition,
   ConditionGroup,
+  IndicatorSpec,
   Operand,
   Strategy,
 } from "@/lib/strategy/schema";
@@ -237,19 +239,141 @@ function signalFunction(name: string, group: ConditionGroup | null): string {
   return `bool ${name}()\n{\n${body}\n}\n`;
 }
 
-function indicatorHandle(strategy: Strategy, id: string): string {
-  const indicator = strategy.indicators.find((item) => item.id === id);
-  if (!indicator) return "INVALID_HANDLE";
+interface IndicatorHandle {
+  /** Expresión MQL5 del handle, o null si el indicador no se puede recrear. */
+  handle: string | null;
+  /** Buffer de CopyBuffer que corresponde a esta línea. */
+  buffer: number;
+}
+
+function indicatorHandle(indicator: IndicatorSpec): IndicatorHandle {
+  const params = indicatorParams(indicator);
+  const price = APPLIED_PRICE[indicator.source];
+  const p = params.period;
 
   switch (indicator.kind) {
     case "sma":
-      return `iMA(_Symbol, TF, ${indicator.period}, 0, MODE_SMA, ${APPLIED_PRICE[indicator.source]})`;
+      return {
+        handle: `iMA(_Symbol, TF, ${p}, 0, MODE_SMA, ${price})`,
+        buffer: 0,
+      };
     case "ema":
-      return `iMA(_Symbol, TF, ${indicator.period}, 0, MODE_EMA, ${APPLIED_PRICE[indicator.source]})`;
+      return {
+        handle: `iMA(_Symbol, TF, ${p}, 0, MODE_EMA, ${price})`,
+        buffer: 0,
+      };
+    case "smma":
+      return {
+        handle: `iMA(_Symbol, TF, ${p}, 0, MODE_SMMA, ${price})`,
+        buffer: 0,
+      };
+    case "wma":
+      return {
+        handle: `iMA(_Symbol, TF, ${p}, 0, MODE_LWMA, ${price})`,
+        buffer: 0,
+      };
     case "rsi":
-      return `iRSI(_Symbol, TF, ${indicator.period}, ${APPLIED_PRICE[indicator.source]})`;
+      return { handle: `iRSI(_Symbol, TF, ${p}, ${price})`, buffer: 0 };
     case "atr":
-      return `iATR(_Symbol, TF, ${indicator.period})`;
+      return { handle: `iATR(_Symbol, TF, ${p})`, buffer: 0 };
+    case "stochK":
+      return {
+        handle: `iStochastic(_Symbol, TF, ${p}, ${params.period2}, 1, MODE_SMA, STO_LOWHIGH)`,
+        buffer: 0,
+      };
+    case "stochD":
+      return {
+        handle: `iStochastic(_Symbol, TF, ${p}, ${params.period2}, 1, MODE_SMA, STO_LOWHIGH)`,
+        buffer: 1,
+      };
+    case "williamsR":
+      return { handle: `iWPR(_Symbol, TF, ${p})`, buffer: 0 };
+    case "cci":
+      return { handle: `iCCI(_Symbol, TF, ${p}, ${price})`, buffer: 0 };
+    case "momentum":
+      return { handle: `iMomentum(_Symbol, TF, ${p}, ${price})`, buffer: 0 };
+    case "rvi":
+      return { handle: `iRVI(_Symbol, TF, ${p})`, buffer: 0 };
+    case "adx":
+      return {
+        handle: `iADX(_Symbol, TF, ${p})`,
+        buffer: 0,
+      };
+    case "plusDI":
+      return {
+        handle: `iADX(_Symbol, TF, ${p})`,
+        buffer: 1,
+      };
+    case "minusDI":
+      return {
+        handle: `iADX(_Symbol, TF, ${p})`,
+        buffer: 2,
+      };
+    case "macd":
+      return {
+        handle: `iMACD(_Symbol, TF, ${p}, ${params.period2}, ${params.period3}, ${price})`,
+        buffer: 0,
+      };
+    case "macdSignal":
+      return {
+        handle: `iMACD(_Symbol, TF, ${p}, ${params.period2}, ${params.period3}, ${price})`,
+        buffer: 1,
+      };
+    case "bollingerUpper":
+      return {
+        handle: `iBands(_Symbol, TF, ${p}, 0, ${params.multiplier}, ${price})`,
+        buffer: 1,
+      };
+    case "bollingerMiddle":
+      return {
+        handle: `iBands(_Symbol, TF, ${p}, 0, ${params.multiplier}, ${price})`,
+        buffer: 0,
+      };
+    case "bollingerLower":
+      return {
+        handle: `iBands(_Symbol, TF, ${p}, 0, ${params.multiplier}, ${price})`,
+        buffer: 2,
+      };
+    case "ichimokuTenkan":
+      return {
+        handle: `iIchimoku(_Symbol, TF, ${p}, ${params.period2}, ${params.period3})`,
+        buffer: 0,
+      };
+    case "ichimokuKijun":
+      return {
+        handle: `iIchimoku(_Symbol, TF, ${p}, ${params.period2}, ${params.period3})`,
+        buffer: 1,
+      };
+    case "ichimokuSpanA":
+      return {
+        handle: `iIchimoku(_Symbol, TF, ${p}, ${params.period2}, ${params.period3})`,
+        buffer: 2,
+      };
+    case "ichimokuSpanB":
+      return {
+        handle: `iIchimoku(_Symbol, TF, ${p}, ${params.period2}, ${params.period3})`,
+        buffer: 3,
+      };
+    case "stddev":
+      return {
+        handle: `iStdDev(_Symbol, TF, ${p}, 0, MODE_SMA, ${price})`,
+        buffer: 0,
+      };
+    case "obv":
+      return { handle: `iOBV(_Symbol, TF, ${price})`, buffer: 0 };
+    case "mfi":
+      return { handle: `iMFI(_Symbol, TF, ${p})`, buffer: 0 };
+    case "adLine":
+      return { handle: `iAD(_Symbol, TF)`, buffer: 0 };
+    case "forceIndex":
+      return {
+        handle: `iForce(_Symbol, TF, ${p}, MODE_EMA, ${price})`,
+        buffer: 0,
+      };
+    case "awesomeOscillator":
+      return { handle: `iAO(_Symbol, TF)`, buffer: 0 };
+    default:
+      return { handle: null, buffer: 0 };
   }
 }
 
@@ -266,7 +390,13 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
     Math.max(
       3,
       patternWindow + 2,
-      ...strategy.indicators.map((indicator) => indicator.period),
+      ...strategy.indicators.map((indicator) =>
+        Math.max(
+          indicator.period,
+          indicator.period2 ?? 0,
+          indicator.period3 ?? 0,
+        ),
+      ),
     ) + 3;
 
   warnings.push(
@@ -288,6 +418,29 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
     );
   }
 
+  const unsupported = strategy.indicators.filter(
+    (indicator) => indicatorHandle(indicator).handle === null,
+  );
+  if (unsupported.length > 0) {
+    warnings.push(
+      `Estos indicadores no se pueden recrear con funciones nativas de MQL5 y el expert no arrancará mientras estén: ${unsupported
+        .map((indicator) => indicator.id)
+        .join(", ")}. Quítalos o impleméntalos a mano si necesitas exportar esta estrategia.`,
+    );
+  }
+
+  if (
+    strategy.indicators.some(
+      (indicator) =>
+        indicator.kind === "ichimokuSpanA" ||
+        indicator.kind === "ichimokuSpanB",
+    )
+  ) {
+    warnings.push(
+      "Las líneas Senkou de Ichimoku se dibujan desplazadas hacia delante en MetaTrader; sus valores pueden no coincidir con el backtest de Oryon.",
+    );
+  }
+
   const indicatorGlobals = strategy.indicators
     .map(
       (indicator) =>
@@ -297,10 +450,16 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
 
   const initIndicators = strategy.indicators
     .map((indicator) => {
-      const handle = indicatorHandle(strategy, indicator.id);
+      const handle = indicatorHandle(indicator);
+      if (handle.handle === null) {
+        return [
+          `   Print("Oryon: el indicador ${indicator.id} (${indicator.kind}) no tiene equivalente nativo en MQL5");`,
+          `   return INIT_FAILED;`,
+        ].join("\n");
+      }
       return [
         `   ArraySetAsSeries(g_${indicator.id}, true);`,
-        `   h_${indicator.id} = ${handle};`,
+        `   h_${indicator.id} = ${handle.handle};`,
         `   if(h_${indicator.id} == INVALID_HANDLE)`,
         `   {`,
         `      Print("Oryon: no se pudo crear el indicador ${indicator.id}");`,
@@ -318,10 +477,10 @@ export function exportToMql5(strategy: Strategy): Mql5Export {
     .join("\n");
 
   const copyBuffers = strategy.indicators
-    .map(
-      (indicator) =>
-        `   if(CopyBuffer(h_${indicator.id}, 0, 0, 3, g_${indicator.id}) < 3) return false;`,
-    )
+    .map((indicator) => {
+      const handle = indicatorHandle(indicator);
+      return `   if(CopyBuffer(h_${indicator.id}, ${handle.buffer}, 0, 3, g_${indicator.id}) < 3) return false;`;
+    })
     .join("\n");
 
   const canLong = strategy.direction !== "short";

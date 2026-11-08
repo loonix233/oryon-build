@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/I18nProvider";
 /**
  * Desplegable de ayuda reutilizable.
  *
@@ -25,6 +28,7 @@ export function PageHelp({
   note?: string;
   defaultOpen?: boolean;
 }) {
+  const t = useT();
   return (
     <details
       open={defaultOpen}
@@ -36,22 +40,22 @@ export function PageHelp({
             ?
           </span>
           <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
-            {label}
+            {t(label)}
           </span>
         </span>
         <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-accent">
-          <span className="group-open:hidden">abrir</span>
-          <span className="hidden group-open:inline">cerrar</span>
+          <span className="group-open:hidden">{t("abrir")}</span>
+          <span className="hidden group-open:inline">{t("cerrar")}</span>
         </span>
       </summary>
 
       <div className="mt-4 border-t border-line/70 pt-4">
         <h3 className="font-display text-[20px] leading-snug text-ink">
-          {title}
+          {t(title)}
         </h3>
         {intro && (
           <p className="mt-2 max-w-3xl text-[12px] leading-relaxed text-muted">
-            {intro}
+            {t(intro)}
           </p>
         )}
         <ol className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -64,17 +68,17 @@ export function PageHelp({
                 <span className="font-mono text-[9.5px] text-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                {item.title}
+                {t(item.title)}
               </p>
               <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
-                {item.body}
+                {t(item.body)}
               </p>
             </li>
           ))}
         </ol>
         {note && (
           <p className="mt-3 text-[10.5px] leading-relaxed text-muted/80">
-            {note}
+            {t(note)}
           </p>
         )}
       </div>

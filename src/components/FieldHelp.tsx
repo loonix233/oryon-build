@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useT } from "@/components/I18nProvider";
 
 /**
  * Ayuda de un control concreto.
@@ -16,6 +17,7 @@ export function FieldHelp({
   text: string;
   label?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{
     left: number;
@@ -81,9 +83,9 @@ export function FieldHelp({
       <button
         ref={buttonRef}
         type="button"
-        aria-label={label}
+        aria-label={t(label)}
         aria-expanded={open}
-        title={label}
+        title={t(label)}
         onClick={(event) => {
           // Dentro de un <label>: el clic no debe activar el campo.
           event.preventDefault();
@@ -114,7 +116,7 @@ export function FieldHelp({
               }}
               className="rounded-lg border border-line bg-paper px-3 py-2 text-left font-sans text-[10.5px] font-normal normal-case leading-relaxed tracking-normal text-muted shadow-lg"
             >
-              {text}
+              {t(text)}
             </div>,
             document.body,
           )

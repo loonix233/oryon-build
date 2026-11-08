@@ -5,18 +5,22 @@ import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
 import { PreferencesPanel } from "@/components/PreferencesPanel";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Cuenta",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Cuenta") };
+}
 
 type CuentaSearchParams = Promise<{ verificar?: string | string[] }>;
 
-export default function CuentaPage({
+export default async function CuentaPage({
   searchParams,
 }: {
   searchParams: CuentaSearchParams;
 }) {
+  const t = await getT();
+
   return (
     <>
       <Nav />
@@ -26,28 +30,50 @@ export default function CuentaPage({
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
               <span className="h-px w-6 bg-accent/40" />
-              cuenta
+              {t("cuenta")}
             </p>
             <h1 className="mt-3 font-display text-[clamp(40px,7vw,72px)] leading-[0.95] tracking-tight text-ink">
-              Mi cuenta
+              {t("Mi cuenta")}
             </h1>
             <p className="mt-4 max-w-2xl text-[14px] leading-[1.9] text-muted">
-              Gestiona la contraseña, exporta tus datos o borra la cuenta en
-              local.
+              {t(
+                "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.",
+              )}
             </p>
           </div>
         </header>
 
         <PageHelp
-          title="Tu cuenta y tus datos"
-          intro="Oryon guarda lo mínimo: tu correo, tus estrategias, tus despliegues y las señales que sigues. Aquí puedes verificar el correo, cambiar la contraseña o llevarte todo."
+          title={t("Tu cuenta y tus datos")}
+          intro={t(
+            "Oryon guarda lo mínimo: tu correo, tus estrategias, tus despliegues y las señales que sigues. Aquí puedes verificar el correo, cambiar la contraseña o llevarte todo.",
+          )}
           items={[
-            { title: "Verificación", body: "El enlace llega por correo y caduca en 24 horas. Sin verificar puedes usar el laboratorio, pero no enviar correos ni recuperar la cuenta." },
-            { title: "Contraseña", body: "Al cambiarla se cierran las sesiones abiertas en otros dispositivos. La contraseña se guarda con hash, nunca en claro." },
-            { title: "Exportar", body: "Descarga un JSON con tus estrategias, versiones, despliegues y seguimiento. Es tuyo y puedes importarlo en otra instalación." },
-            { title: "Borrar", body: "Elimina la cuenta y todo lo asociado tras confirmar con correo y contraseña. No se puede deshacer." },
+            {
+              title: t("Verificación"),
+              body: t(
+                "El enlace llega por correo y caduca en 24 horas. Sin verificar puedes usar el laboratorio, pero no enviar correos ni recuperar la cuenta.",
+              ),
+            },
+            {
+              title: t("Contraseña"),
+              body: t(
+                "Al cambiarla se cierran las sesiones abiertas en otros dispositivos. La contraseña se guarda con hash, nunca en claro.",
+              ),
+            },
+            {
+              title: t("Exportar"),
+              body: t(
+                "Descarga un JSON con tus estrategias, versiones, despliegues y seguimiento. Es tuyo y puedes importarlo en otra instalación.",
+              ),
+            },
+            {
+              title: t("Borrar"),
+              body: t(
+                "Elimina la cuenta y todo lo asociado tras confirmar con correo y contraseña. No se puede deshacer.",
+              ),
+            },
           ]}
-          note="La contraseña de inversor del espejo no vive aquí: se queda en .env.source, fuera de la base de datos y de git."
         />
 
         <Suspense fallback={<Banner />}>
@@ -86,10 +112,13 @@ async function VerificationNotice({
   const { verificar } = await searchParams;
   if (!verificar) return null;
 
+  const t = await getT();
+
   return (
     <div className="mb-6 rounded-xl border border-accent/30 bg-accent/5 px-5 py-4 text-[12.5px] leading-relaxed text-ink">
-      Te hemos enviado un correo para verificar la cuenta. Abre el enlace y
-      quedará confirmada; si no llega, puedes reenviarlo aquí abajo.
+      {t(
+        "Te hemos enviado un correo para verificar la cuenta. Abre el enlace y quedará confirmada; si no llega, puedes reenviarlo aquí abajo.",
+      )}
     </div>
   );
 }

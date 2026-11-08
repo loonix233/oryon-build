@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatNumber } from "@/lib/format";
 import { FieldHelp } from "@/components/FieldHelp";
 import { HELP } from "@/lib/ui/help";
+import { useT } from "@/components/I18nProvider";
 
 interface SymbolRow {
   name: string;
@@ -46,6 +47,7 @@ export function DeployDialog({
   defaultRiskPct,
   strategyName,
 }: DeployDialogProps) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [versionId, setVersionId] = useState(defaultVersionId);
@@ -135,7 +137,7 @@ export function DeployDialog({
         }}
         className="rounded-full border border-accent/40 bg-accent/5 px-5 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/10"
       >
-        Operar en MT5
+        {t("Operar en MT5")}
       </button>
     );
   }
@@ -165,7 +167,7 @@ export function DeployDialog({
       setOpen(false);
       router.push(`/operar/${payload.id}`);
     } catch {
-      setError("No se pudo crear el despliegue.");
+      setError(t("No se pudo crear el despliegue."));
     } finally {
       setSubmitting(false);
     }
@@ -190,23 +192,22 @@ export function DeployDialog({
         <header className="flex items-start justify-between gap-4 border-b border-line/70 px-6 py-5">
           <div>
             <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-accent">
-              operar
+              {t("operar")}
             </p>
             <h2
               id="deploy-title"
               className="mt-1.5 font-display text-[26px] leading-none tracking-tight text-ink"
             >
-              Desplegar en MetaTrader 5
+              {t("Desplegar en MetaTrader 5")}
             </h2>
             <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-muted">
-              {strategyName}. Oryon evalúa las velas cerradas y envía órdenes al
-              bróker a través del puente local.
+              {t(strategyName)}{t(". Oryon evalúa las velas cerradas y envía órdenes al bróker a través del puente local.")}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className="shrink-0 rounded-full border border-line px-2.5 py-1 font-mono text-[12px] text-muted transition hover:border-accent/40 hover:text-accent"
           >
             ×
@@ -216,16 +217,15 @@ export function DeployDialog({
         <div className="flex flex-col gap-5 px-6 py-5">
           {bridgeError ? (
             <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
-              {bridgeError} Arranca el puente con{" "}
-              <code className="font-mono text-[11px]">npm run mt5:bridge</code> y
-              abre MetaTrader 5.
+              {bridgeError} {t("Arranca el puente con")}{" "}
+              <code className="font-mono text-[11px]">{t("npm run mt5:bridge")}</code> {t("y abre MetaTrader 5.")}
             </div>
           ) : account ? (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-line bg-surface-2/40 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-              <span>cuenta {account.login}</span>
+              <span>{t("cuenta")} {account.login}</span>
               <span>{account.server}</span>
               <span className={isRealAccount ? "text-down" : "text-accent"}>
-                {isRealAccount ? "cuenta real" : "cuenta demo"}
+                {isRealAccount ? t("cuenta real") : t("cuenta demo")}
               </span>
               <span>
                 {formatNumber(account.balance)} {account.currency}
@@ -238,10 +238,10 @@ export function DeployDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                versión
+                {t("versión")}
                 <FieldHelp
                   text={HELP.deploy.version}
-                  label="Qué versión se ejecuta"
+                  label={t("Qué versión se ejecuta")}
                 />
               </span>
               <select
@@ -251,8 +251,8 @@ export function DeployDialog({
               >
                 {versions.map((version) => (
                   <option key={version.id} value={version.id}>
-                    v{version.version}
-                    {version.id === defaultVersionId ? " · última" : ""}
+                    {t("v")}{version.version}
+                    {version.id === defaultVersionId ? t(" · última") : ""}
                   </option>
                 ))}
               </select>
@@ -260,10 +260,10 @@ export function DeployDialog({
 
             <div className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                modo
+                {t("modo")}
                 <FieldHelp
                   text={HELP.deploy.mode}
-                  label="Diferencia entre simulación y órdenes reales"
+                  label={t("Diferencia entre simulación y órdenes reales")}
                 />
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -276,7 +276,7 @@ export function DeployDialog({
                       : "border-line bg-paper text-muted hover:text-ink"
                   }`}
                 >
-                  Simulación
+                  {t("Simulación")}
                 </button>
                 <button
                   type="button"
@@ -287,7 +287,7 @@ export function DeployDialog({
                       : "border-line bg-paper text-muted hover:text-ink"
                   }`}
                 >
-                  Órdenes reales
+                  {t("Órdenes reales")}
                 </button>
               </div>
             </div>
@@ -295,10 +295,10 @@ export function DeployDialog({
 
           <div className="flex flex-col gap-1.5">
             <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-              símbolo del bróker
+              {t("símbolo del bróker")}
               <FieldHelp
                 text={HELP.deploy.symbol}
-                label="Qué símbolo del bróker elegir"
+                label={t("Qué símbolo del bróker elegir")}
               />
             </span>
             <input
@@ -307,7 +307,7 @@ export function DeployDialog({
                 setQuery(event.target.value.toUpperCase());
                 setSymbol(event.target.value.toUpperCase());
               }}
-              placeholder="EURUSD, XAUUSD…"
+              placeholder={t("EURUSD, XAUUSD…")}
               className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] uppercase text-ink outline-none focus:border-accent/60"
             />
             {symbols.length > 0 ? (
@@ -338,22 +338,21 @@ export function DeployDialog({
             ) : (
               <p className="text-[10px] text-muted/70">
                 {bridgeError
-                  ? "Sin datos del bróker."
-                  : "Sin coincidencias. Prueba otro nombre, por ejemplo EURUSD o XAUUSD."}
+                  ? t("Sin datos del bróker.")
+                  : t(
+                      "Sin coincidencias. Prueba otro nombre, por ejemplo EURUSD o XAUUSD.",
+                    )}
               </p>
             )}
             {symbolMismatch && (
               <p className="rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[10px] leading-relaxed text-down">
-                Esta estrategia se evalúa sobre {defaultSymbol}; {symbol} no es
-                una variante de ese símbolo, así que las señales no
-                corresponderían con la orden.
+                {t("Esta estrategia se evalúa sobre")} {defaultSymbol}; {symbol} {t("no es una variante de ese símbolo, así que las señales no corresponderían con la orden.")}
               </p>
             )}
             {selected && (
               <p className="font-mono text-[10px] text-muted/80">
-                lote mín. {selected.volume_min} · paso {selected.volume_step} ·
-                contrato {formatNumber(selected.contract_size, 0)} ·{" "}
-                {selected.digits} decimales
+                {t("lote mín.")} {selected.volume_min} {t("· paso")} {selected.volume_step} {t("· contrato")} {formatNumber(selected.contract_size, 0)} ·{" "}
+                {selected.digits} {t("decimales")}
               </p>
             )}
           </div>
@@ -361,10 +360,10 @@ export function DeployDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                tamaño por operación (% del equity)
+                {t("tamaño por operación (% del equity)")}
                 <FieldHelp
                   text={HELP.deploy.risk}
-                  label="Qué es el tamaño por operación"
+                  label={t("Qué es el tamaño por operación")}
                 />
               </span>
               <input
@@ -376,10 +375,10 @@ export function DeployDialog({
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                límite de pérdida diaria (%)
+                {t("límite de pérdida diaria (%)")}
                 <FieldHelp
                   text={HELP.deploy.dailyLoss}
-                  label="Qué es el límite de pérdida diaria"
+                  label={t("Qué es el límite de pérdida diaria")}
                 />
               </span>
               <input
@@ -394,8 +393,7 @@ export function DeployDialog({
           {mode === "live" && (
             <div className="flex flex-col gap-2 rounded-lg border border-down/30 bg-down/5 px-4 py-3">
               <p className="text-[12px] leading-relaxed text-down">
-                En modo real Oryon enviará órdenes a mercado al bróker. Si la
-                cuenta no es demo, además debes autorizarla explícitamente.
+                {t("En modo real Oryon enviará órdenes a mercado al bróker. Si la cuenta no es demo, además debes autorizarla explícitamente.")}
               </p>
               {isRealAccount && (
                 <label className="flex items-start gap-2 text-[11px] text-down">
@@ -405,7 +403,7 @@ export function DeployDialog({
                     onChange={(event) => setAllowReal(event.target.checked)}
                     className="mt-0.5"
                   />
-                  Permito operar en esta cuenta real bajo mi responsabilidad.
+                  {t("Permito operar en esta cuenta real bajo mi responsabilidad.")}
                 </label>
               )}
               <label className="flex items-start gap-2 text-[11px] text-down">
@@ -415,8 +413,7 @@ export function DeployDialog({
                   onChange={(event) => setAccepted(event.target.checked)}
                   className="mt-0.5"
                 />
-                Entiendo que las órdenes llegarán al bróker y que puedo perder
-                dinero.
+                {t("Entiendo que las órdenes llegarán al bróker y que puedo perder dinero.")}
               </label>
             </div>
           )}
@@ -430,8 +427,12 @@ export function DeployDialog({
           <div className="flex items-center justify-between gap-3 border-t border-line/70 pt-4">
             <p className="max-w-sm text-[10px] leading-relaxed text-muted/80">
               {mode === "dry"
-                ? "La simulación usa precios y especificaciones reales del bróker, pero no envía órdenes."
-                : "Las órdenes saldrán al bróker en cuanto haya señal en una vela cerrada."}
+                ? t(
+                    "La simulación usa precios y especificaciones reales del bróker, pero no envía órdenes.",
+                  )
+                : t(
+                    "Las órdenes saldrán al bróker en cuanto haya señal en una vela cerrada.",
+                  )}
             </p>
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -439,7 +440,7 @@ export function DeployDialog({
                 onClick={() => setOpen(false)}
                 className="rounded-full border border-line px-4 py-2 text-[12px] text-muted transition hover:text-ink"
               >
-                Cancelar
+                {t("Cancelar")}
               </button>
               <button
                 type="button"
@@ -451,7 +452,7 @@ export function DeployDialog({
                     : "bg-accent text-paper hover:bg-accent/90"
                 }`}
               >
-                {submitting ? "Creando…" : "Crear despliegue"}
+                {submitting ? t("Creando…") : t("Crear despliegue")}
               </button>
             </div>
           </div>

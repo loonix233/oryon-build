@@ -39,7 +39,6 @@ except ImportError:  # pragma: no cover - mensaje pensado para el usuario
 
 ROOT = Path(__file__).resolve().parent.parent
 HOST = "127.0.0.1"
-PORT = int(os.environ.get("ORYON_BRIDGE_PORT", "8765"))
 VERSION = "0.1.0"
 
 MT5_LOCK = threading.Lock()
@@ -64,6 +63,9 @@ def load_env() -> None:
 
 load_env()
 
+# El puerto se lee después de cargar .env: si se calcula antes, los cambios en
+# ORYON_BRIDGE_PORT no surten efecto.
+PORT = int(os.environ.get("ORYON_BRIDGE_PORT", "8765"))
 TOKEN = os.environ.get("ORYON_BRIDGE_TOKEN", "").strip()
 DRY_RUN = os.environ.get("ORYON_BRIDGE_DRY_RUN", "").lower() in {
     "1",

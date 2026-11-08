@@ -5,6 +5,7 @@ import { EquityChart } from "@/components/EquityChart";
 import { PriceChart } from "@/components/PriceChart";
 import type { AiChartPlan } from "@/lib/ai/chart-plan";
 import type { ChartCandle, EquityPoint, Trade } from "@/lib/backtest/types";
+import { useT } from "@/components/I18nProvider";
 
 interface ResultChartProps {
   candles: ChartCandle[];
@@ -32,6 +33,7 @@ export function ResultChart({
   timeframe,
   plan,
 }: ResultChartProps) {
+  const t = useT();
   const [mode, setMode] = useState<ChartMode>("candles");
 
   return (
@@ -50,15 +52,15 @@ export function ResultChart({
                   : "text-muted hover:text-ink"
               }`}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
 
         <p className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted/60">
           {mode === "candles"
-            ? "pasa el cursor para ver el precio"
-            : "curva de equity de la muestra"}
+            ? t("pasa el cursor para ver el precio")
+            : t("curva de equity de la muestra")}
         </p>
       </div>
 

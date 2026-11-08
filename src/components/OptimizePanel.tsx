@@ -25,6 +25,10 @@ import {
   type WalkForwardOptimizeResult,
 } from "@/lib/backtest/walkforward-optimize";
 import { formatNumber, formatPct } from "@/lib/format";
+import {
+  INDICATOR_META,
+  indicatorLabel,
+} from "@/lib/strategy/indicator-meta";
 import type { Strategy } from "@/lib/strategy/schema";
 import { FieldHelp } from "@/components/FieldHelp";
 import { RetryNotice } from "@/components/RetryNotice";
@@ -33,6 +37,7 @@ import {
   retryAfterSeconds,
   useRetryCountdown,
 } from "@/components/useRetryCountdown";
+import { useT } from "@/components/I18nProvider";
 
 interface OptimizePanelProps {
   strategy: Strategy;
@@ -105,19 +110,22 @@ function riskStep(value: number): number {
 }
 
 function buildAxes(strategy: Strategy): AxisConfig[] {
-  const axes: AxisConfig[] = strategy.indicators.map((indicator) => {
+  const axes: AxisConfig[] = strategy.indicators.flatMap((indicator) => {
+    if (INDICATOR_META[indicator.kind].usesPeriod === false) return [];
     const step = Math.max(1, Math.round(indicator.period * 0.2));
 
-    return {
-      key: `indicator:${indicator.id}`,
-      label: `${indicator.kind.toUpperCase()} ${indicator.period}`,
-      detail: indicator.id,
-      min: Math.max(1, indicator.period - 2 * step),
-      max: Math.min(500, indicator.period + 2 * step),
-      step,
-      integer: true,
-      defaultEnabled: true,
-    };
+    return [
+      {
+        key: `indicator:${indicator.id}`,
+        label: indicatorLabel(indicator),
+        detail: indicator.id,
+        min: Math.max(1, indicator.period - 2 * step),
+        max: Math.min(500, indicator.period + 2 * step),
+        step,
+        integer: true,
+        defaultEnabled: true,
+      },
+    ];
   });
 
   const { stopLossPct, takeProfitPct, maxBarsInTrade } = strategy.risk;
@@ -211,6 +219,7 @@ export function OptimizePanel({
   dataSource,
   onApply,
 }: OptimizePanelProps) {
+  const t = useT();
   const axes = useMemo(() => buildAxes(strategy), [strategy]);
   const signature = useMemo(
     () => JSON.stringify({ strategy, bars, dataSource }),
@@ -352,7 +361,7 @@ export function OptimizePanel({
       const wait = retryAfterSeconds(request);
       if (wait !== null) {
         retry.start(wait);
-        setError("Has lanzado muchos cálculos seguidos.");
+        setError(t("Has lanzado muchos cálculos seguidos."));
         setIssues([]);
         setResponse(null);
         return;
@@ -368,7 +377,7 @@ export function OptimizePanel({
       setResponse(data as OptimizeApiResponse);
       setRanSignature(signature);
     } catch {
-      setError("Fallo de red al optimizar la estrategia.");
+      setError(t("Fallo de red al optimizar la estrategia."));
       setResponse(null);
     } finally {
       setLoading(false);
@@ -510,12 +519,10 @@ export function OptimizePanel({
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-5 py-3.5">
         <div>
           <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            Optimización de parámetros
+            {t("Optimización de parámetros")}
           </h3>
           <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted">
-            Prueba combinaciones de periodos y riesgo sobre la muestra actual.
-            El ranking es in-sample: usa «Validar walk-forward» para comprobar
-            si el ganador se mantiene fuera de los datos donde se eligió.
+            {t("Prueba combinaciones de periodos y riesgo sobre la muestra actual. El ranking es in-sample: usa «Validar walk-forward» para comprobar si el ganador se mantiene fuera de los datos donde se eligió.")}
           </p>
         </div>
         <button
@@ -523,7 +530,7 @@ export function OptimizePanel({
           onClick={() => setOpen((current) => !current)}
           className="rounded-full border border-line bg-surface px-4 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
         >
-          {open ? "Cerrar" : "Abrir"}
+          {open ? t("Cerrar") : t("Abrir")}
         </button>
       </header>
 
@@ -531,8 +538,7 @@ export function OptimizePanel({
         <div className="p-5">
           {axes.length === 0 ? (
             <p className="text-[12px] leading-relaxed text-muted">
-              Añade un indicador o define stop, objetivo o velas máximas para
-              tener algo que optimizar.
+              {t("Añade un indicador o define stop, objetivo o velas máximas para tener algo que optimizar.")}
             </p>
           ) : (
             <>
@@ -563,14 +569,14 @@ export function OptimizePanel({
                             className="h-3.5 w-3.5 accent-accent"
                           />
                           <span className="flex items-center gap-1.5 font-medium">
-                            {axis.label}
+                            {t(axis.label)}
                             <FieldHelp
                               text={`${HELP.optimize.axis} ${HELP.optimize.range}`}
-                              label={`Qué hace optimizar ${axis.label}`}
+                              label={`${t("Qué hace optimizar")} ${axis.label}`}
                             />
                           </span>
                           <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
-                            {axis.detail}
+                            {t(axis.detail)}
                           </span>
                         </label>
                         <span
@@ -579,15 +585,15 @@ export function OptimizePanel({
                           }`}
                         >
                           {isEnabled
-                            ? `${values.length} valores`
-                            : "sin usar"}
+                            ? `${values.length} ${t("valores")}`
+                            : t("sin usar")}
                         </span>
                       </div>
 
                       {isEnabled ? (
                         <div className="mt-2.5 grid grid-cols-3 gap-2">
                           <AxisInput
-                            label="Desde"
+                            label={t("Desde")}
                             value={range.min}
                             step={range.step}
                             onChange={(value) =>
@@ -595,7 +601,7 @@ export function OptimizePanel({
                             }
                           />
                           <AxisInput
-                            label="Hasta"
+                            label={t("Hasta")}
                             value={range.max}
                             step={range.step}
                             onChange={(value) =>
@@ -603,7 +609,7 @@ export function OptimizePanel({
                             }
                           />
                           <AxisInput
-                            label="Paso"
+                            label={t("Paso")}
                             value={range.step}
                             step={range.step}
                             onChange={(value) =>
@@ -615,8 +621,8 @@ export function OptimizePanel({
 
                       {invalid ? (
                         <p className="mt-2 text-[10.5px] leading-relaxed text-down">
-                          El rango debe generar entre 2 y{" "}
-                          {MAX_OPTIMIZE_VALUES} valores distintos.
+                          {t("El rango debe generar entre 2 y")}{" "}
+                          {MAX_OPTIMIZE_VALUES} {t("valores distintos.")}
                         </p>
                       ) : null}
                     </div>
@@ -627,10 +633,10 @@ export function OptimizePanel({
               <div className="mt-4 flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1">
                   <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
-                    Objetivo
+                    {t("Objetivo")}
                     <FieldHelp
                       text={HELP.optimize.objective}
-                      label="Qué es el objetivo de la optimización"
+                      label={t("Qué es el objetivo de la optimización")}
                     />
                   </span>
                   <select
@@ -650,22 +656,22 @@ export function OptimizePanel({
 
                 <div className="pb-1 font-mono text-[10.5px] text-muted">
                   {activeRows.length === 0
-                    ? "Selecciona un parámetro"
-                    : `${combinations.toLocaleString("es-ES")} combinaciones`}
+                    ? t("Selecciona un parámetro")
+                    : `${combinations.toLocaleString()} ${t("combinaciones")}`}
                   {tooMany ? (
                     <span className="text-down">
                       {" "}
-                      · máximo {MAX_OPTIMIZE_COMBINATIONS}
+                      {t("· máximo")} {MAX_OPTIMIZE_COMBINATIONS}
                     </span>
                   ) : null}
                 </div>
 
                 <label className="ml-auto flex flex-col gap-1">
                   <span className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
-                    Tramos
+                    {t("Tramos")}
                     <FieldHelp
                       text={HELP.optimize.folds}
-                      label="Qué son los tramos del walk-forward"
+                      label={t("Qué son los tramos del walk-forward")}
                     />
                   </span>
                   <select
@@ -688,7 +694,7 @@ export function OptimizePanel({
                     disabled={!canRunWalkForward}
                     className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {wfLoading ? "Validando…" : "Validar walk-forward"}
+                    {wfLoading ? t("Validando…") : t("Validar walk-forward")}
                   </button>
                   <button
                     type="button"
@@ -696,7 +702,7 @@ export function OptimizePanel({
                     disabled={!canRun}
                     className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {loading ? "Optimizando…" : "Ejecutar optimización"}
+                    {loading ? t("Optimizando…") : t("Ejecutar optimización")}
                   </button>
                 </div>
               </div>
@@ -752,7 +758,7 @@ export function OptimizePanel({
           <div className="mt-5 border-t border-line/70 pt-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                Mapa de sensibilidad
+                {t("Mapa de sensibilidad")}
               </h4>
               <p className="font-mono text-[10px] text-muted/60">
                 {heatXRow && heatYRow
@@ -763,21 +769,19 @@ export function OptimizePanel({
               </p>
             </div>
             <p className="mt-1 max-w-2xl text-[10.5px] leading-relaxed text-muted">
-              Cruza dos parámetros y pinta una métrica. Lo que buscas es una
-              meseta estable alrededor del mejor valor, no un pico aislado.
+              {t("Cruza dos parámetros y pinta una métrica. Lo que buscas es una meseta estable alrededor del mejor valor, no un pico aislado.")}
             </p>
 
             {heatRows.length < 2 ? (
               <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                Necesitas al menos dos parámetros con dos valores cada uno para
-                dibujar el mapa.
+                {t("Necesitas al menos dos parámetros con dos valores cada uno para dibujar el mapa.")}
               </p>
             ) : (
               <>
                 <div className="mt-3 flex flex-wrap items-end gap-3">
                   <label className="flex flex-col gap-1">
                     <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
-                      Eje X
+                      {t("Eje X")}
                     </span>
                     <select
                       value={heatXKey ?? ""}
@@ -790,7 +794,7 @@ export function OptimizePanel({
                           value={row.axis.key}
                           disabled={row.axis.key === heatYKey}
                         >
-                          {row.axis.label} ({row.values.length})
+                          {t(row.axis.label)} ({row.values.length})
                         </option>
                       ))}
                     </select>
@@ -798,7 +802,7 @@ export function OptimizePanel({
 
                   <label className="flex flex-col gap-1">
                     <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
-                      Eje Y
+                      {t("Eje Y")}
                     </span>
                     <select
                       value={heatYKey ?? ""}
@@ -811,7 +815,7 @@ export function OptimizePanel({
                           value={row.axis.key}
                           disabled={row.axis.key === heatXKey}
                         >
-                          {row.axis.label} ({row.values.length})
+                          {t(row.axis.label)} ({row.values.length})
                         </option>
                       ))}
                     </select>
@@ -819,7 +823,7 @@ export function OptimizePanel({
 
                   <label className="flex flex-col gap-1">
                     <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted/70">
-                      Métrica
+                      {t("Métrica")}
                     </span>
                     <select
                       value={heatMetric}
@@ -842,14 +846,14 @@ export function OptimizePanel({
                     disabled={!canRunHeat}
                     className="ml-auto rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {heatLoading ? "Calculando…" : "Calcular mapa"}
+                    {heatLoading ? t("Calculando…") : t("Calcular mapa")}
                   </button>
                 </div>
 
                 {heatTooMany ? (
                   <p className="mt-2 text-[10.5px] leading-relaxed text-down">
-                    Cada eje admite como máximo {MAX_SENSITIVITY_VALUES}{" "}
-                    valores. Reduce el rango o amplía el paso.
+                    {t("Cada eje admite como máximo")} {MAX_SENSITIVITY_VALUES}{" "}
+                    {t("valores. Reduce el rango o amplía el paso.")}
                   </p>
                 ) : null}
 
@@ -928,45 +932,44 @@ function OptimizeResults({
   appliedKey: string | null;
   onApply: (candidate: OptimizeCandidate) => void;
 }) {
+  const t = useT();
   const baseline = response.baseline.metrics;
 
   return (
     <div className="mt-5 border-t border-line/70 pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {response.combinations.toLocaleString("es-ES")} combinaciones ·{" "}
-          {response.discarded.toLocaleString("es-ES")} sin operaciones ·{" "}
+          {response.combinations.toLocaleString("es-ES")} {t("combinaciones ·")}{" "}
+          {response.discarded.toLocaleString("es-ES")} {t("sin operaciones ·")}{" "}
           {objectiveLabel(response.objective)}
         </p>
         <p className="font-mono text-[10px] text-muted/60">
-          {response.barsUsed.toLocaleString("es-ES")} velas ·{" "}
+          {response.barsUsed.toLocaleString("es-ES")} {t("velas ·")}{" "}
           {response.dataSource === "real"
             ? response.provider
-            : "sintéticos"}
+            : t("sintéticos")}
         </p>
       </div>
 
       {stale ? (
         <p className="mt-2 rounded-lg border border-accent-2/30 bg-accent-2/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-accent-2">
-          La estrategia o la muestra han cambiado desde esta optimización.
-          Vuelve a ejecutarla para que el ranking corresponda a lo que hay en el
-          editor.
+          {t("La estrategia o la muestra han cambiado desde esta optimización. Vuelve a ejecutarla para que el ranking corresponda a lo que hay en el editor.")}
         </p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2 font-mono text-[10.5px] text-muted">
-        <span className="uppercase tracking-[0.12em] text-muted/60">actual</span>
+        <span className="uppercase tracking-[0.12em] text-muted/60">{t("actual")}</span>
         <span>
-          retorno{" "}
+          {t("retorno")}{" "}
           <span className={baseline.netProfitPct >= 0 ? "text-up" : "text-down"}>
             {formatPct(baseline.netProfitPct)}
           </span>
         </span>
         <span>
-          dd <span className="text-ink/80">{formatNumber(baseline.maxDrawdownPct)}%</span>
+          {t("dd")} <span className="text-ink/80">{formatNumber(baseline.maxDrawdownPct)}%</span>
         </span>
         <span>
-          pf{" "}
+          {t("pf")}{" "}
           <span className="text-ink/80">
             {baseline.profitFactor === null
               ? "—"
@@ -974,14 +977,13 @@ function OptimizeResults({
           </span>
         </span>
         <span>
-          ops <span className="text-ink/80">{baseline.totalTrades}</span>
+          {t("ops")} <span className="text-ink/80">{baseline.totalTrades}</span>
         </span>
       </div>
 
       {response.results.length === 0 ? (
         <p className="mt-3 text-[12px] leading-relaxed text-muted">
-          Ninguna combinación generó operaciones en esta muestra. Prueba otros
-          rangos o revisa las condiciones de entrada.
+          {t("Ninguna combinación generó operaciones en esta muestra. Prueba otros rangos o revisa las condiciones de entrada.")}
         </p>
       ) : (
         <div className="mt-3 overflow-x-auto">
@@ -989,11 +991,11 @@ function OptimizeResults({
             <thead className="bg-surface-2 text-muted">
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
-                <th className="px-3 py-2 font-normal">Parámetros</th>
-                <th className="px-3 py-2 text-right font-normal">Retorno</th>
-                <th className="px-3 py-2 text-right font-normal">DD</th>
-                <th className="px-3 py-2 text-right font-normal">PF</th>
-                <th className="px-3 py-2 text-right font-normal">Ops</th>
+                <th className="px-3 py-2 font-normal">{t("Parámetros")}</th>
+                <th className="px-3 py-2 text-right font-normal">{t("Retorno")}</th>
+                <th className="px-3 py-2 text-right font-normal">{t("DD")}</th>
+                <th className="px-3 py-2 text-right font-normal">{t("PF")}</th>
+                <th className="px-3 py-2 text-right font-normal">{t("Ops")}</th>
                 <th className="px-3 py-2 text-right font-normal" />
               </tr>
             </thead>
@@ -1013,7 +1015,7 @@ function OptimizeResults({
                       {index + 1}
                       {index === 0 ? (
                         <span className="ml-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-accent">
-                          mejor
+                          {t("mejor")}
                         </span>
                       ) : null}
                     </td>
@@ -1074,8 +1076,7 @@ function OptimizeResults({
       )}
 
       <p className="mt-3 text-[10px] leading-relaxed text-muted/60">
-        Se descartan las combinaciones sin operaciones. Aplicar cambia solo el
-        editor: no guarda ni ejecuta nada.
+        {t("Se descartan las combinaciones sin operaciones. Aplicar cambia solo el editor: no guarda ni ejecuta nada.")}
       </p>
     </div>
   );
@@ -1143,6 +1144,7 @@ function SensitivityHeatmap({
   appliedKey: string | null;
   onApply: (params: Record<string, number>) => void;
 }) {
+  const t = useT();
   const { x, y, cells, metric } = response;
   const best = response.best;
   const columns = x.values.length;
@@ -1151,25 +1153,24 @@ function SensitivityHeatmap({
     <div className="mt-4 border-t border-line/70 pt-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {sensitivityMetricLabel(metric)} · {response.activeCells} de{" "}
-          {response.totalCells} celdas con operaciones
+          {sensitivityMetricLabel(metric)} · {response.activeCells} {t("de")}{" "}
+          {response.totalCells} {t("celdas con operaciones")}
         </p>
         <p className="font-mono text-[10px] text-muted/60">
-          {response.barsUsed.toLocaleString("es-ES")} velas ·{" "}
-          {response.dataSource === "real" ? response.provider : "sintéticos"}
+          {response.barsUsed.toLocaleString("es-ES")} {t("velas ·")}{" "}
+          {response.dataSource === "real" ? response.provider : t("sintéticos")}
         </p>
       </div>
 
       {stale ? (
         <p className="mt-2 rounded-lg border border-accent-2/30 bg-accent-2/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-accent-2">
-          La estrategia o la muestra han cambiado desde este mapa. Vuelve a
-          calcularlo para que las celdas correspondan al editor actual.
+          {t("La estrategia o la muestra han cambiado desde este mapa. Vuelve a calcularlo para que las celdas correspondan al editor actual.")}
         </p>
       ) : null}
 
       <div className="mt-3 grid gap-px overflow-hidden rounded-lg border border-line bg-line/70 sm:grid-cols-2 lg:grid-cols-4">
         <WalkForwardMetric
-          label="Mejor celda"
+          label={t("Mejor celda")}
           value={formatSensitivityValue(best?.value ?? null, metric)}
           detail={
             best
@@ -1178,7 +1179,7 @@ function SensitivityHeatmap({
                   y.values[best.y],
                   axes,
                 )}`
-              : "sin operaciones"
+              : t("sin operaciones")
           }
           toneClass={
             best === null
@@ -1191,28 +1192,28 @@ function SensitivityHeatmap({
           }
         />
         <WalkForwardMetric
-          label="Mediana"
+          label={t("Mediana")}
           value={formatSensitivityValue(response.medianValue, metric)}
-          detail={`${response.profitableCells} con retorno positivo`}
+          detail={`${response.profitableCells} ${t("con retorno positivo")}`}
           toneClass="text-ink/80"
         />
         <WalkForwardMetric
-          label="Rango"
+          label={t("Rango")}
           value={`${formatSensitivityValue(
             response.minValue,
             metric,
           )} → ${formatSensitivityValue(response.maxValue, metric)}`}
           detail={
             metric === "maxDrawdown"
-              ? "menos drawdown es mejor"
-              : "de peor a mejor"
+              ? t("menos drawdown es mejor")
+              : t("de peor a mejor")
           }
           toneClass="text-ink/80"
         />
         <WalkForwardMetric
-          label="Meseta"
+          label={t("Meseta")}
           value={`${formatNumber(response.plateauPct, 0)}%`}
-          detail="celdas cerca del mejor"
+          detail={t("celdas cerca del mejor")}
           toneClass={
             response.plateauPct >= 25
               ? "text-up"
@@ -1225,8 +1226,7 @@ function SensitivityHeatmap({
 
       {response.activeCells === 0 ? (
         <p className="mt-3 text-[12px] leading-relaxed text-muted">
-          Ninguna combinación generó operaciones en esta muestra. Prueba otros
-          rangos o revisa las condiciones de entrada.
+          {t("Ninguna combinación generó operaciones en esta muestra. Prueba otros rangos o revisa las condiciones de entrada.")}
         </p>
       ) : (
         <>
@@ -1240,19 +1240,19 @@ function SensitivityHeatmap({
             }`}
           >
             {response.plateauPct >= 25
-              ? `Meseta amplia: el ${formatNumber(
+              ? `${t("Meseta amplia: el")} ${formatNumber(
                   response.plateauPct,
                   0,
-                )}% de las celdas activas queda a medio camino del mejor valor. El resultado no depende de acertar un número exacto.`
+                )}% ${t("de las celdas activas queda a medio camino del mejor valor. El resultado no depende de acertar un número exacto.")}`
               : response.plateauPct >= 10
-                ? `Meseta estrecha: solo el ${formatNumber(
+                ? `${t("Meseta estrecha: solo el")} ${formatNumber(
                     response.plateauPct,
                     0,
-                  )}% de las celdas activas se acerca al mejor valor. Comprueba que las celdas vecinas aguantan antes de confiar en esta combinación.`
-                : `Pico aislado: apenas el ${formatNumber(
+                  )}% ${t("de las celdas activas se acerca al mejor valor. Comprueba que las celdas vecinas aguantan antes de confiar en esta combinación.")}`
+                : `${t("Pico aislado: apenas el")} ${formatNumber(
                     response.plateauPct,
                     0,
-                  )}% de las celdas activas se acerca al mejor valor. Es probable que sea ruido de esta muestra.`}
+                  )}% ${t("de las celdas activas se acerca al mejor valor. Es probable que sea ruido de esta muestra.")}`}
           </p>
 
           <div className="mt-3 overflow-x-auto">
@@ -1260,7 +1260,7 @@ function SensitivityHeatmap({
               <thead>
                 <tr>
                   <th className="px-2 py-1 text-left font-mono text-[9px] uppercase tracking-[0.1em] text-muted/60">
-                    Fila ↓ · Columna →
+                    {t("Fila ↓ · Columna →")}
                   </th>
                   {x.values.map((value) => (
                     <th
@@ -1324,8 +1324,8 @@ function SensitivityHeatmap({
                             </span>
                             <span className="mt-0.5 text-[8.5px] uppercase tracking-[0.08em] text-muted/70">
                               {cell.value === null
-                                ? "sin ops"
-                                : `${cell.metrics.totalTrades} ops`}
+                                ? t("sin ops")
+                                : `${cell.metrics.totalTrades} ${t("ops")}`}
                             </span>
                           </button>
                         </td>
@@ -1339,11 +1339,13 @@ function SensitivityHeatmap({
 
           <p className="mt-2 text-[10px] leading-relaxed text-muted/60">
             {metric === "maxDrawdown"
-              ? "Verde = menos drawdown, rojo = más; la intensidad marca la distancia a la mediana."
-              : "Verde = resultado positivo, rojo = negativo; la intensidad crece con la magnitud."}{" "}
-            Clic en una celda para llevar esos dos parámetros al editor; no
-            guarda ni ejecuta nada. La meseta mide cuántas celdas activas quedan
-            a medio camino entre la mediana y el mejor valor.
+              ? t(
+                  "Verde = menos drawdown, rojo = más; la intensidad marca la distancia a la mediana.",
+                )
+              : t(
+                  "Verde = resultado positivo, rojo = negativo; la intensidad crece con la magnitud.",
+                )}{" "}
+            {t("Clic en una celda para llevar esos dos parámetros al editor; no guarda ni ejecuta nada. La meseta mide cuántas celdas activas quedan a medio camino entre la mediana y el mejor valor.")}
           </p>
         </>
       )}
@@ -1361,6 +1363,7 @@ function WalkForwardResults({
   axes: AxisConfig[];
   stale: boolean;
 }) {
+  const t = useT();
   const beatBaseline =
     response.compoundedTestPct > response.compoundedBaselinePct;
   const improved = beatBaseline && response.profitableFolds > 0;
@@ -1369,40 +1372,38 @@ function WalkForwardResults({
     <div className="mt-5 border-t border-line/70 pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          Walk-forward · {response.usedFolds} de {response.requestedFolds}{" "}
-          tramos · {objectiveLabel(response.objective)}
+          {t("Walk-forward ·")} {response.usedFolds} {t("de")} {response.requestedFolds}{" "}
+          {t("tramos ·")} {objectiveLabel(response.objective)}
         </p>
         <p className="font-mono text-[10px] text-muted/60">
-          {response.combinationsPerFold.toLocaleString("es-ES")} combinaciones
-          por tramo · {response.barsUsed.toLocaleString("es-ES")} velas ·{" "}
-          {response.dataSource === "real" ? response.provider : "sintéticos"}
+          {response.combinationsPerFold.toLocaleString("es-ES")} {t("combinaciones por tramo ·")} {response.barsUsed.toLocaleString("es-ES")} {t("velas ·")}{" "}
+          {response.dataSource === "real" ? response.provider : t("sintéticos")}
         </p>
       </div>
 
       {stale ? (
         <p className="mt-2 rounded-lg border border-accent-2/30 bg-accent-2/[0.05] px-3 py-2 text-[10.5px] leading-relaxed text-accent-2">
-          La estrategia o la muestra han cambiado desde esta validación. Vuelve
-          a ejecutarla para que los tramos correspondan al editor actual.
+          {t("La estrategia o la muestra han cambiado desde esta validación. Vuelve a ejecutarla para que los tramos correspondan al editor actual.")}
         </p>
       ) : null}
 
       <div className="mt-3 grid gap-px overflow-hidden rounded-lg border border-line bg-line/70 sm:grid-cols-2 lg:grid-cols-4">
         <WalkForwardMetric
-          label="OOS encadenado"
+          label={t("OOS encadenado")}
           value={formatPct(response.compoundedTestPct)}
-          detail="reoptimizando en cada tramo"
+          detail={t("reoptimizando en cada tramo")}
           toneClass={tone(response.compoundedTestPct)}
         />
         <WalkForwardMetric
-          label="Base encadenada"
+          label={t("Base encadenada")}
           value={formatPct(response.compoundedBaselinePct)}
-          detail="sin cambiar parámetros"
+          detail={t("sin cambiar parámetros")}
           toneClass={tone(response.compoundedBaselinePct)}
         />
         <WalkForwardMetric
-          label="Tramos en positivo"
+          label={t("Tramos en positivo")}
           value={`${response.profitableFolds}/${response.usedFolds}`}
-          detail={`mediana ${formatPct(response.medianTestPct)}`}
+          detail={`${t("mediana")} ${formatPct(response.medianTestPct)}`}
           toneClass={
             response.profitableFolds * 2 >= response.usedFolds
               ? "text-up"
@@ -1410,9 +1411,9 @@ function WalkForwardResults({
           }
         />
         <WalkForwardMetric
-          label="Supera a la base"
+          label={t("Supera a la base")}
           value={`${response.beatsBaselineFolds}/${response.usedFolds}`}
-          detail={`peor ${formatPct(response.worstTestPct)} · mejor ${formatPct(
+          detail={`${t("peor")} ${formatPct(response.worstTestPct)} · ${t("mejor")} ${formatPct(
             response.bestTestPct,
           )}`}
           toneClass={beatBaseline ? "text-up" : "text-down"}
@@ -1427,15 +1428,18 @@ function WalkForwardResults({
         }`}
       >
         {improved
-          ? "La reoptimización supera a mantener los parámetros actuales en los tramos no vistos. Aun así, es una muestra: no garantiza el futuro."
-          : "La reoptimización no mejora a mantener los parámetros actuales fuera de la muestra. Señal de sobreajuste o de que el mercado cambió: revisa las condiciones antes de confiar en el ranking."}
+          ? t(
+              "La reoptimización supera a mantener los parámetros actuales en los tramos no vistos. Aun así, es una muestra: no garantiza el futuro.",
+            )
+          : t(
+              "La reoptimización no mejora a mantener los parámetros actuales fuera de la muestra. Señal de sobreajuste o de que el mercado cambió: revisa las condiciones antes de confiar en el ranking.",
+            )}
       </p>
 
       {response.usedFolds < response.requestedFolds ? (
         <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
-          Se pidieron {response.requestedFolds} tramos y solo{" "}
-          {response.usedFolds} pudieron evaluarse con operaciones. La muestra
-          puede ser demasiado corta para el número de tramos.
+          {t("Se pidieron")} {response.requestedFolds} {t("tramos y solo")}{" "}
+          {response.usedFolds} {t("pudieron evaluarse con operaciones. La muestra puede ser demasiado corta para el número de tramos.")}
         </p>
       ) : null}
 
@@ -1443,12 +1447,12 @@ function WalkForwardResults({
         <table className="w-full min-w-[720px] text-left text-[12px]">
           <thead className="bg-surface-2 text-muted">
             <tr>
-              <th className="px-3 py-2 font-normal">Tramo</th>
-              <th className="px-3 py-2 font-normal">Entrenamiento</th>
-              <th className="px-3 py-2 text-right font-normal">Test</th>
-              <th className="px-3 py-2 text-right font-normal">DD</th>
-              <th className="px-3 py-2 text-right font-normal">Ops</th>
-              <th className="px-3 py-2 text-right font-normal">Base</th>
+              <th className="px-3 py-2 font-normal">{t("Tramo")}</th>
+              <th className="px-3 py-2 font-normal">{t("Entrenamiento")}</th>
+              <th className="px-3 py-2 text-right font-normal">{t("Test")}</th>
+              <th className="px-3 py-2 text-right font-normal">{t("DD")}</th>
+              <th className="px-3 py-2 text-right font-normal">{t("Ops")}</th>
+              <th className="px-3 py-2 text-right font-normal">{t("Base")}</th>
               <th className="px-3 py-2 text-right font-normal">Δ</th>
             </tr>
           </thead>
@@ -1465,10 +1469,7 @@ function WalkForwardResults({
       </div>
 
       <p className="mt-3 text-[10px] leading-relaxed text-muted/60">
-        Cada tramo entrena con todo lo anterior (ventana anclada) y se prueba en
-        el siguiente, sin solaparse. Los indicadores se recalculan en cada
-        tramo, así que el primero pierde el calentamiento previo. Δ compara el
-        test reoptimizado con la estrategia actual en ese mismo tramo.
+        {t("Cada tramo entrena con todo lo anterior (ventana anclada) y se prueba en el siguiente, sin solaparse. Los indicadores se recalculan en cada tramo, así que el primero pierde el calentamiento previo. Δ compara el test reoptimizado con la estrategia actual en ese mismo tramo.")}
       </p>
     </div>
   );
@@ -1503,6 +1504,7 @@ function WalkForwardRow({
   fold: WalkForwardOptimizeFold;
   axes: AxisConfig[];
 }) {
+  const t = useT();
   const delta =
     fold.test === null
       ? null
@@ -1516,7 +1518,7 @@ function WalkForwardRow({
         <p className="mt-0.5 text-[9.5px] leading-snug text-muted/60">
           {FOLD_DATE.format(fold.trainFrom)} → {FOLD_DATE.format(fold.testTo)}
           <br />
-          {fold.trainBars} + {fold.testBars} velas
+          {fold.trainBars} + {fold.testBars} {t("velas")}
         </p>
       </td>
       <td className="px-3 py-2">
@@ -1534,7 +1536,7 @@ function WalkForwardRow({
           </div>
         ) : (
           <span className="text-[10.5px] leading-relaxed text-muted/70">
-            {fold.skippedReason ?? "Sin combinaciones válidas."}
+            {fold.skippedReason ?? t("Sin combinaciones válidas.")}
           </span>
         )}
       </td>

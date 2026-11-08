@@ -55,7 +55,7 @@ export const HELP = {
     bars:
       "Número de velas históricas que recorre el backtest. Más velas = muestra más larga y fiable, pero tarda más.",
     indicators:
-      "SMA media simple, EMA media exponencial, RSI fuerza relativa y ATR volatilidad. El número es el periodo: cuántas velas mira cada indicador.",
+      "Hay medias (SMA, EMA, WMA, HMA…), osciladores (RSI, estocástico, ADX, CCI…), bandas y canales (Bollinger, Keltner, Donchian, Ichimoku, SuperTrend) y volumen (OBV, MFI, VWAP…). P es el periodo principal; P2 y P3 son periodos secundarios y × el multiplicador de desviación o ATR.",
     conditions:
       "Cada fila compara dos cosas con un operador. «precio» usa open/high/low/close de la vela; «ind.» un indicador; «valor» un número fijo. «todas» = se cumplen todas (Y); «alguna» = basta una (O).",
     saveName: "Nombre con el que aparecerá en tu biblioteca de estrategias.",

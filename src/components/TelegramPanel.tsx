@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FieldHelp } from "@/components/FieldHelp";
 import { PhoneInput } from "@/components/PhoneInput";
+import { useT } from "@/components/I18nProvider";
 
 interface Account {
   status: string;
@@ -62,17 +63,6 @@ interface StatusPayload {
   signals: SignalRow[];
 }
 
-interface ParsedPreview {
-  action: string;
-  symbol: string;
-  side: string;
-  entry: number | null;
-  sl: number | null;
-  tp: number | null;
-  confidence: number;
-  reason: string;
-}
-
 const STATUS_LABEL: Record<string, string> = {
   parsed: "orden leída",
   rejected: "rechazada",
@@ -96,6 +86,7 @@ function money(value: number | null): string {
 }
 
 export function TelegramPanel() {
+  const t = useT();
   const [data, setData] = useState<StatusPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -111,14 +102,6 @@ export function TelegramPanel() {
 
   const [busy, setBusy] = useState(false);
   const [chats, setChats] = useState<JoinedChat[]>([]);
-
-  const [probe, setProbe] = useState("");
-  const probeRef = useRef<HTMLTextAreaElement>(null);
-  const [preview, setPreview] = useState<{
-    source: string;
-    parsed: ParsedPreview;
-    note?: string;
-  } | null>(null);
 
   const chatsLoaded = useRef(false);
   const caughtUp = useRef(false);
@@ -168,18 +151,6 @@ export function TelegramPanel() {
       setLoading(false);
     }
   }, [loadChats]);
-
-  // La caja de prueba crece sola al escribir, sin tirador para redimensionar.
-  useEffect(() => {
-    const element = probeRef.current;
-    if (!element) return;
-
-    element.style.height = "auto";
-    const max = 260;
-    const next = Math.min(element.scrollHeight, max);
-    element.style.height = `${next}px`;
-    element.style.overflowY = element.scrollHeight > max ? "auto" : "hidden";
-  }, [probe]);
 
   useEffect(() => {
     const kick = setTimeout(() => void load(), 0);
@@ -247,7 +218,7 @@ export function TelegramPanel() {
         apiHash,
         phone: `+${dial}${number.replace(/\D/g, "")}`,
       });
-      setNotice("Código enviado. Míralo en tu app de Telegram.");
+      setNotice(t("Código enviado. Míralo en tu app de Telegram."));
       await load();
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "Error.");
@@ -282,7 +253,7 @@ export function TelegramPanel() {
     setError("");
     try {
       await request("/api/telegram/login/password", { password });
-      setNotice("Cuenta conectada. Ya se leen tus canales privados.");
+      setNotice(t("Cuenta conectada. Ya se leen tus canales privados."));
       setPassword("");
       await load();
     } catch (passwordError) {
@@ -300,7 +271,7 @@ export function TelegramPanel() {
     setNotice("");
     try {
       await request("/api/telegram/resume");
-      setNotice("Sesión retomada. Ya se leen tus canales privados.");
+      setNotice(t("Sesión retomada. Ya se leen tus canales privados."));
       await load();
       await loadChats();
     } catch (resumeError) {
@@ -323,7 +294,7 @@ export function TelegramPanel() {
     setNotice("");
     try {
       await request("/api/telegram/logout");
-      setNotice("Telegram desconectado.");
+      setNotice(t("Telegram desconectado."));
       setChats([]);
       await load();
     } catch (logoutError) {
@@ -342,7 +313,7 @@ export function TelegramPanel() {
       const saved = Number(payload.saved ?? 0);
       setNotice(
         saved > 0
-          ? `Leídos ${saved} mensajes nuevos de tus chats privados.`
+          ? `${t("Leídos")} ${saved} ${t("mensajes nuevos de tus chats privados.")}`
           : "No hay mensajes nuevos en tus chats privados.",
       );
       await load();
@@ -379,18 +350,6 @@ export function TelegramPanel() {
     }
   };
 
-  const removeSender = async (id: string) => {
-    setBusy(true);
-    try {
-      await request(`/api/telegram/senders/${id}`, undefined, "DELETE");
-      await load();
-    } catch (removeError) {
-      setError(removeError instanceof Error ? removeError.message : "Error.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const removeSignal = async (id: string) => {
     setBusy(true);
     setError("");
@@ -412,7 +371,7 @@ export function TelegramPanel() {
     setNotice("");
     try {
       await request("/api/telegram/signals", undefined, "DELETE");
-      setNotice("Bandeja vaciada.");
+      setNotice(t("Bandeja vaciada."));
       await load();
     } catch (clearError) {
       setError(clearError instanceof Error ? clearError.message : "Error.");
@@ -430,7 +389,7 @@ export function TelegramPanel() {
       setNotice(
         days === 0
           ? "Los mensajes ya no se borrarán solos."
-          : `Los mensajes se borrarán a los ${days} ${days === 1 ? "día" : "días"}.`,
+          : `${t("Los mensajes se borrarán a los")} ${days} ${days === 1 ? t("día") : t("días")}.`,
       );
       await load();
     } catch (retentionError) {
@@ -442,50 +401,26 @@ export function TelegramPanel() {
     }
   };
 
-  const testMessage = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-    setPreview(null);
-    try {
-      const payload = (await request("/api/telegram/preview", {
-        text: probe,
-      })) as unknown as {
-        source: string;
-        parsed: ParsedPreview;
-        note?: string;
-      };
-      setPreview(payload);
-    } catch (previewError) {
-      setError(previewError instanceof Error ? previewError.message : "Error.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const account = data?.account ?? null;
   const userConnected = Boolean(data?.userConnected);
   const userStatus = data?.userStatus ?? "disconnected";
-  const savedSenders = data?.senders ?? [];
 
   return (
     <section className="card-shadow-sm mb-8 rounded-xl border border-line bg-surface p-5">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 pb-4">
         <div>
           <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-accent">
-            señales de telegram
+            {t("señales de telegram")}
             <FieldHelp
-              text="Oryon lee los mensajes de los canales y personas que tú elijas y los convierte en órdenes. En esta fase solo las apunta en la bandeja: no envía nada al bróker hasta que lo actives."
-              label="Cómo funciona"
+              text={t("Oryon lee los mensajes de los canales y personas que tú elijas y los convierte en órdenes. En esta fase solo las apunta en la bandeja: no envía nada al bróker hasta que lo actives.")}
+              label={t("Cómo funciona")}
             />
           </span>
           <h2 className="mt-2 font-display text-[24px] leading-none text-ink">
-            Copia lo que publica tu trader
+            {t("Copia lo que publica tu trader")}
           </h2>
           <p className="mt-2 max-w-2xl text-[12px] leading-[1.7] text-muted">
-            Con tu propia cuenta de Telegram, Oryon lee los canales y grupos
-            privados donde ya eres miembro. No hay que añadir ningún bot ni
-            hacerlo administrador.
+            {t("Con tu propia cuenta de Telegram, Oryon lee los canales y grupos privados donde ya eres miembro. No hay que añadir ningún bot ni hacerlo administrador.")}
           </p>
         </div>
         <span
@@ -496,17 +431,19 @@ export function TelegramPanel() {
           }`}
         >
           {userConnected
-            ? `leyendo${account?.username ? ` · @${account.username}` : ""}`
-            : "sin conectar"}
+            ? `${t("leyendo")}${account?.username ? ` · @${account.username}` : ""}`
+            : t("sin conectar")}
         </span>
       </header>
 
       {loading ? (
-        <p className="py-8 text-center text-[12px] text-muted">Cargando…</p>
+        <p className="py-8 text-center text-[12px] text-muted">{t("Cargando…")}</p>
       ) : !data?.available ? (
         <div className="mt-4 rounded-lg border border-line bg-surface-2/50 px-4 py-3 text-[12px] leading-[1.7] text-muted">
           {data?.reason ??
-            "La conexión de Telegram se hace en la app de escritorio, junto a MetaTrader."}
+            t(
+              "La conexión de Telegram se hace en la app de escritorio, junto a MetaTrader.",
+            )}
         </div>
       ) : (
         <div className="mt-4 flex flex-col gap-6">
@@ -515,16 +452,14 @@ export function TelegramPanel() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-up">
-                    cuenta personal · leyendo canales privados
+                    {t("cuenta personal · leyendo canales privados")}
                   </p>
                   <p className="mt-1 font-mono text-[12px] text-ink">
-                    {account?.username ? `@${account.username}` : "cuenta conectada"}
+                    {account?.username ? `@${account.username}` : t("cuenta conectada")}
                     {account?.phone ? ` · ${account.phone}` : ""}
                   </p>
                   <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-muted">
-                    Leo los canales privados donde ya estás, sin meter ningún bot
-                    ni hacerlo administrador. Cada mensaje se procesa una sola vez
-                    aunque llegue repetido.
+                    {t("Leo los canales privados donde ya estás, sin meter ningún bot ni hacerlo administrador. Cada mensaje se procesa una sola vez aunque llegue repetido.")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -534,7 +469,7 @@ export function TelegramPanel() {
                     disabled={busy}
                     className="rounded-full border border-accent/40 px-4 py-1.5 text-[11px] text-accent transition hover:bg-accent/10 disabled:opacity-50"
                   >
-                    {busy ? "Leyendo…" : "Leer ahora"}
+                    {busy ? t("Leyendo…") : t("Leer ahora")}
                   </button>
                   <button
                     type="button"
@@ -542,7 +477,7 @@ export function TelegramPanel() {
                     disabled={busy}
                     className="rounded-full border border-line px-4 py-1.5 text-[11px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
                   >
-                    Desconectar
+                    {t("Desconectar")}
                   </button>
                 </div>
               </div>
@@ -553,12 +488,10 @@ export function TelegramPanel() {
           ) : (
             <div className="rounded-lg border border-accent/40 bg-accent/[0.04] px-4 py-4">
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-                leer canales privados · sin bot administrador
+                {t("leer canales privados · sin bot administrador")}
               </p>
               <p className="mt-2 max-w-2xl text-[12px] leading-[1.7] text-ink">
-                Entra con tu cuenta de Telegram. Oryon recibe los mensajes de los
-                canales privados a los que ya estás suscrito; ningún bot tiene que
-                estar dentro ni ser administrador.
+                {t("Entra con tu cuenta de Telegram. Oryon recibe los mensajes de los canales privados a los que ya estás suscrito; ningún bot tiene que estar dentro ni ser administrador.")}
               </p>
 
               {data?.hasUserSession ? (
@@ -569,7 +502,7 @@ export function TelegramPanel() {
                     disabled={busy}
                     className="rounded-full border border-accent/40 px-4 py-1.5 text-[11px] text-accent transition hover:bg-accent/10 disabled:opacity-50"
                   >
-                    Reconectar sesión guardada en este PC
+                    {t("Reconectar sesión guardada en este PC")}
                   </button>
                 </div>
               ) : null}
@@ -581,7 +514,7 @@ export function TelegramPanel() {
                 >
                   <label className="flex flex-col gap-1.5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-                      código de Telegram
+                      {t("código de Telegram")}
                     </span>
                     <input
                       value={code}
@@ -595,7 +528,7 @@ export function TelegramPanel() {
                     disabled={busy || code.length < 4}
                     className="rounded-full bg-accent px-5 py-2 text-[12px] text-paper transition hover:bg-accent/90 disabled:opacity-40"
                   >
-                    {busy ? "Comprobando…" : "Confirmar código"}
+                    {busy ? t("Comprobando…") : t("Confirmar código")}
                   </button>
                 </form>
               ) : userStatus === "password" ? (
@@ -605,7 +538,7 @@ export function TelegramPanel() {
                 >
                   <label className="flex flex-col gap-1.5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-                      contraseña de dos pasos
+                      {t("contraseña de dos pasos")}
                     </span>
                     <input
                       type="password"
@@ -619,7 +552,7 @@ export function TelegramPanel() {
                     disabled={busy || !password}
                     className="rounded-full bg-accent px-5 py-2 text-[12px] text-paper transition hover:bg-accent/90 disabled:opacity-40"
                   >
-                    {busy ? "Comprobando…" : "Conectar"}
+                    {busy ? t("Comprobando…") : t("Conectar")}
                   </button>
                 </form>
               ) : (
@@ -629,30 +562,30 @@ export function TelegramPanel() {
                 >
                   <label className="flex flex-col gap-1.5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-                      api_id
+                      {t("api_id")}
                     </span>
                     <input
                       value={apiId}
                       onChange={(event) => setApiId(event.target.value)}
                       inputMode="numeric"
                       className="field font-mono"
-                      placeholder="12345678"
+                      placeholder={t("12345678")}
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-                      api_hash
+                      {t("api_hash")}
                     </span>
                     <input
                       value={apiHash}
                       onChange={(event) => setApiHash(event.target.value)}
                       className="field font-mono"
-                      placeholder="0123456789abcdef…"
+                      placeholder={t("0123456789abcdef…")}
                     />
                   </label>
                   <div className="flex flex-col gap-1.5">
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-                      teléfono
+                      {t("teléfono")}
                     </span>
                     <PhoneInput
                       dial={dial}
@@ -663,17 +596,16 @@ export function TelegramPanel() {
                     />
                   </div>
                   <p className="text-[11px] leading-relaxed text-muted sm:col-span-3">
-                    Se obtienen en{" "}
+                    {t("Se obtienen en")}{" "}
                     <a
                       href="https://my.telegram.org"
                       target="_blank"
                       rel="noreferrer"
                       className="text-accent hover:underline"
                     >
-                      my.telegram.org
+                      {t("my.telegram.org")}
                     </a>{" "}
-                    → API development tools. La sesión se guarda solo en este PC,
-                    nunca en la web.
+                    {t("→ API development tools. La sesión se guarda solo en este PC, nunca en la web.")}
                   </p>
                   <div className="sm:col-span-3">
                     <button
@@ -686,7 +618,7 @@ export function TelegramPanel() {
                       }
                       className="rounded-full bg-accent px-5 py-2 text-[12px] text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      {busy ? "Enviando…" : "Enviar código"}
+                      {busy ? t("Enviando…") : t("Enviar código")}
                     </button>
                   </div>
                 </form>
@@ -699,164 +631,80 @@ export function TelegramPanel() {
           )}
 
           {userConnected && chats.length > 0 ? (
-            <div className="rounded-lg border border-line bg-surface-2/30 px-4 py-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                canales y grupos privados
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Los canales y grupos donde ya estás se leen solos. Silencia los
-                que no quieras copiar; el resto se ignora.
-              </p>
-              <div className="mt-3 flex flex-col gap-1.5">
-                {chats.map((chat) => (
-                  <div
-                    key={chat.chatId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-[12px] text-ink">
-                        {chat.title}
-                      </p>
-                      <p className="truncate font-mono text-[9.5px] text-muted">
-                        {chat.kind}
-                        {chat.username ? ` · @${chat.username}` : ""} · id{" "}
-                        {chat.chatId}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void toggleChat(chat)}
-                      disabled={busy}
-                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] transition disabled:opacity-40 ${
-                        chat.enabled
-                          ? "border-up/40 bg-up/10 text-up hover:bg-up/15"
-                          : "border-line text-muted hover:border-accent/40 hover:text-accent"
-                      }`}
-                    >
-                      {chat.enabled ? "silenciar" : "activar"}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                remitentes permitidos
-              </p>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                {userConnected
-                  ? "Con la cuenta personal puedes añadir al trader por su @usuario. Los canales privados que ya lees no necesitan lista blanca."
-                  : "Conecta tu cuenta personal para gestionar remitentes."}
-              </p>
-
-              <div className="mt-3 flex flex-col gap-1.5">
-                {savedSenders.length === 0 ? (
-                  <p className="text-[11.5px] text-muted">
-                    Todavía no hay nadie en la lista.
-                  </p>
-                ) : (
-                  savedSenders.map((item) => (
+            <details className="group rounded-lg border border-line bg-surface-2/30">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+                <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                  {t("canales y grupos privados")}
+                  <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-[9px] text-muted/80">
+                    {chats.length}
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className="text-[10px] text-muted transition group-open:rotate-180"
+                >
+                  ▾
+                </span>
+              </summary>
+              <div className="border-t border-line/70 px-4 py-3">
+                <p className="text-[11px] leading-relaxed text-muted">
+                  {t("Los canales y grupos donde ya estás se leen solos. Silencia los que no quieras copiar; el resto se ignora.")}
+                </p>
+                <div className="mt-3 flex max-h-64 flex-col gap-1.5 overflow-y-auto pr-1">
+                  {chats.map((chat) => (
                     <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3 py-2"
+                      key={chat.chatId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-[12px] text-ink">
-                          {item.senderId
-                            ? item.name || item.username || item.senderId
-                            : item.name || "Todo el chat"}
+                          {t(chat.title)}
                         </p>
                         <p className="truncate font-mono text-[9.5px] text-muted">
-                          {item.senderId
-                            ? `@${item.username || "—"} · id ${item.senderId}`
-                            : "cualquier remitente"}
-                          {item.chatRef ? ` · ${item.chatRef}` : ""}
+                          {chat.kind}
+                          {chat.username ? ` · @${chat.username}` : ""}{" "}
+                          {t("· id")} {chat.chatId}
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => void removeSender(item.id)}
-                        className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[10px] text-muted transition hover:border-down/40 hover:text-down"
+                        onClick={() => void toggleChat(chat)}
+                        disabled={busy}
+                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] transition disabled:opacity-40 ${
+                          chat.enabled
+                            ? "border-up/40 bg-up/10 text-up hover:bg-up/15"
+                            : "border-line text-muted hover:border-accent/40 hover:text-accent"
+                        }`}
                       >
-                        Quitar
+                        {chat.enabled ? t("silenciar") : t("activar")}
                       </button>
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                probar una lectura
-              </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Esto es solo un banco de pruebas: no ejecuta nada. Cuando la
-                cuenta esté conectada, las señales de tus chats se leen y
-                clasifican solas, sin que toques nada.
-              </p>
-              <form onSubmit={testMessage} className="mt-2 flex flex-col gap-2">
-                <textarea
-                  ref={probeRef}
-                  value={probe}
-                  onChange={(event) => setProbe(event.target.value)}
-                  rows={4}
-                  placeholder="BUY XAUUSD @ 2345.10 SL 2338 TP 2360"
-                  className="field min-h-[96px] resize-none font-mono text-[12px] leading-relaxed"
-                  style={{ overflowY: "hidden" }}
-                />
-                <button
-                  type="submit"
-                  disabled={busy || probe.trim().length === 0}
-                  className="self-start rounded-full border border-line px-4 py-1.5 text-[11.5px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-40"
-                >
-                  Leer mensaje
-                </button>
-              </form>
-
-              {preview ? (
-                <div className="mt-3 rounded-lg border border-line bg-surface-2/40 px-3 py-2 text-[11.5px]">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    resultado · {preview.source}
-                  </p>
-                  <p className="mt-1 text-ink">
-                    {preview.parsed.action === "open"
-                      ? `${preview.parsed.side === "buy" ? "Compra" : "Venta"} ${preview.parsed.symbol}`
-                      : preview.parsed.action === "close"
-                        ? `Cerrar ${preview.parsed.symbol || "todo"}`
-                        : preview.parsed.action === "modify"
-                          ? `Ajustar ${preview.parsed.symbol || "posición"}`
-                          : "No es una orden"}
-                  </p>
-                  <p className="mt-1 font-mono text-[10.5px] text-muted">
-                    entrada {money(preview.parsed.entry)} · SL{" "}
-                    {money(preview.parsed.sl)} · TP {money(preview.parsed.tp)} ·
-                    confianza {Math.round(preview.parsed.confidence * 100)}%
-                  </p>
-                  {preview.parsed.reason ? (
-                    <p className="mt-1 text-[11px] text-muted">
-                      {preview.parsed.reason}
-                    </p>
-                  ) : null}
-                  {preview.note ? (
-                    <p className="mt-1 text-[11px] text-accent">{preview.note}</p>
-                  ) : null}
+                  ))}
                 </div>
-              ) : null}
-            </div>
-          </div>
+              </div>
+            </details>
+          ) : null}
 
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                bandeja · últimos mensajes
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
+          <details className="group rounded-lg border border-line bg-surface-2/20">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5">
+              <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                {t("bandeja · últimos mensajes")}
+                <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-[9px] text-muted/80">
+                  {(data?.signals ?? []).length}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className="text-[10px] text-muted transition group-open:rotate-180"
+              >
+                ▾
+              </span>
+            </summary>
+
+            <div className="border-t border-line/70 px-3 py-3">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
-                  borrar tras
+                  {t("borrar tras")}
                   <select
                     value={data?.retentionDays ?? 0}
                     onChange={(event) =>
@@ -865,10 +713,10 @@ export function TelegramPanel() {
                     disabled={busy}
                     className="rounded-full border border-line bg-surface-2 px-2 py-1 font-mono text-[10px] text-ink outline-none disabled:opacity-50"
                   >
-                    <option value={0}>nunca</option>
-                    <option value={1}>1 día</option>
-                    <option value={7}>7 días</option>
-                    <option value={30}>30 días</option>
+                    <option value={0}>{t("nunca")}</option>
+                    <option value={1}>{t("1 día")}</option>
+                    <option value={7}>{t("7 días")}</option>
+                    <option value={30}>{t("30 días")}</option>
                   </select>
                 </label>
                 {(data?.signals ?? []).length > 0 ? (
@@ -878,27 +726,25 @@ export function TelegramPanel() {
                     disabled={busy}
                     className="rounded-full border border-line px-3 py-1 text-[10.5px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
                   >
-                    Limpiar bandeja
+                    {t("Limpiar bandeja")}
                   </button>
                 ) : null}
               </div>
-            </div>
             {(data?.signals ?? []).length === 0 ? (
               <p className="mt-2 text-[11.5px] text-muted">
-                Aún no ha llegado nada. En cuanto el trader escriba, aparecerá
-                aquí con lo que Oryon entendió y el motivo si se descartó.
+                {t("Aún no ha llegado nada. En cuanto el trader escriba, aparecerá aquí con lo que Oryon entendió y el motivo si se descartó.")}
               </p>
             ) : (
-              <div className="mt-2 overflow-x-auto rounded-lg border border-line">
+              <div className="mt-2 max-h-80 overflow-auto rounded-lg border border-line">
                 <table className="w-full text-left text-[11.5px]">
-                  <thead className="bg-surface-2/50 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
+                  <thead className="sticky top-0 z-10 bg-surface-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
                     <tr>
-                      <th className="px-3 py-2">hora</th>
-                      <th className="px-3 py-2">remitente</th>
-                      <th className="px-3 py-2">lectura</th>
-                      <th className="px-3 py-2">estado</th>
+                      <th className="px-3 py-2">{t("hora")}</th>
+                      <th className="px-3 py-2">{t("remitente")}</th>
+                      <th className="px-3 py-2">{t("lectura")}</th>
+                      <th className="px-3 py-2">{t("estado")}</th>
                       <th className="px-2 py-2">
-                        <span className="sr-only">eliminar</span>
+                        <span className="sr-only">{t("eliminar")}</span>
                       </th>
                     </tr>
                   </thead>
@@ -917,24 +763,24 @@ export function TelegramPanel() {
                         <td className="px-3 py-2">
                           <p className="text-ink">{row.senderName || "—"}</p>
                           <p className="max-w-[220px] truncate font-mono text-[9.5px] text-muted">
-                            {row.hasPhoto ? "foto · " : ""}
-                            {row.text || "sin texto"}
+                            {row.hasPhoto ? `${t("foto")} · ` : ""}
+                            {row.text || t("sin texto")}
                           </p>
                         </td>
                         <td className="px-3 py-2">
                           {row.action === "open" ? (
                             <span className="font-mono text-[10.5px] text-ink">
                               {row.side === "buy" ? "compra" : "venta"}{" "}
-                              {row.symbol} · SL {money(row.sl)} · TP{" "}
+                              {row.symbol} {t("· SL")} {money(row.sl)} {t("· TP")}{" "}
                               {money(row.tp)}
                             </span>
                           ) : row.action === "close" ? (
                             <span className="font-mono text-[10.5px]">
-                              cerrar {row.symbol || "todo"}
+                              {t("cerrar")} {row.symbol || t("todo")}
                             </span>
                           ) : row.action === "modify" ? (
                             <span className="font-mono text-[10.5px]">
-                              ajustar {row.symbol || "posición"}
+                              {t("ajustar")} {row.symbol || t("posición")}
                             </span>
                           ) : (
                             <span className="text-muted">—</span>
@@ -949,7 +795,7 @@ export function TelegramPanel() {
                               STATUS_CLASS[row.status] ?? STATUS_CLASS.received
                             }`}
                           >
-                            {STATUS_LABEL[row.status] ?? row.status}
+                            {t(STATUS_LABEL[row.status] ?? row.status)}
                           </span>
                         </td>
                         <td className="px-2 py-2 text-right">
@@ -957,8 +803,8 @@ export function TelegramPanel() {
                             type="button"
                             onClick={() => void removeSignal(row.id)}
                             disabled={busy}
-                            title="Eliminar este mensaje"
-                            aria-label="Eliminar este mensaje"
+                            title={t("Eliminar este mensaje")}
+                            aria-label={t("Eliminar este mensaje")}
                             className="rounded-full border border-transparent px-1.5 py-0.5 text-[15px] leading-none text-muted transition hover:border-down/40 hover:bg-down/5 hover:text-down disabled:opacity-40"
                           >
                             ×
@@ -970,7 +816,8 @@ export function TelegramPanel() {
                 </table>
               </div>
             )}
-          </div>
+            </div>
+          </details>
 
           {error ? (
             <p className="rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] text-down">

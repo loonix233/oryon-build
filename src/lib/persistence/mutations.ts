@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { stopTimer, waitForIdle } from "@/lib/live/runtime";
+import { stopDeployment, stopTimer, waitForIdle } from "@/lib/live/runtime";
 import { strategyPresets } from "@/lib/strategy/presets";
 import { validateStrategy } from "@/lib/strategy/schema";
 
@@ -236,6 +236,58 @@ export async function deleteStrategy(
   }
 
   return { ok: true };
+}
+
+/**
+ * Borra todas las estrategias del usuario. Primero detiene y cierra los
+ * despliegues en marcha para no dejar posiciones abiertas sin supervisión.
+ */
+export async function deleteAllStrategies(userId: string): Promise<{
+  ok: boolean;
+  deleted: number;
+  errors: string[];
+}> {
+  const strategies = await prisma.strategy.findMany({
+    where: { userId },
+    select: { id: true },
+  });
+
+  let deleted = 0;
+  const errors: string[] = [];
+
+  for (const strategy of strategies) {
+    const deployments = await prisma.deployment.findMany({
+      where: {
+        version: { strategy: { id: strategy.id, userId } },
+      },
+      select: { id: true, status: true },
+    });
+
+    for (const deployment of deployments) {
+      if (deployment.status !== "running") continue;
+      try {
+        await stopDeployment(deployment.id, {
+          closePosition: true,
+          reason: "borrado de estrategia",
+        });
+      } catch (error) {
+        errors.push(
+          error instanceof Error
+            ? error.message
+            : "No se pudo detener un despliegue.",
+        );
+      }
+    }
+
+    const result = await deleteStrategy(userId, strategy.id);
+    if (result.ok) {
+      deleted += 1;
+    } else {
+      errors.push(result.error ?? "No se pudo eliminar una estrategia.");
+    }
+  }
+
+  return { ok: errors.length === 0, deleted, errors };
 }
 
 /**

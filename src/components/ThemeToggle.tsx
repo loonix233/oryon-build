@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/components/I18nProvider";
 
 export type ThemeChoice = "light" | "dark" | "system";
 
@@ -27,6 +28,7 @@ function storedTheme(): ThemeChoice {
 
 /** Botón compacto de la cabecera: alterna claro y oscuro. */
 export function ThemeToggle() {
+  const t = useT();
   const [choice, setChoice] = useState<ThemeChoice>("system");
 
   useEffect(() => {
@@ -54,8 +56,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      title="Cambiar tema"
-      aria-label="Cambiar entre tema claro y oscuro"
+      title={t("Cambiar tema")}
+      aria-label={t("Cambiar entre tema claro y oscuro")}
       className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-[13px] text-muted transition hover:border-accent/40 hover:text-ink"
     >
       <span aria-hidden>
@@ -67,6 +69,7 @@ export function ThemeToggle() {
 
 /** Selector completo (claro / oscuro / sistema) para la página de cuenta. */
 export function ThemeChoiceGroup() {
+  const t = useT();
   const [choice, setChoice] = useState<ThemeChoice>("system");
 
   useEffect(() => {
@@ -76,9 +79,9 @@ export function ThemeChoiceGroup() {
   }, []);
 
   const options: Array<{ value: ThemeChoice; label: string }> = [
-    { value: "light", label: "Claro" },
-    { value: "dark", label: "Oscuro" },
-    { value: "system", label: "Sistema" },
+    { value: "light", label: t("Claro") },
+    { value: "dark", label: t("Oscuro") },
+    { value: "system", label: t("Sistema") },
   ];
 
   return (

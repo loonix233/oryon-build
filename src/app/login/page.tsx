@@ -7,9 +7,10 @@ import { AuthShell } from "@/components/AuthShell";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Entrar",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Entrar") };
+}
 
 // El acceso directo de escritorio redirige en la petición; se permite que la
 // ruta espere en vez de prerenderizar el formulario que nunca se va a ver.
@@ -62,10 +63,12 @@ export default async function LoginPage({
   );
 }
 
-function RegisterLink({ href = "/register" }: { href?: string }) {
+async function RegisterLink({ href = "/register" }: { href?: string }) {
+  const t = await getT();
+
   return (
     <Link href={href} className="text-accent transition hover:underline">
-      Crear una cuenta
+      {t("Crear una cuenta")}
     </Link>
   );
 }

@@ -503,7 +503,6 @@ export function nudgeRemoteRunner(): void {
  * que lo esté (no hace falta reiniciar la app).
  */
 export function startRemoteRunner(): void {
-  if (process.env.VERCEL) return;
   if (state.timer) return;
 
   // Un primer ciclo suave: deja que el puente de MT5 termine de arrancar.

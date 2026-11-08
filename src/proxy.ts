@@ -47,6 +47,12 @@ const PUBLIC_API = new Set([
   "/api/optimize/sensitivity",
   "/api/contact",
 ]);
+/**
+ * La oficina virtual es una app aparte (Vite, otro puerto). Sus rutas se
+ * autorizan dentro del Route Handler: lecturas públicas y IA con sesión o
+ * `ORYON_OFFICE_TOKEN`. Así el proxy no la corta antes de tiempo.
+ */
+const PUBLIC_API_PREFIXES = ["/api/office/"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -55,6 +61,7 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith("/api")) {
     if (
       PUBLIC_API.has(pathname) ||
+      PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
       hasSession ||
       RUNNER_PUBLIC.has(pathname)
     ) {

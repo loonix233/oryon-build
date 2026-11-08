@@ -1,4 +1,0 @@
-# Los instaladores de Electron pasan de 100 MB y Vercel no los sirve.
-# La barra inicial es importante: sin ella también se excluiría
-# `src/lib/desktop/`, que sí forma parte del servidor.
-/desktop/

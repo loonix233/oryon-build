@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCountries, getCountryCallingCode } from "libphonenumber-js";
+import { useLocale, useT } from "@/components/I18nProvider";
 
 /**
  * Teléfono con selector de país.
  *
  * La lista sale de libphonenumber: están todos los países y sus prefijos
- * reales. Los nombres se traducen con `Intl.DisplayNames` en español.
+ * reales. Los nombres se traducen con `Intl.DisplayNames` en el idioma activo.
  */
 interface Option {
   code: string;
@@ -15,30 +16,31 @@ interface Option {
   dial: string;
 }
 
-const REGION_NAMES = (() => {
+function buildCountries(locale: string): Option[] {
+  let regionNames: Intl.DisplayNames | null = null;
   try {
-    return new Intl.DisplayNames(["es"], { type: "region" });
+    regionNames = new Intl.DisplayNames([locale], { type: "region" });
   } catch {
-    return null;
+    regionNames = null;
   }
-})();
 
-const COUNTRIES: Option[] = getCountries()
-  .map((code) => {
-    let dial = "";
-    try {
-      dial = getCountryCallingCode(code);
-    } catch {
-      dial = "";
-    }
-    return {
-      code,
-      name: REGION_NAMES?.of(code) ?? code,
-      dial,
-    };
-  })
-  .filter((country) => country.dial)
-  .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  return getCountries()
+    .map((code) => {
+      let dial = "";
+      try {
+        dial = getCountryCallingCode(code);
+      } catch {
+        dial = "";
+      }
+      return {
+        code,
+        name: regionNames?.of(code) ?? code,
+        dial,
+      };
+    })
+    .filter((country) => country.dial)
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
+}
 
 function normalize(value: string): string {
   return value
@@ -61,25 +63,28 @@ export function PhoneInput({
   onNumberChange: (number: string) => void;
   disabled?: boolean;
 }) {
+  const locale = useLocale();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapperRef = useRef<HTMLDivElement>(null);
   const numberRef = useRef<HTMLInputElement>(null);
+  const countries = useMemo(() => buildCountries(locale), [locale]);
 
   const selected =
-    COUNTRIES.find((country) => country.dial === dial) ?? COUNTRIES[0];
+    countries.find((country) => country.dial === dial) ?? countries[0];
 
   const filtered = useMemo(() => {
     const needle = normalize(query);
-    if (!needle) return COUNTRIES;
+    if (!needle) return countries;
 
     const digits = needle.replace(/\D/g, "");
-    return COUNTRIES.filter((country) => {
+    return countries.filter((country) => {
       if (normalize(country.name).includes(needle)) return true;
       if (country.code.toLowerCase() === needle) return true;
       return digits.length > 0 && country.dial.startsWith(digits);
     });
-  }, [query]);
+  }, [countries, query]);
 
   useEffect(() => {
     if (!open) return;
@@ -127,8 +132,8 @@ export function PhoneInput({
         disabled={disabled}
         inputMode="tel"
         autoComplete="tel-national"
-        placeholder="600 111 222"
-        aria-label="Número de teléfono"
+        placeholder={t("600 111 222")}
+        aria-label={t("Número de teléfono")}
         className="field-sm min-w-0 flex-1 font-mono disabled:opacity-50"
       />
 
@@ -139,15 +144,15 @@ export function PhoneInput({
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar país o prefijo…"
+              placeholder={t("Buscar país o prefijo…")}
               className="field-sm w-full"
-              aria-label="Buscar país"
+              aria-label={t("Buscar país")}
             />
           </div>
           <div className="max-h-60 overflow-auto" role="listbox">
             {filtered.length === 0 ? (
               <p className="px-3 py-3 text-[11px] text-muted">
-                No hay coincidencias.
+                {t("No hay coincidencias.")}
               </p>
             ) : (
               filtered.map((country) => (

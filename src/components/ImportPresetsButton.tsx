@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
 
 export function ImportPresetsButton({
   label,
@@ -10,6 +11,7 @@ export function ImportPresetsButton({
   label: string;
   className?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,13 +24,13 @@ export function ImportPresetsButton({
       const response = await fetch("/api/strategies/seed", { method: "POST" });
 
       if (!response.ok) {
-        setError("No se pudieron importar los ejemplos.");
+        setError(t("No se pudieron importar los ejemplos."));
         return;
       }
 
       router.refresh();
     } catch {
-      setError("No se pudieron importar los ejemplos.");
+      setError(t("No se pudieron importar los ejemplos."));
     } finally {
       setBusy(false);
     }
@@ -42,7 +44,7 @@ export function ImportPresetsButton({
         disabled={busy}
         className={className}
       >
-        {busy ? "Importando…" : label}
+        {busy ? t("Importando…") : label}
       </button>
       {error && <span className="mt-1 text-[10px] text-down">{error}</span>}
     </span>

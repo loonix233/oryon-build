@@ -23,7 +23,7 @@ interface Result {
 }
 
 export function algoTradingSupported(): boolean {
-  return !process.env.VERCEL && process.platform === "win32";
+  return process.platform === "win32";
 }
 
 async function terminalRunning(): Promise<boolean> {

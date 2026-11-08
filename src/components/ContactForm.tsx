@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import {
@@ -379,7 +380,7 @@ export function ContactForm() {
       </div>
 
       {feedback ? (
-        <p
+        <div
           role="status"
           aria-live="polite"
           className={`mx-6 mb-6 rounded-lg border px-4 py-3 text-[12px] leading-relaxed sm:mx-8 ${
@@ -390,8 +391,16 @@ export function ContactForm() {
                 : "border-down/40 bg-down/5 text-down"
           }`}
         >
-          {feedback}
-        </p>
+          <p>{feedback}</p>
+          {status === "warn" ? (
+            <Link
+              href="/cuenta#correo"
+              className="mt-2 inline-block font-medium text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent"
+            >
+              {t("Configurar correo de salida")}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </form>
   );

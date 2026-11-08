@@ -21,16 +21,15 @@ function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(left, right);
 }
 
-/** La instalación es de un solo usuario: se resuelve la cuenta propietaria. */
+/** Resuelve el usuario dueño si hay ORYON_ALLOWED_EMAIL; si no, devuelve null. */
 async function ownerUserId(): Promise<string | null> {
   const email = (process.env.ORYON_ALLOWED_EMAIL ?? "").trim().toLowerCase();
-  const user = email
-    ? await prisma.user.findUnique({ where: { email }, select: { id: true } })
-    : await prisma.user.findFirst({
-        select: { id: true },
-        orderBy: { createdAt: "asc" },
-      });
-  return user?.id ?? null;
+  if (email) {
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    return user?.id ?? null;
+  }
+  // Sin ORYON_ALLOWED_EMAIL: no hay "owner" global.
+  return null;
 }
 
 export async function authorizeRunner(request: Request): Promise<RunnerAuth> {

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { exportToMql5 } from "@/lib/strategy/mql5";
 import type { Strategy } from "@/lib/strategy/schema";
+import { useT } from "@/components/I18nProvider";
 
 interface ExportMql5DialogProps {
   open: boolean;
@@ -15,6 +16,7 @@ export function ExportMql5Dialog({
   strategy,
   onClose,
 }: ExportMql5DialogProps) {
+  const t = useT();
   const [copied, setCopied] = useState<"idle" | "ok" | "error">("idle");
 
   const result = useMemo(
@@ -90,23 +92,22 @@ export function ExportMql5Dialog({
         <header className="flex items-start justify-between gap-4 border-b border-line/70 px-6 py-5">
           <div>
             <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-accent">
-              exportar
+              {t("exportar")}
             </p>
             <h2
               id="mql5-title"
               className="mt-1.5 font-display text-[26px] leading-none tracking-tight text-ink"
             >
-              Expert advisor para MetaTrader 5
+              {t("Expert advisor para MetaTrader 5")}
             </h2>
             <p className="mt-2 max-w-xl text-[12px] leading-relaxed text-muted">
-              Código MQL5 generado desde esta definición. Compílalo en MetaEditor
-              y pruébalo en el Strategy Tester antes de operar.
+              {t("Código MQL5 generado desde esta definición. Compílalo en MetaEditor y pruébalo en el Strategy Tester antes de operar.")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className="shrink-0 rounded-full border border-line px-2.5 py-1 font-mono text-[12px] text-muted transition hover:border-accent/40 hover:text-accent"
           >
             ×
@@ -119,14 +120,14 @@ export function ExportMql5Dialog({
               {result.fileName}
             </span>
             <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted/60">
-              {result.code.split("\n").length} líneas · {strategy.symbol} ·{" "}
+              {result.code.split("\n").length} {t("líneas ·")} {strategy.symbol} ·{" "}
               {strategy.timeframe}
             </span>
           </div>
 
           <section className="mt-4 rounded-xl border border-accent-2/30 bg-accent-2/[0.05] px-4 py-3">
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent-2">
-              antes de usarlo
+              {t("antes de usarlo")}
             </p>
             <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-ink/70">
               {result.warnings.map((warning) => (
@@ -150,7 +151,7 @@ export function ExportMql5Dialog({
               onClick={onClose}
               className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-muted transition hover:text-ink"
             >
-              Cerrar
+              {t("Cerrar")}
             </button>
             <button
               type="button"
@@ -158,17 +159,17 @@ export function ExportMql5Dialog({
               className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
             >
               {copied === "ok"
-                ? "Copiado"
+                ? t("Copiado")
                 : copied === "error"
-                  ? "No se pudo copiar"
-                  : "Copiar código"}
+                  ? t("No se pudo copiar")
+                  : t("Copiar código")}
             </button>
             <button
               type="button"
               onClick={download}
               className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
             >
-              Descargar .mq5
+              {t("Descargar .mq5")}
             </button>
           </div>
         </div>

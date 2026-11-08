@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { bridgeSymbol } from "@/lib/live/bridge";
+import { removeDeployments } from "@/lib/live/cleanup";
 import { ensureRuntime } from "@/lib/live/runtime";
 import {
   createLiveDeployment,
@@ -103,4 +104,13 @@ export async function POST(request: Request) {
   });
 
   return Response.json(result, { status: result.ok ? 201 : 422 });
+}
+
+/** Borra todos los despliegues del usuario. Detiene y cierra los que estén activos. */
+export async function DELETE() {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  const result = await removeDeployments(user.id);
+  return Response.json(result);
 }

@@ -1,10 +1,10 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import {
   aiNotConfiguredResponse,
-  isAiConfigured,
   requestAiJson,
 } from "@/lib/ai/client";
 import { parseChartPlan } from "@/lib/ai/chart-plan";
+import { resolveAiConfig } from "@/lib/ai/config";
 import { createAiProposal } from "@/lib/ai/proposals";
 import { prisma } from "@/lib/db";
 import { loadCandles, type DataSource } from "@/lib/market/data";
@@ -84,7 +84,8 @@ export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
-  if (!isAiConfigured()) return aiNotConfiguredResponse();
+  const config = await resolveAiConfig(user.id);
+  if (!config.configured) return aiNotConfiguredResponse();
 
   let body: unknown;
 
@@ -177,6 +178,7 @@ export async function POST(request: Request) {
     SYSTEM_PROMPT,
     JSON.stringify(context),
     0.1,
+    config,
   );
 
   if (!ai.ok) {

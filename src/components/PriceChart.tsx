@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/I18nProvider";
 import { useState, type PointerEvent } from "react";
 import type { AiChartPlan } from "@/lib/ai/chart-plan";
 import type { ChartCandle, Trade } from "@/lib/backtest/types";
@@ -33,12 +34,13 @@ export function PriceChart({
   timeframe,
   plan,
 }: PriceChartProps) {
+  const t = useT();
   const [hover, setHover] = useState<number | null>(null);
 
   if (candles.length < 2) {
     return (
       <div className="flex h-72 items-center justify-center rounded-xl border border-line bg-surface text-[13px] text-muted">
-        Ejecuta un backtest para ver las velas.
+        {t("Ejecuta un backtest para ver las velas.")}
       </div>
     );
   }
@@ -112,7 +114,7 @@ export function PriceChart({
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 px-5 py-3.5">
         <div className="flex items-baseline gap-3">
           <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            Velas
+            {t("Velas")}
           </h3>
           <span className="font-mono text-[11px] text-ink">
             {symbol} · {timeframe}
@@ -124,7 +126,7 @@ export function PriceChart({
             {formatPct(changePct)}
           </span>
           <span className="text-muted/60">
-            {trades.length} {trades.length === 1 ? "op" : "ops"}
+            {trades.length} {trades.length === 1 ? t("op") : t("ops")}
           </span>
         </div>
       </header>
@@ -146,7 +148,7 @@ export function PriceChart({
           {formatPct(candleChangePct)}
         </span>
         <span className="ml-auto text-[9.5px] uppercase tracking-[0.12em] text-muted/60">
-          {hover === null ? "última vela" : formatDateTime(new Date(active.time))}
+          {hover === null ? t("última vela") : formatDateTime(new Date(active.time))}
         </span>
       </div>
 
@@ -156,7 +158,7 @@ export function PriceChart({
           preserveAspectRatio="none"
           className="h-80 w-full touch-none"
           role="img"
-          aria-label={`Gráfico de velas de ${symbol} en ${timeframe} con las operaciones del backtest`}
+          aria-label={`${t("Gráfico de velas")} · ${symbol} · ${timeframe} · ${t("operaciones del backtest")}`}
           onPointerMove={onPointerMove}
           onPointerLeave={() => setHover(null)}
         >
@@ -219,7 +221,7 @@ export function PriceChart({
             return (
               <g key={`trade-${index}-${trade.entryIndex}`} opacity="0.8">
                 <title>
-                  {`${trade.side === "long" ? "Largo" : "Corto"} · entrada ${formatPrice(trade.entryPrice)} · salida ${formatPrice(trade.exitPrice)} · ${trade.pnl >= 0 ? "+" : ""}${formatNumber(trade.pnl)}`}
+                  {`${trade.side === "long" ? t("Largo") : t("Corto")} · ${t("entrada")} ${formatPrice(trade.entryPrice)} · ${t("salida")} ${formatPrice(trade.exitPrice)} · ${trade.pnl >= 0 ? "+" : ""}${formatNumber(trade.pnl)}`}
                 </title>
                 <line
                   x1={entryX}
@@ -364,13 +366,13 @@ export function PriceChart({
       {planVisible && plan ? (
         <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line/60 px-5 py-2.5 font-mono text-[10px]">
           <span className="text-accent">
-            — IA entrada {formatPrice(plan.entry as number)}
+            — {t("IA entrada")} {formatPrice(plan.entry as number)}
           </span>
           <span className="text-down">
-            — stop {formatPrice(plan.stop as number)}
+            — {t("stop")} {formatPrice(plan.stop as number)}
           </span>
           <span className="text-up">
-            — objetivo {formatPrice(plan.target as number)}
+            — {t("objetivo")} {formatPrice(plan.target as number)}
           </span>
         </div>
       ) : null}

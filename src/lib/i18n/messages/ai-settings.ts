@@ -1,0 +1,310 @@
+export const AI_SETTINGS_MESSAGES = {
+  en: {
+    "Configuración de IA": "AI settings",
+    "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.":
+      "Each user connects their own provider. The key is stored encrypted in the local database and only used for your calls.",
+    Configurada: "Configured",
+    "Sin configurar": "Not configured",
+    "Ahora mismo se está usando la configuración del servidor. Si guardas aquí, tu configuración personal tendrá prioridad.":
+      "The server configuration is being used right now. If you save here, your personal configuration takes priority.",
+    "Tienes una configuración personal guardada.":
+      "You have a saved personal configuration.",
+    Proveedor: "Provider",
+    Modelo: "Model",
+    "URL base": "Base URL",
+    "Clave de API": "API key",
+    "Ya hay una clave guardada": "A key is already saved",
+    "Pega aquí tu clave; déjalo vacío para proveedores locales":
+      "Paste your key here; leave it empty for local providers",
+    "Puedes crear una clave en": "You can create a key at",
+    "No se pudo buscar un proveedor local.":
+      "Could not search for a local provider.",
+    "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.":
+      "No local provider was found. Start Ollama or LM Studio and try again.",
+    "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.":
+      "Local provider detected: {provider}. Press Save to use it.",
+    "No se pudo guardar la configuración.": "Could not save the settings.",
+    "Configuración guardada. Probando la conexión…":
+      "Settings saved. Testing the connection…",
+    "¿Borrar la configuración de IA de este usuario?":
+      "Delete this user's AI settings?",
+    "No se pudo borrar la configuración.": "Could not delete the settings.",
+    "Configuración borrada.": "Settings deleted.",
+    "Guardando…": "Saving…",
+    "Guardar configuración": "Save settings",
+    "Buscando…": "Searching…",
+    "Detectar IA local": "Detect local AI",
+    "Borrar configuración": "Delete settings",
+    "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.":
+      "Connect your own AI provider below. You can use an OpenAI, OpenRouter or Groq key, or a local model with Ollama or LM Studio.",
+    "Si es un proveedor local, comprueba que Ollama, LM Studio o el proxy estén arrancados.":
+      "If it is a local provider, check that Ollama, LM Studio or the proxy is running.",
+    "tu configuración": "your settings",
+    "Cambiar proveedor de IA": "Change AI provider",
+    "Conecta tu proveedor de IA en": "Connect your AI provider in",
+    "Operador → IA": "Operator → AI",
+    "Puedes usar OpenAI, OpenRouter, Groq, Ollama o LM Studio.":
+      "You can use OpenAI, OpenRouter, Groq, Ollama or LM Studio.",
+    "Comprueba que Ollama, LM Studio o el proxy local estén arrancados.":
+      "Check that Ollama, LM Studio or the local proxy is running.",
+    "Cada usuario conecta su propio proveedor. Sin configuración el operador queda desactivado y no se hace ninguna llamada externa.":
+      "Each user connects their own provider. Without configuration the operator is disabled and no external calls are made.",
+    "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.":
+      "No key? Install Ollama and run `ollama run llama3.2`, then press Detect local AI.",
+    "Este preset necesita el proxy local de Copilot arrancado en el puerto 4141.":
+      "This preset needs the local Copilot proxy running on port 4141.",
+    "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.":
+      "The API key is missing. External providers need a key; local providers do not.",
+    "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
+      "A local provider has been detected and is being used automatically. Press Save to keep it.",
+    "detectado automáticamente": "detected automatically",
+  },
+  pt: {
+    "Configuración de IA": "Configuração de IA",
+    "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.":
+      "Cada utilizador liga o seu próprio fornecedor. A chave é guardada encriptada na base local e só é usada para as tuas chamadas.",
+    Configurada: "Configurada",
+    "Sin configurar": "Sem configurar",
+    "Ahora mismo se está usando la configuración del servidor. Si guardas aquí, tu configuración personal tendrá prioridad.":
+      "Neste momento está a ser usada a configuração do servidor. Se guardares aqui, a tua configuração pessoal tem prioridade.",
+    "Tienes una configuración personal guardada.":
+      "Tens uma configuração pessoal guardada.",
+    Proveedor: "Fornecedor",
+    Modelo: "Modelo",
+    "URL base": "URL base",
+    "Clave de API": "Chave de API",
+    "Ya hay una clave guardada": "Já existe uma chave guardada",
+    "Pega aquí tu clave; déjalo vacío para proveedores locales":
+      "Cola aqui a tua chave; deixa vazio para fornecedores locais",
+    "Puedes crear una clave en": "Podes criar uma chave em",
+    "No se pudo buscar un proveedor local.":
+      "Não foi possível procurar um fornecedor local.",
+    "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.":
+      "Não foi encontrado nenhum fornecedor local. Inicia o Ollama ou o LM Studio e tenta novamente.",
+    "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.":
+      "Fornecedor local detetado: {provider}. Primeiro Guardar para o usar.",
+    "No se pudo guardar la configuración.":
+      "Não foi possível guardar a configuração.",
+    "Configuración guardada. Probando la conexión…":
+      "Configuração guardada. A testar a ligação…",
+    "¿Borrar la configuración de IA de este usuario?":
+      "Apagar a configuração de IA deste utilizador?",
+    "No se pudo borrar la configuración.":
+      "Não foi possível apagar a configuração.",
+    "Configuración borrada.": "Configuração apagada.",
+    "Guardando…": "A guardar…",
+    "Guardar configuración": "Guardar configuração",
+    "Buscando…": "A procurar…",
+    "Detectar IA local": "Detetar IA local",
+    "Borrar configuración": "Apagar configuração",
+    "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.":
+      "Liga o teu próprio fornecedor de IA abaixo. Podes usar uma chave da OpenAI, OpenRouter ou Groq, ou um modelo local com Ollama ou LM Studio.",
+    "Si es un proveedor local, comprueba que Ollama, LM Studio o el proxy estén arrancados.":
+      "Se for um fornecedor local, verifica se o Ollama, o LM Studio ou o proxy estão iniciados.",
+    "tu configuración": "a tua configuração",
+    "Cambiar proveedor de IA": "Alterar fornecedor de IA",
+    "Conecta tu proveedor de IA en": "Liga o teu fornecedor de IA em",
+    "Operador → IA": "Operador → IA",
+    "Puedes usar OpenAI, OpenRouter, Groq, Ollama o LM Studio.":
+      "Podes usar OpenAI, OpenRouter, Groq, Ollama ou LM Studio.",
+    "Comprueba que Ollama, LM Studio o el proxy local estén arrancados.":
+      "Verifica se o Ollama, o LM Studio ou o proxy local estão iniciados.",
+    "Cada usuario conecta su propio proveedor. Sin configuración el operador queda desactivado y no se hace ninguna llamada externa.":
+      "Cada utilizador liga o seu próprio fornecedor. Sem configuração, o operador fica desativado e não é feita nenhuma chamada externa.",
+    "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.":
+      "Não tens chave? Instala o Ollama e executa `ollama run llama3.2`; depois prime Detetar IA local.",
+    "Este preset necesita el proxy local de Copilot arrancado en el puerto 4141.":
+      "Este perfil precisa do proxy local do Copilot em execução na porta 4141.",
+    "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.":
+      "Falta a chave de API. Os fornecedores externos precisam de uma chave; os locais não.",
+    "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
+      "Foi detetado um fornecedor local e está a ser usado automaticamente. Primeiro Guardar para o conservar.",
+    "detectado automáticamente": "detetado automaticamente",
+  },
+  fr: {
+    "Configuración de IA": "Configuration de l'IA",
+    "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.":
+      "Chaque utilisateur connecte son propre fournisseur. La clé est stockée chiffrée dans la base locale et n'est utilisée que pour vos appels.",
+    Configurada: "Configurée",
+    "Sin configurar": "Non configurée",
+    "Ahora mismo se está usando la configuración del servidor. Si guardas aquí, tu configuración personal tendrá prioridad.":
+      "La configuration du serveur est utilisée pour le moment. Si vous enregistrez ici, votre configuration personnelle aura la priorité.",
+    "Tienes una configuración personal guardada.":
+      "Vous avez une configuration personnelle enregistrée.",
+    Proveedor: "Fournisseur",
+    Modelo: "Modèle",
+    "URL base": "URL de base",
+    "Clave de API": "Clé API",
+    "Ya hay una clave guardada": "Une clé est déjà enregistrée",
+    "Pega aquí tu clave; déjalo vacío para proveedores locales":
+      "Collez votre clé ici ; laissez vide pour les fournisseurs locaux",
+    "Puedes crear una clave en": "Vous pouvez créer une clé sur",
+    "No se pudo buscar un proveedor local.":
+      "Impossible de rechercher un fournisseur local.",
+    "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.":
+      "Aucun fournisseur local trouvé. Lancez Ollama ou LM Studio et réessayez.",
+    "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.":
+      "Fournisseur local détecté : {provider}. Appuyez sur Enregistrer pour l'utiliser.",
+    "No se pudo guardar la configuración.":
+      "Impossible d'enregistrer la configuration.",
+    "Configuración guardada. Probando la conexión…":
+      "Configuration enregistrée. Test de la connexion…",
+    "¿Borrar la configuración de IA de este usuario?":
+      "Supprimer la configuration IA de cet utilisateur ?",
+    "No se pudo borrar la configuración.":
+      "Impossible de supprimer la configuration.",
+    "Configuración borrada.": "Configuration supprimée.",
+    "Guardando…": "Enregistrement…",
+    "Guardar configuración": "Enregistrer la configuration",
+    "Buscando…": "Recherche…",
+    "Detectar IA local": "Détecter l'IA locale",
+    "Borrar configuración": "Supprimer la configuration",
+    "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.":
+      "Connectez votre propre fournisseur d'IA ci-dessous. Vous pouvez utiliser une clé OpenAI, OpenRouter ou Groq, ou un modèle local avec Ollama ou LM Studio.",
+    "Si es un proveedor local, comprueba que Ollama, LM Studio o el proxy estén arrancados.":
+      "S'il s'agit d'un fournisseur local, vérifiez qu'Ollama, LM Studio ou le proxy sont démarrés.",
+    "tu configuración": "votre configuration",
+    "Cambiar proveedor de IA": "Changer de fournisseur d'IA",
+    "Conecta tu proveedor de IA en": "Connectez votre fournisseur d'IA dans",
+    "Operador → IA": "Opérateur → IA",
+    "Puedes usar OpenAI, OpenRouter, Groq, Ollama o LM Studio.":
+      "Vous pouvez utiliser OpenAI, OpenRouter, Groq, Ollama ou LM Studio.",
+    "Comprueba que Ollama, LM Studio o el proxy local estén arrancados.":
+      "Vérifiez qu'Ollama, LM Studio ou le proxy local sont démarrés.",
+    "Cada usuario conecta su propio proveedor. Sin configuración el operador queda desactivado y no se hace ninguna llamada externa.":
+      "Chaque utilisateur connecte son propre fournisseur. Sans configuration, l'opérateur est désactivé et aucun appel externe n'est effectué.",
+    "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.":
+      "Pas de clé ? Installez Ollama et exécutez `ollama run llama3.2`, puis appuyez sur Détecter l'IA locale.",
+    "Este preset necesita el proxy local de Copilot arrancado en el puerto 4141.":
+      "Ce préréglage nécessite le proxy local Copilot démarré sur le port 4141.",
+    "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.":
+      "La clé API est manquante. Les fournisseurs externes ont besoin d'une clé ; les locaux non.",
+    "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
+      "Un fournisseur local a été détecté et est utilisé automatiquement. Appuyez sur Enregistrer pour le conserver.",
+    "detectado automáticamente": "détecté automatiquement",
+  },
+  de: {
+    "Configuración de IA": "KI-Einstellungen",
+    "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.":
+      "Jeder Benutzer verbindet seinen eigenen Anbieter. Der Schlüssel wird verschlüsselt in der lokalen Datenbank gespeichert und nur für deine Aufrufe verwendet.",
+    Configurada: "Konfiguriert",
+    "Sin configurar": "Nicht konfiguriert",
+    "Ahora mismo se está usando la configuración del servidor. Si guardas aquí, tu configuración personal tendrá prioridad.":
+      "Derzeit wird die Serverkonfiguration verwendet. Wenn du hier speicherst, hat deine persönliche Konfiguration Vorrang.",
+    "Tienes una configuración personal guardada.":
+      "Du hast eine persönliche Konfiguration gespeichert.",
+    Proveedor: "Anbieter",
+    Modelo: "Modell",
+    "URL base": "Basis-URL",
+    "Clave de API": "API-Schlüssel",
+    "Ya hay una clave guardada": "Es ist bereits ein Schlüssel gespeichert",
+    "Pega aquí tu clave; déjalo vacío para proveedores locales":
+      "Füge hier deinen Schlüssel ein; lasse das Feld für lokale Anbieter leer",
+    "Puedes crear una clave en": "Du kannst einen Schlüssel erstellen unter",
+    "No se pudo buscar un proveedor local.":
+      "Lokaler Anbieter konnte nicht gesucht werden.",
+    "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.":
+      "Kein lokaler Anbieter gefunden. Starte Ollama oder LM Studio und versuche es erneut.",
+    "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.":
+      "Lokaler Anbieter erkannt: {provider}. Klicke auf Speichern, um ihn zu verwenden.",
+    "No se pudo guardar la configuración.":
+      "Konfiguration konnte nicht gespeichert werden.",
+    "Configuración guardada. Probando la conexión…":
+      "Konfiguration gespeichert. Verbindung wird getestet…",
+    "¿Borrar la configuración de IA de este usuario?":
+      "KI-Konfiguration dieses Benutzers löschen?",
+    "No se pudo borrar la configuración.":
+      "Konfiguration konnte nicht gelöscht werden.",
+    "Configuración borrada.": "Konfiguration gelöscht.",
+    "Guardando…": "Speichern…",
+    "Guardar configuración": "Konfiguration speichern",
+    "Buscando…": "Suche…",
+    "Detectar IA local": "Lokale KI erkennen",
+    "Borrar configuración": "Konfiguration löschen",
+    "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.":
+      "Verbinde unten deinen eigenen KI-Anbieter. Du kannst einen OpenAI-, OpenRouter- oder Groq-Schlüssel oder ein lokales Modell mit Ollama oder LM Studio verwenden.",
+    "Si es un proveedor local, comprueba que Ollama, LM Studio o el proxy estén arrancados.":
+      "Wenn es ein lokaler Anbieter ist, prüfe, ob Ollama, LM Studio oder der Proxy läuft.",
+    "tu configuración": "deine Konfiguration",
+    "Cambiar proveedor de IA": "KI-Anbieter ändern",
+    "Conecta tu proveedor de IA en": "Verbinde deinen KI-Anbieter in",
+    "Operador → IA": "Operator → KI",
+    "Puedes usar OpenAI, OpenRouter, Groq, Ollama o LM Studio.":
+      "Du kannst OpenAI, OpenRouter, Groq, Ollama oder LM Studio verwenden.",
+    "Comprueba que Ollama, LM Studio o el proxy local estén arrancados.":
+      "Prüfe, ob Ollama, LM Studio oder der lokale Proxy läuft.",
+    "Cada usuario conecta su propio proveedor. Sin configuración el operador queda desactivado y no se hace ninguna llamada externa.":
+      "Jeder Benutzer verbindet seinen eigenen Anbieter. Ohne Konfiguration ist der Operator deaktiviert und es werden keine externen Aufrufe gemacht.",
+    "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.":
+      "Kein Schlüssel? Installiere Ollama und führe `ollama run llama3.2` aus; klicke danach auf Lokale KI erkennen.",
+    "Este preset necesita el proxy local de Copilot arrancado en el puerto 4141.":
+      "Diese Voreinstellung benötigt den lokalen Copilot-Proxy auf Port 4141.",
+    "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.":
+      "Der API-Schlüssel fehlt. Externe Anbieter benötigen einen Schlüssel; lokale nicht.",
+    "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
+      "Ein lokaler Anbieter wurde erkannt und wird automatisch verwendet. Klicke auf Speichern, um ihn zu behalten.",
+    "detectado automáticamente": "automatisch erkannt",
+  },
+  it: {
+    "Configuración de IA": "Configurazione IA",
+    "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.":
+      "Ogni utente collega il proprio provider. La chiave viene salvata cifrata nel database locale e usata solo per le tue chiamate.",
+    Configurada: "Configurata",
+    "Sin configurar": "Non configurata",
+    "Ahora mismo se está usando la configuración del servidor. Si guardas aquí, tu configuración personal tendrá prioridad.":
+      "Al momento è in uso la configurazione del server. Se salvi qui, la tua configurazione personale avrà la precedenza.",
+    "Tienes una configuración personal guardada.":
+      "Hai una configurazione personale salvata.",
+    Proveedor: "Provider",
+    Modelo: "Modello",
+    "URL base": "URL di base",
+    "Clave de API": "Chiave API",
+    "Ya hay una clave guardada": "C'è già una chiave salvata",
+    "Pega aquí tu clave; déjalo vacío para proveedores locales":
+      "Incolla qui la tua chiave; lascia vuoto per i provider locali",
+    "Puedes crear una clave en": "Puoi creare una chiave su",
+    "No se pudo buscar un proveedor local.":
+      "Impossibile cercare un provider locale.",
+    "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.":
+      "Nessun provider locale trovato. Avvia Ollama o LM Studio e riprova.",
+    "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.":
+      "Provider locale rilevato: {provider}. Premi Salva per usarlo.",
+    "No se pudo guardar la configuración.":
+      "Impossibile salvare la configurazione.",
+    "Configuración guardada. Probando la conexión…":
+      "Configurazione salvata. Verifica della connessione…",
+    "¿Borrar la configuración de IA de este usuario?":
+      "Eliminare la configurazione IA di questo utente?",
+    "No se pudo borrar la configuración.":
+      "Impossibile eliminare la configurazione.",
+    "Configuración borrada.": "Configurazione eliminata.",
+    "Guardando…": "Salvataggio…",
+    "Guardar configuración": "Salva configurazione",
+    "Buscando…": "Ricerca…",
+    "Detectar IA local": "Rileva IA locale",
+    "Borrar configuración": "Elimina configurazione",
+    "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.":
+      "Collega il tuo provider IA qui sotto. Puoi usare una chiave OpenAI, OpenRouter o Groq, oppure un modello locale con Ollama o LM Studio.",
+    "Si es un proveedor local, comprueba que Ollama, LM Studio o el proxy estén arrancados.":
+      "Se è un provider locale, controlla che Ollama, LM Studio o il proxy siano avviati.",
+    "tu configuración": "la tua configurazione",
+    "Cambiar proveedor de IA": "Cambia provider IA",
+    "Conecta tu proveedor de IA en": "Collega il tuo provider IA in",
+    "Operador → IA": "Operatore → IA",
+    "Puedes usar OpenAI, OpenRouter, Groq, Ollama o LM Studio.":
+      "Puoi usare OpenAI, OpenRouter, Groq, Ollama o LM Studio.",
+    "Comprueba que Ollama, LM Studio o el proxy local estén arrancados.":
+      "Controlla che Ollama, LM Studio o il proxy locale siano avviati.",
+    "Cada usuario conecta su propio proveedor. Sin configuración el operador queda desactivado y no se hace ninguna llamada externa.":
+      "Ogni utente collega il proprio provider. Senza configurazione l'operatore è disattivato e non viene effettuata alcuna chiamata esterna.",
+    "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.":
+      "Nessuna chiave? Installa Ollama ed esegui `ollama run llama3.2`; poi premi Rileva IA locale.",
+    "Este preset necesita el proxy local de Copilot arrancado en el puerto 4141.":
+      "Questo preset richiede il proxy locale Copilot in esecuzione sulla porta 4141.",
+    "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.":
+      "Manca la chiave API. I provider esterni richiedono una chiave; quelli locali no.",
+    "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
+      "È stato rilevato un provider locale e viene usato automaticamente. Premi Salva per conservarlo.",
+    "detectado automáticamente": "rilevato automaticamente",
+  },
+} as const;

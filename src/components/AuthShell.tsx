@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * Marco editorial compartido por las pantallas de acceso. Sin Nav: aquí no hay
  * sesión todavía y no queremos ofrecer enlaces a zonas privadas.
  */
-export function AuthShell({
+export async function AuthShell({
   eyebrow,
   title,
   subtitle,
@@ -17,6 +18,8 @@ export function AuthShell({
   children: ReactNode;
   footer: ReactNode;
 }) {
+  const t = await getT();
+
   return (
     <main className="hero-glow flex min-h-screen flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-6">
@@ -25,7 +28,7 @@ export function AuthShell({
         </span>
         <span className="h-3.5 w-px bg-line" />
         <span className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-          estrategias · backtest · MT5
+          {t("estrategias · backtest · MT5")}
         </span>
       </header>
 
@@ -33,24 +36,25 @@ export function AuthShell({
         <section className="hidden lg:block">
           <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
             <span className="h-px w-7 bg-accent/40" />
-            espacio privado
+            {t("espacio privado")}
           </p>
           <h2 className="mt-7 max-w-lg text-balance font-display text-[52px] leading-[0.98] tracking-[-0.02em] text-ink">
-            Tus estrategias.
+            {t("Tus estrategias.")}
             <br />
-            <span className="italic text-accent">Tus datos.</span> Nadie más.
+            <span className="italic text-accent">{t("Tus datos.")}</span>{" "}
+            {t("Nadie más.")}
           </h2>
           <p className="mt-6 max-w-md text-[14px] leading-[1.8] text-muted">
-            Oryon guarda cada versión y cada backtest en tu cuenta. El
-            laboratorio puedes probarlo sin cuenta; guardar, la IA y operar
-            piden sesión.
+            {t(
+              "Oryon guarda cada versión y cada backtest en tu cuenta. El laboratorio puedes probarlo sin cuenta; guardar, la IA y operar piden sesión.",
+            )}
           </p>
 
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line/70">
             {[
-              { term: "versiones", detail: "inmutables" },
-              { term: "sesión", detail: "en servidor" },
-              { term: "MT5", detail: "solo en local" },
+              { term: t("versiones"), detail: t("inmutables") },
+              { term: t("sesión"), detail: t("en servidor") },
+              { term: "MT5", detail: t("solo en local") },
             ].map((item) => (
               <div key={item.term} className="bg-surface px-4 py-3.5">
                 <dt className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70">

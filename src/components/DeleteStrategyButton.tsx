@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
 
 export function DeleteStrategyButton({
   strategyId,
@@ -12,8 +13,9 @@ export function DeleteStrategyButton({
   strategyId: string;
   name: string;
   redirectTo?: string;
-  variant?: "ghost" | "inline";
+  variant?: "ghost" | "inline" | "cross";
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function DeleteStrategyButton({
   const remove = async () => {
     if (
       !window.confirm(
-        `¿Eliminar «${name}» con todas sus versiones y ejecuciones? No se puede deshacer.`,
+        `${t("¿Eliminar")} «${name}»${t(" con todas sus versiones y ejecuciones? No se puede deshacer.")}`,
       )
     ) {
       return;
@@ -41,7 +43,9 @@ export function DeleteStrategyButton({
       } | null;
 
       if (!response.ok) {
-        setError(payload?.error ?? "No se pudo eliminar.");
+        const message = payload?.error ?? "No se pudo eliminar.";
+        if (variant === "cross") window.alert(message);
+        else setError(message);
         return;
       }
 
@@ -51,11 +55,28 @@ export function DeleteStrategyButton({
         router.refresh();
       }
     } catch {
-      setError("No se pudo eliminar.");
+      const message = t("No se pudo eliminar.");
+      if (variant === "cross") window.alert(message);
+      else setError(message);
     } finally {
       setBusy(false);
     }
   };
+
+  if (variant === "cross") {
+    return (
+      <button
+        type="button"
+        onClick={remove}
+        disabled={busy}
+        title={t("Eliminar estrategia")}
+        aria-label={t("Eliminar estrategia")}
+        className="absolute -right-2 -top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-down/40 bg-surface text-[14px] leading-none text-down shadow-sm transition hover:bg-down hover:text-paper disabled:opacity-50"
+      >
+        ×
+      </button>
+    );
+  }
 
   return (
     <span className="inline-flex flex-col items-end">
@@ -69,7 +90,7 @@ export function DeleteStrategyButton({
             : "rounded-full border border-line px-4 py-2 text-[12px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
         }
       >
-        {busy ? "Eliminando…" : "Eliminar"}
+        {busy ? t("Eliminando…") : t("Eliminar")}
       </button>
       {error && <span className="mt-1 text-[10px] text-down">{error}</span>}
     </span>

@@ -1,30 +1,12 @@
+import { envAiConfig, type AiConfig } from "@/lib/ai/config";
+
 /**
  * Cliente compartido para los proveedores compatibles con Chat Completions.
  *
- * Toda la configuración vive aquí: las rutas de IA no repiten URL, clave,
- * modelo ni manejo de tiempos de espera.
+ * La configuración llega de `resolveAiConfig(userId)` (preferencias del
+ * usuario) o, si no hay, de las variables de entorno. Las rutas de IA no
+ * repiten URL, clave, modelo ni manejo de tiempos de espera.
  */
-const BASE_URL = (
-  process.env.ORYON_AI_BASE_URL ??
-  process.env.OPENAI_BASE_URL ??
-  "https://api.openai.com/v1"
-).replace(/\/$/, "");
-
-/**
- * Los proveedores locales (proxy de Copilot, Ollama, LM Studio) no usan clave.
- * Para ellos basta con apuntar ORYON_AI_BASE_URL a localhost.
- */
-const IS_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(
-  BASE_URL,
-);
-
-const API_KEY =
-  process.env.ORYON_AI_API_KEY ??
-  process.env.OPENAI_API_KEY ??
-  (IS_LOCAL ? "local" : "");
-
-export const AI_MODEL =
-  process.env.ORYON_AI_MODEL ?? process.env.OPENAI_MODEL ?? "gpt-4o-mini";
 
 const TIMEOUT_MS = 45_000;
 
@@ -32,15 +14,42 @@ export type AiJsonResult =
   | { ok: true; data: unknown; model: string }
   | { ok: false; status: number; error: string; code?: string };
 
-export function isAiConfigured(): boolean {
-  return API_KEY.length > 0;
+export function isAiConfigured(config?: AiConfig): boolean {
+  return (config ?? envAiConfig()).configured;
+}
+
+export function aiConfiguration(config?: AiConfig) {
+  const resolved = config ?? envAiConfig();
+  return {
+    configured: resolved.configured,
+    baseUrl: resolved.baseUrl,
+    model: resolved.model,
+    local: resolved.local,
+    source: resolved.source,
+  };
+}
+
+/** Comprueba que el proveedor responda sin esperar demasiado. */
+export async function checkAiConnection(config?: AiConfig): Promise<boolean> {
+  const resolved = config ?? envAiConfig();
+  if (!resolved.configured) return false;
+
+  try {
+    const response = await fetch(`${resolved.baseUrl}/models`, {
+      headers: { Authorization: `Bearer ${resolved.apiKey}` },
+      signal: AbortSignal.timeout(1_500),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export function aiNotConfiguredResponse(): Response {
   return Response.json(
     {
       error:
-        "La generación con IA no está configurada. Define ORYON_AI_API_KEY (o OPENAI_API_KEY) y reinicia el servidor. Si usas un proveedor local, apunta ORYON_AI_BASE_URL a localhost.",
+        "La IA no está configurada. Entra en Operador → IA y conecta tu proveedor (OpenAI, OpenRouter, Groq, Ollama o LM Studio). También puedes definir ORYON_AI_API_KEY en el servidor.",
       code: "not_configured",
     },
     { status: 503 },
@@ -67,13 +76,16 @@ export async function requestAiJson(
   system: string,
   user: string,
   temperature = 0.2,
+  config?: AiConfig,
 ): Promise<AiJsonResult> {
-  if (!isAiConfigured()) {
+  const resolved = config ?? envAiConfig();
+
+  if (!resolved.configured) {
     return {
       ok: false,
       status: 503,
       error:
-        "La generación con IA no está configurada. Define ORYON_AI_API_KEY (o OPENAI_API_KEY) y reinicia el servidor.",
+        "La IA no está configurada. Entra en Operador → IA y conecta tu proveedor.",
       code: "not_configured",
     };
   }
@@ -86,15 +98,15 @@ export async function requestAiJson(
   }, TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${BASE_URL}/chat/completions`, {
+    const response = await fetch(`${resolved.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        Authorization: `Bearer ${API_KEY}`,
+        Authorization: `Bearer ${resolved.apiKey}`,
       },
       body: JSON.stringify({
-        model: AI_MODEL,
+        model: resolved.model,
         temperature,
         messages: [
           { role: "system", content: system },
@@ -131,7 +143,11 @@ export async function requestAiJson(
     }
 
     try {
-      return { ok: true, data: extractJson(content), model: AI_MODEL };
+      return {
+        ok: true,
+        data: extractJson(content),
+        model: resolved.model,
+      };
     } catch {
       return {
         ok: false,
@@ -152,10 +168,10 @@ export async function requestAiJson(
     return {
       ok: false,
       status: 502,
-      error: IS_LOCAL
-        ? "No se pudo contactar con el proveedor local. ¿Está arrancado el proxy de Copilot? Ejecuta `npm run ai:proxy`."
+      error: resolved.local
+        ? "No se pudo contactar con el proveedor local. Comprueba que Ollama, LM Studio o el proxy estén arrancados."
         : "No se pudo contactar con el proveedor de IA.",
-      code: IS_LOCAL ? "local_unreachable" : "network_error",
+      code: resolved.local ? "local_unreachable" : "network_error",
     };
   } finally {
     clearTimeout(timer);
@@ -173,13 +189,16 @@ export async function requestAiVisionJson(
   user: string,
   imageDataUrl: string,
   temperature = 0.1,
+  config?: AiConfig,
 ): Promise<AiJsonResult> {
-  if (!isAiConfigured()) {
+  const resolved = config ?? envAiConfig();
+
+  if (!resolved.configured) {
     return {
       ok: false,
       status: 503,
       error:
-        "La lectura de imágenes necesita un modelo de IA configurado (ORYON_AI_API_KEY).",
+        "La lectura de imágenes necesita un modelo de IA configurado. Entra en Operador → IA y conecta tu proveedor.",
       code: "not_configured",
     };
   }
@@ -188,15 +207,15 @@ export async function requestAiVisionJson(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${BASE_URL}/chat/completions`, {
+    const response = await fetch(`${resolved.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        Authorization: `Bearer ${API_KEY}`,
+        Authorization: `Bearer ${resolved.apiKey}`,
       },
       body: JSON.stringify({
-        model: AI_MODEL,
+        model: resolved.model,
         temperature,
         messages: [
           { role: "system", content: system },
@@ -219,7 +238,7 @@ export async function requestAiVisionJson(
         ok: false,
         status: 502,
         error:
-          "El modelo no pudo leer la imagen. Comprueba que ORYON_AI_MODEL acepta visión.",
+          "El modelo no pudo leer la imagen. Comprueba que el modelo configurado acepta visión.",
       };
     }
 
@@ -237,7 +256,11 @@ export async function requestAiVisionJson(
     }
 
     try {
-      return { ok: true, data: extractJson(content), model: AI_MODEL };
+      return {
+        ok: true,
+        data: extractJson(content),
+        model: resolved.model,
+      };
     } catch {
       return {
         ok: false,
@@ -247,13 +270,18 @@ export async function requestAiVisionJson(
     }
   } catch (error) {
     if (controller.signal.aborted) {
-      return { ok: false, status: 504, error: "La IA tardó demasiado en leer la imagen." };
+      return {
+        ok: false,
+        status: 504,
+        error: "La IA tardó demasiado en leer la imagen.",
+      };
     }
     console.error("[ai] error de red (visión):", error);
     return {
       ok: false,
       status: 502,
       error: "No se pudo contactar con el proveedor de IA para leer la imagen.",
+      code: resolved.local ? "local_unreachable" : "network_error",
     };
   } finally {
     clearTimeout(timer);

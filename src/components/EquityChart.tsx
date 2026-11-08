@@ -2,6 +2,7 @@
 
 import type { EquityPoint } from "@/lib/backtest/types";
 import { formatNumber, formatPct } from "@/lib/format";
+import { useT } from "@/components/I18nProvider";
 
 interface EquityChartProps {
   points: EquityPoint[];
@@ -14,10 +15,11 @@ const PADDING_X = 8;
 const PADDING_Y = 14;
 
 export function EquityChart({ points, initialEquity }: EquityChartProps) {
+  const t = useT();
   if (points.length < 2) {
     return (
       <div className="flex h-72 items-center justify-center rounded-xl border border-line bg-surface text-[13px] text-muted">
-        Ejecuta un backtest para ver la curva de equity.
+        {t("Ejecuta un backtest para ver la curva de equity.")}
       </div>
     );
   }
@@ -61,15 +63,15 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
     <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
       <header className="flex items-baseline justify-between border-b border-line/70 px-5 py-3.5">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-          Curva de equity
+          {t("Curva de equity")}
         </h3>
         <div className="flex items-baseline gap-5 font-mono text-[11px]">
           <span className="text-muted">
-            equity{" "}
+            {t("equity")}{" "}
             <span className="text-ink">{formatNumber(finalEquity, 0)}</span>
           </span>
           <span className="text-muted">
-            dd máx{" "}
+            {t("dd máx")}{" "}
             <span className="text-down">{formatNumber(drawdownMax)}%</span>
           </span>
           <span className={positive ? "text-up" : "text-down"}>
@@ -84,7 +86,7 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
           preserveAspectRatio="none"
           className="h-64 w-full"
           role="img"
-          aria-label="Curva de equity del backtest"
+          aria-label={t("Curva de equity del backtest")}
         >
           <defs>
             <linearGradient id="equity-fill" x1="0" y1="0" x2="0" y2="1">

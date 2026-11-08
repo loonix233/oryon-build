@@ -1,4 +1,5 @@
-import { isAiConfigured, requestAiJson, requestAiVisionJson } from "@/lib/ai/client";
+import { requestAiJson, requestAiVisionJson } from "@/lib/ai/client";
+import { resolveAiConfig } from "@/lib/ai/config";
 import { prisma } from "@/lib/db";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
 import { pruneTelegramSignals } from "@/lib/telegram/retention";
@@ -323,6 +324,7 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
 
   // Obtener configuración de auto-ejecución del usuario
   const autoExecSettings = await getTelegramAccountSettings(input.userId);
+  const aiConfig = await resolveAiConfig(input.userId);
 
   let parsed: ParsedSignal | null = null;
   let aiError = "";
@@ -331,10 +333,12 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
     parsed = parseSignalText(input.text);
 
     // Reglas no concluyentes: se pregunta al modelo, que entiende el lenguaje.
-    if (!isOrder(parsed) && isAiConfigured()) {
+    if (!isOrder(parsed) && aiConfig.configured) {
       const result = await requestAiJson(
         SYSTEM_PROMPT,
         `Chat: ${input.chatTitle || input.chatId}\nRemitente: ${input.senderName}\nMensaje:\n${input.text}`,
+        0.2,
+        aiConfig,
       );
       if (result.ok) {
         const ai = parseAiSignal(result.data);
@@ -347,7 +351,7 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
 
   // Imagen: se lee con un modelo de visión. Si no hay, se explica el motivo.
   if (input.image && (!parsed || !isOrder(parsed))) {
-    if (!isAiConfigured()) {
+    if (!aiConfig.configured) {
       parsed = {
         action: "none",
         symbol: "",
@@ -365,6 +369,8 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
         SYSTEM_PROMPT,
         `Chat: ${input.chatTitle || input.chatId}\nRemitente: ${input.senderName}\nLee la imagen y extrae la orden, si la hay.`,
         dataUrl,
+        0.1,
+        aiConfig,
       );
       if (result.ok) {
         const ai = parseAiSignal(result.data);

@@ -69,7 +69,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
       } | null;
 
       if (!response.ok || !payload?.ok) {
-        setError(payload?.error ?? t("No se pudo completar la operación."));
+        setError(
+          payload?.error
+            ? t(payload.error)
+            : t("No se pudo completar la operación."),
+        );
         return;
       }
 
@@ -103,7 +107,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             maxLength={80}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Cómo quieres que te llamemos"
+            placeholder={t("Cómo quieres que te llamemos")}
             className="w-full rounded-lg border border-line bg-paper/60 px-3 py-2.5 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
           />
         </label>
@@ -111,7 +115,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
       <label className="flex flex-col gap-1.5">
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-          correo
+          {t("correo")}
         </span>
         <input
           type="email"
@@ -120,7 +124,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="tu@correo.com"
+          placeholder={t("tu@correo.com")}
           className="w-full rounded-lg border border-line bg-paper/60 px-3 py-2.5 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
         />
       </label>

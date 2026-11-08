@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getSessionUser } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 
 /** En la app de escritorio no hay pantalla de acceso: «Salir» no aporta nada. */
 const DESKTOP_AUTOLOGIN = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
@@ -11,6 +12,7 @@ const DESKTOP_AUTOLOGIN = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
  */
 export async function NavUser() {
   const user = await getSessionUser();
+  const t = await getT();
 
   if (!user) {
     return (
@@ -18,7 +20,7 @@ export async function NavUser() {
         href="/login"
         className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
       >
-        Entrar
+        {t("Entrar")}
       </Link>
     );
   }
@@ -38,7 +40,7 @@ export async function NavUser() {
         href="/cuenta"
         className="rounded-full border border-line px-2.5 py-1 text-[11px] text-muted transition hover:text-ink sm:hidden"
       >
-        Cuenta
+        {t("Cuenta")}
       </Link>
       {DESKTOP_AUTOLOGIN ? null : <LogoutButton />}
     </span>

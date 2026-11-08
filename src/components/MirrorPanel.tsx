@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FieldHelp } from "@/components/FieldHelp";
 import { HELP } from "@/lib/ui/help";
+import { useT } from "@/components/I18nProvider";
 
 export interface MirrorLinkView {
   enabled: boolean;
@@ -59,6 +60,7 @@ export function MirrorPanel({
   source: MirrorSourceView;
   orders: MirrorOrderView[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [riskPct, setRiskPct] = useState(link?.riskPct ?? 1);
   const [maxPositions, setMaxPositions] = useState(link?.maxPositions ?? 3);
@@ -157,12 +159,10 @@ export function MirrorPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            Espejo real
+            {t("Espejo real")}
           </h2>
           <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">
-            Lee las posiciones de una cuenta origen con contraseña de inversor y
-            las replica en tu terminal con un lote proporcional a tu equity. La
-            contraseña no se guarda en Oryon: vive en <code>.env.source</code>.
+            {t("Lee las posiciones de una cuenta origen con contraseña de inversor y las replica en tu terminal con un lote proporcional a tu equity. La contraseña no se guarda en Oryon: vive en")} <code>{t(".env.source")}</code>.
           </p>
         </div>
         <span
@@ -180,7 +180,7 @@ export function MirrorPanel({
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted/70">
-              cuenta origen
+              {t("cuenta origen")}
             </p>
             <span
               className={`h-1.5 w-1.5 rounded-full ${
@@ -195,7 +195,7 @@ export function MirrorPanel({
                 {source.login ?? "—"}
               </p>
               <p className="mt-1.5 text-[11px] text-muted">
-                {source.server} · {source.positions ?? 0} posiciones ·{" "}
+                {source.server} · {source.positions ?? 0} {t("posiciones ·")}{" "}
                 {source.equity?.toLocaleString("es-ES", {
                   maximumFractionDigits: 2,
                 })}{" "}
@@ -205,16 +205,16 @@ export function MirrorPanel({
           ) : (
             <div className="mt-2">
               <p className="text-[11.5px] leading-relaxed text-down">
-                {source.error ?? "Puente de origen sin conexión."}
+                {source.error ?? t("Puente de origen sin conexión.")}
               </p>
               <pre className="mt-2 overflow-x-auto rounded-lg border border-line bg-paper/70 px-3 py-2 font-mono text-[10px] leading-relaxed text-ink/80">
-{`# .env.source
-ORYON_SOURCE_LOGIN=12345678
-ORYON_SOURCE_PASSWORD=contraseña-de-inversor
-ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
+{`# .env.source (datos reales de la cuenta origen)
+ORYON_SOURCE_LOGIN=<cuenta_origen>
+ORYON_SOURCE_PASSWORD=<contraseña_de_inversor>
+ORYON_SOURCE_SERVER=<servidor_exacto>`}
               </pre>
               <p className="mt-2 text-[10px] text-muted/70">
-                Después: <code>npm run mt5:source</code>
+                {t("Después:")} <code>{t("npm run mt5:source")}</code>
               </p>
             </div>
           )}
@@ -222,10 +222,10 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
           <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line/60 pt-3">
             <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
-                riesgo por operación (%)
+                {t("riesgo por operación (%)")}
                 <FieldHelp
                   text={HELP.mirror.risk}
-                  label="Qué es el riesgo por operación del espejo"
+                  label={t("Qué es el riesgo por operación del espejo")}
                 />
               </span>
               <input
@@ -240,10 +240,10 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
-                máximo de posiciones
+                {t("máximo de posiciones")}
                 <FieldHelp
                   text={HELP.mirror.maxPositions}
-                  label="Qué es el máximo de posiciones"
+                  label={t("Qué es el máximo de posiciones")}
                 />
               </span>
               <input
@@ -258,10 +258,10 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
             </label>
             <label className="col-span-2 flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-muted/70">
-                pérdida diaria máxima (%)
+                {t("pérdida diaria máxima (%)")}
                 <FieldHelp
                   text={HELP.mirror.dailyLoss}
-                  label="Qué es la pérdida diaria máxima"
+                  label={t("Qué es la pérdida diaria máxima")}
                 />
               </span>
               <input
@@ -285,8 +285,7 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
               onChange={(event) => setAllowReal(event.target.checked)}
               className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent)]"
             />
-            Permitir cuenta real. Si el destino es real y esto está apagado, el
-            espejo no envía ninguna orden.
+            {t("Permitir cuenta real. Si el destino es real y esto está apagado, el espejo no envía ninguna orden.")}
           </label>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -297,10 +296,10 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
               className="rounded-full bg-accent px-4 py-2 text-[11.5px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-60"
             >
               {busy === "start" || busy === "stop"
-                ? "Guardando…"
+                ? t("Guardando…")
                 : enabled
-                  ? "Detener espejo"
-                  : "Activar espejo"}
+                  ? t("Detener espejo")
+                  : t("Activar espejo")}
             </button>
             <button
               type="button"
@@ -308,7 +307,7 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
               disabled={busy !== null}
               className="rounded-full border border-line px-4 py-2 text-[11.5px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-60"
             >
-              {busy === "save" ? "Guardando…" : "Guardar ajustes"}
+              {busy === "save" ? t("Guardando…") : t("Guardar ajustes")}
             </button>
             <button
               type="button"
@@ -316,12 +315,12 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
               disabled={busy !== null}
               className="rounded-full border border-line px-4 py-2 text-[11.5px] text-muted transition hover:border-accent/40 hover:text-accent disabled:opacity-60"
             >
-              {busy === "tick" ? "Revisando…" : "Ejecutar ahora"}
+              {busy === "tick" ? t("Revisando…") : t("Ejecutar ahora")}
             </button>
           </div>
 
           <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-            último tick: {formatWhen(link?.lastTickAt ?? null)}
+            {t("último tick:")} {formatWhen(link?.lastTickAt ?? null)}
           </p>
           {link?.lastError && (
             <p className="mt-2 text-[10.5px] leading-relaxed text-down">
@@ -343,17 +342,16 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
         <div className="rounded-xl border border-line bg-surface p-4">
           <div className="flex items-center justify-between">
             <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-muted/70">
-              posiciones replicadas
+              {t("posiciones replicadas")}
             </p>
             <span className="font-mono text-[9px] text-muted/60">
-              {orders.filter((order) => order.status === "open").length} abiertas
+              {orders.filter((order) => order.status === "open").length} {t("abiertas")}
             </span>
           </div>
 
           {orders.length === 0 ? (
             <p className="mt-3 text-[11.5px] leading-relaxed text-muted">
-              Todavía no hay nada copiado. Cuando el origen abra una posición y
-              el espejo esté activo, aparecerá aquí con su ticket de destino.
+              {t("Todavía no hay nada copiado. Cuando el origen abra una posición y el espejo esté activo, aparecerá aquí con su ticket de destino.")}
             </p>
           ) : (
             <div className="mt-3 flex flex-col gap-2">
@@ -376,12 +374,12 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
                       {order.symbol}
                     </span>
                     <span className="font-mono text-[9.5px] text-muted">
-                      {order.volume} lotes
+                      {order.volume} {t("lotes")}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.1em]">
                     <span className="text-muted/70">
-                      origen {order.sourceTicket}
+                      {t("origen")} {order.sourceTicket}
                     </span>
                     <span
                       className={
@@ -393,10 +391,10 @@ ORYON_SOURCE_SERVER=MetaQuotes-Demo`}
                       }
                     >
                       {order.status === "open"
-                        ? "abierta"
+                        ? t("abierta")
                         : order.status === "error"
                           ? "error"
-                          : "cerrada"}
+                          : t("cerrada")}
                     </span>
                   </div>
                   {order.error && (

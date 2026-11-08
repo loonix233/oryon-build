@@ -8,7 +8,9 @@ import type {
   Operand,
 } from "@/lib/strategy/schema";
 import { FieldHelp } from "@/components/FieldHelp";
+import { indicatorLabel } from "@/lib/strategy/indicator-meta";
 import { HELP } from "@/lib/ui/help";
+import { useT } from "@/components/I18nProvider";
 
 const COMPARATORS: Array<{ value: Comparator; label: string }> = [
   { value: "gt", label: ">" },
@@ -46,6 +48,7 @@ export function ConditionEditor({
   indicators,
   onChange,
 }: ConditionEditorProps) {
+  const t = useT();
   const conditions: Condition[] = group
     ? group.conditions.filter((node): node is Condition => !("mode" in node))
     : [];
@@ -94,7 +97,7 @@ export function ConditionEditor({
             <p>{title}</p>
             <FieldHelp
               text={HELP.conditions.operators}
-              label="Qué significan los operadores"
+              label={t("Qué significan los operadores")}
             />
           </div>
           <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
@@ -129,7 +132,7 @@ export function ConditionEditor({
             onClick={addCondition}
             className="rounded-md border border-dashed border-line py-3 text-[11px] text-muted transition hover:border-accent/40 hover:text-accent"
           >
-            + definir condición
+            {t("+ definir condición")}
           </button>
         ) : (
           conditions.map((condition, index) => (
@@ -156,11 +159,11 @@ export function ConditionEditor({
                   })
                 }
                 className="field-sm w-[74px] shrink-0 text-center"
-                aria-label="Comparador"
+                aria-label={t("Comparador")}
               >
                 {COMPARATORS.map((comparator) => (
                   <option key={comparator.value} value={comparator.value}>
-                    {comparator.label}
+                    {t(comparator.label)}
                   </option>
                 ))}
               </select>
@@ -179,7 +182,7 @@ export function ConditionEditor({
                 type="button"
                 onClick={() => removeCondition(index)}
                 className="shrink-0 px-1 text-[13px] leading-none text-muted/60 transition hover:text-down"
-                aria-label="Eliminar condición"
+                aria-label={t("Eliminar condición")}
               >
                 ×
               </button>
@@ -193,7 +196,7 @@ export function ConditionEditor({
             onClick={addCondition}
             className="self-start font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent"
           >
-            + añadir
+            {t("+ añadir")}
           </button>
         )}
       </div>
@@ -210,6 +213,7 @@ function OperandEditor({
   indicators: IndicatorSpec[];
   onChange: (operand: Operand) => void;
 }) {
+  const t = useT();
   const switchType = (type: Operand["type"]) => {
     if (type === "price") {
       onChange({ type: "price", field: "close" });
@@ -233,12 +237,12 @@ function OperandEditor({
         value={value.type}
         onChange={(event) => switchType(event.target.value as Operand["type"])}
         className="field-sm w-[68px] shrink-0"
-        aria-label="Tipo de operando"
+        aria-label={t("Tipo de operando")}
       >
-        <option value="price">precio</option>
-        <option value="indicator">ind.</option>
-        <option value="pattern">patrón</option>
-        <option value="constant">valor</option>
+        <option value="price">{t("precio")}</option>
+        <option value="indicator">{t("ind.")}</option>
+        <option value="pattern">{t("patrón")}</option>
+        <option value="constant">{t("valor")}</option>
       </select>
 
       {value.type === "price" && (
@@ -251,7 +255,7 @@ function OperandEditor({
             })
           }
           className="field-sm min-w-0 flex-1"
-          aria-label="Campo de precio"
+          aria-label={t("Campo de precio")}
         >
           {PRICE_FIELDS.map((field) => (
             <option key={field} value={field}>
@@ -268,14 +272,14 @@ function OperandEditor({
             onChange({ type: "indicator", indicatorId: event.target.value })
           }
           className="field-sm min-w-0 flex-1"
-          aria-label="Indicador"
+          aria-label={t("Indicador")}
         >
           {indicators.length === 0 ? (
-            <option value="">sin indicadores</option>
+            <option value="">{t("sin indicadores")}</option>
           ) : (
             indicators.map((indicator) => (
               <option key={indicator.id} value={indicator.id}>
-                {indicator.kind.toUpperCase()}({indicator.period})
+                {indicatorLabel(indicator)}
               </option>
             ))
           )}
@@ -293,11 +297,11 @@ function OperandEditor({
               })
             }
             className="field-sm min-w-0 flex-1"
-            aria-label="Patrón"
+            aria-label={t("Patrón")}
           >
             {PATTERNS.map((pattern) => (
               <option key={pattern.value} value={pattern.value}>
-                {pattern.label}
+                {t(pattern.label)}
               </option>
             ))}
           </select>
@@ -311,7 +315,7 @@ function OperandEditor({
               onChange={(event) =>
                 onChange({ ...value, bars: Number(event.target.value) })
               }
-              aria-label="Velas de la ruptura"
+              aria-label={t("Velas de la ruptura")}
               className="field-sm w-[52px] shrink-0 text-right font-mono"
             />
           )}
@@ -330,7 +334,7 @@ function OperandEditor({
             })
           }
           className="field-sm min-w-0 flex-1 font-mono"
-          aria-label="Valor"
+          aria-label={t("Valor")}
         />
       )}
     </div>

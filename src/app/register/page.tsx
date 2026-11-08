@@ -7,9 +7,10 @@ import { AuthShell } from "@/components/AuthShell";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { prisma } from "@/lib/db";
 
-export const metadata = {
-  title: "Crear cuenta",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Crear cuenta") };
+}
 
 type RegisterSearchParams = Promise<{ next?: string | string[] }>;
 
@@ -107,10 +108,12 @@ async function OpenForm({ searchParams }: { searchParams: RegisterSearchParams }
   );
 }
 
-function LoginLink({ href = "/login" }) {
+async function LoginLink({ href = "/login" }) {
+  const t = await getT();
+
   return (
     <Link href={href} className="text-accent transition hover:underline">
-      Entrar
+      {t("Entrar")}
     </Link>
   );
 }

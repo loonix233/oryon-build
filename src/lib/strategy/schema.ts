@@ -14,7 +14,85 @@ export const SCHEMA_VERSION = 1 as const;
 export const timeframeSchema = z.enum(["1m", "5m", "15m", "1h", "4h", "1d"]);
 export const marketSchema = z.enum(["forex", "crypto"]);
 
-export const indicatorKindSchema = z.enum(["sma", "ema", "rsi", "atr"]);
+/**
+ * Catálogo de indicadores. La lista es la fuente de verdad para el esquema, el
+ * motor, el editor y la exportación: añadir uno aquí obliga a implementarlo.
+ */
+export const indicatorKinds = [
+  // Medias
+  "sma",
+  "ema",
+  "wma",
+  "smma",
+  "hma",
+  "dema",
+  "tema",
+  "vwma",
+  "kama",
+  // Osciladores
+  "rsi",
+  "stochK",
+  "stochD",
+  "stochRsiK",
+  "stochRsiD",
+  "williamsR",
+  "cci",
+  "roc",
+  "momentum",
+  "trix",
+  "dpo",
+  "cmo",
+  "rvi",
+  "adx",
+  "plusDI",
+  "minusDI",
+  "aroonUp",
+  "aroonDown",
+  "aroonOsc",
+  "ultimate",
+  // MACD y PPO
+  "macd",
+  "macdSignal",
+  "macdHist",
+  "ppo",
+  "ppoSignal",
+  "ppoHist",
+  // Bandas y canales
+  "bollingerUpper",
+  "bollingerMiddle",
+  "bollingerLower",
+  "bollingerPercentB",
+  "bollingerBandwidth",
+  "keltnerUpper",
+  "keltnerMiddle",
+  "keltnerLower",
+  "donchianUpper",
+  "donchianMiddle",
+  "donchianLower",
+  "supertrend",
+  "supertrendDirection",
+  "ichimokuTenkan",
+  "ichimokuKijun",
+  "ichimokuSpanA",
+  "ichimokuSpanB",
+  // Volatilidad y volumen
+  "atr",
+  "natr",
+  "stddev",
+  "variance",
+  "trueRange",
+  "obv",
+  "mfi",
+  "adLine",
+  "cmf",
+  "vwap",
+  "volumeSma",
+  "forceIndex",
+  "easeOfMovement",
+  "awesomeOscillator",
+] as const;
+
+export const indicatorKindSchema = z.enum(indicatorKinds);
 
 export const indicatorSchema = z.object({
   id: z
@@ -24,6 +102,12 @@ export const indicatorSchema = z.object({
     .regex(/^[a-z][a-z0-9_]*$/, "El id debe ser snake_case en minúsculas"),
   kind: indicatorKindSchema,
   period: z.number().int().min(1).max(500),
+  /** Segundo periodo: señal de MACD/PPO/estocástico, kijun de Ichimoku, etc. */
+  period2: z.number().int().min(1).max(500).optional(),
+  /** Tercer periodo: señal del estocástico RSI, span B de Ichimoku, etc. */
+  period3: z.number().int().min(1).max(500).optional(),
+  /** Multiplicador de desviación (Bollinger, Keltner) o del ATR (SuperTrend). */
+  multiplier: z.number().min(0.1).max(100).optional(),
   source: z.enum(["open", "high", "low", "close"]).default("close"),
 });
 
@@ -176,6 +260,7 @@ export const strategySchema = z.object({
   costs: costsSchema,
 });
 
+export type IndicatorKind = (typeof indicatorKinds)[number];
 export type IndicatorSpec = z.infer<typeof indicatorSchema>;
 export type Strategy = z.infer<typeof strategySchema>;
 export type StrategyInput = z.input<typeof strategySchema>;

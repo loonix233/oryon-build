@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
 import { MailSettingsPanel } from "@/components/MailSettingsPanel";
 
 interface AccountPanelProps {
@@ -16,6 +17,7 @@ interface AccountPanelProps {
 
 export function AccountPanel({ user, stats }: AccountPanelProps) {
   const router = useRouter();
+  const t = useT();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -44,13 +46,15 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
       const data = await response.json();
 
       if (!response.ok || !data.ok) {
-        setVerifyError(data.error ?? "No se pudo enviar el correo.");
+        setVerifyError(
+          data.error ? t(data.error) : t("No se pudo enviar el correo."),
+        );
         return;
       }
 
-      setVerifyMessage(data.message ?? "Correo enviado.");
+      setVerifyMessage(data.message ?? t("Correo enviado."));
     } catch {
-      setVerifyError("No hay conexión con el servidor.");
+      setVerifyError(t("No hay conexión con el servidor."));
     } finally {
       setVerifyLoading(false);
     }
@@ -71,7 +75,11 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
 
       const data = await response.json();
       if (!response.ok || !data.ok) {
-        setPasswordError(data.error ?? "No se pudo cambiar la contraseña.");
+        setPasswordError(
+          data.error
+            ? t(data.error)
+            : t("No se pudo cambiar la contraseña."),
+        );
         return;
       }
 
@@ -79,7 +87,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
       setCurrentPassword("");
       setNewPassword("");
     } catch {
-      setPasswordError("Fallo de red al cambiar la contraseña.");
+      setPasswordError(t("Fallo de red al cambiar la contraseña."));
     } finally {
       setPasswordLoading(false);
     }
@@ -108,7 +116,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
     setDeleteError(null);
 
     if (deleteEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
-      setDeleteError("El correo no coincide con el de esta cuenta.");
+      setDeleteError(t("El correo no coincide con el de esta cuenta."));
       return;
     }
 
@@ -123,14 +131,16 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
 
       const data = await response.json();
       if (!response.ok || !data.ok) {
-        setDeleteError(data.error ?? "No se pudo borrar la cuenta.");
+        setDeleteError(
+          data.error ? t(data.error) : t("No se pudo borrar la cuenta."),
+        );
         return;
       }
 
       router.push("/");
       router.refresh();
     } catch {
-      setDeleteError("Fallo de red al borrar la cuenta.");
+      setDeleteError(t("Fallo de red al borrar la cuenta."));
     } finally {
       setDeleteLoading(false);
     }
@@ -145,27 +155,27 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
         <section className="card-shadow rounded-xl border border-line bg-surface">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
-              perfil
+              {t("perfil")}
             </p>
             <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
-              Datos de la cuenta
+              {t("Datos de la cuenta")}
             </h2>
           </header>
           <div className="flex flex-col gap-4 px-6 py-6 sm:px-8">
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-                correo
+                {t("correo")}
               </p>
               <p className="mt-2 text-[14px] text-ink">{user.email}</p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {user.emailVerifiedAt ? (
                   <span className="rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-accent">
-                    verificado
+                    {t("verificado")}
                   </span>
                 ) : (
                   <>
                     <span className="rounded-full border border-down/30 bg-down/5 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-down">
-                      pendiente
+                      {t("pendiente")}
                     </span>
                     <button
                       type="button"
@@ -174,8 +184,8 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
                       className="text-[11.5px] text-accent transition hover:underline disabled:opacity-50"
                     >
                       {verifyLoading
-                        ? "Enviando…"
-                        : "Reenviar correo de verificación"}
+                        ? t("Enviando…")
+                        : t("Reenviar correo de verificación")}
                     </button>
                   </>
                 )}
@@ -189,28 +199,28 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             </div>
             <div>
               <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-                nombre
+                {t("nombre")}
               </p>
               <p className="mt-2 text-[14px] text-ink">
-                {user.name ?? "Sin nombre"}
+                {user.name ?? t("Sin nombre")}
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-line px-4 py-3">
                 <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-                  estrategias
+                  {t("estrategias")}
                 </p>
                 <p className="mt-2 text-[18px] text-ink">{stats.strategies}</p>
               </div>
               <div className="rounded-lg border border-line px-4 py-3">
                 <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-                  despliegues
+                  {t("despliegues")}
                 </p>
                 <p className="mt-2 text-[18px] text-ink">{stats.deployments}</p>
               </div>
               <div className="rounded-lg border border-line px-4 py-3">
                 <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-                  propuestas IA
+                  {t("propuestas IA")}
                 </p>
                 <p className="mt-2 text-[18px] text-ink">{stats.aiProposals}</p>
               </div>
@@ -221,10 +231,10 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
         <section className="card-shadow rounded-xl border border-line bg-surface">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
-              seguridad
+              {t("seguridad")}
             </p>
             <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
-              Cambiar contraseña
+              {t("Cambiar contraseña")}
             </h2>
           </header>
           <form
@@ -232,7 +242,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             className="flex flex-col gap-4 px-6 py-6 sm:px-8"
           >
             <label className="flex flex-col gap-2 text-[12px] text-muted">
-              Contraseña actual
+              {t("Contraseña actual")}
               <input
                 type="password"
                 value={currentPassword}
@@ -242,7 +252,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               />
             </label>
             <label className="flex flex-col gap-2 text-[12px] text-muted">
-              Nueva contraseña (mínimo 8 caracteres)
+              {t("Nueva contraseña (mínimo 8 caracteres)")}
               <input
                 type="password"
                 value={newPassword}
@@ -257,7 +267,9 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             ) : null}
             {passwordOk ? (
               <p className="text-[12px] text-accent">
-                Contraseña actualizada. Se han cerrado las demás sesiones.
+                {t(
+                  "Contraseña actualizada. Se han cerrado las demás sesiones.",
+                )}
               </p>
             ) : null}
             <button
@@ -265,7 +277,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               disabled={passwordLoading}
               className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
             >
-              {passwordLoading ? "Guardando…" : "Actualizar contraseña"}
+              {passwordLoading ? t("Guardando…") : t("Actualizar contraseña")}
             </button>
           </form>
         </section>
@@ -275,14 +287,15 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
         <section className="card-shadow rounded-xl border border-line bg-surface">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
-              datos
+              {t("datos")}
             </p>
             <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
-              Exportar
+              {t("Exportar")}
             </h2>
             <p className="mt-2 text-[12px] leading-[1.8] text-muted">
-              Descarga un JSON con usuario, estrategias, versiones, backtests,
-              despliegues, eventos, órdenes, snapshots y propuestas IA.
+              {t(
+                "Descarga un JSON con usuario, estrategias, versiones, backtests, despliegues, eventos, órdenes, snapshots y propuestas IA.",
+              )}
             </p>
           </header>
           <div className="px-6 py-6 sm:px-8">
@@ -291,7 +304,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               onClick={exportData}
               className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
             >
-              Descargar exportación JSON
+              {t("Descargar exportación JSON")}
             </button>
           </div>
         </section>
@@ -299,15 +312,15 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
         <section className="card-shadow rounded-xl border border-down/30 bg-surface">
           <header className="border-b border-down/30 px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-down">
-              zona de peligro
+              {t("zona de peligro")}
             </p>
             <h2 className="mt-2 font-display text-[26px] tracking-tight text-ink">
-              Borrar cuenta
+              {t("Borrar cuenta")}
             </h2>
             <p className="mt-2 text-[12px] leading-[1.8] text-muted">
-              Esta acción es irreversible. Se eliminarán todas las estrategias,
-              versiones, backtests, despliegues, órdenes, eventos, snapshots y
-              propuestas IA asociadas.
+              {t(
+                "Esta acción es irreversible. Se eliminarán todas las estrategias, versiones, backtests, despliegues, órdenes, eventos, snapshots y propuestas IA asociadas.",
+              )}
             </p>
           </header>
           <form
@@ -315,7 +328,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             className="flex flex-col gap-4 px-6 py-6 sm:px-8"
           >
             <label className="flex flex-col gap-2 text-[12px] text-muted">
-              Confirma tu correo
+              {t("Confirma tu correo")}
               <input
                 type="email"
                 value={deleteEmail}
@@ -326,7 +339,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               />
             </label>
             <label className="flex flex-col gap-2 text-[12px] text-muted">
-              Contraseña
+              {t("Contraseña")}
               <input
                 type="password"
                 value={deletePassword}
@@ -343,7 +356,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               disabled={deleteLoading}
               className="self-start rounded-full bg-down px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-down/90 disabled:opacity-50"
             >
-              {deleteLoading ? "Borrando…" : "Borrar cuenta definitivamente"}
+              {deleteLoading ? t("Borrando…") : t("Borrar cuenta definitivamente")}
             </button>
           </form>
         </section>

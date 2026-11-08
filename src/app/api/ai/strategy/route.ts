@@ -1,9 +1,9 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import {
   aiNotConfiguredResponse,
-  isAiConfigured,
   requestAiJson,
 } from "@/lib/ai/client";
+import { resolveAiConfig } from "@/lib/ai/config";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_PROMPT_CHARS = 2_000;
@@ -23,7 +23,8 @@ Devuelve SOLO un objeto JSON, sin markdown ni texto alrededor, con esta forma ex
     "direction": "long" | "short" | "both",
     "reverseOnOpposite": true,
     "indicators": [
-      { "id": "rsi_14", "kind": "rsi" | "sma" | "ema" | "atr", "period": 14, "source": "close" }
+      { "id": "rsi_14", "kind": "rsi", "period": 14, "source": "close" },
+      { "id": "macd_12_26_9", "kind": "macd", "period": 12, "period2": 26, "period3": 9, "source": "close" }
     ],
     "entry": { "long": GRUPO | null, "short": GRUPO | null },
     "exit": { "long": GRUPO | null, "short": GRUPO | null },
@@ -47,6 +48,8 @@ OPERANDO =
 
 Reglas:
 - Usa entre 1 y 3 indicadores. Cada id debe ser snake_case, empezar por letra y ser único (por ejemplo "rsi_14", "ema_20").
+- "kind" solo puede ser uno de estos valores: sma, ema, wma, smma, hma, dema, tema, vwma, kama, rsi, stochK, stochD, stochRsiK, stochRsiD, williamsR, cci, roc, momentum, trix, dpo, cmo, rvi, adx, plusDI, minusDI, aroonUp, aroonDown, aroonOsc, ultimate, macd, macdSignal, macdHist, ppo, ppoSignal, ppoHist, bollingerUpper, bollingerMiddle, bollingerLower, bollingerPercentB, bollingerBandwidth, keltnerUpper, keltnerMiddle, keltnerLower, donchianUpper, donchianMiddle, donchianLower, supertrend, supertrendDirection, ichimokuTenkan, ichimokuKijun, ichimokuSpanA, ichimokuSpanB, atr, natr, stddev, variance, trueRange, obv, mfi, adLine, cmf, vwap, volumeSma, forceIndex, easeOfMovement, awesomeOscillator.
+- "period2", "period3" y "multiplier" son opcionales. Úsalos solo cuando el indicador los necesite: MACD/PPO (rápido, lento, señal), Ichimoku (tenkan, kijun, span B), estocásticos (periodo y señal), Bollinger/Keltner/SuperTrend (multiplicador), Ultimate (tres periodos) y AO (rápido y lento).
 - Las condiciones solo pueden referenciar ids declarados en "indicators".
 - Si direction es "both", entry.long y entry.short son obligatorios.
 - Si direction es "long", entry.short debe ser null; si es "short", entry.long debe ser null.
@@ -100,7 +103,8 @@ export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
-  if (!isAiConfigured()) return aiNotConfiguredResponse();
+  const config = await resolveAiConfig(user.id);
+  if (!config.configured) return aiNotConfiguredResponse();
 
   let body: AiStrategyBody;
 
@@ -132,7 +136,7 @@ export async function POST(request: Request) {
       )}`
     : `Petición del usuario:\n${prompt}\n\nNo hay estrategia base: crea una desde cero.`;
 
-  const ai = await requestAiJson(SYSTEM_PROMPT, userContent);
+  const ai = await requestAiJson(SYSTEM_PROMPT, userContent, 0.2, config);
 
   if (!ai.ok) {
     return Response.json(

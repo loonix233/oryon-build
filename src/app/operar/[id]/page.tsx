@@ -6,10 +6,12 @@ import { Nav } from "@/components/Nav";
 import { requireUser } from "@/lib/auth/session";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { getLiveDeployment } from "@/lib/persistence/live";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Despliegue",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Despliegue") };
+}
 
 export default function DeploymentPage({
   params,
@@ -30,6 +32,7 @@ export default function DeploymentPage({
 }
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const user = await requireUser();
   const { id } = await params;
   await ensureRuntime();
@@ -45,24 +48,24 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         href="/operar"
         className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted transition hover:text-accent"
       >
-        ← operar
+        {t("← operar")}
       </Link>
 
       <header className="mt-5 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-            {deployment.mode === "live" ? "órdenes reales" : "simulación"} ·{" "}
+            {deployment.mode === "live" ? t("órdenes reales") : t("simulación")} ·{" "}
             {deployment.symbol} · {deployment.timeframe}
           </p>
           <h1 className="mt-2 font-display text-[34px] leading-none tracking-tight text-ink">
-            {deployment.strategyName}
+            {t(deployment.strategyName)}
           </h1>
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-            versión v{deployment.version} · magic {deployment.magic} · riesgo{" "}
-            {deployment.riskPct}% · límite diario{" "}
+            {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
+            {deployment.riskPct}{t("% · límite diario")}{" "}
             {deployment.maxDailyLossPct > 0
               ? `${deployment.maxDailyLossPct}%`
-              : "sin límite"}
+              : t("sin límite")}
           </p>
         </div>
 
@@ -71,13 +74,13 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             href={`/strategies/${deployment.strategyId}`}
             className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
           >
-            Ver estrategia
+            {t("Ver estrategia")}
           </Link>
           <Link
             href={`/lab?v=${deployment.versionId}`}
             className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
           >
-            Abrir en el laboratorio
+            {t("Abrir en el laboratorio")}
           </Link>
         </div>
       </header>

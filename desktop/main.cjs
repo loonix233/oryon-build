@@ -250,6 +250,13 @@ let bridgeWatchdog = null;
 let bridgeAttempt = 0;
 let bridgeHealthFailures = 0;
 
+// Proxy local de IA (Copilot/Ollama). Se arranca solo si la configuración
+// apunta a localhost:4141 y no hay una clave de un proveedor externo.
+const AI_PROXY_PORT = 4141;
+let aiChild = null;
+let aiRestartTimer = null;
+let aiAttempts = 0;
+
 function bridgeHealth() {
   return new Promise((resolve) => {
     const request = http.get(
@@ -372,6 +379,111 @@ function scheduleBridgeRestart() {
   bridgeRestartTimer.unref?.();
 }
 
+function portOpen(host, port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port });
+    const done = (ok) => {
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(1_200);
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
+
+/**
+ * Arranca el proxy local de IA si la app está configurada contra
+ * `localhost:4141` y no hay una clave de proveedor externo.
+ */
+async function startAiProxy(ai) {
+  if (!ai.baseUrl || ai.key) return;
+
+  let base;
+  try {
+    base = new URL(ai.baseUrl);
+  } catch {
+    log(`URL de IA no válida: ${ai.baseUrl}`);
+    return;
+  }
+
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(base.hostname);
+  if (!local) return;
+
+  const port = Number(
+    base.port || (base.protocol === "https:" ? 443 : 80),
+  );
+  if (port !== AI_PROXY_PORT) {
+    log(`IA local en el puerto ${port}; no se arranca el proxy automáticamente.`);
+    return;
+  }
+
+  if (await portOpen("127.0.0.1", AI_PROXY_PORT)) {
+    log(`Proxy de IA ya disponible en 127.0.0.1:${AI_PROXY_PORT}.`);
+    return;
+  }
+
+  spawnAiProxy();
+}
+
+function spawnAiProxy() {
+  if (shuttingDown || aiChild) return;
+
+  const isWindows = process.platform === "win32";
+  const command = isWindows ? process.env.ComSpec || "cmd.exe" : "npx";
+  const args = isWindows
+    ? [
+        "/d",
+        "/s",
+        "/c",
+        "npx --yes copilot-api-node20@latest start --no-error-reporting",
+      ]
+    : ["--yes", "copilot-api-node20@latest", "start", "--no-error-reporting"];
+
+  const child = spawn(command, args, {
+    cwd: dataDir(),
+    windowsHide: true,
+    env: { ...process.env },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  aiChild = child;
+
+  child.on("spawn", () => {
+    log(`Proxy de IA arrancado en 127.0.0.1:${AI_PROXY_PORT}.`);
+  });
+  child.on("error", (error) => {
+    log(`No se pudo arrancar el proxy de IA: ${error.message}`);
+    if (aiChild === child) aiChild = null;
+    scheduleAiRestart();
+  });
+  child.on("exit", (code) => {
+    log(`Proxy de IA terminado con código ${code}`);
+    if (aiChild === child) aiChild = null;
+    scheduleAiRestart();
+  });
+  pipeLogs(child, "ai");
+  children.push(child);
+}
+
+function scheduleAiRestart() {
+  if (shuttingDown || aiRestartTimer || aiAttempts >= 5) return;
+  aiAttempts += 1;
+  aiRestartTimer = setTimeout(async () => {
+    aiRestartTimer = null;
+    if (shuttingDown) return;
+    // Si el proxy sigue escuchando, el proceso que cerró era solo el wrapper
+    // de npx: no hay que arrancar una segunda instancia.
+    if (await portOpen("127.0.0.1", AI_PROXY_PORT)) {
+      log(`El proxy de IA sigue disponible en 127.0.0.1:${AI_PROXY_PORT}.`);
+      return;
+    }
+    log("Relanzando el proxy de IA.");
+    spawnAiProxy();
+  }, 15_000);
+  aiRestartTimer.unref?.();
+}
+
 async function createWindow(url) {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -418,16 +530,18 @@ async function boot() {
   const port = await findFreePort();
   // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
   const bridgePort = await findFreePort();
+  const ai = aiSettings();
   startServer({
     port,
     dbPath,
     token,
     bridgePort,
     runner: runnerSettings(),
-    ai: aiSettings(),
+    ai,
   });
   await waitForServer(`http://127.0.0.1:${port}/`);
   startBridge(token, bridgePort);
+  void startAiProxy(ai);
   // Entra directo con la única cuenta de la instalación; si aún no existe,
   // la ruta lleva al registro de la primera cuenta.
   await createWindow(`http://127.0.0.1:${port}/api/auth/desktop?next=/`);
@@ -463,6 +577,19 @@ if (!gotLock) {
 
   app.on("before-quit", () => {
     shuttingDown = true;
+    // En Windows `npx` arranca un cmd que a su vez lanza node. Hay que matar
+    // el árbol completo para no dejar el proxy de IA huérfano.
+    if (aiChild && process.platform === "win32") {
+      try {
+        spawn(
+          process.env.ComSpec || "cmd.exe",
+          ["/d", "/s", "/c", `taskkill /PID ${aiChild.pid} /T /F`],
+          { windowsHide: true, stdio: "ignore" },
+        );
+      } catch {
+        // se intenta cerrar también en el bucle de abajo
+      }
+    }
     for (const child of children) {
       try {
         child.kill();

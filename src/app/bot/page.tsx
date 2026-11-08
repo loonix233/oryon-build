@@ -17,20 +17,22 @@ import { ensureRuntime } from "@/lib/live/runtime";
 import { dataSymbolFor, MARKET_UNIVERSE } from "@/lib/live/symbols";
 import { listLiveDeployments } from "@/lib/persistence/live";
 import { getStrategySummaries } from "@/lib/persistence/queries";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Piloto",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Piloto") };
+}
 
 /**
- * La web publicada no tiene MetaTrader al lado: allí manda el control remoto.
- * La app de escritorio, en cambio, opera con su puente y solo necesita el
+ * La app de escritorio opera con su puente y solo necesita el
  * emparejamiento para que la web pueda mandarle órdenes.
  */
-const HOSTED = Boolean(process.env.VERCEL);
+const HOSTED = false;
 const DESKTOP = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
-export default function BotPage() {
+export default async function BotPage() {
+  const t = await getT();
   return (
     <>
       <Nav />
@@ -40,22 +42,20 @@ export default function BotPage() {
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
               <span className="h-px w-6 bg-accent/40" />
-              piloto automático
+              {t("piloto automático")}
             </p>
             <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
-              Un robot, todos los mercados
+              {t("Un robot, todos los mercados")}
             </h1>
             <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
-              Elige cualquier estrategia guardada y los mercados que quieras
-              vigilar. Oryon abre un despliegue por mercado, comparte las reglas
-              y reparte el riesgo entre todos. Opera solo, siempre en demo.
+              {t("Elige cualquier estrategia guardada y los mercados que quieras vigilar. Oryon abre un despliegue por mercado, comparte las reglas y reparte el riesgo entre todos. Opera solo, siempre en demo.")}
             </p>
           </div>
           <Link
             href="/operar"
             className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
           >
-            Ver despliegues
+            {t("Ver despliegues")}
           </Link>
         </header>
 
@@ -99,6 +99,7 @@ async function BotLoader() {
   const markets = buildMarkets(symbols);
 
   const groups = new Map<string, BotGroupView>();
+  const lastTicks = new Map<string, Date>();
   for (const deployment of deployments) {
     if (!deployment.botName) continue;
     const group =
@@ -110,6 +111,8 @@ async function BotLoader() {
         total: 0,
         openPositions: 0,
         closedPnl: 0,
+        lastTickAt: null,
+        lastError: "",
       } satisfies BotGroupView);
     if (!group.symbols.includes(deployment.symbol)) {
       group.symbols.push(deployment.symbol);
@@ -118,7 +121,21 @@ async function BotLoader() {
     if (deployment.status === "running") group.running += 1;
     group.openPositions += deployment.openOrders;
     group.closedPnl += deployment.closedPnl;
+    if (!group.lastError && deployment.lastError) {
+      group.lastError = deployment.lastError;
+    }
+    if (deployment.lastTickAt) {
+      const previous = lastTicks.get(deployment.botName);
+      if (!previous || deployment.lastTickAt > previous) {
+        lastTicks.set(deployment.botName, deployment.lastTickAt);
+      }
+    }
     groups.set(deployment.botName, group);
+  }
+
+  for (const [name, date] of lastTicks) {
+    const group = groups.get(name);
+    if (group) group.lastTickAt = date.toISOString();
   }
 
   // El piloto en marcha va primero.

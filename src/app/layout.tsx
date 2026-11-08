@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { I18nProvider } from "@/components/I18nProvider";
 import { dictionaryFor } from "@/lib/i18n/dictionaries";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,14 +25,18 @@ const serif = Instrument_Serif({
 // La cabecera lee la cookie de idioma: la ruta espera a la petición.
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: {
-    default: "Oryon",
-    template: "%s · Oryon",
-  },
-  description:
-    "Constructor de estrategias con IA y laboratorio de backtesting determinista para forex y cripto.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: {
+      default: "Oryon",
+      template: "%s · Oryon",
+    },
+    description: t(
+      "Constructor de estrategias con IA y laboratorio de backtesting determinista para forex y cripto.",
+    ),
+  };
+}
 
 /** Aplica el tema guardado antes del primer pintado para evitar el destello. */
 const THEME_SCRIPT = `(function(){try{var v=localStorage.getItem('oryon-theme')||'system';var dark=v==='dark'||(v==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}})();`;

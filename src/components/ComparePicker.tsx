@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MAX_COMPARISON_RUNS } from "@/lib/compare";
 import { formatPct } from "@/lib/format";
+import { useT } from "@/components/I18nProvider";
 
 export interface PickerRun {
   id: string;
@@ -23,6 +24,7 @@ export function ComparePicker({
   runs: PickerRun[];
   selected: string[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [picked, setPicked] = useState<string[]>(selected);
 
@@ -47,10 +49,10 @@ export function ComparePicker({
     <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-5 py-3.5">
         <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-          Ejecuciones
+          {t("Ejecuciones")}
         </h2>
         <span className="font-mono text-[10px] tracking-wide text-muted/70">
-          {picked.length}/{MAX_COMPARISON_RUNS} seleccionadas
+          {picked.length}/{MAX_COMPARISON_RUNS} {t("seleccionadas")}
         </span>
       </header>
 
@@ -78,7 +80,7 @@ export function ComparePicker({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12px] text-ink">
-                    {run.label}
+                    {t(run.label)}
                   </span>
                   <span className="mt-0.5 block font-mono text-[10px] text-muted">
                     {run.detail}
@@ -93,7 +95,7 @@ export function ComparePicker({
                     {formatPct(run.netProfitPct)}
                   </span>
                   <span className="mt-0.5 block text-[10px] text-muted">
-                    {run.totalTrades} ops
+                    {run.totalTrades} {t("ops")}
                   </span>
                 </span>
               </label>
@@ -104,7 +106,7 @@ export function ComparePicker({
 
       <div className="flex items-center justify-between gap-3 border-t border-line/70 px-5 py-3">
         <p className="text-[11px] leading-relaxed text-muted">
-          Hasta {MAX_COMPARISON_RUNS} curvas a la vez.
+          {t("Hasta")} {MAX_COMPARISON_RUNS} {t("curvas a la vez.")}
         </p>
         <button
           type="button"
@@ -112,7 +114,7 @@ export function ComparePicker({
           disabled={picked.length === 0}
           className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-40"
         >
-          Comparar
+          {t("Comparar")}
         </button>
       </div>
     </section>

@@ -1,3 +1,7 @@
+"use client";
+
+import { useT } from "@/components/I18nProvider";
+
 const EQUITY = [
   100, 101.2, 100.4, 102.1, 103.8, 103.1, 104.9, 106.2, 105.4, 107.1, 108.9,
   108.2, 109.6, 111.4, 110.2, 112.3, 113.9, 113.1, 115.4, 116.8, 115.9, 117.6,
@@ -21,6 +25,7 @@ function buildPath(): string {
 }
 
 export function HeroPreview() {
+  const t = useT();
   const line = buildPath();
   const area = `${line} L${W},${H} L0,${H} Z`;
 
@@ -35,20 +40,20 @@ export function HeroPreview() {
             <span className="font-mono text-[10px] text-muted">· 1h</span>
           </div>
           <span className="rounded-full border border-accent-2/25 bg-accent-2/[0.07] px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.18em] text-accent-2">
-            backtest
+            {t("backtest")}
           </span>
         </div>
 
         <div className="mt-5 flex items-end justify-between">
           <div>
             <p className="text-[10px] uppercase tracking-[0.16em] text-muted">
-              retorno neto
+              {t("retorno neto")}
             </p>
             <p className="mt-1 font-mono text-[30px] leading-none text-up">
               +12.42%
             </p>
           </div>
-          <p className="font-mono text-[11px] text-muted">1.500 velas</p>
+          <p className="font-mono text-[11px] text-muted">{t("1.500 velas")}</p>
         </div>
 
         <div className="mt-4 -mx-1">
@@ -79,9 +84,9 @@ export function HeroPreview() {
 
         <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-line/70">
           {[
-            { label: "win rate", value: "41.7%" },
-            { label: "dd máx", value: "6.81%" },
-            { label: "sharpe", value: "1.24" },
+            { label: t("win rate"), value: "41.7%" },
+            { label: t("dd máx"), value: "6.81%" },
+            { label: t("sharpe"), value: "1.24" },
           ].map((metric) => (
             <div key={metric.label} className="bg-surface px-3 py-2.5">
               <p className="text-[9px] uppercase tracking-[0.14em] text-muted">
@@ -95,7 +100,7 @@ export function HeroPreview() {
         </div>
 
         <p className="mt-3 text-center font-mono text-[9px] tracking-wide text-muted/70">
-          datos sintéticos · resultado reproducible
+          {t("datos sintéticos · resultado reproducible")}
         </p>
       </div>
     </div>

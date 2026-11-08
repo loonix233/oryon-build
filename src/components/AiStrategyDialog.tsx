@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { groupLabel } from "@/lib/strategy/describe";
 import type { Strategy } from "@/lib/strategy/schema";
 import { FieldHelp } from "@/components/FieldHelp";
+import { indicatorLabel } from "@/lib/strategy/indicator-meta";
 import { HELP } from "@/lib/ui/help";
+import { useT } from "@/components/I18nProvider";
 
 interface Proposal {
   strategy: Strategy;
@@ -38,6 +41,7 @@ export function AiStrategyDialog({
   onClose,
   onApply,
 }: AiStrategyDialogProps) {
+  const t = useT();
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +65,7 @@ export function AiStrategyDialog({
 
   const generate = async () => {
     if (prompt.trim().length < 8) {
-      setError("Describe la estrategia con un poco más de detalle.");
+      setError(t("Describe la estrategia con un poco más de detalle."));
       return;
     }
 
@@ -86,7 +90,7 @@ export function AiStrategyDialog({
 
       setProposal(data as Proposal);
     } catch {
-      setError("Fallo de red al llamar al asistente.");
+      setError(t("Fallo de red al llamar al asistente."));
     } finally {
       setLoading(false);
     }
@@ -117,23 +121,22 @@ export function AiStrategyDialog({
         <header className="flex items-start justify-between gap-4 border-b border-line/70 px-6 py-5">
           <div>
             <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-accent">
-              asistente
+              {t("asistente")}
             </p>
             <h2
               id="ai-title"
               className="mt-1.5 font-display text-[26px] leading-none tracking-tight text-ink"
             >
-              Proponer una estrategia
+              {t("Proponer una estrategia")}
             </h2>
             <p className="mt-2 text-[12px] leading-relaxed text-muted">
-              La IA devuelve una definición validada. No se guarda ni se ejecuta
-              hasta que la apliques y decidas guardarla.
+              {t("La IA devuelve una definición validada. No se guarda ni se ejecuta hasta que la apliques y decidas guardarla.")}
             </p>
           </div>
           <button
             type="button"
             onClick={close}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className="shrink-0 rounded-full border border-line px-2.5 py-1 font-mono text-[12px] text-muted transition hover:border-accent/40 hover:text-accent"
           >
             ×
@@ -145,10 +148,10 @@ export function AiStrategyDialog({
             htmlFor="ai-prompt"
             className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70"
           >
-            qué quieres probar
+            {t("qué quieres probar")}
             <FieldHelp
               text={HELP.ai.prompt}
-              label="Cómo describir la estrategia a la IA"
+              label={t("Cómo describir la estrategia a la IA")}
             />
           </label>
           <textarea
@@ -158,7 +161,7 @@ export function AiStrategyDialog({
             rows={4}
             maxLength={2_000}
             autoFocus
-            placeholder="Ej.: RSI 14 en EURUSD 1h, entra al salir de sobreventa, stop 1,5% y objetivo 3%."
+            placeholder={t("Ej.: RSI 14 en EURUSD 1h, entra al salir de sobreventa, stop 1,5% y objetivo 3%.")}
             className="field mt-2 resize-y leading-relaxed"
           />
 
@@ -179,15 +182,16 @@ export function AiStrategyDialog({
             <div className="mt-4 rounded-lg border border-down/30 bg-down/[0.05] px-4 py-3 text-[12px] leading-relaxed text-down">
               <p>{error}</p>
               {code === "not_configured" && (
-                <>
-                  <p className="mt-2 text-[11px] leading-relaxed text-down/85">
-                    Vale cualquier proveedor compatible con OpenAI: OpenAI,
-                    OpenRouter, Groq, Ollama o el proxy local de Copilot.
-                  </p>
-                  <pre className="mt-2 overflow-x-auto rounded bg-ink/[0.04] px-3 py-2 font-mono text-[10px] leading-relaxed text-ink/70">
-                    {`# OpenAI\nORYON_AI_API_KEY=sk-...\n\n# Copilot u Ollama en local (sin clave)\nORYON_AI_BASE_URL=http://localhost:4141/v1\nORYON_AI_MODEL=gpt-4.1`}
-                  </pre>
-                </>
+                <p className="mt-2 text-[11px] leading-relaxed text-down/85">
+                  {t("Conecta tu proveedor de IA en")}{" "}
+                  <Link
+                    href="/operador"
+                    className="font-medium underline decoration-down/40 underline-offset-2"
+                  >
+                    {t("Operador → IA")}
+                  </Link>
+                  . {t("Puedes usar OpenAI, OpenRouter, Groq, Ollama o LM Studio.")}
+                </p>
               )}
               {issues.length > 0 && (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px] text-down/85">
@@ -201,7 +205,9 @@ export function AiStrategyDialog({
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <p className="font-mono text-[10px] text-muted/60">
-              {proposal ? `propuesta de ${proposal.model}` : "sin guardar nada"}
+              {proposal
+                ? t("propuesta de modelo").replace("{model}", proposal.model)
+                : t("sin guardar nada")}
             </p>
             <button
               type="button"
@@ -209,7 +215,11 @@ export function AiStrategyDialog({
               disabled={loading}
               className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-40"
             >
-              {loading ? "Generando…" : proposal ? "Volver a generar" : "Generar propuesta"}
+              {loading
+                ? t("Generando…")
+                : proposal
+                  ? t("Volver a generar")
+                  : t("Generar propuesta")}
             </button>
           </div>
 
@@ -235,6 +245,7 @@ function ProposalPreview({
   onApply: () => void;
   onDiscard: () => void;
 }) {
+  const t = useT();
   const { strategy, notes } = proposal;
   const indicators = strategy.indicators;
 
@@ -249,7 +260,7 @@ function ProposalPreview({
     `${value.toLocaleString("es-ES", { maximumFractionDigits: 2 })}%`;
 
   const risk = [
-    `${pct(strategy.risk.positionSizePct)} por operación`,
+    `${pct(strategy.risk.positionSizePct)} ${t("por operación")}`,
     strategy.risk.stopLossPct === null
       ? "sin stop"
       : `stop ${pct(strategy.risk.stopLossPct)}`,
@@ -269,18 +280,18 @@ function ProposalPreview({
             {strategy.name}
           </h3>
           <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-accent">
-            propuesta
+            {t("propuesta")}
           </span>
         </div>
         <p className="mt-1 text-[12px] leading-relaxed text-muted">
           {strategy.description}
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/80">
-          <Tag>{MARKET_LABEL[strategy.market]}</Tag>
+          <Tag>{t(MARKET_LABEL[strategy.market])}</Tag>
           <Tag>{strategy.symbol}</Tag>
           <Tag>{strategy.timeframe}</Tag>
-          <Tag>{DIRECTION_LABEL[strategy.direction]}</Tag>
-          <Tag>{strategy.reverseOnOpposite ? "revierte" : "no revierte"}</Tag>
+          <Tag>{t(DIRECTION_LABEL[strategy.direction])}</Tag>
+          <Tag>{strategy.reverseOnOpposite ? t("revierte") : t("no revierte")}</Tag>
         </div>
       </div>
 
@@ -300,22 +311,17 @@ function ProposalPreview({
         ))}
         <div className="grid gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-3">
           <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-            indicadores
+            {t("indicadores")}
           </dt>
           <dd className="font-mono text-[11px] leading-relaxed text-ink/80">
             {indicators.length > 0
-              ? indicators
-                  .map(
-                    (indicator) =>
-                      `${indicator.kind.toUpperCase()}(${indicator.period})`,
-                  )
-                  .join(" · ")
+              ? indicators.map(indicatorLabel).join(" · ")
               : "ninguno"}
           </dd>
         </div>
         <div className="grid gap-1 py-2.5 sm:grid-cols-[110px_1fr] sm:gap-3">
           <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-            riesgo
+            {t("riesgo")}
           </dt>
           <dd className="font-mono text-[11px] leading-relaxed text-ink/80">
             {risk}
@@ -335,14 +341,14 @@ function ProposalPreview({
           onClick={onDiscard}
           className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-muted transition hover:text-ink"
         >
-          Descartar
+          {t("Descartar")}
         </button>
         <button
           type="button"
           onClick={onApply}
           className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
         >
-          Aplicar al editor
+          {t("Aplicar al editor")}
         </button>
       </div>
     </section>

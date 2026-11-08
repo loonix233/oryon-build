@@ -16,10 +16,12 @@ import {
   getStrategyRuns,
   type ComparisonRun,
 } from "@/lib/persistence/queries";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Comparar",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Comparar") };
+}
 
 type SearchParams = Promise<{ r?: string | string[] }>;
 
@@ -57,6 +59,7 @@ async function Compare({
   params: Promise<{ id: string }>;
   searchParams: SearchParams;
 }) {
+  const t = await getT();
   const user = await requireUser();
   const { id } = await params;
   const query = await searchParams;
@@ -119,13 +122,13 @@ async function Compare({
         <div className="min-w-0">
           <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
             <span className="h-px w-6 bg-accent/40" />
-            comparador
+            {t("comparador")}
           </p>
           <h1 className="mt-3 font-display text-[36px] leading-none tracking-tight text-ink">
-            Comparar ejecuciones
+            {t("Comparar ejecuciones")}
           </h1>
           <p className="mt-2 text-[13px] leading-[1.7] text-muted">
-            {strategy.name} · {strategy.market} · {strategy.symbol} ·{" "}
+            {t(strategy.name)} · {strategy.market} · {strategy.symbol} ·{" "}
             {strategy.timeframe}
           </p>
         </div>
@@ -134,14 +137,13 @@ async function Compare({
           href={`/lab?s=${strategy.id}`}
           className="shrink-0 self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
         >
-          Abrir en el laboratorio
+          {t("Abrir en el laboratorio")}
         </Link>
       </header>
 
       {selected.length < 2 && (
         <p className="mt-5 rounded-lg border border-accent-2/30 bg-accent-2/[0.05] px-4 py-3 text-[12px] leading-relaxed text-accent-2">
-          Solo hay una ejecución seleccionada. Marca otra para ver la
-          comparación completa.
+          {t("Solo hay una ejecución seleccionada. Marca otra para ver la comparación completa.")}
         </p>
       )}
 
@@ -163,32 +165,33 @@ async function Compare({
   );
 }
 
-function BackLink({ strategyId }: { strategyId: string }) {
+async function BackLink({ strategyId }: { strategyId: string }) {
+  const t = await getT();
   return (
     <Link
       href={`/strategies/${strategyId}`}
       className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted transition hover:text-accent"
     >
-      ← estrategia
+      {t("← estrategia")}
     </Link>
   );
 }
 
-function EmptyState({ strategyId }: { strategyId: string }) {
+async function EmptyState({ strategyId }: { strategyId: string }) {
+  const t = await getT();
   return (
     <div className="mt-8 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">
       <p className="font-display text-[26px] text-ink">
-        Todavía no hay ejecuciones que comparar
+        {t("Todavía no hay ejecuciones que comparar")}
       </p>
       <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
-        Ejecuta un backtest en el laboratorio. Cada ejecución queda ligada a su
-        versión y aparecerá aquí para superponer curvas y métricas.
+        {t("Ejecuta un backtest en el laboratorio. Cada ejecución queda ligada a su versión y aparecerá aquí para superponer curvas y métricas.")}
       </p>
       <Link
         href={`/lab?s=${strategyId}`}
         className="mt-6 inline-block rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
       >
-        Ejecutar un backtest
+        {t("Ejecutar un backtest")}
       </Link>
     </div>
   );
@@ -268,17 +271,18 @@ function hasVisibleDelta(diff: number, kind: MetricKind): boolean {
   return Math.abs(diff) >= threshold;
 }
 
-function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
+async function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
+  const t = await getT();
   const first = runs[0];
 
   return (
     <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 px-5 py-3.5">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-          Métricas
+          {t("Métricas")}
         </h3>
         <p className="font-mono text-[10px] tracking-wide text-muted/70">
-          Δ respecto a la primera columna
+          {t("Δ respecto a la primera columna")}
         </p>
       </header>
 
@@ -287,7 +291,7 @@ function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
           <thead>
             <tr className="border-b border-line/70">
               <th className="px-5 py-3 font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70">
-                métrica
+                {t("métrica")}
               </th>
               {runs.map((run, index) => (
                 <th
@@ -302,7 +306,7 @@ function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
                           COMPARE_COLORS[index % COMPARE_COLORS.length],
                       }}
                     />
-                    v{run.version}
+                    {t("v")}{run.version}
                   </span>
                   <span className="mt-1 block font-mono text-[10px] text-muted">
                     {TIME.format(run.startedAt)}
@@ -319,7 +323,7 @@ function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
             {METRIC_ROWS.map((row) => (
               <tr key={row.key} className="border-b border-line/50 last:border-0">
                 <th className="px-5 py-2.5 text-left text-[12px] font-normal text-muted">
-                  {row.label}
+                  {t(row.label)}
                 </th>
                 {runs.map((run) => {
                   const value = metricValue(run, row.key);
@@ -380,9 +384,9 @@ function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
                 background: COMPARE_COLORS[index % COMPARE_COLORS.length],
               }}
             />
-            v{run.version} ·{" "}
-            {run.dataSource === "real" ? run.provider : "sintéticos"} ·{" "}
-            {run.bars.toLocaleString("es-ES")} velas ·{" "}
+            {t("v")}{run.version} ·{" "}
+            {run.dataSource === "real" ? run.provider : t("sintéticos")} ·{" "}
+            {run.bars.toLocaleString("es-ES")} {t("velas ·")}{" "}
             {formatDateTime(run.startedAt)}
           </span>
         ))}

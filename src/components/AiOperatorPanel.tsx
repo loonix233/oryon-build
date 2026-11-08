@@ -6,6 +6,7 @@ import type { AiChartPlan } from "@/lib/ai/chart-plan";
 import type { BacktestMetrics } from "@/lib/backtest/types";
 import { formatPrice } from "@/lib/format";
 import type { Strategy } from "@/lib/strategy/schema";
+import { useT } from "@/components/I18nProvider";
 
 interface AiOperatorPanelProps {
   strategy: Strategy;
@@ -42,6 +43,7 @@ export function AiOperatorPanel({
   onPlan,
   versionId = null,
 }: AiOperatorPanelProps) {
+  const t = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export function AiOperatorPanel({
       );
       onPlan(data.plan);
     } catch {
-      setError("Fallo de red al llamar al operador IA.");
+      setError(t("Fallo de red al llamar al operador IA."));
       onPlan(null);
     } finally {
       setLoading(false);
@@ -111,10 +113,10 @@ export function AiOperatorPanel({
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-5 py-3.5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            Operador IA
+            {t("Operador IA")}
           </h3>
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-accent">
-            propuesta · no envía órdenes
+            {t("propuesta · no envía órdenes")}
           </span>
         </div>
 
@@ -125,7 +127,7 @@ export function AiOperatorPanel({
               onClick={clear}
               className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition hover:text-ink"
             >
-              Quitar
+              {t("Quitar")}
             </button>
           ) : null}
           <button
@@ -135,10 +137,10 @@ export function AiOperatorPanel({
             className="rounded-full bg-accent px-4 py-1.5 text-[11.5px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading
-              ? "Analizando…"
+              ? t("Analizando…")
               : plan
-                ? "Analizar de nuevo"
-                : "Analizar con IA"}
+                ? t("Analizar de nuevo")
+                : t("Analizar con IA")}
           </button>
         </div>
       </header>
@@ -146,10 +148,23 @@ export function AiOperatorPanel({
       {error ? (
         <div className="px-5 py-4">
           <p className="text-[12px] leading-relaxed text-down">{error}</p>
+          {code === "not_configured" ? (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              {t("Conecta tu proveedor de IA en")}{" "}
+              <Link
+                href="/operador"
+                className="font-medium text-accent underline decoration-accent/30 underline-offset-2"
+              >
+                {t("Operador → IA")}
+              </Link>
+              .
+            </p>
+          ) : null}
           {code === "local_unreachable" ? (
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-              Arranca el proxy con{" "}
-              <span className="font-mono text-ink/70">npm run ai:proxy</span>.
+              {t(
+                "Comprueba que Ollama, LM Studio o el proxy local estén arrancados.",
+              )}
             </p>
           ) : null}
         </div>
@@ -157,9 +172,7 @@ export function AiOperatorPanel({
 
       {!plan && !error ? (
         <p className="px-5 py-4 text-[12px] leading-[1.75] text-muted">
-          La IA lee las últimas velas y el resultado del backtest, y propone una
-          operación con entrada, stop y objetivo. La verás dibujada en el
-          gráfico. No se envía nada al bróker: la decisión sigue siendo tuya.
+          {t("La IA lee las últimas velas y el resultado del backtest, y propone una operación con entrada, stop y objetivo. La verás dibujada en el gráfico. No se envía nada al bróker: la decisión sigue siendo tuya.")}
         </p>
       ) : null}
 
@@ -169,10 +182,10 @@ export function AiOperatorPanel({
             <span
               className={`inline-flex items-center rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] ${style.className}`}
             >
-              {style.label}
+              {t(style.label)}
             </span>
             <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-              confianza {plan.confidence}%
+              {t("confianza")} {plan.confidence}%
             </span>
             <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-surface-2 sm:block">
               <span
@@ -191,7 +204,7 @@ export function AiOperatorPanel({
             <dl className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line/70">
               <div className="bg-surface px-3 py-2.5">
                 <dt className="text-[9px] uppercase tracking-[0.14em] text-muted/80">
-                  Entrada
+                  {t("Entrada")}
                 </dt>
                 <dd className="mt-1 font-mono text-[13px] text-accent">
                   {formatPrice(plan.entry as number)}
@@ -199,7 +212,7 @@ export function AiOperatorPanel({
               </div>
               <div className="bg-surface px-3 py-2.5">
                 <dt className="text-[9px] uppercase tracking-[0.14em] text-muted/80">
-                  Stop
+                  {t("Stop")}
                 </dt>
                 <dd className="mt-1 font-mono text-[13px] text-down">
                   {formatPrice(plan.stop as number)}
@@ -207,7 +220,7 @@ export function AiOperatorPanel({
               </div>
               <div className="bg-surface px-3 py-2.5">
                 <dt className="text-[9px] uppercase tracking-[0.14em] text-muted/80">
-                  Objetivo
+                  {t("Objetivo")}
                 </dt>
                 <dd className="mt-1 font-mono text-[13px] text-up">
                   {formatPrice(plan.target as number)}
@@ -225,7 +238,7 @@ export function AiOperatorPanel({
           {plan.invalidation ? (
             <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
               <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/70">
-                se invalida si
+                {t("se invalida si")}
               </span>
               {plan.invalidation}
             </p>
@@ -233,32 +246,31 @@ export function AiOperatorPanel({
 
           {plan.horizon ? (
             <p className="mt-1.5 font-mono text-[10px] text-muted/65">
-              Horizonte: {plan.horizon}
+              {t("Horizonte:")} {plan.horizon}
             </p>
           ) : null}
 
           {proposalId ? (
             <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/60 px-3 py-2 text-[10.5px] leading-relaxed text-muted">
-              Guardada en el{" "}
+              {t("Guardada en el")}{" "}
               <Link
                 href="/operador"
                 className="text-accent transition hover:underline"
               >
-                historial del operador
+                {t("historial del operador")}
               </Link>
               {proposalStatus === "open"
-                ? " · se sigue en papel con las próximas velas."
+                ? t(" · se sigue en papel con las próximas velas.")
                 : proposalStatus === "untracked"
-                  ? " · con datos sintéticos no se hace seguimiento."
+                  ? t(" · con datos sintéticos no se hace seguimiento.")
                   : proposalStatus === "wait"
-                    ? " · sin operación que seguir."
+                    ? t(" · sin operación que seguir.")
                     : "."}
             </p>
           ) : null}
 
           <p className="mt-3 border-t border-line/60 pt-2.5 text-[10.5px] leading-relaxed text-muted/70">
-            Estimación del modelo sobre datos históricos. No es asesoramiento
-            financiero ni garantiza resultados.
+            {t("Estimación del modelo sobre datos históricos. No es asesoramiento financiero ni garantiza resultados.")}
           </p>
         </div>
       ) : null}

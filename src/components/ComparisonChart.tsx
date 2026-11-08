@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/I18nProvider";
 import type { EquityPoint } from "@/lib/backtest/types";
 import { COMPARE_COLORS } from "@/lib/compare";
 import { formatPct } from "@/lib/format";
@@ -29,6 +32,7 @@ function normalize(points: EquityPoint[]): { index: number; value: number }[] {
 }
 
 export function ComparisonChart({ series }: { series: ComparisonSeries[] }) {
+  const t = useT();
   const usable = series
     .map((item, index) => ({
       ...item,
@@ -40,7 +44,7 @@ export function ComparisonChart({ series }: { series: ComparisonSeries[] }) {
   if (usable.length === 0) {
     return (
       <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-line bg-surface px-6 text-center text-[13px] text-muted">
-        Las ejecuciones seleccionadas no guardaron curva de equity.
+        {t("Las ejecuciones seleccionadas no guardaron curva de equity.")}
       </div>
     );
   }
@@ -63,10 +67,10 @@ export function ComparisonChart({ series }: { series: ComparisonSeries[] }) {
     <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
       <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line/70 px-5 py-3.5">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-          Curva de equity normalizada
+          {t("Curva de equity normalizada")}
         </h3>
         <p className="font-mono text-[10px] tracking-wide text-muted/70">
-          base 100 · eje X = avance del backtest
+          {t("base 100 · eje X = avance del backtest")}
         </p>
       </header>
 
@@ -84,7 +88,7 @@ export function ComparisonChart({ series }: { series: ComparisonSeries[] }) {
                 className="h-0.5 w-5 rounded-full"
                 style={{ background: item.color }}
               />
-              {item.label}
+              {t(item.label)}
               <span className={change >= 0 ? "text-up" : "text-down"}>
                 {formatPct(change)}
               </span>
@@ -99,7 +103,7 @@ export function ComparisonChart({ series }: { series: ComparisonSeries[] }) {
           preserveAspectRatio="none"
           className="h-72 w-full"
           role="img"
-          aria-label="Comparación de curvas de equity"
+          aria-label={t("Comparación de curvas de equity")}
         >
           {ticks.map((tick) => (
             <line
@@ -150,8 +154,8 @@ export function ComparisonChart({ series }: { series: ComparisonSeries[] }) {
       </div>
 
       <div className="flex justify-between border-t border-line/70 px-5 py-2.5 font-mono text-[10px] tracking-wide text-muted/70">
-        <span>inicio</span>
-        <span>fin del backtest</span>
+        <span>{t("inicio")}</span>
+        <span>{t("fin del backtest")}</span>
       </div>
     </div>
   );

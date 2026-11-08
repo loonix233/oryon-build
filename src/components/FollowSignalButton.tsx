@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useT } from "@/components/I18nProvider";
 
 export function FollowSignalButton({
   signalId,
@@ -11,6 +12,7 @@ export function FollowSignalButton({
   watched: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [onList, setOnList] = useState(watched);
   const [, startTransition] = useTransition();
@@ -48,7 +50,7 @@ export function FollowSignalButton({
           : "rounded-full border border-line px-3 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-muted transition hover:border-accent/40 hover:text-accent disabled:opacity-60"
       }
     >
-      {onList ? "en seguimiento" : "seguir"}
+      {onList ? t("en seguimiento") : t("seguir")}
     </button>
   );
 }

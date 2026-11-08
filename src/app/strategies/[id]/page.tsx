@@ -13,10 +13,12 @@ import {
   formatPct,
 } from "@/lib/format";
 import { getStrategyDetail } from "@/lib/persistence/queries";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Estrategia",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Estrategia") };
+}
 
 export default function StrategyPage({
   params,
@@ -37,6 +39,7 @@ export default function StrategyPage({
 }
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const user = await requireUser();
   const { id } = await params;
   const strategy = await getStrategyDetail(user.id, id);
@@ -56,7 +59,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         href="/strategies"
         className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted transition hover:text-accent"
       >
-        ← biblioteca
+        {t("← biblioteca")}
       </Link>
 
       <header className="mt-5 flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-start sm:justify-between">
@@ -65,10 +68,10 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             {strategy.market} · {strategy.symbol} · {strategy.timeframe}
           </p>
           <h1 className="mt-2 font-display text-[36px] leading-none tracking-tight text-ink">
-            {strategy.name}
+            {t(strategy.name)}
           </h1>
           <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
-            {strategy.description}
+            {t(strategy.description)}
           </p>
         </div>
 
@@ -78,7 +81,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               href={`/lab?v=${latestVersion.id}`}
               className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
             >
-              Abrir v{latestVersion.version}
+              {t("Abrir v")}{latestVersion.version}
             </Link>
           )}
           {latestVersion && strategy.latestStrategy && (
@@ -90,7 +93,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               defaultVersionId={latestVersion.id}
               defaultSymbol={strategy.latestStrategy.symbol}
               defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
-              strategyName={strategy.name}
+              strategyName={t(strategy.name)}
             />
           )}
           {totalRuns > 0 && (
@@ -98,12 +101,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               href={`/strategies/${strategy.id}/comparar`}
               className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
             >
-              Comparar ejecuciones
+              {t("Comparar ejecuciones")}
             </Link>
           )}
           <DeleteStrategyButton
             strategyId={strategy.id}
-            name={strategy.name}
+            name={t(strategy.name)}
             redirectTo="/strategies"
           />
         </div>
@@ -111,25 +114,25 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 
       <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:grid-cols-4">
         <div>
-          <dt className="text-muted/60">versiones</dt>
+          <dt className="text-muted/60">{t("versiones")}</dt>
           <dd className="mt-1 text-[13px] tracking-normal text-ink/85">
             {strategy.versionCount}
           </dd>
         </div>
         <div>
-          <dt className="text-muted/60">ejecuciones</dt>
+          <dt className="text-muted/60">{t("ejecuciones")}</dt>
           <dd className="mt-1 text-[13px] tracking-normal text-ink/85">
             {totalRuns}
           </dd>
         </div>
         <div>
-          <dt className="text-muted/60">creada</dt>
+          <dt className="text-muted/60">{t("creada")}</dt>
           <dd className="mt-1 text-[12px] tracking-normal text-ink/85">
             {formatDate(strategy.createdAt)}
           </dd>
         </div>
         <div>
-          <dt className="text-muted/60">actualizada</dt>
+          <dt className="text-muted/60">{t("actualizada")}</dt>
           <dd className="mt-1 text-[12px] tracking-normal text-ink/85">
             {formatDate(strategy.updatedAt)}
           </dd>
@@ -137,7 +140,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       </dl>
 
       <h2 className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-        Historial de versiones
+        {t("Historial de versiones")}
       </h2>
 
       <div className="mt-4 flex flex-col gap-3">
@@ -152,14 +155,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-5 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[10px] tracking-[0.12em] text-ink/80">
-                    v{version.version}
+                    {t("v")}{version.version}
                   </span>
                   <span className="font-mono text-[10px] text-muted">
                     {formatDateTime(version.createdAt)}
                   </span>
                   {version.createdBy === "preset" && (
                     <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-accent-2">
-                      ejemplo
+                      {t("ejemplo")}
                     </span>
                   )}
                 </div>
@@ -167,7 +170,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   href={`/lab?v=${version.id}`}
                   className="text-[12px] text-accent transition hover:underline"
                 >
-                  abrir en el laboratorio →
+                  {t("abrir en el laboratorio →")}
                 </Link>
               </header>
 
@@ -188,21 +191,21 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                       {formatPct(run.netProfitPct)}
                     </span>
                     <span className="text-muted">
-                      dd {formatNumber(run.maxDrawdownPct)}%
+                      {t("dd")} {formatNumber(run.maxDrawdownPct)}%
                     </span>
                     <span className="text-muted">
                       {run.totalTrades}{" "}
-                      {run.totalTrades === 1 ? "operación" : "operaciones"}
+                      {run.totalTrades === 1 ? t("operación") : t("operaciones")}
                     </span>
                     <span className="text-muted">
                       {run.symbol} · {run.timeframe}
                     </span>
                     <span className="text-muted">
-                      {run.dataSource === "real" ? run.provider : "sintéticos"}
+                      {run.dataSource === "real" ? run.provider : t("sintéticos")}
                     </span>
                     <span className="text-muted/70">
                       {version.runCount}{" "}
-                      {version.runCount === 1 ? "ejecución" : "ejecuciones"}
+                      {version.runCount === 1 ? t("ejecución") : t("ejecuciones")}
                     </span>
                     <span className="ml-auto text-muted/70">
                       {formatDateTime(run.startedAt)}
@@ -210,7 +213,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   </div>
                 ) : (
                   <p className="text-[11px] text-muted/70">
-                    Sin ejecuciones registradas en esta versión.
+                    {t("Sin ejecuciones registradas en esta versión.")}
                   </p>
                 )}
 

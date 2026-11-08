@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { LOCALES, LOCALE_COOKIE, type Locale } from "@/lib/i18n/config";
 
 const SHORT: Record<Locale, string> = {
@@ -46,6 +46,7 @@ function Check() {
 
 export function LocaleMenu({ compact = false }: { compact?: boolean }) {
   const locale = useLocale();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -83,7 +84,7 @@ export function LocaleMenu({ compact = false }: { compact?: boolean }) {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Idioma"
+        aria-label={t("Idioma")}
         className={`flex items-center gap-1.5 rounded-full border transition ${
           open
             ? "border-accent/50 bg-accent/[0.06] text-ink"

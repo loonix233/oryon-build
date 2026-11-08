@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
 
 /**
  * Botón para encender el trading algorítmico de MT5.
@@ -9,6 +10,7 @@ import { useState } from "react";
  * preparada la opción y lo vuelve a abrir. Tarda unos 15-30 segundos.
  */
 export function AlgoTradingButton({ onDone }: { onDone?: () => void }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -57,12 +59,11 @@ export function AlgoTradingButton({ onDone }: { onDone?: () => void }) {
         disabled={busy}
         className="self-start rounded-full bg-accent px-4 py-1.5 text-[11px] text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {busy ? "Reiniciando MT5…" : "Activar trading algorítmico"}
+        {busy ? t("Reiniciando MT5…") : t("Activar trading algorítmico")}
       </button>
       {busy ? (
         <span className="text-[11px] text-muted">
-          Oryon cierra MetaTrader, lo vuelve a abrir y comprueba que el botón
-          queda encendido. No cierres la app.
+          {t("Oryon cierra MetaTrader, lo vuelve a abrir y comprueba que el botón queda encendido. No cierres la app.")}
         </span>
       ) : null}
       {message ? (

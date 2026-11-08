@@ -1,5 +1,5 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
-import { saveStrategy } from "@/lib/persistence/mutations";
+import { deleteAllStrategies, saveStrategy } from "@/lib/persistence/mutations";
 import { validateStrategy } from "@/lib/strategy/schema";
 import { enqueueTesterJob } from "@/lib/tester/store";
 
@@ -49,4 +49,13 @@ export async function POST(request: Request) {
     { ...result, testerJobId },
     { status: result.ok ? 200 : 422 },
   );
+}
+
+/** Borra todas las estrategias del usuario y todo lo que cuelga de ellas. */
+export async function DELETE() {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  const result = await deleteAllStrategies(user.id);
+  return Response.json(result);
 }

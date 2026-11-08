@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
-import { isAiConfigured, requestAiJson } from "@/lib/ai/client";
+import { requestAiJson } from "@/lib/ai/client";
+import { resolveAiConfig } from "@/lib/ai/config";
 import { parseAiSignal, parseSignalText } from "@/lib/telegram/parse";
 
 const SYSTEM_PROMPT = `Eres un extractor de órdenes de trading. Recibes un mensaje de un canal de señales.
@@ -34,7 +35,8 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, source: "reglas", parsed });
   }
 
-  if (!isAiConfigured()) {
+  const config = await resolveAiConfig(user.id);
+  if (!config.configured) {
     return Response.json({
       ok: true,
       source: "reglas",
@@ -43,7 +45,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const result = await requestAiJson(SYSTEM_PROMPT, text);
+  const result = await requestAiJson(SYSTEM_PROMPT, text, 0.2, config);
   if (!result.ok) {
     return Response.json({
       ok: true,

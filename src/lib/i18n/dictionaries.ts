@@ -1,19 +1,66 @@
 import type { Locale } from "@/lib/i18n/config";
+import { AI_SETTINGS_MESSAGES } from "@/lib/i18n/messages/ai-settings";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
+import { EXTRA_MESSAGES } from "@/lib/i18n/messages/extras";
 import fr from "@/lib/i18n/messages/fr";
+import { GLOSSARY } from "@/lib/i18n/messages/glossary";
+import { INDICATOR_MESSAGES } from "@/lib/i18n/messages/indicators";
 import it from "@/lib/i18n/messages/it";
+import { PAGE_MESSAGES } from "@/lib/i18n/messages/pages";
 import pt from "@/lib/i18n/messages/pt";
 
 export type Dictionary = Record<string, string>;
 
+// El orden importa: el glosario se aplica al final para que la terminología de
+// trading sea la misma en todas las pantallas.
 export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
-  en: { ...en, ...CONTACT_MESSAGES.en },
-  pt: { ...pt, ...CONTACT_MESSAGES.pt },
-  fr: { ...fr, ...CONTACT_MESSAGES.fr },
-  de: { ...de, ...CONTACT_MESSAGES.de },
-  it: { ...it, ...CONTACT_MESSAGES.it },
+  en: {
+    ...en,
+    ...PAGE_MESSAGES.en,
+    ...CONTACT_MESSAGES.en,
+    ...EXTRA_MESSAGES.en,
+    ...INDICATOR_MESSAGES.en,
+    ...AI_SETTINGS_MESSAGES.en,
+    ...GLOSSARY.en,
+  },
+  pt: {
+    ...pt,
+    ...PAGE_MESSAGES.pt,
+    ...CONTACT_MESSAGES.pt,
+    ...EXTRA_MESSAGES.pt,
+    ...INDICATOR_MESSAGES.pt,
+    ...AI_SETTINGS_MESSAGES.pt,
+    ...GLOSSARY.pt,
+  },
+  fr: {
+    ...fr,
+    ...PAGE_MESSAGES.fr,
+    ...CONTACT_MESSAGES.fr,
+    ...EXTRA_MESSAGES.fr,
+    ...INDICATOR_MESSAGES.fr,
+    ...AI_SETTINGS_MESSAGES.fr,
+    ...GLOSSARY.fr,
+  },
+  de: {
+    ...de,
+    ...PAGE_MESSAGES.de,
+    ...CONTACT_MESSAGES.de,
+    ...EXTRA_MESSAGES.de,
+    ...INDICATOR_MESSAGES.de,
+    ...AI_SETTINGS_MESSAGES.de,
+    ...GLOSSARY.de,
+  },
+  it: {
+    ...it,
+    ...PAGE_MESSAGES.it,
+    ...CONTACT_MESSAGES.it,
+    ...EXTRA_MESSAGES.it,
+    ...INDICATOR_MESSAGES.it,
+    ...AI_SETTINGS_MESSAGES.it,
+    ...GLOSSARY.it,
+  },
 };
 
 export function dictionaryFor(locale: Locale): Dictionary {

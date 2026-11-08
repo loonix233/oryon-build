@@ -1,0 +1,412 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
+import type { AiSettingsView } from "@/lib/ai/config";
+
+const PROVIDERS = [
+  {
+    id: "openai",
+    label: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+    keyUrl: "https://platform.openai.com/api-keys",
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "openai/gpt-4o-mini",
+    keyUrl: "https://openrouter.ai/keys",
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    baseUrl: "https://api.groq.com/openai/v1",
+    model: "llama-3.3-70b-versatile",
+    keyUrl: "https://console.groq.com/keys",
+  },
+  {
+    id: "ollama",
+    label: "Ollama (local)",
+    baseUrl: "http://127.0.0.1:11434/v1",
+    model: "llama3.2",
+    keyUrl: null,
+  },
+  {
+    id: "lmstudio",
+    label: "LM Studio (local)",
+    baseUrl: "http://127.0.0.1:1234/v1",
+    model: "local-model",
+    keyUrl: null,
+  },
+  {
+    id: "copilot",
+    label: "Copilot proxy (local)",
+    baseUrl: "http://127.0.0.1:4141/v1",
+    model: "gpt-4.1",
+    keyUrl: null,
+  },
+  {
+    id: "custom",
+    label: "Otro compatible con OpenAI",
+    baseUrl: "",
+    model: "",
+    keyUrl: null,
+  },
+] as const;
+
+function providerFor(baseUrl: string): (typeof PROVIDERS)[number]["id"] {
+  return (
+    PROVIDERS.find((provider) => provider.baseUrl && provider.baseUrl === baseUrl)
+      ?.id ?? "custom"
+  );
+}
+
+export function AiSettingsPanel({
+  initial,
+}: {
+  initial: AiSettingsView;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const [provider, setProvider] = useState(providerFor(initial.baseUrl));
+  const [baseUrl, setBaseUrl] = useState(initial.baseUrl);
+  const [model, setModel] = useState(initial.model);
+  const [apiKey, setApiKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [detecting, setDetecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const selected = PROVIDERS.find((item) => item.id === provider);
+
+  const chooseProvider = (id: string) => {
+    setProvider(id as (typeof PROVIDERS)[number]["id"]);
+    const next = PROVIDERS.find((item) => item.id === id);
+    if (next && next.id !== "custom") {
+      setBaseUrl(next.baseUrl);
+      setModel(next.model);
+    }
+    setError(null);
+    setMessage(null);
+  };
+
+  const detectLocal = async () => {
+    setDetecting(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/ai/settings/detect");
+      const data = (await response.json()) as {
+        ok?: boolean;
+        found?: boolean;
+        label?: string;
+        baseUrl?: string;
+        model?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.ok) {
+        setError(data.error ?? t("No se pudo buscar un proveedor local."));
+        return;
+      }
+
+      if (!data.found || !data.baseUrl) {
+        setError(
+          t(
+            "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.",
+          ),
+        );
+        return;
+      }
+
+      setProvider(providerFor(data.baseUrl));
+      setBaseUrl(data.baseUrl);
+      if (data.model) setModel(data.model);
+      setMessage(
+        t("Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.").replace(
+          "{provider}",
+          data.label ?? data.baseUrl,
+        ),
+      );
+    } catch {
+      setError(t("No se pudo buscar un proveedor local."));
+    } finally {
+      setDetecting(false);
+    }
+  };
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/ai/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseUrl, model, apiKey }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        settings?: AiSettingsView;
+      };
+
+      if (!response.ok || !data.ok) {
+        setError(data.error ?? t("No se pudo guardar la configuración."));
+        return;
+      }
+
+      setApiKey("");
+
+      if (data.settings && !data.settings.configured) {
+        setError(
+          t(
+            "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.",
+          ),
+        );
+        router.refresh();
+        return;
+      }
+
+      setMessage(t("Configuración guardada. Probando la conexión…"));
+      router.refresh();
+    } catch {
+      setError(t("No se pudo guardar la configuración."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clear = async () => {
+    if (!window.confirm(t("¿Borrar la configuración de IA de este usuario?"))) {
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/ai/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clear: true }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok || !data.ok) {
+        setError(data.error ?? t("No se pudo borrar la configuración."));
+        return;
+      }
+
+      setBaseUrl("");
+      setModel("");
+      setApiKey("");
+      setProvider("custom");
+      setMessage(t("Configuración borrada."));
+      router.refresh();
+    } catch {
+      setError(t("No se pudo borrar la configuración."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+            {t("Configuración de IA")}
+          </h3>
+          <p className="mt-1.5 max-w-xl text-[12px] leading-[1.7] text-muted">
+            {t(
+              "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.",
+            )}
+          </p>
+        </div>
+        <span
+          className={`rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] ${
+            initial.configured
+              ? "border-up/30 bg-up/5 text-up"
+              : "border-down/30 bg-down/5 text-down"
+          }`}
+        >
+          {initial.configured ? t("Configurada") : t("Sin configurar")}
+        </span>
+      </div>
+
+      {initial.source === "env" ? (
+        <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
+          {t(
+            "Ahora mismo se está usando la configuración del servidor. Si guardas aquí, tu configuración personal tendrá prioridad.",
+          )}
+        </p>
+      ) : null}
+
+      {initial.source === "auto" ? (
+        <p className="mt-3 rounded-lg border border-up/30 bg-up/5 px-3 py-2 text-[11px] leading-relaxed text-up">
+          {t(
+            "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.",
+          )}
+        </p>
+      ) : null}
+
+      {initial.userBaseUrl || initial.userHasKey ? (
+        <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
+          {t("Tienes una configuración personal guardada.")}
+        </p>
+      ) : null}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            {t("Proveedor")}
+          </span>
+          <select
+            className="field"
+            value={provider}
+            onChange={(event) => chooseProvider(event.target.value)}
+          >
+            {PROVIDERS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            {t("Modelo")}
+          </span>
+          <input
+            className="field"
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            placeholder="gpt-4o-mini"
+            autoComplete="off"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1 sm:col-span-2">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            {t("URL base")}
+          </span>
+          <input
+            className="field"
+            value={baseUrl}
+            onChange={(event) => setBaseUrl(event.target.value)}
+            placeholder="https://api.openai.com/v1"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+
+        <label className="flex flex-col gap-1 sm:col-span-2">
+          <span className="flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            {t("Clave de API")}
+            {initial.userHasKey ? (
+              <span className="normal-case tracking-normal text-up/80">
+                {t("Ya hay una clave guardada")}
+              </span>
+            ) : null}
+          </span>
+          <input
+            type="password"
+            className="field"
+            value={apiKey}
+            onChange={(event) => setApiKey(event.target.value)}
+            placeholder={t("Pega aquí tu clave; déjalo vacío para proveedores locales")}
+            autoComplete="new-password"
+          />
+        </label>
+      </div>
+
+      {selected?.keyUrl ? (
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          {t("Puedes crear una clave en")}{" "}
+          <a
+            href={selected.keyUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent underline decoration-accent/30 underline-offset-2"
+          >
+            {selected.label}
+          </a>
+          .
+        </p>
+      ) : null}
+
+      {provider === "copilot" ? (
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          {t(
+            "Este preset necesita el proxy local de Copilot arrancado en el puerto 4141.",
+          )}
+        </p>
+      ) : null}
+
+      <p className="mt-2 text-[11px] leading-relaxed text-muted">
+        {t(
+          "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.",
+        )}{" "}
+        <a
+          href="https://ollama.com/download"
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent underline decoration-accent/30 underline-offset-2"
+        >
+          ollama.com/download
+        </a>
+      </p>
+
+      {error ? (
+        <p className="mt-3 rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="mt-3 rounded-lg border border-up/30 bg-up/5 px-3 py-2 text-[11.5px] leading-relaxed text-up">
+          {message}
+        </p>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
+        >
+          {busy ? t("Guardando…") : t("Guardar configuración")}
+        </button>
+        <button
+          type="button"
+          onClick={detectLocal}
+          disabled={detecting || busy}
+          className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+        >
+          {detecting ? t("Buscando…") : t("Detectar IA local")}
+        </button>
+        {initial.userBaseUrl || initial.userHasKey ? (
+          <button
+            type="button"
+            onClick={clear}
+            disabled={busy}
+            className="rounded-full px-3 py-1.5 text-[11px] text-muted transition hover:text-down disabled:opacity-50"
+          >
+            {t("Borrar configuración")}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}

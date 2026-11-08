@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { getT } from "@/lib/i18n/server";
 
 const LINKS = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/lab", label: "Laboratorio" },
   { href: "/strategies", label: "Estrategias" },
   { href: "/operador", label: "Operador" },

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { useT } from "@/components/I18nProvider";
 
 export interface DeploymentView {
   id: string;
@@ -80,11 +81,12 @@ function statusClass(status: DeploymentView["status"]): string {
 }
 
 function EquitySparkline({ snapshots }: { snapshots: DeploymentView["snapshots"] }) {
+  const t = useT();
   const values = snapshots.map((row) => row.equity).filter(Number.isFinite);
   if (values.length < 2) {
     return (
       <div className="flex h-16 items-center justify-center rounded-lg border border-dashed border-line text-[10px] text-muted/70">
-        Sin datos de equity todavía
+        {t("Sin datos de equity todavía")}
       </div>
     );
   }
@@ -120,14 +122,15 @@ function EquitySparkline({ snapshots }: { snapshots: DeploymentView["snapshots"]
         />
       </svg>
       <div className="mt-1 flex justify-between font-mono text-[9px] text-muted/70">
-        <span>mín {money(min)}</span>
-        <span>máx {money(max)}</span>
+        <span>{t("mín")} {money(min)}</span>
+        <span>{t("máx")} {money(max)}</span>
       </div>
     </div>
   );
 }
 
 export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
+  const t = useT();
   const router = useRouter();
   const [data, setData] = useState<DeploymentView>(initial);
   const [busy, setBusy] = useState<string | null>(null);
@@ -179,7 +182,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       }
       if (payload.deployment) setData(payload.deployment as DeploymentView);
     } catch {
-      setError("La acción no se pudo completar.");
+      setError(t("La acción no se pudo completar."));
     } finally {
       setBusy(null);
     }
@@ -200,7 +203,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       }
       router.push("/operar");
     } catch {
-      setError("No se pudo borrar el despliegue.");
+      setError(t("No se pudo borrar el despliegue."));
     } finally {
       setBusy(null);
     }
@@ -225,10 +228,10 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
               : "border-line bg-surface-2 text-muted"
           }`}
         >
-          {data.mode === "live" ? "órdenes reales" : "simulación"}
+          {data.mode === "live" ? t("órdenes reales") : t("simulación")}
         </span>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {data.symbol} · {data.timeframe} · magic {data.magic}
+          {data.symbol} · {data.timeframe} {t("· magic")} {data.magic}
         </span>
         <label className="ml-auto flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
           <input
@@ -236,7 +239,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             checked={auto}
             onChange={(event) => setAuto(event.target.checked)}
           />
-          actualizar
+          {t("actualizar")}
         </label>
       </div>
 
@@ -249,7 +252,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
               disabled={busy !== null}
               className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-down/40 hover:text-down disabled:opacity-40"
             >
-              {busy === "stop" ? "Deteniendo…" : "Detener"}
+              {busy === "stop" ? t("Deteniendo…") : t("Detener")}
             </button>
             <button
               type="button"
@@ -259,7 +262,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
               disabled={busy !== null}
               className="rounded-full border border-down/40 bg-down/5 px-4 py-2 text-[12px] text-down transition hover:bg-down/10 disabled:opacity-40"
             >
-              {busy === "stop" ? "Deteniendo…" : "Detener y cerrar"}
+              {busy === "stop" ? t("Deteniendo…") : t("Detener y cerrar")}
             </button>
           </>
         ) : (
@@ -269,7 +272,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             disabled={busy !== null}
             className="rounded-full bg-accent px-4 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-40"
           >
-            {busy === "start" ? "Iniciando…" : "Iniciar"}
+            {busy === "start" ? t("Iniciando…") : t("Iniciar")}
           </button>
         )}
         <button
@@ -278,7 +281,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
           disabled={busy !== null}
           className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-muted transition hover:text-ink disabled:opacity-40"
         >
-          {busy === "tick" ? "Evaluando…" : "Ciclo manual"}
+          {busy === "tick" ? t("Evaluando…") : t("Ciclo manual")}
         </button>
         {data.status !== "running" && (
           <button
@@ -287,7 +290,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             disabled={busy !== null}
             className="ml-auto rounded-full border border-line px-4 py-2 text-[12px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-40"
           >
-            Borrar
+            {t("Borrar")}
           </button>
         )}
       </div>
@@ -301,7 +304,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-surface p-4">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-            equity
+            {t("equity")}
           </p>
           <p className="mt-1.5 font-display text-[24px] leading-none text-ink">
             {money(data.equity)}
@@ -309,7 +312,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-            balance
+            {t("balance")}
           </p>
           <p className="mt-1.5 font-display text-[24px] leading-none text-ink">
             {money(data.balance)}
@@ -317,7 +320,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-            abierto
+            {t("abierto")}
           </p>
           <p
             className={`mt-1.5 font-display text-[24px] leading-none ${
@@ -329,7 +332,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-            cerrado
+            {t("cerrado")}
           </p>
           <p
             className={`mt-1.5 font-display text-[24px] leading-none ${
@@ -340,7 +343,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
           </p>
           <p className="mt-1 font-mono text-[9px] text-muted/70">
             {data.closedTrades}{" "}
-            {data.closedTrades === 1 ? "operación" : "operaciones"}
+            {data.closedTrades === 1 ? t("operación") : t("operaciones")}
           </p>
         </div>
       </div>
@@ -348,38 +351,38 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-line bg-surface p-5">
           <h2 className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
-            posición abierta
+            {t("posición abierta")}
           </h2>
           {open ? (
             <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 font-mono text-[11px]">
               <div>
-                <dt className="text-muted/60">lado</dt>
+                <dt className="text-muted/60">{t("lado")}</dt>
                 <dd className={open.side === "long" ? "text-up" : "text-down"}>
                   {open.side === "long" ? "largo" : "corto"}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted/60">volumen</dt>
+                <dt className="text-muted/60">{t("volumen")}</dt>
                 <dd className="text-ink">{open.volume}</dd>
               </div>
               <div>
-                <dt className="text-muted/60">entrada</dt>
+                <dt className="text-muted/60">{t("entrada")}</dt>
                 <dd className="text-ink">{open.entryPrice}</dd>
               </div>
               <div>
-                <dt className="text-muted/60">ticket</dt>
+                <dt className="text-muted/60">{t("ticket")}</dt>
                 <dd className="truncate text-ink/80">{open.ticket}</dd>
               </div>
               <div>
-                <dt className="text-muted/60">stop</dt>
+                <dt className="text-muted/60">{t("stop")}</dt>
                 <dd className="text-ink/80">{open.sl ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-muted/60">objetivo</dt>
+                <dt className="text-muted/60">{t("objetivo")}</dt>
                 <dd className="text-ink/80">{open.tp ?? "—"}</dd>
               </div>
               <div className="col-span-2">
-                <dt className="text-muted/60">abierta</dt>
+                <dt className="text-muted/60">{t("abierta")}</dt>
                 <dd className="text-ink/80">
                   {formatDateTime(new Date(open.openedAt))}
                 </dd>
@@ -387,48 +390,48 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             </dl>
           ) : (
             <p className="mt-3 text-[12px] text-muted/70">
-              Sin posición abierta.
+              {t("Sin posición abierta.")}
             </p>
           )}
         </section>
 
         <section className="rounded-xl border border-line bg-surface p-5">
           <h2 className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
-            equity reciente
+            {t("equity reciente")}
           </h2>
           <div className="mt-3">
             <EquitySparkline snapshots={data.snapshots} />
           </div>
           <p className="mt-3 font-mono text-[9px] text-muted/70">
-            último ciclo{" "}
+            {t("último ciclo")}{" "}
             {data.lastTickAt
               ? formatDateTime(new Date(data.lastTickAt))
-              : "todavía no ejecutado"}
+              : t("todavía no ejecutado")}
           </p>
         </section>
       </div>
 
       <section>
         <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          órdenes
+          {t("órdenes")}
         </h2>
         {data.orders.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-[12px] text-muted/70">
-            Todavía no hay órdenes registradas.
+            {t("Todavía no hay órdenes registradas.")}
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
             <table className="w-full min-w-[720px] text-left font-mono text-[10px]">
               <thead className="border-b border-line/70 text-muted/70">
                 <tr>
-                  <th className="px-3 py-2 font-normal">fecha</th>
-                  <th className="px-3 py-2 font-normal">lado</th>
-                  <th className="px-3 py-2 font-normal">vol</th>
-                  <th className="px-3 py-2 font-normal">entrada</th>
-                  <th className="px-3 py-2 font-normal">salida</th>
-                  <th className="px-3 py-2 font-normal">pnl</th>
-                  <th className="px-3 py-2 font-normal">estado</th>
-                  <th className="px-3 py-2 font-normal">motivo</th>
+                  <th className="px-3 py-2 font-normal">{t("fecha")}</th>
+                  <th className="px-3 py-2 font-normal">{t("lado")}</th>
+                  <th className="px-3 py-2 font-normal">{t("vol")}</th>
+                  <th className="px-3 py-2 font-normal">{t("entrada")}</th>
+                  <th className="px-3 py-2 font-normal">{t("salida")}</th>
+                  <th className="px-3 py-2 font-normal">{t("pnl")}</th>
+                  <th className="px-3 py-2 font-normal">{t("estado")}</th>
+                  <th className="px-3 py-2 font-normal">{t("motivo")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -461,7 +464,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
                       {money(order.pnl)}
                     </td>
                     <td className="px-3 py-2 text-muted">
-                      {order.status === "open" ? "abierta" : "cerrada"}
+                      {order.status === "open" ? t("abierta") : t("cerrada")}
                     </td>
                     <td className="px-3 py-2 text-muted/80">{order.reason || "—"}</td>
                   </tr>
@@ -474,11 +477,11 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
 
       <section>
         <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          registro
+          {t("registro")}
         </h2>
         {data.events.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-[12px] text-muted/70">
-            Sin eventos todavía.
+            {t("Sin eventos todavía.")}
           </p>
         ) : (
           <ol className="mt-3 flex flex-col divide-y divide-line/50 rounded-xl border border-line bg-surface">
@@ -511,13 +514,12 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       </section>
 
       <p className="border-t border-line/60 pt-4 text-[10px] leading-relaxed text-muted/70">
-        Oryon evalúa la última vela cerrada y consulta el bróker cada 30 segundos.
-        El modo simulación usa precios reales pero no envía órdenes.{" "}
+        {t("Oryon evalúa la última vela cerrada y consulta el bróker cada 30 segundos. El modo simulación usa precios reales pero no envía órdenes.")}{" "}
         <Link
           href={`/strategies/${data.strategyId}`}
           className="text-accent hover:underline"
         >
-          Ver estrategia
+          {t("Ver estrategia")}
         </Link>
         .
       </p>

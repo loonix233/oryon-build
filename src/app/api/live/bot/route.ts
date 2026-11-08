@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { startBot } from "@/lib/live/bot";
+import { removeDeployments } from "@/lib/live/cleanup";
 
 /**
  * Crea (o reanuda) un piloto multi-mercado desde la app.
@@ -76,4 +77,22 @@ export async function POST(request: Request) {
     },
     { status: result.status },
   );
+}
+
+/**
+ * Borra un piloto completo (`?botName=...`) o todos los pilotos creados.
+ * Los despliegues sueltos de «Operar» no se tocan.
+ */
+export async function DELETE(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  const { searchParams } = new URL(request.url);
+  const botName = (searchParams.get("botName") ?? "").trim();
+
+  const result = botName
+    ? await removeDeployments(user.id, { botName })
+    : await removeDeployments(user.id, { onlyPilots: true });
+
+  return Response.json(result);
 }

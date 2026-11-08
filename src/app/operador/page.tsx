@@ -7,6 +7,9 @@ import {
   type AiProposalStats,
   type AiProposalSummary,
 } from "@/lib/ai/proposals";
+import { AiSettingsPanel } from "@/components/AiSettingsPanel";
+import { aiConfiguration, checkAiConnection } from "@/lib/ai/client";
+import { aiSettingsView, resolveAiConfig, type AiSettingsView } from "@/lib/ai/config";
 import { requireUser } from "@/lib/auth/session";
 import {
   formatDateTime,
@@ -14,10 +17,12 @@ import {
   formatPct,
   formatPrice,
 } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = {
-  title: "Operador IA",
-};
+export async function generateMetadata() {
+  const t = await getT();
+  return { title: t("Operador IA") };
+}
 
 const ACTION: Record<string, { label: string; className: string }> = {
   long: {
@@ -65,7 +70,8 @@ const STATUS: Record<string, { label: string; className: string }> = {
   },
 };
 
-export default function OperatorPage() {
+export default async function OperatorPage() {
+  const t = await getT();
   return (
     <>
       <Nav />
@@ -75,35 +81,33 @@ export default function OperatorPage() {
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
               <span className="h-px w-6 bg-accent/40" />
-              operador ia
+              {t("operador ia")}
             </p>
             <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
-              Propuestas y seguimiento
+              {t("Propuestas y seguimiento")}
             </h1>
             <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
-              Cada análisis del operador se guarda aquí. Las propuestas sobre
-              datos reales se siguen en papel con las velas posteriores: si
-              tocan objetivo o stop, queda registrado. No son órdenes.
+              {t("Cada análisis del operador se guarda aquí. Las propuestas sobre datos reales se siguen en papel con las velas posteriores: si tocan objetivo o stop, queda registrado. No son órdenes.")}
             </p>
           </div>
           <Link
             href="/lab"
             className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:self-auto"
           >
-            Analizar un gráfico
+            {t("Analizar un gráfico")}
           </Link>
         </header>
 
         <PageHelp
-          title="Qué hace (y qué no hace) el operador IA"
-          intro="El operador lee el contexto de una estrategia y propone cambios en formato JSON. Tú decides si los aplicas; él nunca envía órdenes ni toca tu cuenta."
+          title={t("Qué hace (y qué no hace) el operador IA")}
+          intro={t("El operador lee el contexto de una estrategia y propone cambios en formato JSON. Tú decides si los aplicas; él nunca envía órdenes ni toca tu cuenta.")}
           items={[
-            { title: "Propone, no ejecuta", body: "Cada propuesta es una definición completa validada con el mismo esquema Zod del editor. Si no valida, se descarta." },
-            { title: "Con contexto real", body: "Recibe indicadores, métricas del backtest y el histórico de operaciones para justificar el cambio. No inventa velas ni resultados." },
-            { title: "Aplicar es tuyo", body: "Al aceptar, se crea una versión nueva en el laboratorio. Nada se sobrescribe y puedes volver atrás." },
-            { title: "Límites", body: "Si no hay proveedor de IA configurado, el operador queda desactivado. Sin clave no hay llamadas externas." },
+            { title: t("Propone, no ejecuta"), body: t("Cada propuesta es una definición completa validada con el mismo esquema Zod del editor. Si no valida, se descarta.") },
+            { title: t("Con contexto real"), body: t("Recibe indicadores, métricas del backtest y el histórico de operaciones para justificar el cambio. No inventa velas ni resultados.") },
+            { title: t("Aplicar es tuyo"), body: t("Al aceptar, se crea una versión nueva en el laboratorio. Nada se sobrescribe y puedes volver atrás.") },
+            { title: t("Límites"), body: t("Cada usuario conecta su propio proveedor. Sin configuración el operador queda desactivado y no se hace ninguna llamada externa.") },
           ]}
-          note="Una propuesta de IA no es una garantía: pásala por backtest y walk-forward antes de desplegarla."
+          note={t("Una propuesta de IA no es una garantía: pásala por backtest y walk-forward antes de desplegarla.")}
         />
 
         <Suspense fallback={<OperatorSkeleton />}>
@@ -115,27 +119,32 @@ export default function OperatorPage() {
 }
 
 async function ProposalList() {
+  const t = await getT();
   const user = await requireUser();
   const { proposals, stats } = await listAiProposals(user.id);
+  const aiConfig = await resolveAiConfig(user.id);
+  const ai = aiConfiguration(aiConfig);
+  const aiOnline = ai.configured ? await checkAiConnection(aiConfig) : false;
+  const settings = await aiSettingsView(user.id);
 
   return (
     <>
+      <AiStatus ai={ai} online={aiOnline} settings={settings} />
       <Stats stats={stats} />
 
       {proposals.length === 0 ? (
         <section className="card-shadow-sm mt-6 rounded-xl border border-dashed border-line bg-surface px-6 py-14 text-center">
           <p className="font-display text-[24px] leading-tight text-ink">
-            Todavía no hay propuestas.
+            {t("Todavía no hay propuestas.")}
           </p>
           <p className="mx-auto mt-2 max-w-md text-[13px] leading-[1.8] text-muted">
-            Ejecuta un backtest y pulsa «Analizar con IA» debajo del gráfico. La
-            propuesta aparecerá aquí y se seguirá en papel.
+            {t("Ejecuta un backtest y pulsa «Analizar con IA» debajo del gráfico. La propuesta aparecerá aquí y se seguirá en papel.")}
           </p>
           <Link
             href="/lab"
             className="mt-5 inline-block rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
-            Ir al laboratorio
+            {t("Ir al laboratorio")}
           </Link>
         </section>
       ) : (
@@ -147,20 +156,97 @@ async function ProposalList() {
       )}
 
       <p className="mt-8 border-t border-line pt-4 text-[10.5px] leading-relaxed text-muted/70">
-        Seguimiento orientativo sobre datos históricos y sin comisiones. No es
-        asesoramiento financiero ni garantiza resultados futuros.
+        {t("Seguimiento orientativo sobre datos históricos y sin comisiones. No es asesoramiento financiero ni garantiza resultados futuros.")}
       </p>
     </>
   );
 }
 
-function Stats({ stats }: { stats: AiProposalStats }) {
+async function AiStatus({
+  ai,
+  online,
+  settings,
+}: {
+  ai: ReturnType<typeof aiConfiguration>;
+  online: boolean;
+  settings: AiSettingsView;
+}) {
+  const t = await getT();
+
+  if (!ai.configured) {
+    return (
+      <div className="mb-5 flex flex-col gap-3">
+        <section className="rounded-xl border border-down/30 bg-down/5 px-5 py-4 text-[12px] leading-[1.7] text-down">
+          <p className="font-medium">{t("Operador IA sin configurar")}</p>
+          <p className="mt-1">
+            {t(
+              "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.",
+            )}
+          </p>
+        </section>
+        <AiSettingsPanel initial={settings} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-5 flex flex-col gap-3">
+      <section
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-3 ${
+          online
+            ? "border-up/30 bg-up/5"
+            : "border-accent-2/30 bg-accent-2/5"
+        }`}
+      >
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                online ? "bg-up" : "bg-accent-2"
+              }`}
+            />
+            {online
+              ? t("Operador IA disponible")
+              : t("Operador IA configurado, sin conexión")}
+          </p>
+          {!online && ai.local ? (
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              {t(
+                "Si es un proveedor local, comprueba que Ollama, LM Studio o el proxy estén arrancados.",
+              )}
+            </p>
+          ) : null}
+        </div>
+        <p className="shrink-0 font-mono text-[10px] text-muted">
+          {ai.model} · {ai.local ? t("proveedor local") : t("proveedor externo")}
+          {ai.source === "user"
+            ? ` · ${t("tu configuración")}`
+            : ai.source === "auto"
+              ? ` · ${t("detectado automáticamente")}`
+              : null}
+        </p>
+      </section>
+
+      <details className="group">
+        <summary className="cursor-pointer list-none font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent">
+          {t("Cambiar proveedor de IA")}
+        </summary>
+        <div className="mt-2">
+          <AiSettingsPanel initial={settings} />
+        </div>
+      </details>
+    </div>
+  );
+}
+
+async function Stats({ stats }: { stats: AiProposalStats }) {
+  const t = await getT();
   const items = [
-    { label: "Propuestas", value: String(stats.total) },
-    { label: "Direccionales", value: String(stats.directional) },
-    { label: "En papel", value: String(stats.open) },
+    { label: t("Propuestas"), value: String(stats.total) },
+    { label: t("Direccionales"), value: String(stats.directional) },
+    { label: t("En papel"), value: String(stats.open) },
     {
-      label: "Acierto",
+      label: t("Acierto"),
       value:
         stats.hitRatePct === null
           ? "—"
@@ -171,7 +257,7 @@ function Stats({ stats }: { stats: AiProposalStats }) {
           : undefined,
     },
     {
-      label: "Resultado medio",
+      label: t("Resultado medio"),
       value:
         stats.avgResultPct === null ? "—" : formatPct(stats.avgResultPct),
       tone:
@@ -188,7 +274,7 @@ function Stats({ stats }: { stats: AiProposalStats }) {
       {items.map((item) => (
         <div key={item.label} className="bg-surface px-5 py-4">
           <p className="text-[10px] uppercase tracking-[0.14em] text-muted/80">
-            {item.label}
+            {t(item.label)}
           </p>
           <p
             className={`mt-2 font-mono text-[19px] leading-none ${
@@ -201,9 +287,9 @@ function Stats({ stats }: { stats: AiProposalStats }) {
           >
             {item.value}
           </p>
-          {item.hint ? (
+          {t(item.hint ?? "") ? (
             <p className="mt-1 font-mono text-[10px] text-muted/60">
-              {item.hint}
+              {t(item.hint ?? "")}
             </p>
           ) : null}
         </div>
@@ -212,7 +298,8 @@ function Stats({ stats }: { stats: AiProposalStats }) {
   );
 }
 
-function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
+async function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
+  const t = await getT();
   const action = ACTION[proposal.action] ?? ACTION.wait;
   const status = STATUS[proposal.status] ?? STATUS.expired;
   const isDirectional = proposal.action !== "wait";
@@ -234,7 +321,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
           >
             {proposal.dataSource === "real"
               ? `real · ${proposal.provider}`
-              : "sintéticos"}
+              : t("sintéticos")}
           </span>
           {proposal.model ? (
             <span className="font-mono text-[9px] text-muted/60">
@@ -247,12 +334,12 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] ${action.className}`}
           >
-            {action.label}
+            {t(action.label)}
           </span>
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] ${status.className}`}
           >
-            {status.label}
+            {t(status.label)}
           </span>
         </div>
       </header>
@@ -263,7 +350,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
             <dl className="flex flex-wrap gap-x-7 gap-y-2 font-mono text-[11px]">
               <div>
                 <dt className="text-[9px] uppercase tracking-[0.12em] text-muted/70">
-                  entrada
+                  {t("entrada")}
                 </dt>
                 <dd className="mt-0.5 text-accent">
                   {proposal.entry === null ? "—" : formatPrice(proposal.entry)}
@@ -271,7 +358,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
               </div>
               <div>
                 <dt className="text-[9px] uppercase tracking-[0.12em] text-muted/70">
-                  stop
+                  {t("stop")}
                 </dt>
                 <dd className="mt-0.5 text-down">
                   {proposal.stop === null ? "—" : formatPrice(proposal.stop)}
@@ -279,7 +366,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
               </div>
               <div>
                 <dt className="text-[9px] uppercase tracking-[0.12em] text-muted/70">
-                  objetivo
+                  {t("objetivo")}
                 </dt>
                 <dd className="mt-0.5 text-up">
                   {proposal.target === null ? "—" : formatPrice(proposal.target)}
@@ -287,7 +374,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
               </div>
               <div>
                 <dt className="text-[9px] uppercase tracking-[0.12em] text-muted/70">
-                  confianza
+                  {t("confianza")}
                 </dt>
                 <dd className="mt-0.5 text-ink/80">{proposal.confidence}%</dd>
               </div>
@@ -303,7 +390,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
           {proposal.invalidation ? (
             <p className="mt-2 text-[11px] leading-relaxed text-muted">
               <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/70">
-                se invalida si
+                {t("se invalida si")}
               </span>
               {proposal.invalidation}
             </p>
@@ -321,7 +408,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
                 {formatPct(proposal.exitPct)}
               </p>
               <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-                salida{" "}
+                {t("salida")}{" "}
                 {proposal.exitPrice === null
                   ? "—"
                   : formatPrice(proposal.exitPrice)}
@@ -330,10 +417,10 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
           ) : (
             <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted/50">
               {proposal.status === "untracked"
-                ? "datos sintéticos"
+                ? t("datos sintéticos")
                 : proposal.status === "wait"
-                  ? "sin operación"
-                  : "pendiente"}
+                  ? t("sin operación")
+                  : t("pendiente")}
             </p>
           )}
 
@@ -342,7 +429,7 @@ function ProposalCard({ proposal }: { proposal: AiProposalSummary }) {
               href={`/strategies/${proposal.strategyId}`}
               className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent transition hover:underline"
             >
-              ver estrategia →
+              {t("ver estrategia →")}
             </Link>
           ) : null}
         </div>

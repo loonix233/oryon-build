@@ -61,11 +61,11 @@ if (!login || !password || !server) {
   console.error(
     [
       "Faltan datos de la cuenta origen.",
-      "Crea .env.source junto a package.json con:",
+      "Crea .env.source junto a package.json (puedes copiar .env.source.example) con:",
       "",
-      "  ORYON_SOURCE_LOGIN=12345678",
-      "  ORYON_SOURCE_PASSWORD=contraseña-de-inversor",
-      "  ORYON_SOURCE_SERVER=MetaQuotes-Demo",
+      "  ORYON_SOURCE_LOGIN=<cuenta_origen>",
+      "  ORYON_SOURCE_PASSWORD=<contraseña_de_inversor>",
+      "  ORYON_SOURCE_SERVER=<servidor_exacto>",
       "",
       "La contraseña debe ser la de INVERSOR (solo lectura), no la maestra.",
     ].join("\n"),

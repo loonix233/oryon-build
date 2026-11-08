@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
 
 export interface ExternalPosition {
   ticket: string;
@@ -21,13 +22,14 @@ export function ExternalPositions({
   positions: ExternalPosition[];
   currency: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function close(ticket: string) {
     const confirmed = window.confirm(
-      `¿Cerrar la posición ${ticket} a mercado? Se ejecutará en la cuenta de MetaTrader 5.`,
+      `${t("¿Cerrar la posición")} ${ticket} ${t("a mercado? Se ejecutará en la cuenta de MetaTrader 5.")}`,
     );
     if (!confirmed) return;
 
@@ -57,8 +59,7 @@ export function ExternalPositions({
   if (positions.length === 0) {
     return (
       <p className="text-[12px] leading-relaxed text-muted">
-        No hay posiciones ajenas a Oryon ahora mismo. Cuando te suscribas a una
-        señal en MetaTrader 5, sus operaciones aparecerán aquí.
+        {t("No hay posiciones ajenas a Oryon ahora mismo. Cuando te suscribas a una señal en MetaTrader 5, sus operaciones aparecerán aquí.")}
       </p>
     );
   }
@@ -84,10 +85,10 @@ export function ExternalPositions({
               {position.symbol}
             </span>
             <span className="font-mono text-[10px] text-muted">
-              {position.volume} lotes
+              {position.volume} {t("lotes")}
             </span>
             <span className="font-mono text-[10px] text-muted/70">
-              magic {position.magic}
+              {t("magic")} {position.magic}
             </span>
           </div>
 
@@ -106,7 +107,7 @@ export function ExternalPositions({
               disabled={busy === position.ticket}
               className="rounded-full border border-down/30 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-down transition hover:bg-down/5 disabled:opacity-50"
             >
-              {busy === position.ticket ? "cerrando…" : "cerrar"}
+              {busy === position.ticket ? t("cerrando…") : t("cerrar")}
             </button>
           </div>
         </div>

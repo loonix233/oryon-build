@@ -5,6 +5,7 @@ import type {
   WalkForwardResponse,
 } from "@/lib/backtest/robustness";
 import { formatNumber, formatPct } from "@/lib/format";
+import { useT } from "@/components/I18nProvider";
 
 export type RobustnessState =
   | { status: "loading" }
@@ -26,16 +27,17 @@ function ops(count: number): string {
 }
 
 export function RobustnessPanel({ state }: { state: RobustnessState | null }) {
+  const t = useT();
   if (!state) return null;
 
   return (
     <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line/70 px-5 py-3.5">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-          Robustez
+          {t("Robustez")}
         </h3>
         <p className="font-mono text-[10px] tracking-wide text-muted/70">
-          walk-forward · Monte Carlo
+          {t("walk-forward · Monte Carlo")}
         </p>
       </header>
 
@@ -72,12 +74,13 @@ function WalkForwardBlock({
   data: WalkForwardResponse | null;
   error?: string;
 }) {
+  const t = useT();
   if (!data) {
     return (
       <div className="bg-surface p-5">
-        <h4 className="font-display text-[17px] text-ink">Walk-forward</h4>
+        <h4 className="font-display text-[17px] text-ink">{t("Walk-forward")}</h4>
         <p className="mt-2 text-[12px] leading-relaxed text-muted">
-          {error ?? "No se pudo dividir la muestra en tramos."}
+          {error ?? t("No se pudo dividir la muestra en tramos.")}
         </p>
       </div>
     );
@@ -91,10 +94,10 @@ function WalkForwardBlock({
   return (
     <div className="bg-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h4 className="font-display text-[17px] text-ink">Walk-forward</h4>
+        <h4 className="font-display text-[17px] text-ink">{t("Walk-forward")}</h4>
         <span className="font-mono text-[10px] text-muted/70">
-          {data.usedFolds} tramos ·{" "}
-          {data.barsUsed.toLocaleString("es-ES")} velas
+          {data.usedFolds} {t("tramos ·")}{" "}
+          {data.barsUsed.toLocaleString("es-ES")} {t("velas")}
         </span>
       </div>
 
@@ -109,7 +112,7 @@ function WalkForwardBlock({
           return (
             <li key={fold.index} className="grid grid-cols-[52px_1fr_64px] items-center gap-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted/70">
-                T{fold.index}
+                {t("T")}{fold.index}
               </span>
               <span className="min-w-0">
                 <span className="relative flex h-2 items-center overflow-hidden rounded-full bg-surface-2">
@@ -143,7 +146,7 @@ function WalkForwardBlock({
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line/60 pt-3 font-mono text-[10px]">
         <div>
           <dt className="uppercase tracking-[0.12em] text-muted/60">
-            tramos positivos
+            {t("tramos positivos")}
           </dt>
           <dd className="mt-0.5 text-[12px] text-ink">
             {data.profitableFolds}/{data.usedFolds}
@@ -151,7 +154,7 @@ function WalkForwardBlock({
         </div>
         <div>
           <dt className="uppercase tracking-[0.12em] text-muted/60">
-            mediana
+            {t("mediana")}
           </dt>
           <dd
             className={`mt-0.5 text-[12px] ${
@@ -163,7 +166,7 @@ function WalkForwardBlock({
         </div>
         <div>
           <dt className="uppercase tracking-[0.12em] text-muted/60">
-            peor tramo
+            {t("peor tramo")}
           </dt>
           <dd className="mt-0.5 text-[12px] text-down">
             {formatPct(data.worstFoldPct)}
@@ -171,7 +174,7 @@ function WalkForwardBlock({
         </div>
         <div>
           <dt className="uppercase tracking-[0.12em] text-muted/60">
-            mejor tramo
+            {t("mejor tramo")}
           </dt>
           <dd className="mt-0.5 text-[12px] text-up">
             {formatPct(data.bestFoldPct)}
@@ -180,20 +183,20 @@ function WalkForwardBlock({
       </dl>
 
       <p className="mt-3 text-[10px] leading-relaxed text-muted/60">
-        Cada tramo recalcula sus indicadores, así que el primero pierde el
-        calentamiento previo.
+        {t("Cada tramo recalcula sus indicadores, así que el primero pierde el calentamiento previo.")}
       </p>
     </div>
   );
 }
 
 function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
+  const t = useT();
   if (!data) {
     return (
       <div className="bg-surface p-5">
-        <h4 className="font-display text-[17px] text-ink">Monte Carlo</h4>
+        <h4 className="font-display text-[17px] text-ink">{t("Monte Carlo")}</h4>
         <p className="mt-2 text-[12px] leading-relaxed text-muted">
-          Hacen falta operaciones cerradas para remuestrear la secuencia.
+          {t("Hacen falta operaciones cerradas para remuestrear la secuencia.")}
         </p>
       </div>
     );
@@ -209,9 +212,9 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
   return (
     <div className="bg-surface p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h4 className="font-display text-[17px] text-ink">Monte Carlo</h4>
+        <h4 className="font-display text-[17px] text-ink">{t("Monte Carlo")}</h4>
         <span className="font-mono text-[10px] text-muted/70">
-          {data.simulations.toLocaleString("es-ES")} remuestreos ·{" "}
+          {data.simulations.toLocaleString("es-ES")} {t("remuestreos ·")}{" "}
           {ops(data.trades)}
         </span>
       </div>
@@ -254,7 +257,7 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
 
       <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-2 border-t border-line/60 pt-3 font-mono text-[10px]">
         <div>
-          <dt className="uppercase tracking-[0.12em] text-muted/60">p5</dt>
+          <dt className="uppercase tracking-[0.12em] text-muted/60">{t("p5")}</dt>
           <dd
             className={`mt-0.5 text-[12px] ${
               data.p5Pct >= 0 ? "text-up" : "text-down"
@@ -265,7 +268,7 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
         </div>
         <div>
           <dt className="uppercase tracking-[0.12em] text-muted/60">
-            mediana
+            {t("mediana")}
           </dt>
           <dd
             className={`mt-0.5 text-[12px] ${
@@ -276,7 +279,7 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
           </dd>
         </div>
         <div>
-          <dt className="uppercase tracking-[0.12em] text-muted/60">p95</dt>
+          <dt className="uppercase tracking-[0.12em] text-muted/60">{t("p95")}</dt>
           <dd
             className={`mt-0.5 text-[12px] ${
               data.p95Pct >= 0 ? "text-up" : "text-down"
@@ -289,7 +292,7 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
 
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[10px] text-muted">
         <span>
-          prob. positivo{" "}
+          {t("prob. positivo")}{" "}
           <span
             className={
               data.probProfitPct >= 50 ? "text-up" : "text-down"
@@ -299,7 +302,7 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
           </span>
         </span>
         <span>
-          dd mediano{" "}
+          {t("dd mediano")}{" "}
           <span className="text-ink/80">
             {formatNumber(data.medianMaxDrawdownPct)}%
           </span>
@@ -307,8 +310,7 @@ function MonteCarloBlock({ data }: { data: MonteCarloResult | null }) {
       </div>
 
       <p className="mt-3 text-[10px] leading-relaxed text-muted/60">
-        Remuestrea las operaciones al azar para medir cuánto depende el
-        resultado del orden en que ocurrieron.
+        {t("Remuestrea las operaciones al azar para medir cuánto depende el resultado del orden en que ocurrieron.")}
       </p>
     </div>
   );

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useT } from "@/components/I18nProvider";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
+  const t = useT();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,12 +18,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
     setError(null);
 
     if (password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("Las contraseñas no coinciden."));
       return;
     }
 
     if (password.length < 8) {
-      setError("La contraseña necesita al menos 8 caracteres.");
+      setError(t("La contraseña necesita al menos 8 caracteres."));
       return;
     }
 
@@ -36,14 +38,18 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
       const data = await response.json();
       if (!response.ok || !data.ok) {
-        setError(data.error ?? "No se pudo cambiar la contraseña.");
+        setError(
+          data.error
+            ? t(data.error)
+            : t("No se pudo cambiar la contraseña."),
+        );
         return;
       }
 
       router.replace("/lab");
       router.refresh();
     } catch {
-      setError("No hay conexión con el servidor. Inténtalo de nuevo.");
+      setError(t("No hay conexión con el servidor. Inténtalo de nuevo."));
     } finally {
       setBusy(false);
     }
@@ -54,9 +60,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <label className="flex flex-col gap-1.5">
         <span className="flex items-baseline justify-between gap-3">
           <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-            nueva contraseña
+            {t("nueva contraseña")}
           </span>
-          <span className="text-[10px] text-muted/70">Mínimo 8 caracteres</span>
+          <span className="text-[10px] text-muted/70">{t("Mínimo 8 caracteres")}</span>
         </span>
         <input
           type="password"
@@ -72,7 +78,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
       <label className="flex flex-col gap-1.5">
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-          repetir contraseña
+          {t("repetir contraseña")}
         </span>
         <input
           type="password"
@@ -100,14 +106,14 @@ export function ResetPasswordForm({ token }: { token: string }) {
         disabled={busy}
         className="mt-1 rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? "Guardando…" : "Cambiar contraseña y entrar"}
+        {busy ? t("Guardando…") : t("Cambiar contraseña y entrar")}
       </button>
 
       <Link
         href="/recuperar"
         className="text-center text-[11.5px] text-muted transition hover:text-ink"
       >
-        Pedir otro enlace
+        {t("Pedir otro enlace")}
       </Link>
     </form>
   );
