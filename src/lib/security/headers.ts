@@ -38,6 +38,8 @@ export const HSTS_HEADER =
 export interface CspOptions {
   /** En desarrollo React/Next necesitan eval y el HMR usa WebSockets. */
   dev?: boolean;
+  /** Solo en HTTPS: en HTTP local/escritorio no debe forzar upgrades. */
+  https?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ export interface CspOptions {
  * público de Binance que usa el dashboard; el resto de datos de mercado pasa
  * por nuestras API routes.
  */
-export function buildCsp({ dev = false }: CspOptions = {}): string {
+export function buildCsp({ dev = false, https = false }: CspOptions = {}): string {
   const scriptSrc = dev
     ? "'self' 'unsafe-inline' 'unsafe-eval'"
     : "'self' 'unsafe-inline'";
@@ -69,7 +71,7 @@ export function buildCsp({ dev = false }: CspOptions = {}): string {
     "form-action 'self'",
     "frame-ancestors 'none'",
     "manifest-src 'self'",
-    dev ? "" : "upgrade-insecure-requests",
+    !dev && https ? "upgrade-insecure-requests" : "",
   ]
     .filter(Boolean)
     .join("; ");

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AiOperatorPanel } from "@/components/AiOperatorPanel";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
 import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
+import { ExplainResult } from "@/components/ExplainResult";
+import { RigorPanel } from "@/components/RigorPanel";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { FieldHelp } from "@/components/FieldHelp";
 import { OptimizePanel } from "@/components/OptimizePanel";
@@ -29,6 +31,8 @@ import type {
 } from "@/lib/strategy/schema";
 import { validateStrategy } from "@/lib/strategy/schema";
 import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
+import { LAB_DRAFT_KEY } from "@/lib/strategy/draft";
+import { downloadStrategyJson, parseStrategyImport } from "@/lib/strategy/transfer";
 import {
   INDICATOR_CATEGORIES,
   INDICATOR_META,
@@ -39,8 +43,6 @@ import {
 } from "@/lib/strategy/indicator-meta";
 import { HELP } from "@/lib/ui/help";
 import { useT } from "@/components/I18nProvider";
-
-const DRAFT_KEY = "oryon:lab-draft";
 
 const MARKETS = [
   { value: "crypto", label: "Cripto" },
@@ -106,7 +108,7 @@ interface SavedState {
 interface StrategyLabProps {
   initialStrategy?: Strategy;
   initialSaved?: SavedState | null;
-  /** Sin sesión se puede editar y calcular, pero no guardar ni usar la IA. */
+  /** Sin sesiÃ³n se puede editar y calcular, pero no guardar ni usar la IA. */
   authenticated: boolean;
 }
 
@@ -122,6 +124,7 @@ export function StrategyLab({
   const [bars, setBars] = useState(1_500);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
   const [result, setResult] = useState<LabResult | null>(null);
+  const [trials, setTrials] = useState(1);
   const [plan, setPlan] = useState<AiChartPlan | null>(null);
   const [robustness, setRobustness] = useState<RobustnessState | null>(null);
   const runToken = useRef(0);
@@ -147,24 +150,25 @@ export function StrategyLab({
   >("idle");
   const draftReady = useRef(false);
   const restoringDraft = useRef<string | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
 
   const dirty = saved !== null && savedSnapshot !== JSON.stringify(strategy);
 
   /**
    * El borrador vive en sessionStorage para sobrevivir al viaje a /login y
-   * volver: quien prueba el laboratorio sin cuenta no pierde lo que escribió
-   * cuando decide entrar para guardarlo. Se restaura una sola vez, después de
+   * volver: quien prueba el laboratorio sin cuenta no pierde lo que escribiÃ³
+   * cuando decide entrar para guardarlo. Se restaura una sola vez, despuÃ©s de
    * hidratar, para que el HTML del servidor y el del cliente coincidan.
    */
   useEffect(() => {
     if (!initialSaved) {
       try {
-        const raw = window.sessionStorage.getItem(DRAFT_KEY);
+        const raw = window.sessionStorage.getItem(LAB_DRAFT_KEY);
         if (raw) {
           const validation = validateStrategy(JSON.parse(raw));
           if (validation.ok) {
             restoringDraft.current = JSON.stringify(validation.strategy);
-            // eslint-disable-next-line react-hooks/set-state-in-effect -- restauración única tras hidratar
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- restauraciÃ³n Ãºnica tras hidratar
             setStrategy(validation.strategy);
           }
         }
@@ -181,8 +185,8 @@ export function StrategyLab({
 
     const snapshot = JSON.stringify(strategy);
 
-    // Espera a que el borrador restaurado llegue al estado: si escribiéramos
-    // en el primer render, el preset pisaría el borrador antes de restaurarlo.
+    // Espera a que el borrador restaurado llegue al estado: si escribiÃ©ramos
+    // en el primer render, el preset pisarÃ­a el borrador antes de restaurarlo.
     if (restoringDraft.current !== null) {
       if (restoringDraft.current !== snapshot) return;
       restoringDraft.current = null;
@@ -190,9 +194,9 @@ export function StrategyLab({
 
     try {
       if (saved) {
-        window.sessionStorage.removeItem(DRAFT_KEY);
+        window.sessionStorage.removeItem(LAB_DRAFT_KEY);
       } else {
-        window.sessionStorage.setItem(DRAFT_KEY, snapshot);
+        window.sessionStorage.setItem(LAB_DRAFT_KEY, snapshot);
       }
     } catch {
       // Si el navegador bloquea sessionStorage, el editor sigue funcionando.
@@ -309,9 +313,9 @@ export function StrategyLab({
   };
 
   /**
-   * Cualquier cambio en el activo, la temporalidad o la definición deja el
-   * resultado anterior fuera de contexto: mejor vaciarlo que enseñar un
-   * gráfico que ya no corresponde a lo que hay en el formulario.
+   * Cualquier cambio en el activo, la temporalidad o la definiciÃ³n deja el
+   * resultado anterior fuera de contexto: mejor vaciarlo que enseÃ±ar un
+   * grÃ¡fico que ya no corresponde a lo que hay en el formulario.
    */
   const invalidateRun = () => {
     setResult(null);
@@ -336,6 +340,28 @@ export function StrategyLab({
   const changeTimeframe = (timeframe: Strategy["timeframe"]) => {
     setStrategy((current) => ({ ...current, timeframe }));
     invalidateRun();
+  };
+
+  const importFile = async (file?: File) => {
+    if (!file) return;
+
+    try {
+      const parsed = parseStrategyImport(JSON.parse(await file.text()));
+      if (!parsed.ok) {
+        setError(t("La estrategia importada no es válida."));
+        setIssues(parsed.errors);
+        return;
+      }
+
+      setStrategy(cloneStrategy(parsed.strategy));
+      invalidateRun();
+      setSaveMessage("");
+    } catch {
+      setError(t("El archivo no es JSON válido."));
+      setIssues([]);
+    } finally {
+      if (importRef.current) importRef.current.value = "";
+    }
   };
 
   const loadPreset = (name: string) => {
@@ -364,7 +390,7 @@ export function StrategyLab({
       const response = await fetch("/api/backtest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy, bars, dataSource }),
+        body: JSON.stringify({ strategy, bars, dataSource, trials }),
       });
 
       const data = await response.json();
@@ -372,7 +398,7 @@ export function StrategyLab({
       const wait = retryAfterSeconds(response);
       if (wait !== null) {
         retry.start(wait);
-        setError(t("Has lanzado muchos cálculos seguidos."));
+        setError(t("Has lanzado muchos cÃ¡lculos seguidos."));
         setIssues([]);
         setResult(null);
         setRobustness(null);
@@ -546,7 +572,7 @@ export function StrategyLab({
     <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       {!authenticated && <AnonymousBanner />}
 
-      {/* Panel de configuración */}
+      {/* Panel de configuraciÃ³n */}
       <aside className="flex flex-col gap-4">
         <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
           <div className="p-5">
@@ -578,6 +604,31 @@ export function StrategyLab({
                 </option>
               ))}
             </select>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <input
+                ref={importRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(event) => void importFile(event.target.files?.[0])}
+              />
+              <button
+                type="button"
+                onClick={() => importRef.current?.click()}
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Importar JSON")}
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadStrategyJson(strategy)}
+                className="rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Exportar JSON")}
+              </button>
+            </div>
+
             <p className="mt-3 text-[12px] leading-[1.7] text-muted">
               {t(strategy.description)}
             </p>
@@ -588,7 +639,7 @@ export function StrategyLab({
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-accent/35 bg-accent/[0.04] px-4 py-2 text-[12px] font-medium text-accent transition hover:border-accent/60 hover:bg-accent/[0.08]"
               >
                 <span aria-hidden="true" className="text-[13px] leading-none">
-                  ✦
+                  âœ¦
                 </span>
                 {t("Proponer con IA")}
               </button>
@@ -598,7 +649,7 @@ export function StrategyLab({
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[12px] font-medium text-muted transition hover:border-accent/40 hover:text-accent"
               >
                 <span aria-hidden="true" className="text-[13px] leading-none">
-                  ✦
+                  âœ¦
                 </span>
                 {t("Entrar para usar la IA")}
               </Link>
@@ -608,7 +659,7 @@ export function StrategyLab({
                 href={`/strategies/${saved.strategyId}`}
                 className="mt-2 inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-accent transition hover:underline"
               >
-                {t("ver historial →")}
+                {t("ver historial â†’")}
               </Link>
             )}
           </div>
@@ -659,7 +710,7 @@ export function StrategyLab({
               onChange={changeSymbol}
             />
 
-            <Field label={t("Dirección")} help={HELP.lab.direction} className="mt-2">
+            <Field label={t("DirecciÃ³n")} help={HELP.lab.direction} className="mt-2">
               <select
                 value={strategy.direction}
                 onChange={(event) =>
@@ -688,10 +739,10 @@ export function StrategyLab({
                 className="mt-0.5 h-3.5 w-3.5 accent-[#1c4a3a]"
               />
               <span className="flex flex-wrap items-center gap-1.5">
-                {t("Revertir en señal contraria")}
+                {t("Revertir en seÃ±al contraria")}
                 <FieldHelp
                   text={HELP.lab.reverse}
-                  label={t("Qué es revertir en señal contraria")}
+                  label={t("QuÃ© es revertir en seÃ±al contraria")}
                 />
               </span>
             </label>
@@ -702,7 +753,7 @@ export function StrategyLab({
               <p>{t("Indicadores")}</p>
               <FieldHelp
                 text={HELP.lab.indicators}
-                label={t("Qué son los indicadores y el periodo")}
+                label={t("QuÃ© son los indicadores y el periodo")}
               />
             </div>
 
@@ -724,7 +775,7 @@ export function StrategyLab({
                     >
                       <div className="flex items-center gap-2">
                         <span
-                          title={`${indicator.id} · ${meta.description}`}
+                          title={`${indicator.id} Â· ${meta.description}`}
                           className="min-w-0 flex-1 truncate font-mono text-[11px] tracking-wide text-ink/75"
                         >
                           {indicatorLabel(indicator)}
@@ -735,7 +786,7 @@ export function StrategyLab({
                           className="shrink-0 px-0.5 text-[13px] leading-none text-muted/60 transition hover:text-down"
                           aria-label={`Eliminar indicador ${indicator.id}`}
                         >
-                          ×
+                          Ã—
                         </button>
                       </div>
 
@@ -816,7 +867,7 @@ export function StrategyLab({
 
                         {fields.multiplier ? (
                           <label className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted/70">
-                            ×
+                            Ã—
                             <input
                               type="number"
                               min={0.1}
@@ -853,9 +904,9 @@ export function StrategyLab({
                 if (kind) addIndicator(kind);
               }}
               className="field mt-3"
-              aria-label={t("Añadir indicador")}
+              aria-label={t("AÃ±adir indicador")}
             >
-              <option value="">{t("+ añadir indicador…")}</option>
+              <option value="">{t("+ aÃ±adir indicadorâ€¦")}</option>
               {INDICATOR_CATEGORIES.map((category) => (
                 <optgroup key={category.id} label={t(category.label)}>
                   {Object.values(INDICATOR_META)
@@ -874,13 +925,13 @@ export function StrategyLab({
             <p className={SECTION_TITLE}>{t("Riesgo y costes")}</p>
 
             <div className="grid grid-cols-2 gap-2">
-              <Field label={t("Tamaño (%)")} help={HELP.lab.positionSize}>
+              <Field label={t("TamaÃ±o (%)")} help={HELP.lab.positionSize}>
                 <NumberInput
                   value={strategy.risk.positionSizePct}
                   onChange={(value) => updateRisk("positionSizePct", value ?? 100)}
                 />
               </Field>
-              <Field label={t("Velas máx.")} help={HELP.lab.maxBars}>
+              <Field label={t("Velas mÃ¡x.")} help={HELP.lab.maxBars}>
                 <NumberInput
                   value={strategy.risk.maxBarsInTrade}
                   onChange={(value) => updateRisk("maxBarsInTrade", value)}
@@ -895,7 +946,7 @@ export function StrategyLab({
                 {t("Stop loss")}
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <Field label={t("Patrón")} help={HELP.lab.stopMode}>
+                <Field label={t("PatrÃ³n")} help={HELP.lab.stopMode}>
                   <select
                     className="field"
                     value={strategy.risk.stopLossMode}
@@ -908,7 +959,7 @@ export function StrategyLab({
                   >
                     <option value="percent">{t("Porcentaje")}</option>
                     <option value="atr">{t("ATR (volatilidad)")}</option>
-                    <option value="swing">{t("Swing (mínimo/máximo)")}</option>
+                    <option value="swing">{t("Swing (mÃ­nimo/mÃ¡ximo)")}</option>
                     <option value="none">{t("Sin stop")}</option>
                   </select>
                 </Field>
@@ -934,7 +985,7 @@ export function StrategyLab({
                         integer
                       />
                     </Field>
-                    <Field label={t("Múltiplo ATR")} help={HELP.lab.stopAtr}>
+                    <Field label={t("MÃºltiplo ATR")} help={HELP.lab.stopAtr}>
                       <NumberInput
                         value={strategy.risk.stopLossAtrMultiple}
                         onChange={(value) =>
@@ -975,7 +1026,7 @@ export function StrategyLab({
                 {t("Take profit")}
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <Field label={t("Patrón")} help={HELP.lab.takeMode}>
+                <Field label={t("PatrÃ³n")} help={HELP.lab.takeMode}>
                   <select
                     className="field"
                     value={strategy.risk.takeProfitMode}
@@ -988,7 +1039,7 @@ export function StrategyLab({
                   >
                     <option value="percent">{t("Porcentaje")}</option>
                     <option value="atr">{t("ATR (volatilidad)")}</option>
-                    <option value="swing">{t("Swing (máximo/mínimo)")}</option>
+                    <option value="swing">{t("Swing (mÃ¡ximo/mÃ­nimo)")}</option>
                     <option value="none">{t("Sin objetivo")}</option>
                   </select>
                 </Field>
@@ -1014,7 +1065,7 @@ export function StrategyLab({
                         integer
                       />
                     </Field>
-                    <Field label={t("Múltiplo ATR")} help={HELP.lab.takeAtr}>
+                    <Field label={t("MÃºltiplo ATR")} help={HELP.lab.takeAtr}>
                       <NumberInput
                         value={strategy.risk.takeProfitAtrMultiple}
                         onChange={(value) =>
@@ -1102,7 +1153,7 @@ export function StrategyLab({
                         integer
                       />
                     </Field>
-                    <Field label={t("Múltiplo ATR")} help={HELP.lab.trailingMode}>
+                    <Field label={t("MÃºltiplo ATR")} help={HELP.lab.trailingMode}>
                       <NumberInput
                         value={strategy.risk.trailingAtrMultiple}
                         onChange={(value) =>
@@ -1127,7 +1178,7 @@ export function StrategyLab({
                     {t("Mover el stop a la entrada (breakeven)")}
                     <FieldHelp
                       text={HELP.lab.breakeven}
-                      label={t("Qué es el breakeven")}
+                      label={t("QuÃ© es el breakeven")}
                     />
                   </span>
                 </label>
@@ -1172,8 +1223,8 @@ export function StrategyLab({
                   <span className="flex items-center gap-1.5 text-[12px] leading-snug text-ink/85">
                     {t("Arrastrar el objetivo (trailing take profit)")}
                     <FieldHelp
-                      text={t("Cuando la operación va a favor, el objetivo se aleja del precio para capturar más beneficio. Solo se mueve a favor, nunca se acerca.")}
-                      label={t("Qué es el trailing take profit")}
+                      text={t("Cuando la operaciÃ³n va a favor, el objetivo se aleja del precio para capturar mÃ¡s beneficio. Solo se mueve a favor, nunca se acerca.")}
+                      label={t("QuÃ© es el trailing take profit")}
                     />
                   </span>
                 </label>
@@ -1253,7 +1304,7 @@ export function StrategyLab({
                           />
                         </Field>
                         <Field
-                          label={t("Múltiplo ATR")}
+                          label={t("MÃºltiplo ATR")}
                           help={HELP.lab.trailingMode}
                         >
                           <NumberInput
@@ -1284,7 +1335,7 @@ export function StrategyLab({
                   step={0.001}
                 />
               </Field>
-              <Field label={t("Comisión %")} help={HELP.lab.commission}>
+              <Field label={t("ComisiÃ³n %")} help={HELP.lab.commission}>
                 <NumberInput
                   value={strategy.costs.commissionPct}
                   onChange={(value) => updateCost("commissionPct", value ?? 0)}
@@ -1306,7 +1357,7 @@ export function StrategyLab({
               <p>{t("Datos")}</p>
               <FieldHelp
                 text={`${HELP.lab.dataReal} ${HELP.lab.dataSynthetic}`}
-                label={t("Qué son los datos reales y sintéticos")}
+                label={t("QuÃ© son los datos reales y sintÃ©ticos")}
               />
             </div>
             <div className="mb-4 flex overflow-hidden rounded-full border border-line">
@@ -1321,7 +1372,7 @@ export function StrategyLab({
                       : "bg-surface text-muted hover:text-ink"
                   }`}
                 >
-                  {source === "real" ? t("Reales") : t("Sintéticos")}
+                  {source === "real" ? t("Reales") : t("SintÃ©ticos")}
                 </button>
               ))}
             </div>
@@ -1340,6 +1391,23 @@ export function StrategyLab({
               </select>
             </Field>
 
+            <div className="mt-3">
+              <Field
+                label={t("Pruebas realizadas")}
+                help={t(
+                  "Número de configuraciones que has probado. Se usa para deflactar el Sharpe y no autoengañarte.",
+                )}
+              >
+                <NumberInput
+                  value={trials}
+                  onChange={(value) =>
+                    setTrials(Math.min(10_000, Math.max(1, Math.trunc(value ?? 1))))
+                  }
+                  integer
+                />
+              </Field>
+            </div>
+
             <button
               type="button"
               onClick={run}
@@ -1349,12 +1417,12 @@ export function StrategyLab({
               {retry.active
                 ? `${t("Espera")} ${retry.remaining} s`
                 : loading
-                  ? t("Ejecutando…")
+                  ? t("Ejecutandoâ€¦")
                   : t("Ejecutar backtest")}
             </button>
 
             <p className="mt-3 text-[11px] leading-[1.7] text-muted">
-              {t("Con «Reales» se usan velas de Binance o Yahoo Finance. Si el proveedor falla, el aviso del resultado lo indica.")}
+              {t("Con Â«RealesÂ» se usan velas de Binance o Yahoo Finance. Si el proveedor falla, el aviso del resultado lo indica.")}
             </p>
           </div>
 
@@ -1366,7 +1434,7 @@ export function StrategyLab({
             {!authenticated ? (
               <>
                 <p className="text-[11px] leading-[1.7] text-muted">
-                  {t("Inicia sesión para guardar versiones y conservar el historial. El backtest y los análisis funcionan sin cuenta.")}
+                  {t("Inicia sesiÃ³n para guardar versiones y conservar el historial. El backtest y los anÃ¡lisis funcionan sin cuenta.")}
                 </p>
                 <Link
                   href="/login?next=/lab"
@@ -1382,14 +1450,14 @@ export function StrategyLab({
                   <span className="font-mono text-ink/80">
                     {t("v")}{saved.version}
                   </span>
-                  {t(". Los backtests de esta versión se registran solos.")}
+                  {t(". Los backtests de esta versiÃ³n se registran solos.")}
                 </p>
                 <button
                   type="button"
                   onClick={openSave}
                   className="mt-3 w-full rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
                 >
-                  {t("Guardar nueva versión")}
+                  {t("Guardar nueva versiÃ³n")}
                 </button>
               </>
             ) : (
@@ -1414,7 +1482,7 @@ export function StrategyLab({
                     {t("Nombre")}
                     <FieldHelp
                       text={HELP.lab.saveName}
-                      label={t("Qué es el nombre de la estrategia")}
+                      label={t("QuÃ© es el nombre de la estrategia")}
                     />
                   </span>
                   <input
@@ -1426,10 +1494,10 @@ export function StrategyLab({
                 </label>
                 <label className="mt-2.5 block text-[10px] uppercase tracking-[0.14em] text-muted">
                   <span className="mb-1.5 flex items-center gap-1.5">
-                    {t("Nota de la versión")}
+                    {t("Nota de la versiÃ³n")}
                     <FieldHelp
                       text={HELP.lab.saveNote}
-                      label={t("Qué es la nota de la versión")}
+                      label={t("QuÃ© es la nota de la versiÃ³n")}
                     />
                   </span>
                   <textarea
@@ -1437,7 +1505,7 @@ export function StrategyLab({
                     onChange={(event) => setSaveMessage(event.target.value)}
                     rows={2}
                     maxLength={500}
-                    placeholder={t("Qué cambiaste y por qué")}
+                    placeholder={t("QuÃ© cambiaste y por quÃ©")}
                     className="field mt-1.5 resize-none text-[12px]"
                   />
                 </label>
@@ -1463,7 +1531,7 @@ export function StrategyLab({
                     className="flex-1 rounded-full bg-accent px-3 py-1.5 text-[11px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
                   >
                     {saving
-                      ? t("Guardando…")
+                      ? t("Guardandoâ€¦")
                       : saved
                         ? `${t("Guardar")} v${saved.version + 1}`
                         : t("Guardar")}
@@ -1492,7 +1560,7 @@ export function StrategyLab({
                 {t("Exportar a MQL5")}
               </button>
               <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
-                {t("Genera un expert advisor desde esta definición.")}
+                {t("Genera un expert advisor desde esta definiciÃ³n.")}
               </p>
             </div>
           </div>
@@ -1531,8 +1599,8 @@ export function StrategyLab({
                   }`}
                 />
                 {result.dataSource === "real"
-                  ? `${t("datos reales")} · ${result.provider}`
-                  : t("datos sintéticos")}
+                  ? `${t("datos reales")} Â· ${result.provider}`
+                  : t("datos sintÃ©ticos")}
               </span>
               {runRecord !== "idle" && (
                 <span
@@ -1545,14 +1613,14 @@ export function StrategyLab({
                   }`}
                 >
                   {runRecord === "saving"
-                    ? t("registrando…")
+                    ? t("registrandoâ€¦")
                     : runRecord === "saved"
-                      ? t("ejecución registrada")
+                      ? t("ejecuciÃ³n registrada")
                       : t("no registrada")}
                 </span>
               )}
               <span className="font-mono text-[10px] text-muted">
-                {result.symbol} · {result.timeframe} ·{" "}
+                {result.symbol} Â· {result.timeframe} Â·{" "}
                 {result.barsUsed.toLocaleString("es-ES")} {t("velas")}
               </span>
             </div>
@@ -1572,7 +1640,7 @@ export function StrategyLab({
                 tone={metrics.netProfitPct >= 0 ? "up" : "down"}
               />
               <Metric
-                label={t("Drawdown máx.")}
+                label={t("Drawdown mÃ¡x.")}
                 value={`${formatNumber(metrics.maxDrawdownPct)}%`}
                 tone="down"
               />
@@ -1585,7 +1653,7 @@ export function StrategyLab({
                 label={t("Profit factor")}
                 value={
                   metrics.profitFactor === null
-                    ? "—"
+                    ? "â€”"
                     : formatNumber(metrics.profitFactor)
                 }
               />
@@ -1593,7 +1661,7 @@ export function StrategyLab({
                 label={t("Sharpe")}
                 value={
                   metrics.sharpe === null
-                    ? "—"
+                    ? "â€”"
                     : formatNumber(metrics.sharpe)
                 }
               />
@@ -1603,7 +1671,7 @@ export function StrategyLab({
                 tone={metrics.expectancyPct >= 0 ? "up" : "down"}
               />
               <Metric
-                label={t("Exposición")}
+                label={t("ExposiciÃ³n")}
                 value={`${formatNumber(metrics.exposurePct, 1)}%`}
               />
               <Metric
@@ -1611,16 +1679,55 @@ export function StrategyLab({
                 value={formatNumber(metrics.totalCosts)}
                 hint={t("unidades")}
               />
+              <Metric
+                label={t("Buy & hold")}
+                value={
+                  metrics.benchmark
+                    ? formatPct(metrics.benchmark.returnPct)
+                    : "—"
+                }
+                tone={
+                  metrics.benchmark && metrics.benchmark.returnPct >= 0
+                    ? "up"
+                    : "down"
+                }
+              />
+              <Metric
+                label={t("Diferencia")}
+                value={
+                  metrics.benchmark
+                    ? formatPct(metrics.netProfitPct - metrics.benchmark.returnPct)
+                    : "—"
+                }
+                tone={
+                  !metrics.benchmark ||
+                  metrics.netProfitPct - metrics.benchmark.returnPct >= 0
+                    ? "up"
+                    : "down"
+                }
+              />
             </section>
+
+            <ExplainResult result={result} />
 
             <ResultChart
               candles={result.candles}
               trades={result.trades}
               equityCurve={result.equityCurve}
+              benchmarkCurve={result.benchmarkEquityCurve}
               initialEquity={result.initialEquity}
               symbol={result.symbol}
               timeframe={result.timeframe}
               plan={plan}
+            />
+
+            <RigorPanel
+              statistics={metrics.statistics}
+              benchmark={metrics.benchmark}
+              strategyReturnPct={metrics.netProfitPct}
+              samples={metrics.barsInTest}
+              trials={trials}
+              onTrialsChange={setTrials}
             />
 
             <AiOperatorPanel
@@ -1665,7 +1772,7 @@ export function StrategyLab({
                           colSpan={7}
                           className="px-5 py-8 text-center text-muted"
                         >
-                          {t("La estrategia no generó operaciones en esta muestra.")}
+                          {t("La estrategia no generÃ³ operaciones en esta muestra.")}
                         </td>
                       </tr>
                     ) : (
@@ -1730,7 +1837,7 @@ export function StrategyLab({
               {t("Ajusta y ejecuta")}
             </h2>
             <p className="mt-4 max-w-sm text-[13px] leading-[1.75] text-muted">
-              {t("El motor evaluará cada vela con las condiciones de la izquierda y devolverá métricas, curva de equity y operaciones.")}
+              {t("El motor evaluarÃ¡ cada vela con las condiciones de la izquierda y devolverÃ¡ mÃ©tricas, curva de equity y operaciones.")}
             </p>
           </section>
         )}
@@ -1748,39 +1855,39 @@ export function StrategyLab({
                 <h3>{t("Constructor de reglas")}</h3>
                 <FieldHelp
                   text={HELP.lab.conditions}
-                  label={t("Cómo se leen las condiciones")}
+                  label={t("CÃ³mo se leen las condiciones")}
                 />
               </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-              {t("Combina condiciones con Y / O. Las salidas son opcionales: si no defines ninguna, la posición se cierra por stop, objetivo o tiempo.")}
+              {t("Combina condiciones con Y / O. Las salidas son opcionales: si no defines ninguna, la posiciÃ³n se cierra por stop, objetivo o tiempo.")}
             </p>
           </div>
 
           <div className="grid gap-3">
             <ConditionEditor
               title={t("Entrada en largo")}
-              hint={t("cuándo abrir")}
+              hint={t("cuÃ¡ndo abrir")}
               group={strategy.entry.long}
               indicators={strategy.indicators}
               onChange={(group) => setGroup("entry", "long", group)}
             />
             <ConditionEditor
               title={t("Entrada en corto")}
-              hint={t("cuándo abrir")}
+              hint={t("cuÃ¡ndo abrir")}
               group={strategy.entry.short}
               indicators={strategy.indicators}
               onChange={(group) => setGroup("entry", "short", group)}
             />
             <ConditionEditor
               title={t("Salida en largo")}
-              hint={t("cuándo cerrar")}
+              hint={t("cuÃ¡ndo cerrar")}
               group={strategy.exit.long}
               indicators={strategy.indicators}
               onChange={(group) => setGroup("exit", "long", group)}
             />
             <ConditionEditor
               title={t("Salida en corto")}
-              hint={t("cuándo cerrar")}
+              hint={t("cuÃ¡ndo cerrar")}
               group={strategy.exit.short}
               indicators={strategy.indicators}
               onChange={(group) => setGroup("exit", "short", group)}
@@ -1814,9 +1921,9 @@ function AnonymousBanner() {
           {t("sin cuenta")}
         </span>
         <span aria-hidden="true" className="mx-2 text-line">
-          ·
+          Â·
         </span>
-        {t("Puedes editar y ejecutar backtests. Guardar, la IA y el historial piden sesión; el borrador se queda en esta pestaña.")}
+        {t("Puedes editar y ejecutar backtests. Guardar, la IA y el historial piden sesiÃ³n; el borrador se queda en esta pestaÃ±a.")}
       </p>
       <Link
         href="/login?next=/lab"
@@ -1867,7 +1974,7 @@ function SymbolPicker({
 
   return (
     <div className="mt-2 flex flex-col gap-2">
-      <Field label={t("Símbolo")} help={HELP.lab.symbol}>
+      <Field label={t("SÃ­mbolo")} help={HELP.lab.symbol}>
         <select
           value={custom ? "__custom" : value}
           onChange={(event) => {
@@ -1890,7 +1997,7 @@ function SymbolPicker({
               {symbol}
             </option>
           ))}
-          <option value="__custom">{t("Otro símbolo…")}</option>
+          <option value="__custom">{t("Otro sÃ­mboloâ€¦")}</option>
         </select>
       </Field>
 
@@ -1906,7 +2013,7 @@ function SymbolPicker({
             market === "crypto" ? t("p. ej. MATICUSDT") : t("p. ej. EURJPY")
           }
           maxLength={20}
-          aria-label={t("Símbolo personalizado")}
+          aria-label={t("SÃ­mbolo personalizado")}
           className="field font-mono"
         />
       ) : null}
@@ -1914,7 +2021,7 @@ function SymbolPicker({
       <p className="text-[10px] leading-relaxed text-muted/70">
         {market === "crypto"
           ? t("Binance: el par debe existir en el exchange.")
-          : t("Forex y metales vía Yahoo Finance.")}
+          : t("Forex y metales vÃ­a Yahoo Finance.")}
       </p>
     </div>
   );
@@ -1937,9 +2044,9 @@ function Field({
     <label className={`flex h-full flex-col ${className}`}>
       <span className="mb-1.5 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-muted/80">
         {label}
-        {help ? <FieldHelp text={help} label={`${t("Qué es")} ${label}`} /> : null}
+        {help ? <FieldHelp text={help} label={`${t("QuÃ© es")} ${label}`} /> : null}
       </span>
-      {/* En una fila, las etiquetas pueden ocupar una o dos líneas. Empujar el
+      {/* En una fila, las etiquetas pueden ocupar una o dos lÃ­neas. Empujar el
           control al fondo mantiene todos los campos alineados. */}
       <div className="mt-auto">{children}</div>
     </label>
@@ -1964,7 +2071,7 @@ function NumberInput({
       type="number"
       step={integer ? 1 : step}
       value={value ?? ""}
-      placeholder={nullable ? "—" : undefined}
+      placeholder={nullable ? "â€”" : undefined}
       onChange={(event) => {
         const raw = event.target.value;
         if (raw === "") {

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { DeployDialog } from "@/components/DeployDialog";
 import { Nav } from "@/components/Nav";
+import { StrategyTransferActions } from "@/components/StrategyTransferActions";
 import { TesterPanel } from "@/components/TesterPanel";
 import { requireUser } from "@/lib/auth/session";
 import {
@@ -104,6 +105,13 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               {t("Comparar ejecuciones")}
             </Link>
           )}
+          <StrategyTransferActions
+            strategyId={strategy.id}
+            versions={strategy.versions.map((version) => ({
+              id: version.id,
+              version: version.version,
+            }))}
+          />
           <DeleteStrategyButton
             strategyId={strategy.id}
             name={t(strategy.name)}

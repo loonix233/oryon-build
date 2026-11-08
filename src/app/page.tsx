@@ -82,8 +82,14 @@ async function HomeContent() {
                   {t("Abrir el laboratorio")}
                 </Link>
                 <Link
-                  href="/strategies"
+                  href="/empezar"
                   className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
+                >
+                  {t("Empezar en 5 pasos")}
+                </Link>
+                <Link
+                  href="/strategies"
+                  className="text-[12px] text-muted underline decoration-line underline-offset-4 transition hover:text-ink"
                 >
                   {t("Ver estrategias")}
                 </Link>

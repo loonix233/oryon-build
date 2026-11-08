@@ -59,6 +59,13 @@ export interface WalkForwardOptimizeResult {
   compoundedBaselinePct: number;
   /** Tramos en los que la reoptimización superó a la estrategia actual. */
   beatsBaselineFolds: number;
+  /**
+   * Proxy de probabilidad de sobreajuste (0..100): porcentaje de tramos de
+   * prueba en los que reoptimizar NO superó a mantener los parámetros base.
+   * No es el CSCV formal (haría falta una matriz de todas las configuraciones),
+   * pero mide lo importante: si el ranking in-sample generaliza o no.
+   */
+  pboProxyPct: number;
 }
 
 function median(values: number[]): number {
@@ -181,6 +188,14 @@ export function walkForwardOptimize(
   const baselineReturns = valid.map(
     (fold) => fold.baselineTest.metrics.netProfitPct,
   );
+  const beatsBaselineFolds = valid.filter(
+    (fold) =>
+      fold.test.metrics.netProfitPct > fold.baselineTest.metrics.netProfitPct,
+  ).length;
+  const pboProxyPct =
+    valid.length > 0
+      ? ((valid.length - beatsBaselineFolds) / valid.length) * 100
+      : 0;
 
   return {
     objective,
@@ -198,10 +213,7 @@ export function walkForwardOptimize(
     compoundedTestPct: compounded(testReturns),
     medianBaselinePct: median(baselineReturns),
     compoundedBaselinePct: compounded(baselineReturns),
-    beatsBaselineFolds: valid.filter(
-      (fold) =>
-        fold.test.metrics.netProfitPct >
-        fold.baselineTest.metrics.netProfitPct,
-    ).length,
+    beatsBaselineFolds,
+    pboProxyPct,
   };
 }

@@ -11,6 +11,7 @@ interface ResultChartProps {
   candles: ChartCandle[];
   trades: Trade[];
   equityCurve: EquityPoint[];
+  benchmarkCurve?: EquityPoint[];
   initialEquity: number;
   symbol: string;
   timeframe: string;
@@ -28,6 +29,7 @@ export function ResultChart({
   candles,
   trades,
   equityCurve,
+  benchmarkCurve,
   initialEquity,
   symbol,
   timeframe,
@@ -73,7 +75,11 @@ export function ResultChart({
           plan={plan}
         />
       ) : (
-        <EquityChart points={equityCurve} initialEquity={initialEquity} />
+        <EquityChart
+          points={equityCurve}
+          initialEquity={initialEquity}
+          benchmark={benchmarkCurve}
+        />
       )}
     </div>
   );

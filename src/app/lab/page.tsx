@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
@@ -38,9 +39,17 @@ export default async function LabPage({
               {t("Constructor y backtest")}
             </h1>
           </div>
-          <p className="max-w-sm text-[12px] leading-[1.75] text-muted">
-            {t("Editar aquí no sobrescribe nada. Con sesión, guardar crea una versión nueva y cada backtest queda registrado en esa versión.")}
-          </p>
+          <div className="flex max-w-sm flex-col gap-2">
+            <p className="text-[12px] leading-[1.75] text-muted">
+              {t("Editar aquí no sobrescribe nada. Con sesión, guardar crea una versión nueva y cada backtest queda registrado en esa versión.")}
+            </p>
+            <Link
+              href="/empezar"
+              className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent transition hover:underline"
+            >
+              {t("¿Primera vez? Empieza en 5 pasos")} →
+            </Link>
+          </div>
         </header>
 
         <PageHelp

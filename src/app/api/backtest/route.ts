@@ -86,6 +86,7 @@ export async function POST(request: Request) {
     strategy?: unknown;
     bars?: unknown;
     dataSource?: unknown;
+    trials?: unknown;
   };
 
   const validation = validateStrategy(payload.strategy);
@@ -106,6 +107,11 @@ export async function POST(request: Request) {
   const dataSource: DataSource =
     payload.dataSource === "synthetic" ? "synthetic" : "real";
 
+  const requestedTrials = Number(payload.trials ?? 1);
+  const trials = Number.isFinite(requestedTrials)
+    ? Math.min(Math.max(Math.trunc(requestedTrials), 1), 10_000)
+    : 1;
+
   const loaded = await loadCandles(
     {
       symbol: strategy.symbol,
@@ -118,12 +124,14 @@ export async function POST(request: Request) {
 
   const result = runBacktest(strategy, loaded.candles, {
     maxTradesReturned: 500,
+    trials,
   });
 
   return Response.json({
     ...result,
     warnings: [...loaded.warnings, ...result.warnings],
     equityCurve: downsample(result.equityCurve, 500),
+    benchmarkEquityCurve: downsample(result.benchmarkEquityCurve, 500),
     candles: downsampleCandles(loaded.candles, MAX_CHART_CANDLES),
     barsUsed: loaded.candles.length,
     dataSource: loaded.source,

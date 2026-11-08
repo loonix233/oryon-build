@@ -1420,6 +1420,20 @@ function WalkForwardResults({
         />
       </div>
 
+      <div className="mt-3 rounded-lg border border-line bg-surface-2/40 px-3 py-2">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70">
+          {t("PBO (proxy walk-forward)")}
+        </p>
+        <p className="mt-0.5 font-mono text-[15px] text-ink">
+          {response.pboProxyPct.toFixed(0)}%
+        </p>
+        <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+          {t(
+            "Porcentaje de tramos en los que reoptimizar no superó a mantener los parámetros actuales. Cuanto más alto, más probable es que el ranking in-sample sea sobreajuste.",
+          )}
+        </p>
+      </div>
+
       <p
         className={`mt-3 rounded-lg border px-3 py-2 text-[11px] leading-relaxed ${
           improved

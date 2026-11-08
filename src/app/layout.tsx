@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { I18nProvider } from "@/components/I18nProvider";
+import { PwaRegister } from "@/components/PwaRegister";
 import { dictionaryFor } from "@/lib/i18n/dictionaries";
 import { getLocale, getT } from "@/lib/i18n/server";
 import "./globals.css";
@@ -25,9 +26,17 @@ const serif = Instrument_Serif({
 // La cabecera lee la cookie de idioma: la ruta espera a la petición.
 export const instant = false;
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#1c4a3a",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    applicationName: "Oryon",
     title: {
       default: "Oryon",
       template: "%s · Oryon",
@@ -35,6 +44,21 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t(
       "Constructor de estrategias con IA y laboratorio de backtesting determinista para forex y cripto.",
     ),
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+      shortcut: "/icon-192.png",
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "Oryon",
+    },
+    formatDetection: { telephone: false },
   };
 }
 
@@ -58,7 +82,8 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col bg-paper font-sans text-ink">
+      <body className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink">
+        <PwaRegister />
         <I18nProvider locale={locale} messages={messages}>
           {children}
         </I18nProvider>

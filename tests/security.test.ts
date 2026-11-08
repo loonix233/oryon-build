@@ -163,7 +163,7 @@ describe("comprobación de origen", () => {
 
 describe("CSP y cabeceras", () => {
   it("la CSP de producción es estricta y no permite eval", () => {
-    const csp = buildCsp();
+    const csp = buildCsp({ https: true });
 
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("script-src-attr 'none'");
@@ -177,10 +177,15 @@ describe("CSP y cabeceras", () => {
   });
 
   it("la CSP de desarrollo permite HMR y eval", () => {
-    const csp = buildCsp({ dev: true });
+    const csp = buildCsp({ dev: true, https: true });
 
     expect(csp).toContain("'unsafe-eval'");
     expect(csp).toContain("ws:");
+    expect(csp).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("no fuerza HTTPS en local/escritorio sobre HTTP", () => {
+    const csp = buildCsp({ https: false });
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
 

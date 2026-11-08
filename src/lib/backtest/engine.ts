@@ -2,7 +2,7 @@ import type { Candle } from "@/lib/market/types";
 import type { Strategy } from "@/lib/strategy/schema";
 import { evaluateGroup } from "@/lib/backtest/evaluate";
 import { computeIndicatorMap } from "@/lib/backtest/indicators";
-import { computeMetrics } from "@/lib/backtest/metrics";
+import { computeBenchmarkMetrics, computeMetrics } from "@/lib/backtest/metrics";
 import {
   atrAt,
   buildExitPlan,
@@ -35,6 +35,46 @@ const DEFAULT_INITIAL_EQUITY = 10_000;
 function costRate(strategy: Strategy): number {
   const { spreadPct, commissionPct, slippagePct } = strategy.costs;
   return (spreadPct + commissionPct + slippagePct) / 100;
+}
+
+/**
+ * Compra en el primer cierre y vende en el último, con los mismos costes de
+ * ida y vuelta. Es la referencia honesta para saber si la estrategia aporta
+ * algo o solo cabalga el mercado.
+ */
+function buildBuyHoldCurve(
+  candles: Candle[],
+  initialEquity: number,
+  rate: number,
+): { curve: EquityPoint[]; finalEquity: number } {
+  if (candles.length === 0) {
+    return { curve: [], finalEquity: initialEquity };
+  }
+
+  const entry = candles[0].close;
+  const invested = initialEquity * (1 - rate);
+  let peak = invested;
+  const curve: EquityPoint[] = [];
+
+  for (const candle of candles) {
+    const equity =
+      entry > 0 ? invested * (candle.close / entry) : invested;
+    peak = Math.max(peak, equity);
+    curve.push({
+      time: candle.time,
+      equity,
+      drawdownPct: peak > 0 ? ((peak - equity) / peak) * 100 : 0,
+    });
+  }
+
+  const finalEquity = (curve[curve.length - 1]?.equity ?? invested) * (1 - rate);
+  const last = curve[curve.length - 1];
+  if (last) {
+    last.equity = finalEquity;
+    last.drawdownPct = peak > 0 ? ((peak - finalEquity) / peak) * 100 : 0;
+  }
+
+  return { curve, finalEquity };
 }
 
 /**
@@ -310,7 +350,19 @@ export function runBacktest(
     market: strategy.market,
     barsInTest: candles.length,
     totalCosts,
+    trials: options.trials,
+    trialVariance: options.trialVariance,
   });
+
+  const buyHold = buildBuyHoldCurve(candles, initialEquity, rate);
+  const benchmark = computeBenchmarkMetrics({
+    equityCurve: buyHold.curve,
+    initialEquity,
+    finalEquity: buyHold.finalEquity,
+    timeframe: strategy.timeframe,
+    market: strategy.market,
+  });
+  metrics.benchmark = benchmark;
 
   return {
     strategyName: strategy.name,
@@ -324,6 +376,8 @@ export function runBacktest(
     metrics,
     trades: trades.slice(-maxTradesReturned),
     equityCurve,
+    benchmarkEquityCurve: buyHold.curve,
+    benchmark,
     warnings,
   };
 }

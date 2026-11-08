@@ -35,6 +35,27 @@ export interface ChartCandle {
   close: number;
 }
 
+/** Comprar y mantener desde la primera hasta la última vela de la muestra. */
+export interface BenchmarkMetrics {
+  returnPct: number;
+  maxDrawdownPct: number;
+  /** Sharpe anualizado, calculado igual que el de la estrategia. */
+  sharpe: number | null;
+  finalEquity: number;
+}
+
+export interface StatisticalMetrics {
+  /** Sharpe por barra, sin anualizar (base del PSR/DSR). */
+  perBarSharpe: number | null;
+  /** Probabilidad 0..1 de que el Sharpe real sea > 0. */
+  probabilisticSharpe: number | null;
+  /** Probabilidad 0..1 tras descontar `trials` pruebas. */
+  deflatedSharpe: number | null;
+  trials: number;
+  skewness: number | null;
+  kurtosis: number | null;
+}
+
 export interface BacktestMetrics {
   totalTrades: number;
   wins: number;
@@ -54,6 +75,9 @@ export interface BacktestMetrics {
   exposurePct: number;
   totalCosts: number;
   barsInTest: number;
+  /** Opcionales: las ejecuciones antiguas guardadas no los tienen. */
+  benchmark?: BenchmarkMetrics;
+  statistics?: StatisticalMetrics;
 }
 
 export interface BacktestResult {
@@ -68,6 +92,9 @@ export interface BacktestResult {
   metrics: BacktestMetrics;
   trades: Trade[];
   equityCurve: EquityPoint[];
+  /** Curva de buy & hold alineada con `equityCurve`. */
+  benchmarkEquityCurve: EquityPoint[];
+  benchmark: BenchmarkMetrics;
   warnings: string[];
 }
 
@@ -75,4 +102,8 @@ export interface BacktestOptions {
   initialEquity?: number;
   /** Número máximo de operaciones devueltas en el resultado. */
   maxTradesReturned?: number;
+  /** Configuraciones probadas antes de llegar a esta (para el DSR). */
+  trials?: number;
+  /** Varianza de los Sharpe de esas pruebas. 1 es conservador. */
+  trialVariance?: number;
 }

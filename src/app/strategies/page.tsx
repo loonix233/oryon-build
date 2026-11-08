@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DeleteAllStrategiesButton } from "@/components/DeleteAllStrategiesButton";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { ImportPresetsButton } from "@/components/ImportPresetsButton";
+import { ImportStrategyButton } from "@/components/ImportStrategyButton";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
@@ -35,12 +36,15 @@ export default async function StrategiesPage() {
               {t("Biblioteca")}
             </h1>
           </div>
-          <Link
-            href="/lab"
-            className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 sm:self-auto"
-          >
-            {t("Crear en el laboratorio")}
-          </Link>
+          <div className="flex flex-wrap items-start gap-2 self-start sm:self-auto">
+            <ImportStrategyButton />
+            <Link
+              href="/lab"
+              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+            >
+              {t("Crear en el laboratorio")}
+            </Link>
+          </div>
         </header>
 
         <PageHelp

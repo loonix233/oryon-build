@@ -114,9 +114,21 @@ model StrategyVersion {
   deployments Deployment[]
   aiProposals AiProposal[]
   testerJobs  TesterJob[]
+  share       StrategyShare?
 
   @@unique([strategyId, version])
   @@index([strategyId, createdAt])
+}
+
+/// Enlace público de solo lectura a una versión concreta. El token que viaja
+/// en la URL no se guarda: solo su SHA-256, igual que las sesiones. Revocar el
+/// enlace borra esta fila y deja de resolver.
+model StrategyShare {
+  id        String          @id @default(cuid())
+  tokenHash String          @unique
+  versionId String          @unique
+  createdAt DateTime        @default(now())
+  version   StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 }
 
 model BacktestRun {

@@ -37,8 +37,16 @@ través de un puente local, siempre empezando en simulación.
   simulación (dry) y, con consentimiento explícito, en modo live
 - Probar el laboratorio sin cuenta; guardar estrategias, usar la IA, consultar
   el historial y operar exige sesión, con cada cuenta aislada del resto
+- Importar y exportar estrategias en JSON y compartir enlaces públicos de solo
+  lectura, sin exponer la cuenta
+- Comparar el backtest con buy & hold y calcular PSR, DSR y un proxy de PBO
+- Empezar con un asistente de 5 pasos, 3 plantillas y una explicación del
+  resultado en lenguaje llano
+- Instalar la app como PWA y usar el dashboard y el monitor de despliegues
+  desde el móvil
 - Gestionar la cuenta en local: cambiar la contraseña, descargar una
-  exportación JSON de todos los datos y borrar la cuenta con confirmación
+  exportación JSON **completa** (estrategias, backtests, despliegues, copy,
+  Telegram, espejo y runner) y borrar la cuenta con confirmación
 
 **No hace todavía:**
 
@@ -100,10 +108,12 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   `local@oryon.local` y esa cuenta interna se elimina. Solo ocurre una vez.
 - **Gestión de cuenta** en `/cuenta`: cambiar la contraseña (pide la actual,
   cierra el resto de sesiones y abre una nueva), descargar un JSON con el
-  usuario, estrategias, versiones, backtests, despliegues, órdenes, eventos,
-  snapshots y propuestas IA (nunca el hash ni las sesiones) y borrar la cuenta
-  escribiendo el correo y la contraseña. El borrado usa las cascadas del
-  esquema: desaparecen estrategias, despliegues, historial y propuestas.
+  usuario, estrategias y versiones, backtests, tester, despliegues, órdenes,
+  eventos, snapshots, propuestas IA, copy, espejo, runner, Telegram y señales.
+  Nunca incluye contraseña, sesiones, claves de IA ni el API hash de Telegram;
+  el JSON indica qué campos se han redactado. El borrado usa las cascadas del
+  esquema: desaparecen estrategias, despliegues, historial, enlaces compartidos
+  y propuestas.
 - **Verificación de correo**: al registrarse se envía un enlace de un solo uso
   (24 h) a `/verificar?token=…`. La cuenta funciona igual mientras no se
   confirme, pero `/cuenta` marca el correo como pendiente y permite reenviar.
@@ -395,6 +405,43 @@ Después de cada backtest, el laboratorio calcula dos comprobaciones:
   semilla fija) para estimar el percentil 5, la mediana, el percentil 95 y la
   probabilidad de acabar en positivo. Mide cuánto depende el resultado del orden
   en que ocurrieron las operaciones.
+
+### Buy & hold y rigor estadístico
+
+El resultado incluye una curva de **buy & hold** con los mismos costes de ida y
+vuelta, para responder a la pregunta incómoda: «¿esto bate a comprar y
+mantener?». La tabla muestra retorno, drawdown y diferencia frente a la
+referencia.
+
+Además, el panel **Rigor estadístico** calcula:
+
+- **PSR** (Probabilistic Sharpe Ratio): probabilidad de que el Sharpe real sea
+  positivo, ajustando por muestra, asimetría y curtosis.
+- **DSR** (Deflated Sharpe Ratio): la misma probabilidad descontando el mejor
+  Sharpe esperable por haber probado `N` configuraciones. El número de pruebas
+  se puede cambiar y el DSR se recalcula sin relanzar el backtest.
+- **PBO (proxy walk-forward)**: en el optimizador, porcentaje de tramos en los
+  que reoptimizar no supera a mantener los parámetros actuales. Es un proxy
+  honesto del CSCV formal: no promete una probabilidad exacta, pero señala
+  cuándo el ranking in-sample no generaliza.
+
+### Compartir e importar estrategias
+
+- **Exportar JSON** desde la ficha de la estrategia o desde el laboratorio.
+- **Importar JSON** en el laboratorio (carga el borrador) o en la biblioteca
+  (crea una estrategia nueva con su versión 1).
+- **Compartir enlace**: genera un token de un solo uso por versión, guarda solo
+  su SHA-256 y publica una página de solo lectura en `/s/<token>`. El enlace se
+  puede revocar; al volver a compartir, el token anterior deja de funcionar.
+  La página permite descargar el JSON y copiar la estrategia al laboratorio.
+
+### Asistente de 5 pasos
+
+`/empezar` es un asistente público: estilo (tendencia, reversión o ruptura),
+mercado, temporalidad, riesgo y resultado. Al final ejecuta un backtest real,
+muestra buy & hold, la curva de equity y una explicación determinista
+(«Explícame este resultado») que no depende de la IA ni de una clave externa.
+También se llega desde la portada y desde el laboratorio.
 
 ## Optimización de parámetros
 
@@ -976,6 +1023,20 @@ No están soportados por GitHub y pueden incumplir sus términos; úsalos solo e
 local y con poco volumen. Si buscas algo estable, una clave de OpenAI,
 OpenRouter o Groq, u Ollama en local, es la vía recomendada.
 
+## PWA y móvil
+
+Oryon se puede instalar como PWA desde el navegador:
+
+- `src/app/manifest.ts` declara nombre, iconos, `start_url=/dashboard` y
+  atajos a dashboard, laboratorio y asistente.
+- `public/sw.js` cachea solo estáticos e iconos; nunca cachea API ni HTML
+  autenticado. Si no hay red, una navegación cae en `/offline`.
+- El registro del service worker se hace en `src/components/PwaRegister.tsx`
+  solo en producción.
+- El dashboard y el monitor de despliegues usan rejillas responsive, tablas con
+  scroll horizontal y áreas táctiles; el menú de navegación ya se pliega en
+  móvil. `viewport-fit=cover` deja hueco para el notch.
+
 ## App de escritorio (Windows)
 
 La web no puede ejecutar MetaTrader 5: en Vercel no hay terminal ni puente. La
@@ -1033,6 +1094,11 @@ ni llaman a proveedores. Cubren:
   encadenado del retorno y comparación con la base;
 - mapa de sensibilidad: rejilla 2D ordenada, mejor celda según la métrica,
   drawdown invertido, determinismo, celdas sin operaciones y límites de ejes;
+- estadística: CDF/inversa normal, momentos de retornos, PSR, DSR y castigo por
+  número de pruebas;
+- benchmark de buy & hold y explicación determinista del resultado;
+- import/export de estrategias, redacción de secretos en la exportación de
+  cuenta, CSP y comprobación de `Origin`;
 - formato de números, porcentajes y precios en `es-ES`.
 
 El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
@@ -1104,7 +1170,11 @@ A partir de ahí, cada cambio de esquema debe venir con su migración en
   completa. Editar **nunca** sobrescribe: crea la versión siguiente.
 - `BacktestRun` apunta a una versión concreta y guarda métricas, curva de equity
   reducida y columnas desnormalizadas (retorno, drawdown, operaciones, win rate)
-  para listar sin abrir el JSON.
+  para listar sin abrir el JSON. El JSON de métricas incluye también el
+  benchmark de buy & hold y las probabilidades PSR/DSR.
+- `StrategyShare` guarda solo el SHA-256 del token del enlace público y la
+  versión compartida. Revocar el enlace borra la fila; no hay token en claro en
+  la base.
 - En vivo: `Deployment` guarda modo, símbolo, riesgo, límite diario, magic y
   estado; `DeploymentEvent` es el registro, `LiveOrder` las órdenes (reales o
   simuladas) y `LiveSnapshot` la curva de equity (se podan a 7 días).
@@ -1153,6 +1223,11 @@ Configuración y detalles en [`virtual-office/README.md`](virtual-office/README.
 13. ✅ **Optimización de parámetros** — rejilla acotada sobre el motor determinista, ranking por objetivo, línea base y aplicación al editor sin guardar ni ejecutar.
 14. ✅ **Validación walk-forward** — entrenamiento anclado por tramos, prueba out-of-sample y comparación contra la estrategia sin reoptimizar.
 15. ✅ **Mapa de sensibilidad** — rejilla 2D de dos parámetros con lectura de meseta, métricas de riesgo y aplicación de una celda al editor sin guardar ni ejecutar.
+16. ✅ **Import/export y enlaces compartidos** — JSON validado, descarga desde la ficha o el laboratorio y página pública de solo lectura con token hasheado y revocable.
+17. ✅ **Buy & hold y rigor estadístico** — curva de referencia, PSR/DSR ajustados por muestra y número de pruebas, y proxy de PBO en el walk-forward del optimizador.
+18. ✅ **Asistente de 5 pasos** — tres plantillas, mercado, temporalidad, riesgo, backtest y explicación en lenguaje llano.
+19. ✅ **Exportación completa de la cuenta** — incluye copy, espejo, runner, Telegram y señales, redactando credenciales y tokens.
+20. ✅ **PWA y móvil** — manifest, iconos, service worker con fallback offline y layouts usables en teléfono para dashboard y monitor.
 
 ## Licencia
 

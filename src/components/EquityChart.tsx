@@ -7,6 +7,8 @@ import { useT } from "@/components/I18nProvider";
 interface EquityChartProps {
   points: EquityPoint[];
   initialEquity: number;
+  /** Curva de buy & hold alineada con la muestra. */
+  benchmark?: EquityPoint[];
 }
 
 const WIDTH = 1000;
@@ -14,7 +16,11 @@ const HEIGHT = 300;
 const PADDING_X = 8;
 const PADDING_Y = 14;
 
-export function EquityChart({ points, initialEquity }: EquityChartProps) {
+export function EquityChart({
+  points,
+  initialEquity,
+  benchmark = [],
+}: EquityChartProps) {
   const t = useT();
   if (points.length < 2) {
     return (
@@ -25,8 +31,9 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
   }
 
   const values = points.map((point) => point.equity);
-  const rawMin = Math.min(...values, initialEquity);
-  const rawMax = Math.max(...values, initialEquity);
+  const benchmarkValues = benchmark.map((point) => point.equity);
+  const rawMin = Math.min(...values, ...benchmarkValues, initialEquity);
+  const rawMax = Math.max(...values, ...benchmarkValues, initialEquity);
   const span = rawMax - rawMin || rawMax * 0.01 || 1;
   const min = rawMin - span * 0.06;
   const max = rawMax + span * 0.06;
@@ -44,6 +51,20 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
     .join(" ");
 
   const area = `${line} L${x(points.length - 1).toFixed(2)},${HEIGHT - PADDING_Y} L${x(0).toFixed(2)},${HEIGHT - PADDING_Y} Z`;
+
+  const benchmarkLine =
+    benchmark.length >= 2
+      ? benchmark
+          .map((point, index) => {
+            const bx =
+              PADDING_X +
+              (index / (benchmark.length - 1)) * (WIDTH - PADDING_X * 2);
+            return `${index === 0 ? "M" : "L"}${bx.toFixed(2)},${y(
+              point.equity,
+            ).toFixed(2)}`;
+          })
+          .join(" ")
+      : null;
 
   const finalEquity = points[points.length - 1].equity;
   const positive = finalEquity >= initialEquity;
@@ -65,7 +86,7 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
         <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
           {t("Curva de equity")}
         </h3>
-        <div className="flex items-baseline gap-5 font-mono text-[11px]">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-mono text-[11px]">
           <span className="text-muted">
             {t("equity")}{" "}
             <span className="text-ink">{formatNumber(finalEquity, 0)}</span>
@@ -77,6 +98,18 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
           <span className={positive ? "text-up" : "text-down"}>
             {formatPct(changePct)}
           </span>
+          {benchmarkLine && (
+            <span className="flex items-center gap-3 text-muted/70">
+              <span className="flex items-center gap-1">
+                <span className="h-0.5 w-4 bg-up" />
+                {t("estrategia")}
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="h-0.5 w-4 border-t border-dashed border-accent-2" />
+                {t("buy & hold")}
+              </span>
+            </span>
+          )}
         </div>
       </header>
 
@@ -115,6 +148,20 @@ export function EquityChart({ points, initialEquity }: EquityChartProps) {
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
+
+          {benchmarkLine && (
+            <path
+              d={benchmarkLine}
+              fill="none"
+              stroke="#b45309"
+              strokeWidth="1.2"
+              strokeDasharray="4 4"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              opacity="0.85"
+            />
+          )}
         </svg>
       </div>
 

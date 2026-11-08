@@ -82,3 +82,6 @@ bridge.log
 # herramientas de agentes (no forman parte de la app)
 /.agents/
 /skills-lock.json
+
+# temporales de pruebas locales (nunca versionar)
+/.tmp-*

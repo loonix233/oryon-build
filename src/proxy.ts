@@ -23,13 +23,17 @@ const SESSION_COOKIE = "oryon_session";
 const PUBLIC_PAGES = new Set([
   "/",
   "/lab",
+  "/empezar",
+  "/offline",
   "/login",
   "/register",
   "/recuperar",
   "/verificar",
   "/contacto",
 ]);
-const PUBLIC_PREFIXES = ["/recuperar/"];
+const PUBLIC_PREFIXES = ["/recuperar/", "/s/"];
+/** Archivos que el navegador pide antes de tener sesión (PWA). */
+const PUBLIC_FILES = new Set(["/manifest.webmanifest", "/sw.js"]);
 /**
  * El PC no trae cookie de sesión: se identifica con su token de ejecutor.
  * Estas rutas comprueban ese token por dentro; `redeem` valida un código
@@ -60,7 +64,7 @@ const PUBLIC_API = new Set([
  * autorizan dentro del Route Handler: lecturas públicas y IA con sesión o
  * `ORYON_OFFICE_TOKEN`. Así el proxy no la corta antes de tiempo.
  */
-const PUBLIC_API_PREFIXES = ["/api/office/"];
+const PUBLIC_API_PREFIXES = ["/api/office/", "/api/shares/"];
 
 export function proxy(request: NextRequest) {
   return withSecurityHeaders(request, routeRequest(request));
@@ -96,6 +100,7 @@ function routeRequest(request: NextRequest): NextResponse {
   }
 
   if (
+    PUBLIC_FILES.has(pathname) ||
     PUBLIC_PAGES.has(pathname) ||
     PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
@@ -116,19 +121,20 @@ function withSecurityHeaders(
   response: NextResponse,
 ): NextResponse {
   const dev = process.env.NODE_ENV !== "production";
-
-  for (const { key, value } of STATIC_SECURITY_HEADERS) {
-    response.headers.set(key, value);
-  }
-
-  response.headers.set("Content-Security-Policy", buildCsp({ dev }));
-
   const forwardedProto = request.headers
     .get("x-forwarded-proto")
     ?.split(",")[0]
     ?.trim();
   const protocol = forwardedProto || request.nextUrl.protocol.replace(":", "");
-  if (protocol === "https") {
+  const https = protocol === "https";
+
+  for (const { key, value } of STATIC_SECURITY_HEADERS) {
+    response.headers.set(key, value);
+  }
+
+  response.headers.set("Content-Security-Policy", buildCsp({ dev, https }));
+
+  if (https) {
     response.headers.set("Strict-Transport-Security", HSTS_HEADER);
   }
 
