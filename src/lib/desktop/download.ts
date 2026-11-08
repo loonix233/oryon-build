@@ -1,4 +1,4 @@
-import { logError } from "@/lib/observability/logger";
+import { logWarn } from "@/lib/observability/logger";
 
 /**
  * Resuelve el instalador de escritorio publicado.
@@ -52,6 +52,39 @@ export function desktopReleasesUrl(): string {
   );
 }
 
+/**
+ * Caché en memoria del último intento.
+ *
+ * La página de descarga se ve varias veces seguidas y GitHub puede tardar o
+ * limitar peticiones. Guardamos también el fallo un rato para no encadenar
+ * esperas de 6 s en cada visita, y así la página responde al instante con el
+ * estado vacío en vez de parecer que está rota.
+ */
+const SUCCESS_TTL_MS = 5 * 60_000;
+const FAILURE_TTL_MS = 60_000;
+
+let memo: { at: number; release: DesktopRelease | null } | null = null;
+
+async function fetchLatestYml(base: string): Promise<DesktopRelease | null> {
+  const response = await fetch(`${base}/latest.yml`, {
+    cache: "no-store",
+    headers: { accept: "text/yaml, text/plain, */*" },
+    signal: AbortSignal.timeout(6_000),
+  });
+  if (!response.ok) return null;
+
+  const parsed = parseLatestYml(await response.text());
+  if (!parsed) return null;
+
+  return {
+    version: parsed.version,
+    installerUrl: `${base}/${encodeURIComponent(parsed.path)}`,
+    sizeBytes: parsed.size,
+    sha512: parsed.sha512,
+    source: "latest-yml",
+  };
+}
+
 export async function getLatestDesktopRelease(): Promise<DesktopRelease | null> {
   const direct = process.env.ORYON_DESKTOP_DOWNLOAD_URL?.trim();
   if (direct) {
@@ -64,31 +97,29 @@ export async function getLatestDesktopRelease(): Promise<DesktopRelease | null> 
     };
   }
 
+  const now = Date.now();
+  if (memo) {
+    const ttl = memo.release ? SUCCESS_TTL_MS : FAILURE_TTL_MS;
+    if (now - memo.at < ttl) return memo.release;
+  }
+
   const base = (
     process.env.ORYON_DESKTOP_DOWNLOAD_BASE?.trim() ||
     "https://github.com/loonix233/oryon-build/releases/latest/download"
   ).replace(/\/$/, "");
 
   try {
-    const response = await fetch(`${base}/latest.yml`, {
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(6_000),
-    });
-    if (!response.ok) return null;
-
-    const parsed = parseLatestYml(await response.text());
-    if (!parsed) return null;
-
-    return {
-      version: parsed.version,
-      installerUrl: `${base}/${encodeURIComponent(parsed.path)}`,
-      sizeBytes: parsed.size,
-      sha512: parsed.sha512,
-      source: "latest-yml",
-    };
+    const release = await fetchLatestYml(base);
+    memo = { at: Date.now(), release };
+    return release;
   } catch (error) {
-    // Sin release o sin red: la página muestra el estado vacío, no rompe.
-    logError("desktop/download-latest", error);
+    // Sin release, sin red o GitHub caído: la página muestra el estado vacío.
+    // Es un aviso, no un error de la app; no debe ensuciar los errores.
+    logWarn("desktop/download-latest", {
+      base,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    memo = { at: Date.now(), release: null };
     return null;
   }
 }

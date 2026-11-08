@@ -23,9 +23,9 @@ import {
   bridgeSymbol,
 } from "@/lib/live/bridge";
 import { sourceSnapshot } from "@/lib/copy/source";
+import { MIRROR_MAGIC } from "@/lib/live/magics";
 
-/** Magic propio del espejo: distinto del de los despliegues de estrategias. */
-export const MIRROR_MAGIC = 770001;
+export { MIRROR_MAGIC };
 const MIN_VOLUME = 0.01;
 const RUNTIME_MS = 5_000;
 
@@ -278,6 +278,47 @@ async function closeAllMirrored(
     }
   }
   return closed;
+}
+
+/**
+ * Detiene el espejo y cierra las posiciones replicadas. No borra el enlace ni
+ * el historial: se puede volver a activar más tarde.
+ */
+export async function stopMirror(
+  userId: string,
+  reason = "espejo detenido",
+): Promise<{ disabled: boolean; closed: number; errors: string[] }> {
+  const link = await prisma.mirrorLink.findUnique({
+    where: { userId },
+    include: {
+      orders: {
+        where: { status: "open" },
+        select: { id: true, destTicket: true, sourceTicket: true },
+      },
+    },
+  });
+
+  if (!link) return { disabled: false, closed: 0, errors: [] };
+
+  const closed = await closeAllMirrored(link.id, link.orders);
+
+  await prisma.mirrorLink.update({
+    where: { id: link.id },
+    data: { enabled: false, lastError: reason },
+  });
+
+  const failed = await prisma.mirrorOrder.findMany({
+    where: { linkId: link.id, status: "error" },
+    select: { error: true },
+    orderBy: { openedAt: "desc" },
+    take: 5,
+  });
+
+  return {
+    disabled: true,
+    closed,
+    errors: failed.map((row) => row.error).filter(Boolean),
+  };
 }
 
 export async function runMirrorTick(userId: string): Promise<MirrorTickResult> {

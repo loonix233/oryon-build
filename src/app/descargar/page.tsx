@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Nav } from "@/components/Nav";
 import { getT } from "@/lib/i18n/server";
 import {
@@ -19,6 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DownloadPage() {
+  // La versión publicada cambia con el tiempo y se consulta a GitHub: se
+  // resuelve en la petición, nunca durante el prerender del armazón.
+  await connection();
   const t = await getT();
   const release = await getLatestDesktopRelease();
   const releasesUrl = desktopReleasesUrl();

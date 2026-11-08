@@ -7,6 +7,7 @@ import { getT } from "@/lib/i18n/server";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/riesgo", label: "Riesgo" },
   { href: "/lab", label: "Laboratorio" },
   { href: "/strategies", label: "Estrategias" },
   { href: "/operador", label: "Operador" },

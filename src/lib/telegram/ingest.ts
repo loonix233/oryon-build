@@ -10,6 +10,7 @@ import {
   type ParsedSignal,
 } from "@/lib/telegram/parse";
 import { bridgeOrder, bridgeClose, bridgeModify, bridgeAccount, bridgePositions, bridgeSymbol, BridgeError } from "@/lib/live/bridge";
+import { TELEGRAM_MAGIC } from "@/lib/live/magics";
 
 /**
  * Recibe un mensaje ya descargado, aplica los dos filtros y lo guarda.
@@ -43,9 +44,6 @@ function rejected(parsed: ParsedSignal): boolean {
     Boolean(parsed.reason)
   );
 }
-
-/** Magic propio para señales de Telegram: distinto del espejo y de los despliegues. */
-const TELEGRAM_MAGIC = 770002;
 
 async function getTelegramAccountSettings(userId: string) {
   const account = await prisma.telegramAccount.findUnique({
