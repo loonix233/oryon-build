@@ -7,8 +7,15 @@ import {
 import { createSession, destroyUserSessions } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
+import { tooManyResponse } from "@/lib/rate-limit";
+import { checkTokenActionAttempt } from "@/lib/security/auth-rate-limit";
 
 export async function POST(request: Request) {
+  const limit = await checkTokenActionAttempt(request, "reset");
+  if (!limit.allowed) {
+    return tooManyResponse(limit.retryAfterSeconds);
+  }
+
   let body: unknown;
   try {
     body = await request.json();

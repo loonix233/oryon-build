@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { retryAfterSeconds } from "@/components/useRetryCountdown";
 import {
+  blockedFor,
   checkRateLimit,
+  clearKey,
   clientKey,
+  emailKey,
   limitCalculation,
   resetRateLimits,
+  setBlock,
+  takeWindow,
 } from "@/lib/rate-limit";
 
 const WINDOW = { limit: 2, windowMs: 1_000 };
@@ -76,17 +81,45 @@ describe("rate limit", () => {
     expect(clientKey(local)).toBe("local");
   });
 
-  it("devuelve 429 con Retry-After al agotar el cupo de un grupo", () => {
+  it("devuelve 429 con Retry-After al agotar el cupo de un grupo", async () => {
     const request = new Request("http://localhost/api/backtest");
 
     for (let i = 0; i < 40; i += 1) {
-      expect(limitCalculation(request, "backtest")).toBeNull();
+      expect(await limitCalculation(request, "backtest")).toBeNull();
     }
 
-    const blocked = limitCalculation(request, "backtest");
+    const blocked = await limitCalculation(request, "backtest");
 
     expect(blocked?.status).toBe(429);
     expect(Number(blocked?.headers.get("Retry-After"))).toBeGreaterThan(0);
+  });
+
+  it("takeWindow funciona con el fallback en memoria", async () => {
+    const key = "probe:take-window";
+
+    expect((await takeWindow(key, { limit: 1, windowMs: 1_000 })).allowed).toBe(
+      true,
+    );
+    expect((await takeWindow(key, { limit: 1, windowMs: 1_000 })).allowed).toBe(
+      false,
+    );
+  });
+
+  it("bloquea y libera una clave", async () => {
+    await setBlock("probe:block", 1_000);
+    expect(await blockedFor("probe:block")).toBeGreaterThan(0);
+
+    await clearKey("probe:block");
+    expect(await blockedFor("probe:block")).toBe(0);
+  });
+
+  it("el hash de correo es estable y no expone el original", () => {
+    const first = emailKey("  Hugo@Example.com ");
+    const second = emailKey("hugo@example.com");
+
+    expect(first).toBe(second);
+    expect(first).not.toContain("@");
+    expect(first).toHaveLength(32);
   });
 });
 

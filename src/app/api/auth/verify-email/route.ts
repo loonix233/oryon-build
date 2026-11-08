@@ -4,8 +4,15 @@ import {
   pruneEmailTokens,
 } from "@/lib/auth/email-tokens";
 import { prisma } from "@/lib/db";
+import { tooManyResponse } from "@/lib/rate-limit";
+import { checkTokenActionAttempt } from "@/lib/security/auth-rate-limit";
 
 export async function POST(request: Request) {
+  const limit = await checkTokenActionAttempt(request, "verify");
+  if (!limit.allowed) {
+    return tooManyResponse(limit.retryAfterSeconds);
+  }
+
   let body: unknown;
   try {
     body = await request.json();

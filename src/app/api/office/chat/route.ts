@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { authorizeOffice } from "@/lib/office/access";
+import { limitIpAction } from "@/lib/rate-limit";
 import {
   buildSystemPrompt,
   defaultModelFor,
@@ -60,6 +61,15 @@ function taskContext(
 export async function POST(request: Request) {
   const unauthorized = await authorizeOffice(request);
   if (unauthorized) return unauthorized;
+
+  const limited = await limitIpAction(
+    request,
+    "office-chat",
+    60,
+    10 * 60_000,
+    "Has hecho demasiadas peticiones a la oficina. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   let parsed: z.infer<typeof bodySchema>;
   try {

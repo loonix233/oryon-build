@@ -1,7 +1,9 @@
-import { registerAccount } from "@/lib/auth/accounts";
+import { normalizeEmail, registerAccount } from "@/lib/auth/accounts";
 import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { createSession } from "@/lib/auth/session";
 import { appOrigin, sendVerificationEmail } from "@/lib/email/mailer";
+import { tooManyResponse } from "@/lib/rate-limit";
+import { checkRegisterAttempt } from "@/lib/security/auth-rate-limit";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -20,6 +22,15 @@ export async function POST(request: Request) {
     password?: unknown;
     name?: unknown;
   };
+
+  const email = normalizeEmail(payload.email) ?? "";
+  const limit = await checkRegisterAttempt(request, email);
+  if (!limit.allowed) {
+    return tooManyResponse(
+      limit.retryAfterSeconds,
+      "Demasiados registros desde esta conexión. Espera un rato y vuelve a intentarlo.",
+    );
+  }
 
   try {
     const result = await registerAccount(payload);

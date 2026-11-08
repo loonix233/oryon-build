@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { checkRateLimit, clientKey } from "@/lib/rate-limit";
+import { clientKey, takeWindow } from "@/lib/rate-limit";
 import {
   hashSecret,
   isPairingCode,
@@ -15,7 +15,7 @@ import {
  * de intentos por IP.
  */
 export async function POST(request: Request) {
-  const limit = checkRateLimit(`runner-pair:${clientKey(request)}`, {
+  const limit = await takeWindow(`runner-pair:${clientKey(request)}`, {
     limit: 10,
     windowMs: 10 * 60_000,
   });

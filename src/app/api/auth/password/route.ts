@@ -3,10 +3,25 @@ import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { passwordError } from "@/lib/auth/accounts";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { tooManyResponse } from "@/lib/rate-limit";
+import { checkUserActionAttempt } from "@/lib/security/auth-rate-limit";
 
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limit = await checkUserActionAttempt(
+    user.id,
+    "password-change",
+    5,
+    15 * 60_000,
+  );
+  if (!limit.allowed) {
+    return tooManyResponse(
+      limit.retryAfterSeconds,
+      "Demasiados intentos de cambio de contraseña. Espera un rato.",
+    );
+  }
 
   let body: unknown;
   try {

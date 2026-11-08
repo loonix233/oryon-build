@@ -3,6 +3,7 @@ import {
   aiNotConfiguredResponse,
   requestAiJson,
 } from "@/lib/ai/client";
+import { limitUserAction } from "@/lib/rate-limit";
 import { parseChartPlan } from "@/lib/ai/chart-plan";
 import { resolveAiConfig } from "@/lib/ai/config";
 import { createAiProposal } from "@/lib/ai/proposals";
@@ -83,6 +84,15 @@ function readMetrics(value: unknown) {
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "ai-chart",
+    20,
+    10 * 60_000,
+    "Has pedido demasiados análisis seguidos. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   const config = await resolveAiConfig(user.id);
   if (!config.configured) return aiNotConfiguredResponse();

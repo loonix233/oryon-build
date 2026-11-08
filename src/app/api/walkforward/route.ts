@@ -11,7 +11,7 @@ import { validateStrategy } from "@/lib/strategy/schema";
 const MAX_BARS = 20_000;
 
 export async function POST(request: Request) {
-  const limited = limitCalculation(request, "backtest");
+  const limited = await limitCalculation(request, "backtest");
   if (limited) return limited;
 
   let body: unknown;

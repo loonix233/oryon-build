@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { authorizeOffice } from "@/lib/office/access";
+import { limitIpAction } from "@/lib/rate-limit";
 import { buildSystemPrompt, getEmployee, resolveModel } from "@/lib/office/company";
 import { chatCompletion, extractJson, isLlmConfigured } from "@/lib/office/llm";
 import {
@@ -43,6 +44,15 @@ Reglas:
 export async function POST(request: Request) {
   const unauthorized = await authorizeOffice(request);
   if (unauthorized) return unauthorized;
+
+  const limited = await limitIpAction(
+    request,
+    "office-analysis",
+    30,
+    10 * 60_000,
+    "Has pedido demasiados análisis seguidos. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   let body: z.infer<typeof bodySchema>;
   try {

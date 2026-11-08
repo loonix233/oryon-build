@@ -80,15 +80,16 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   sin cuenta. Guardar estrategias, usar la IA, ver el historial del operador y
   operar exigen sesión. El borrador del laboratorio se guarda en
   `sessionStorage`, así que ir a entrar y volver no pierde los cambios.
-  Si despliegas Oryon en internet, pon delante un limitador compartido o vuelve
-  a exigir sesión: los cálculos son costosos a propósito.
-- **Límite de cálculos**: las rutas públicas llevan un tope en memoria por IP
+  Si despliegas Oryon en internet, configura el limitador compartido
+  (ver «Seguridad web») o vuelve a exigir sesión: los cálculos son costosos a
+  propósito.
+- **Límite de cálculos**: las rutas públicas llevan un tope por IP
   (`src/lib/rate-limit.ts`), con ventana deslizante de un minuto: 40 peticiones
   para backtest y walk-forward, y 10 para optimización y sensibilidad. Al
   pasarse responden `429` con `Retry-After` y un aviso en español; el
   laboratorio desactiva el botón y muestra una cuenta atrás mientras dura la
-  espera. Es un freno para un bucle torpe, no un escudo: cada instancia cuenta
-  por su lado y la IP sale de `x-forwarded-for` o `x-real-ip`.
+  espera. Con Redis configurado la cuenta es compartida entre instancias; sin
+  Redis cae a memoria local y la IP sale de `x-forwarded-for` o `x-real-ip`.
 - **Bloqueo en servidor**: `src/proxy.ts` hace una comprobación optimista de la
   cookie para las rutas privadas (redirige páginas a `/login?next=…` y devuelve
   401 en `/api/*`), pero la validación real se hace en cada página
@@ -110,6 +111,39 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   de una hora a `/recuperar/<token>`. Al guardar la nueva contraseña se cierran
   todas las sesiones y se abre una. La respuesta al pedir el enlace es siempre
   la misma, exista o no la cuenta.
+
+### Seguridad web
+
+- **Rate limit de autenticación** (`src/lib/security/auth-rate-limit.ts`):
+  - login: 30 intentos por IP y 10 por correo cada 15 minutos;
+  - 5 contraseñas fallidas bloquean el correo con castigo progresivo de 15 min,
+    1 h, 6 h y 24 h;
+  - registro: 5 por IP/hora y 3 por correo/día;
+  - recuperación y reenvío de verificación: 5 por IP/15 min y 3 por correo/hora;
+  - enlaces de un solo uso: 30 intentos por IP/15 min;
+  - cambio de contraseña: 5 intentos por usuario/15 min.
+- **Rate limit compartido**: define `UPSTASH_REDIS_REST_URL` y
+  `UPSTASH_REDIS_REST_TOKEN` (o `KV_REST_API_URL`/`KV_REST_API_TOKEN` de Vercel
+  KV). La ventana se implementa con un script Lua atómico. Si Redis falla o no
+  está configurado, se usa la memoria local como red de seguridad; con varias
+  instancias sin Redis cada una cuenta por su lado.
+- **Comprobación de `Origin`**: toda mutación de `/api/*` exige que el
+  `Origin` coincida con la app (`ORYON_APP_URL`), el host real o
+  `ORYON_ALLOWED_ORIGINS`. Los clientes sin navegador (runner de MT5, scripts)
+  siguen funcionando. La oficina virtual en desarrollo usa `:3001`; en
+  producción, define `ORYON_OFFICE_ORIGIN` si se sirve desde otro dominio.
+- **Cabeceras**: CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options:
+  nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`,
+  `Cross-Origin-Resource-Policy`, `X-Permitted-Cross-Domain-Policies` y
+  `Cache-Control: no-store` en API. HSTS solo se envía por HTTPS.
+- **CSP**: la app usa Cache Components/PPR, que no es compatible con una CSP de
+  nonce para el shell estático. Por eso se permite `'unsafe-inline'` en scripts
+  y estilos, pero se bloquean handlers inline (`script-src-attr 'none'`),
+  objetos, frames, `base-uri` externo y formularios externos. Si algún día se
+  desactiva PPR, se puede pasar a nonce en `src/lib/security/headers.ts`.
+- **Sin bypass de desarrollo por defecto**: `getApiUser()` exige sesión. Para
+  pruebas locales se puede activar `ORYON_DEV_BYPASS=1`, que solo funciona con
+  `NODE_ENV=development` y con una cuenta real; nunca en producción.
 
 ### Correo en local y en producción
 

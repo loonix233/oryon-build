@@ -1,5 +1,6 @@
 import { detectLocalAi } from "@/lib/ai/config";
 import { getSessionUser } from "@/lib/auth/session";
+import { limitUserAction } from "@/lib/rate-limit";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -9,6 +10,15 @@ export async function GET() {
       { status: 401 },
     );
   }
+
+  const limited = await limitUserAction(
+    user.id,
+    "ai-detect",
+    10,
+    10 * 60_000,
+    "Has buscado proveedores demasiadas veces. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   const found = await detectLocalAi(true);
   if (!found) {

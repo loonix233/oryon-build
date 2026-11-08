@@ -2,14 +2,20 @@ import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { prisma } from "@/lib/db";
 import { appOrigin, sendVerificationEmail } from "@/lib/email/mailer";
-import { limitEmailRequests } from "@/lib/rate-limit";
+import { tooManyResponse } from "@/lib/rate-limit";
+import { checkEmailActionAttempt } from "@/lib/security/auth-rate-limit";
 
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
-  const limited = limitEmailRequests(request);
-  if (limited) return limited;
+  const limit = await checkEmailActionAttempt(request, user.email, "resend");
+  if (!limit.allowed) {
+    return tooManyResponse(
+      limit.retryAfterSeconds,
+      "Has pedido demasiados correos. Espera un rato y vuelve a intentarlo.",
+    );
+  }
 
   if (user.emailVerifiedAt) {
     return Response.json({

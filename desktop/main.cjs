@@ -175,7 +175,7 @@ function pipeLogs(child, name) {
   child.stderr?.on("data", write);
 }
 
-function startServer({ port, dbPath, token, bridgePort, runner, ai }) {
+function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinToken }) {
   const entry = path.join(APP_DIR, "server.js");
   if (!fs.existsSync(entry)) {
     throw new Error(
@@ -202,6 +202,8 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai }) {
       ORYON_SINGLE_USER: "true",
       // Y al abrir, la sesión de esa cuenta se crea sola (sin pantalla de login).
       ORYON_DESKTOP_AUTOLOGIN: "true",
+      // Token efímero: solo esta ventana puede pedir el auto-login.
+      ORYON_DESKTOP_AUTOLOGIN_TOKEN: autologinToken,
       ORYON_BRIDGE_TOKEN: token,
       ORYON_BRIDGE_URL: bridgeUrl,
       // Control remoto desde la web: este PC pregunta qué ejecutar.
@@ -531,6 +533,7 @@ async function boot() {
   // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
   const bridgePort = await findFreePort();
   const ai = aiSettings();
+  const autologinToken = crypto.randomBytes(32).toString("hex");
   startServer({
     port,
     dbPath,
@@ -538,13 +541,17 @@ async function boot() {
     bridgePort,
     runner: runnerSettings(),
     ai,
+    autologinToken,
   });
   await waitForServer(`http://127.0.0.1:${port}/`);
   startBridge(token, bridgePort);
   void startAiProxy(ai);
   // Entra directo con la única cuenta de la instalación; si aún no existe,
-  // la ruta lleva al registro de la primera cuenta.
-  await createWindow(`http://127.0.0.1:${port}/api/auth/desktop?next=/`);
+  // la ruta lleva al registro de la primera cuenta. El token efímero evita
+  // que otro proceso local pueda reutilizar esta ruta.
+  await createWindow(
+    `http://127.0.0.1:${port}/api/auth/desktop?next=/&token=${encodeURIComponent(autologinToken)}`,
+  );
 }
 
 const gotLock = app.requestSingleInstanceLock();

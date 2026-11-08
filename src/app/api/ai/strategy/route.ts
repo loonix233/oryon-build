@@ -3,6 +3,7 @@ import {
   aiNotConfiguredResponse,
   requestAiJson,
 } from "@/lib/ai/client";
+import { limitUserAction } from "@/lib/rate-limit";
 import { resolveAiConfig } from "@/lib/ai/config";
 import { validateStrategy } from "@/lib/strategy/schema";
 
@@ -102,6 +103,15 @@ function normalizeProposal(value: unknown): unknown {
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "ai-strategy",
+    20,
+    10 * 60_000,
+    "Has pedido demasiadas propuestas seguidas. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   const config = await resolveAiConfig(user.id);
   if (!config.configured) return aiNotConfiguredResponse();

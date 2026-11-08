@@ -1,11 +1,21 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { ensureRuntime, startDeployment } from "@/lib/live/runtime";
+import { limitUserAction } from "@/lib/rate-limit";
 
 /** Reanuda todos los despliegues parados de un piloto. */
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "live-bot",
+    30,
+    60_000,
+    "Demasiadas órdenes seguidas sobre los bots. Espera un momento.",
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {

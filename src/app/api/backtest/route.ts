@@ -68,7 +68,7 @@ function downsampleCandles(
 }
 
 export async function POST(request: Request) {
-  const limited = limitCalculation(request, "backtest");
+  const limited = await limitCalculation(request, "backtest");
   if (limited) return limited;
 
   let body: unknown;

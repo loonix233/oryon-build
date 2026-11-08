@@ -1,5 +1,11 @@
-import { authenticateAccount } from "@/lib/auth/accounts";
+import { authenticateAccount, normalizeEmail } from "@/lib/auth/accounts";
 import { createSession } from "@/lib/auth/session";
+import { tooManyResponse } from "@/lib/rate-limit";
+import {
+  checkLoginAttempt,
+  recordLoginFailure,
+  recordLoginSuccess,
+} from "@/lib/security/auth-rate-limit";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -14,17 +20,25 @@ export async function POST(request: Request) {
   }
 
   const payload = body as { email?: unknown; password?: unknown };
+  const email = normalizeEmail(payload.email) ?? "";
+
+  const limit = await checkLoginAttempt(request, email);
+  if (!limit.allowed) {
+    return tooManyResponse(limit.retryAfterSeconds);
+  }
 
   try {
     const result = await authenticateAccount(payload);
 
     if (!result.ok) {
+      await recordLoginFailure(request, email);
       return Response.json(
         { ok: false, error: result.error },
         { status: result.status },
       );
     }
 
+    await recordLoginSuccess(request, email);
     await createSession(result.user.id);
 
     return Response.json({ ok: true, user: result.user });

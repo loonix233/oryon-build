@@ -1,11 +1,21 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { sendEmail } from "@/lib/email/mailer";
 import { isEmail, resolveMailConfig } from "@/lib/email/settings";
+import { limitUserAction } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "mail-test",
+    3,
+    60 * 60_000,
+    "Has enviado demasiados correos de prueba. Espera una hora.",
+  );
+  if (limited) return limited;
 
   let body: unknown = {};
   try {

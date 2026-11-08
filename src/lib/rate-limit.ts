@@ -1,11 +1,20 @@
 /**
- * Límite de peticiones para los cálculos públicos.
+ * Límite de peticiones.
  *
- * Es un tope en memoria por IP y grupo de rutas: frena un bucle torpe o una
- * pestaña descontrolada, no un ataque distribuido. Cada instancia lleva su
- * propia cuenta y la IP se toma de `x-forwarded-for`, así que en producción
- * conviene poner delante un limitador compartido (proxy, CDN o WAF).
+ * Hay dos modos:
+ * - **Compartido** (producción): usa Upstash Redis por REST si defines
+ *   `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` (también valen
+ *   `KV_REST_API_URL`/`KV_REST_API_TOKEN` de Vercel KV). La ventana deslizante
+ *   se implementa con un script Lua atómico.
+ * - **Local**: si no hay Redis, usa una ventana deslizante en memoria. Es un
+ *   freno por instancia, suficiente para desarrollo y para no dejar la app sin
+ *   protección si Redis falla.
+ *
+ * La IP se toma de `x-forwarded-for`/`x-real-ip`; en producción debe haber un
+ * proxy de confianza delante (Vercel, Nginx, Caddy…).
  */
+import { createHash, randomUUID } from "node:crypto";
+
 export type CalculationGroup = "backtest" | "optimize";
 
 const LIMITS: Record<CalculationGroup, { limit: number; windowMs: number }> = {
@@ -16,7 +25,54 @@ const LIMITS: Record<CalculationGroup, { limit: number; windowMs: number }> = {
 };
 
 const MAX_TRACKED_CLIENTS = 2_000;
+const REDIS_TIMEOUT_MS = 1_500;
+const REDIS_PREFIX = "oryon:rl:";
+
+const REDIS_URL = (
+  process.env.UPSTASH_REDIS_REST_URL ??
+  process.env.KV_REST_API_URL ??
+  process.env.ORYON_REDIS_REST_URL ??
+  ""
+).trim();
+const REDIS_TOKEN = (
+  process.env.UPSTASH_REDIS_REST_TOKEN ??
+  process.env.KV_REST_API_TOKEN ??
+  process.env.ORYON_REDIS_REST_TOKEN ??
+  ""
+).trim();
+
 const buckets = new Map<string, number[]>();
+const blocks = new Map<string, number>();
+const violations = new Map<string, { count: number; resetAt: number }>();
+
+/**
+ * Ventana deslizante atómica en Redis:
+ * - limpia las marcas fuera de la ventana;
+ * - si ya hay `limit`, calcula cuánto falta para liberar la más antigua;
+ * - si no, añade la marca y renueva el TTL.
+ */
+const WINDOW_SCRIPT = `
+local key = KEYS[1]
+local limit = tonumber(ARGV[1])
+local window = tonumber(ARGV[2])
+local now = tonumber(ARGV[3])
+local member = ARGV[4]
+local cutoff = now - window
+redis.call('ZREMRANGEBYSCORE', key, '-inf', cutoff)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+  local first = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+  local retry = 1
+  if first[2] then
+    retry = math.max(1, math.ceil((tonumber(first[2]) + window - now) / 1000))
+  end
+  redis.call('PEXPIRE', key, window)
+  return {0, 0, retry}
+end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, window)
+return {1, limit - count - 1, 0}
+`;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -25,9 +81,13 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+export function hasSharedRateLimit(): boolean {
+  return REDIS_URL.length > 0 && REDIS_TOKEN.length > 0;
+}
+
 /**
- * Ventana deslizante: guarda las marcas de tiempo que aún cuentan y decide con
- * ellas. `now` se inyecta para poder probarlo sin esperar.
+ * Ventana deslizante en memoria. `now` se inyecta para poder probarla sin
+ * esperar.
  */
 export function checkRateLimit(
   key: string,
@@ -75,55 +135,274 @@ export function clientKey(request: Request): string {
   return forwarded?.trim() || real?.trim() || "local";
 }
 
+/** Hash estable para no guardar correos en claro en Redis o en memoria. */
+export function emailKey(email: string): string {
+  return createHash("sha256")
+    .update(email.trim().toLowerCase())
+    .digest("hex")
+    .slice(0, 32);
+}
+
+function memoryBlockedFor(key: string): number {
+  const until = blocks.get(key) ?? 0;
+  const now = Date.now();
+  if (until <= now) {
+    blocks.delete(key);
+    return 0;
+  }
+  return Math.max(1, Math.ceil((until - now) / 1000));
+}
+
+function memoryViolation(key: string, ttlMs: number): number {
+  const now = Date.now();
+  const current = violations.get(key);
+  if (!current || current.resetAt <= now) {
+    violations.set(key, { count: 1, resetAt: now + ttlMs });
+    return 1;
+  }
+  current.count += 1;
+  return current.count;
+}
+
+async function redisCommand(command: unknown[]): Promise<unknown> {
+  if (!hasSharedRateLimit()) throw new Error("Redis no configurado");
+
+  const response = await fetch(REDIS_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${REDIS_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(command),
+    cache: "no-store",
+    signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | { result?: unknown; error?: string }
+    | null;
+
+  if (!response.ok || !payload || payload.error) {
+    throw new Error(payload?.error ?? `Redis HTTP ${response.status}`);
+  }
+
+  return payload.result;
+}
+
+/**
+ * Consume una plaza de la ventana. Si Redis está configurado, la cuenta es
+ * compartida entre instancias; si falla, cae a memoria y no deja la app abierta.
+ */
+export async function takeWindow(
+  key: string,
+  options: { limit: number; windowMs: number; now?: number },
+): Promise<RateLimitResult> {
+  const { limit, windowMs, now = Date.now() } = options;
+
+  if (!hasSharedRateLimit()) return checkRateLimit(key, options);
+
+  try {
+    const raw = await redisCommand([
+      "EVAL",
+      WINDOW_SCRIPT,
+      "1",
+      `${REDIS_PREFIX}${key}`,
+      String(limit),
+      String(windowMs),
+      String(now),
+      randomUUID(),
+    ]);
+
+    if (!Array.isArray(raw)) throw new Error("Respuesta de Redis no válida");
+
+    const [allowed, remaining, retry] = raw.map(Number);
+    return {
+      allowed: allowed === 1,
+      remaining: Number.isFinite(remaining) ? remaining : 0,
+      retryAfterSeconds:
+        Number.isFinite(retry) && retry > 0 ? Math.ceil(retry) : 0,
+    };
+  } catch (error) {
+    console.error("[rate-limit] Redis no disponible; uso memoria local", error);
+    return checkRateLimit(key, options);
+  }
+}
+
+/** Segundos que quedan de bloqueo para una clave; 0 si no está bloqueada. */
+export async function blockedFor(key: string): Promise<number> {
+  if (!hasSharedRateLimit()) return memoryBlockedFor(key);
+
+  try {
+    const raw = await redisCommand(["GET", `${REDIS_PREFIX}block:${key}`]);
+    const until = Number(raw);
+    if (!Number.isFinite(until)) return 0;
+    return until > Date.now()
+      ? Math.max(1, Math.ceil((until - Date.now()) / 1000))
+      : 0;
+  } catch (error) {
+    console.error("[rate-limit] Redis no disponible; uso memoria local", error);
+    return memoryBlockedFor(key);
+  }
+}
+
+/** Bloquea una clave durante `durationMs` (bloqueo progresivo de auth). */
+export async function setBlock(key: string, durationMs: number): Promise<void> {
+  const until = Date.now() + durationMs;
+
+  if (!hasSharedRateLimit()) {
+    blocks.set(key, until);
+    return;
+  }
+
+  try {
+    await redisCommand([
+      "SET",
+      `${REDIS_PREFIX}block:${key}`,
+      String(until),
+      "PX",
+      String(durationMs),
+    ]);
+  } catch (error) {
+    console.error("[rate-limit] Redis no disponible; uso memoria local", error);
+    blocks.set(key, until);
+  }
+}
+
+/** Incrementa el contador de reincidencias (para escalar el bloqueo). */
+export async function incrementViolation(
+  key: string,
+  ttlMs: number,
+): Promise<number> {
+  if (!hasSharedRateLimit()) return memoryViolation(key, ttlMs);
+
+  try {
+    const raw = await redisCommand(["INCR", `${REDIS_PREFIX}violation:${key}`]);
+    const count = Number(raw);
+    if (!Number.isFinite(count)) throw new Error("Respuesta de Redis no válida");
+    if (count === 1) {
+      await redisCommand([
+        "PEXPIRE",
+        `${REDIS_PREFIX}violation:${key}`,
+        String(ttlMs),
+      ]);
+    }
+    return count;
+  } catch (error) {
+    console.error("[rate-limit] Redis no disponible; uso memoria local", error);
+    return memoryViolation(key, ttlMs);
+  }
+}
+
+/** Borra ventana, bloqueo y reincidencias de una o varias claves. */
+export async function clearKey(...keys: string[]): Promise<void> {
+  for (const key of keys) {
+    buckets.delete(key);
+    blocks.delete(key);
+    violations.delete(key);
+  }
+
+  if (!hasSharedRateLimit()) return;
+
+  try {
+    const redisKeys = keys.flatMap((key) => [
+      `${REDIS_PREFIX}${key}`,
+      `${REDIS_PREFIX}block:${key}`,
+      `${REDIS_PREFIX}violation:${key}`,
+    ]);
+    await redisCommand(["DEL", ...redisKeys]);
+  } catch (error) {
+    console.error("[rate-limit] Redis no disponible al limpiar claves", error);
+  }
+}
+
+/** Respuesta 429 uniforme, sin filtrar si una cuenta existe o no. */
+export function tooManyResponse(
+  retryAfterSeconds: number,
+  message = "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
+): Response {
+  return Response.json(
+    { ok: false, error: message },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(Math.max(1, Math.ceil(retryAfterSeconds))),
+        "Cache-Control": "no-store",
+      },
+    },
+  );
+}
+
 /**
  * Devuelve la respuesta 429 si el cliente ha agotado su cupo, o null si puede
  * seguir. Se llama al principio del handler, antes de leer el cuerpo.
  */
-export function limitCalculation(
+export async function limitCalculation(
   request: Request,
   group: CalculationGroup,
-): Response | null {
-  const result = checkRateLimit(`${group}:${clientKey(request)}`, LIMITS[group]);
+): Promise<Response | null> {
+  const result = await takeWindow(`${group}:${clientKey(request)}`, LIMITS[group]);
 
   if (result.allowed) return null;
 
-  return Response.json(
-    {
-      ok: false,
-      error: `Has lanzado muchos cálculos seguidos. Espera ${result.retryAfterSeconds} s y vuelve a intentarlo.`,
-    },
-    {
-      status: 429,
-      headers: { "Retry-After": String(result.retryAfterSeconds) },
-    },
+  return tooManyResponse(
+    result.retryAfterSeconds,
+    `Has lanzado muchos cálculos seguidos. Espera ${result.retryAfterSeconds} s y vuelve a intentarlo.`,
   );
 }
 
 /** Solo para tests: vacía las cuentas en memoria. */
 export function resetRateLimits() {
   buckets.clear();
+  blocks.clear();
+  violations.clear();
 }
 
 /**
  * Tope para los correos de verificación y recuperación: 5 por IP cada 15
  * minutos. Evita usar Oryon como lanzadera de correo si algún día se publica.
  */
-export function limitEmailRequests(request: Request): Response | null {
-  const result = checkRateLimit(`email:${clientKey(request)}`, {
+export async function limitEmailRequests(
+  request: Request,
+): Promise<Response | null> {
+  const result = await takeWindow(`email:${clientKey(request)}`, {
     limit: 5,
     windowMs: 15 * 60_000,
   });
 
   if (result.allowed) return null;
 
-  return Response.json(
-    {
-      ok: false,
-      error: `Has pedido demasiados correos. Espera ${result.retryAfterSeconds} s y vuelve a intentarlo.`,
-    },
-    {
-      status: 429,
-      headers: { "Retry-After": String(result.retryAfterSeconds) },
-    },
+  return tooManyResponse(
+    result.retryAfterSeconds,
+    `Has pedido demasiados correos. Espera ${result.retryAfterSeconds} s y vuelve a intentarlo.`,
   );
+}
+
+/** Límite genérico por IP para acciones públicas o de bajo coste. */
+export async function limitIpAction(
+  request: Request,
+  group: string,
+  limit: number,
+  windowMs: number,
+  message?: string,
+): Promise<Response | null> {
+  const result = await takeWindow(`${group}:${clientKey(request)}`, {
+    limit,
+    windowMs,
+  });
+  return result.allowed ? null : tooManyResponse(result.retryAfterSeconds, message);
+}
+
+/** Límite genérico por usuario autenticado (IA, correo, Telegram, etc.). */
+export async function limitUserAction(
+  userId: string,
+  group: string,
+  limit: number,
+  windowMs: number,
+  message?: string,
+): Promise<Response | null> {
+  const result = await takeWindow(`${group}:user:${userId}`, {
+    limit,
+    windowMs,
+  });
+  return result.allowed ? null : tooManyResponse(result.retryAfterSeconds, message);
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { authorizeOffice } from "@/lib/office/access";
+import { limitIpAction } from "@/lib/rate-limit";
 import {
   EMPLOYEES,
   buildSystemPrompt,
@@ -64,6 +65,15 @@ function employeeCatalog(): string {
 export async function POST(request: Request) {
   const unauthorized = await authorizeOffice(request);
   if (unauthorized) return unauthorized;
+
+  const limited = await limitIpAction(
+    request,
+    "office-sprint",
+    20,
+    10 * 60_000,
+    "Has planificado demasiados sprints seguidos. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   let body: z.infer<typeof bodySchema>;
   try {

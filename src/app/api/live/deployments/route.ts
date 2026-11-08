@@ -7,6 +7,7 @@ import {
   listLiveDeployments,
   type DeploymentMode,
 } from "@/lib/persistence/live";
+import { limitUserAction } from "@/lib/rate-limit";
 
 export async function GET() {
   const user = await getApiUser();
@@ -20,6 +21,15 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "live-deployments",
+    30,
+    10 * 60_000,
+    "Has creado demasiados despliegues seguidos. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   let body: unknown;
 

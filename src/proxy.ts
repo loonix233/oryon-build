@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { buildCsp, HSTS_HEADER, STATIC_SECURITY_HEADERS } from "@/lib/security/headers";
+import { isMutatingMethod, isTrustedOrigin } from "@/lib/security/origin";
 
 /**
  * Comprobación optimista de sesión, antes de renderizar.
@@ -6,6 +8,12 @@ import { NextResponse, type NextRequest } from "next/server";
  * Solo mira si la cookie existe: es rápida y evita renderizar la app a quien
  * no ha iniciado sesión. La validación real (sesión en base de datos y
  * propiedad de cada dato) se hace en páginas y Route Handlers.
+ *
+ * Además aplica:
+ * - comprobación de `Origin` en mutaciones (segunda barrera contra CSRF);
+ * - cabeceras de seguridad y CSP;
+ * - HSTS cuando la petición llega por HTTPS;
+ * - `Cache-Control: no-store` en las respuestas de API.
  *
  * La entrada, el laboratorio y los cálculos (backtest, robustez y
  * optimización) son públicos: se puede probar el motor sin cuenta. Guardar
@@ -55,10 +63,23 @@ const PUBLIC_API = new Set([
 const PUBLIC_API_PREFIXES = ["/api/office/"];
 
 export function proxy(request: NextRequest) {
+  return withSecurityHeaders(request, routeRequest(request));
+}
+
+function routeRequest(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (pathname.startsWith("/api")) {
+    // Un navegador que cambia estado desde otro sitio no pasa. Los clientes
+    // sin navegador (runner, scripts) no envían Origin y siguen funcionando.
+    if (isMutatingMethod(request.method) && !isTrustedOrigin(request)) {
+      return NextResponse.json(
+        { ok: false, error: "Origen no permitido." },
+        { status: 403 },
+      );
+    }
+
     if (
       PUBLIC_API.has(pathname) ||
       PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
@@ -88,6 +109,35 @@ export function proxy(request: NextRequest) {
   }
 
   return NextResponse.next();
+}
+
+function withSecurityHeaders(
+  request: NextRequest,
+  response: NextResponse,
+): NextResponse {
+  const dev = process.env.NODE_ENV !== "production";
+
+  for (const { key, value } of STATIC_SECURITY_HEADERS) {
+    response.headers.set(key, value);
+  }
+
+  response.headers.set("Content-Security-Policy", buildCsp({ dev }));
+
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim();
+  const protocol = forwardedProto || request.nextUrl.protocol.replace(":", "");
+  if (protocol === "https") {
+    response.headers.set("Strict-Transport-Security", HSTS_HEADER);
+  }
+
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    response.headers.set("Cache-Control", "no-store, max-age=0");
+    response.headers.set("Pragma", "no-cache");
+  }
+
+  return response;
 }
 
 export const config = {

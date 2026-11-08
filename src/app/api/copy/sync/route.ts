@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { MAX_PAGES, syncSignals, syncStatus } from "@/lib/copy/sync";
+import { limitUserAction } from "@/lib/rate-limit";
 
 /**
  * Refresca el catálogo desde MQL5. No descarga operaciones de nadie: solo las
@@ -8,6 +9,15 @@ import { MAX_PAGES, syncSignals, syncStatus } from "@/lib/copy/sync";
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "copy-sync",
+    6,
+    10 * 60_000,
+    "Has actualizado el catálogo demasiadas veces. Espera unos minutos.",
+  );
+  if (limited) return limited;
 
   let body: unknown = {};
   try {

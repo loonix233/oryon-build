@@ -2,16 +2,14 @@ import { normalizeEmail } from "@/lib/auth/accounts";
 import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { prisma } from "@/lib/db";
 import { appOrigin, sendPasswordResetEmail } from "@/lib/email/mailer";
-import { limitEmailRequests } from "@/lib/rate-limit";
+import { tooManyResponse } from "@/lib/rate-limit";
+import { checkEmailActionAttempt } from "@/lib/security/auth-rate-limit";
 
 /**
  * Pide un enlace de recuperación. La respuesta es siempre la misma exista o no
  * la cuenta: así no se puede averiguar qué correos están registrados.
  */
 export async function POST(request: Request) {
-  const limited = limitEmailRequests(request);
-  if (limited) return limited;
-
   let body: unknown;
   try {
     body = await request.json();
@@ -24,6 +22,18 @@ export async function POST(request: Request) {
 
   const payload = body as { email?: unknown };
   const email = normalizeEmail(payload.email);
+
+  const limit = await checkEmailActionAttempt(
+    request,
+    email ?? "",
+    "forgot",
+  );
+  if (!limit.allowed) {
+    return tooManyResponse(
+      limit.retryAfterSeconds,
+      "Has pedido demasiados enlaces. Espera un rato y vuelve a intentarlo.",
+    );
+  }
 
   if (!email) {
     return Response.json(

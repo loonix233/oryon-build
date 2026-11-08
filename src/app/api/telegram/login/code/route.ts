@@ -1,14 +1,24 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { limitUserAction } from "@/lib/rate-limit";
 import { submitCode, telegramAvailable } from "@/lib/telegram/client";
 
-/** Paso 2: código que llega a la app de Telegram. */
+/** Paso 2: cÃ³digo que llega a la app de Telegram. */
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
+  const limited = await limitUserAction(
+    user.id,
+    "telegram-login",
+    10,
+    10 * 60_000,
+    "Demasiados intentos de conexión con Telegram. Espera unos minutos.",
+  );
+  if (limited) return limited;
+
   if (!telegramAvailable()) {
     return Response.json(
-      { ok: false, error: "La conexión se hace en la app de escritorio." },
+      { ok: false, error: "La conexiÃ³n se hace en la app de escritorio." },
       { status: 501 },
     );
   }
@@ -18,7 +28,7 @@ export async function POST(request: Request) {
 
   if (code.length < 4) {
     return Response.json(
-      { ok: false, error: "Escribe el código que acaba de llegar." },
+      { ok: false, error: "Escribe el cÃ³digo que acaba de llegar." },
       { status: 400 },
     );
   }

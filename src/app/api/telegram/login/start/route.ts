@@ -1,14 +1,24 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { limitUserAction } from "@/lib/rate-limit";
 import { startLogin, telegramAvailable } from "@/lib/telegram/client";
 
-/** Paso 1 del acceso: api_id, api_hash y teléfono. */
+/** Paso 1 del acceso: api_id, api_hash y telÃ©fono. */
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
+  const limited = await limitUserAction(
+    user.id,
+    "telegram-login",
+    10,
+    10 * 60_000,
+    "Demasiados intentos de conexión con Telegram. Espera unos minutos.",
+  );
+  if (limited) return limited;
+
   if (!telegramAvailable()) {
     return Response.json(
-      { ok: false, error: "La conexión se hace en la app de escritorio." },
+      { ok: false, error: "La conexiÃ³n se hace en la app de escritorio." },
       { status: 501 },
     );
   }
@@ -29,7 +39,7 @@ export async function POST(request: Request) {
       {
         ok: false,
         error:
-          "Rellena api_id, api_hash y el teléfono con prefijo internacional (por ejemplo +34600111222).",
+          "Rellena api_id, api_hash y el telÃ©fono con prefijo internacional (por ejemplo +34600111222).",
       },
       { status: 400 },
     );
