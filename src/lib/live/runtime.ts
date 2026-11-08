@@ -18,6 +18,10 @@ import {
 } from "@/lib/live/bridge";
 import { marketClosedLabel, marketClosedNow } from "@/lib/live/session";
 import {
+  notifyDeploymentEvent,
+  notifyPilotDailyLoss,
+} from "@/lib/notifications/events";
+import {
   dataSymbolFor,
   marketForBrokerSymbol,
 } from "@/lib/live/symbols";
@@ -177,6 +181,7 @@ async function logEvent(
 async function setLastError(
   deploymentId: string,
   message: string,
+  notifyEvent?: "order_rejected",
 ): Promise<void> {
   const current = await prisma.deployment.findUnique({
     where: { id: deploymentId },
@@ -189,6 +194,9 @@ async function setLastError(
   });
   if (current.lastError !== message) {
     await logEvent(deploymentId, "error", message);
+    if (notifyEvent) {
+      void notifyDeploymentEvent(deploymentId, notifyEvent, message);
+    }
   }
 }
 
@@ -395,6 +403,7 @@ async function closePosition(
       await setLastError(
         deploymentId,
         `El bróker rechazó el cierre: ${closed?.comment ?? "sin detalle"}.`,
+        "order_rejected",
       );
       return false;
     }
@@ -420,6 +429,7 @@ async function closePosition(
     await setLastError(
       deploymentId,
       error instanceof Error ? error.message : "Error al cerrar la posición.",
+      "order_rejected",
     );
     return false;
   }
@@ -485,6 +495,7 @@ async function openPosition(
       await setLastError(
         deploymentId,
         `Orden rechazada (${result.retcode}): ${result.comment} (tamaño calculado ${volume} lote, riesgo ${riskPct}%).`,
+        "order_rejected",
       );
       return false;
     }
@@ -519,6 +530,7 @@ async function openPosition(
     await setLastError(
       deploymentId,
       error instanceof Error ? error.message : "Error al enviar la orden.",
+      "order_rejected",
     );
     return false;
   }
@@ -569,8 +581,9 @@ async function haltBot(
 ): Promise<void> {
   const rows = await prisma.deployment.findMany({
     where: { userId, botName, status: { in: ["running", "error"] } },
-    select: { id: true, magic: true, symbol: true, mode: true },
+    select: { id: true, status: true, magic: true, symbol: true, mode: true },
   });
+  const wasRunning = rows.some((row) => row.status === "running");
 
   for (const row of rows) {
     stopTimer(row.id);
@@ -609,6 +622,15 @@ async function haltBot(
       data: { status: "error", stoppedAt: new Date(), lastError: message },
     });
     await logEvent(row.id, "error", message);
+  }
+
+  if (rows.length > 0 && wasRunning) {
+    notifyPilotDailyLoss({
+      userId,
+      botName,
+      symbols: [...new Set(rows.map((row) => row.symbol))],
+      message,
+    });
   }
 }
 
@@ -834,6 +856,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       await stopWithError(
         deploymentId,
         `Límite de pérdida diaria alcanzado (${realized.toFixed(2)} ${account.currency}).`,
+        "daily_loss",
       );
       return;
     }
@@ -1123,6 +1146,7 @@ async function noteMarketClosed(
 async function stopWithError(
   deploymentId: string,
   message: string,
+  event: "bot_failed" | "daily_loss" = "bot_failed",
 ): Promise<void> {
   stopTimer(deploymentId);
   await prisma.deployment.update({
@@ -1130,6 +1154,7 @@ async function stopWithError(
     data: { status: "error", stoppedAt: new Date(), lastError: message },
   });
   await logEvent(deploymentId, "error", message);
+  void notifyDeploymentEvent(deploymentId, event, message);
 }
 
 export function stopTimer(deploymentId: string): void {
@@ -1291,7 +1316,12 @@ export async function startDeployment(deploymentId: string): Promise<void> {
 
 export async function stopDeployment(
   deploymentId: string,
-  options: { closePosition?: boolean; reason?: string } = {},
+  options: {
+    closePosition?: boolean;
+    reason?: string;
+    /** La parada global agrupa los avisos en uno solo. */
+    notify?: boolean;
+  } = {},
 ): Promise<void> {
   stopTimer(deploymentId);
   await waitForIdle(deploymentId);
@@ -1345,6 +1375,11 @@ export async function stopDeployment(
     "info",
     options.reason ? `Despliegue detenido: ${options.reason}.` : "Despliegue detenido.",
   );
+  // Borrar un despliegue a propósito no es un parón que merezca un aviso.
+  const reason = options.reason?.trim() ?? "";
+  if (options.notify !== false && !reason.startsWith("borrado")) {
+    void notifyDeploymentEvent(deploymentId, "bot_stopped", reason || "detenido");
+  }
 }
 
 export async function tickNow(deploymentId: string): Promise<void> {

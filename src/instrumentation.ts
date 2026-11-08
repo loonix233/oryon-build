@@ -35,6 +35,10 @@ export async function register() {
     const remote = await import("./lib/live/remote");
     remote.startRemoteRunner();
 
+    // Vigila que el PC del piloto siga vivo aunque nadie abra la web.
+    const watchdog = await import("./lib/runner/watchdog");
+    watchdog.ensureRunnerWatchdog();
+
     // La cuenta personal es la que lee los canales privados donde ya estás:
     // no hace falta meter ningún bot como administrador. Si además hay token
     // de bot, se retoma también; los mensajes repetidos se descartan solos.

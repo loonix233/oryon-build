@@ -11,6 +11,10 @@ import {
 } from "@/lib/telegram/parse";
 import { bridgeOrder, bridgeClose, bridgeModify, bridgeAccount, bridgePositions, bridgeSymbol, BridgeError } from "@/lib/live/bridge";
 import { TELEGRAM_MAGIC } from "@/lib/live/magics";
+import {
+  notifySignalExecuted,
+  notifySignalRejected,
+} from "@/lib/notifications/events";
 
 /**
  * Recibe un mensaje ya descargado, aplica los dos filtros y lo guarda.
@@ -478,6 +482,7 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
     }
   }
 
+  let created = false;
   try {
     await prisma.signal.create({
       data: {
@@ -500,8 +505,31 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
         reason: parsed.reason.slice(0, 300),
       },
     });
+    created = true;
   } catch (error) {
     // Mensaje repetido (Telegram puede reenviar el mismo id tras reconectar).
     if ((error as { code?: string }).code !== "P2002") throw error;
+  }
+
+  if (!created || !executionResult) return;
+
+  if (executionResult.ok) {
+    notifySignalExecuted({
+      userId: input.userId,
+      chatTitle: input.chatTitle,
+      action: parsed.action,
+      symbol: parsed.symbol,
+      side: parsed.side,
+      ticket: executionResult.ticket,
+      reason: parsed.reason,
+    });
+  } else {
+    notifySignalRejected({
+      userId: input.userId,
+      chatTitle: input.chatTitle,
+      action: parsed.action,
+      symbol: parsed.symbol,
+      error: executionResult.error || "Orden rechazada.",
+    });
   }
 }

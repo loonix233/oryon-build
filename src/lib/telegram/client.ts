@@ -126,6 +126,25 @@ export function telegramConnected(): boolean {
   return Boolean(state.client && state.client.connected);
 }
 
+/**
+ * Envía un aviso desde la cuenta personal. Sin destino se usa «Mensajes
+ * guardados» (`me`), que es el sitio menos intrusivo.
+ */
+export async function sendTelegramAccountMessage(
+  target: string,
+  text: string,
+): Promise<void> {
+  if (!state.client || !state.client.connected) {
+    throw new Error("La cuenta personal de Telegram no está conectada.");
+  }
+  await state.client.sendMessage(target.trim() || "me", { message: text });
+}
+
+/** Hay sesión personal guardada, aunque el cliente aún no esté conectado. */
+export async function telegramAccountAvailable(): Promise<boolean> {
+  return Boolean(state.client?.connected) || (await hasTelegramSession());
+}
+
 /** ¿Hay una sesión personal guardada en este PC? */
 export async function hasTelegramSession(): Promise<boolean> {
   return Boolean(await readSession());

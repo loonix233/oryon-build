@@ -1,6 +1,7 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { runnerViews } from "@/lib/runner/view";
+import { ensureRunnerWatchdog } from "@/lib/runner/watchdog";
 
 async function payloadFor(userId: string) {
   const [bot, info, strategies] = await Promise.all([
@@ -26,6 +27,7 @@ export async function GET() {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
+  ensureRunnerWatchdog();
   return Response.json({ ok: true, ...(await payloadFor(user.id)) });
 }
 
@@ -119,6 +121,7 @@ export async function POST(request: Request) {
     create: { userId: user.id, ...data },
     update: data,
   });
+  if (enabled) ensureRunnerWatchdog();
 
   return Response.json({ ok: true, ...(await payloadFor(user.id)) });
 }

@@ -125,6 +125,34 @@ function shortError(error: unknown): string {
   return text.slice(0, 300);
 }
 
+/** ¿Hay un bot propio configurado en este PC? */
+export async function hasTelegramBotToken(): Promise<boolean> {
+  return Boolean(await readToken());
+}
+
+/**
+ * Envía un aviso por la Bot API. El bot debe haber hablado antes con el chat
+ * de destino (o estar dentro del grupo).
+ */
+export async function sendTelegramBotMessage(
+  chatId: string,
+  text: string,
+): Promise<void> {
+  const token = await readToken();
+  if (!token) throw new Error("No hay un bot de Telegram configurado.");
+  const target = chatId.trim();
+  if (!target) throw new Error("Falta el chat de destino de Telegram.");
+
+  const result = await callApi(token, "sendMessage", {
+    chat_id: target,
+    text,
+    disable_web_page_preview: true,
+  });
+  if (!result.ok) {
+    throw new Error(result.description || "Telegram rechazó el mensaje.");
+  }
+}
+
 async function saveBotAccount(
   userId: string,
   data: Record<string, unknown>,

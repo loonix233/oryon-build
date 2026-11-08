@@ -1,6 +1,10 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { authorizeRunner } from "@/lib/runner/auth";
+import {
+  ensureRunnerWatchdog,
+  noteRunnerHeartbeat,
+} from "@/lib/runner/watchdog";
 import { coerceTesterReport } from "@/lib/strategy/tester";
 import { applyTesterResult } from "@/lib/tester/store";
 
@@ -41,6 +45,8 @@ export async function POST(request: Request) {
       { status: auth.status },
     );
   }
+
+  ensureRunnerWatchdog();
 
   let body: unknown;
   try {
@@ -128,6 +134,7 @@ export async function POST(request: Request) {
       create: { userId: auth.userId, ...heartbeat },
       update: heartbeat,
     });
+    noteRunnerHeartbeat(auth.userId);
   }
 
   const strategies = Array.isArray(payload.strategies)

@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/db";
 import { authorizeRunner } from "@/lib/runner/auth";
+import {
+  ensureRunnerWatchdog,
+  noteRunnerHeartbeat,
+} from "@/lib/runner/watchdog";
 import { pullTesterJob } from "@/lib/tester/store";
 
 /** El PC pregunta qué debe ejecutar. */
@@ -11,6 +15,10 @@ export async function GET(request: Request) {
       { status: auth.status },
     );
   }
+
+  // Pedir trabajo también demuestra que el PC sigue vivo.
+  ensureRunnerWatchdog();
+  noteRunnerHeartbeat(auth.userId);
 
   // El PC solo pide trabajo de pruebas cuando está libre. Así una prueba larga
   // no bloquea el piloto ni deja trabajos marcados como «en curso» sin dueño.

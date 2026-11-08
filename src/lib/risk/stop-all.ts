@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { bridgeClose } from "@/lib/live/bridge";
 import { MIRROR_MAGIC, TELEGRAM_MAGIC } from "@/lib/live/magics";
 import { stopDeployment } from "@/lib/live/runtime";
+import { fireNotification } from "@/lib/notifications";
 import { logInfo } from "@/lib/observability/logger";
 
 export interface StopAllResult {
@@ -61,6 +62,7 @@ export async function stopAllForUser(
       await stopDeployment(deployment.id, {
         closePosition: true,
         reason,
+        notify: false,
       });
       stoppedDeployments += 1;
     } catch (error) {
@@ -165,6 +167,31 @@ export async function stopAllForUser(
     disabledMirror,
     disabledTelegram,
     errors: errors.length,
+  });
+
+  fireNotification(userId, {
+    type: "bot_stopped",
+    title: "Parada global completada",
+    body: [
+      `${stoppedDeployments} despliegue(s) detenido(s).`,
+      `${closedPositions} posición(es) cerrada(s).`,
+      disabledRemote ? "Piloto remoto desactivado." : "",
+      disabledMirror ? "Espejo desactivado." : "",
+      disabledTelegram ? "Telegram desactivado." : "",
+      errors.length > 0 ? `${errors.length} aviso(s) de error; revisa /riesgo.` : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    severity: errors.length > 0 ? "critical" : "warning",
+    url: "/riesgo",
+    data: {
+      stoppedDeployments,
+      closedPositions,
+      disabledRemote,
+      disabledMirror,
+      disabledTelegram,
+      errors: errors.length,
+    },
   });
 
   return {

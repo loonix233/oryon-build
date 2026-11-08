@@ -18,40 +18,42 @@ datasource db {
 }
 
 model User {
-  id               String           @id @default(cuid())
-  email            String           @unique
-  name             String?
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  name                String?
   /// Hash scrypt de la contraseña. Vacío en cuentas antiguas sin acceso.
-  passwordHash     String           @default("")
+  passwordHash        String               @default("")
   /// Fecha en que se confirmó el correo; null si aún no se ha verificado.
-  emailVerifiedAt  DateTime?
+  emailVerifiedAt     DateTime?
   /// Proveedor de IA propio del usuario. La clave se guarda cifrada.
-  aiBaseUrl        String           @default("")
-  aiApiKey         String           @default("")
-  aiModel          String           @default("")
-  createdAt        DateTime         @default(now())
-  strategies       Strategy[]
-  deployments      Deployment[]
-  sessions         Session[]
-  aiProposals      AiProposal[]
-  emailTokens      EmailToken[]
-  copyFollows      CopyFollow[]
-  mirrorLink       MirrorLink?
-  remoteBot        RemoteBot?
-  runnerInfo       RunnerInfo?
-  runnerStrategies RunnerStrategy[]
-  testerJobs       TesterJob[]
+  aiBaseUrl           String               @default("")
+  aiApiKey            String               @default("")
+  aiModel             String               @default("")
+  createdAt           DateTime             @default(now())
+  strategies          Strategy[]
+  deployments         Deployment[]
+  sessions            Session[]
+  aiProposals         AiProposal[]
+  emailTokens         EmailToken[]
+  copyFollows         CopyFollow[]
+  mirrorLink          MirrorLink?
+  remoteBot           RemoteBot?
+  runnerInfo          RunnerInfo?
+  runnerStrategies    RunnerStrategy[]
+  testerJobs          TesterJob[]
   /// SHA-256 del token con el que el PC se identifica ante la web.
-  runnerTokenHash  String           @default("")
+  runnerTokenHash     String               @default("")
   /// SHA-256 del código temporal de emparejamiento (se borra al usarlo).
-  pairingCodeHash  String           @default("")
-  pairingExpiresAt DateTime?
-  runnerPairedAt   DateTime?
-  telegram         TelegramAccount?
-  telegramSenders  TelegramSender[]
-  telegramChannels TelegramChannel[]
-  telegramChats    TelegramChat[]
-  signals          Signal[]
+  pairingCodeHash     String               @default("")
+  pairingExpiresAt    DateTime?
+  runnerPairedAt      DateTime?
+  telegram            TelegramAccount?
+  telegramSenders     TelegramSender[]
+  telegramChannels    TelegramChannel[]
+  telegramChats       TelegramChat[]
+  signals             Signal[]
+  notificationSetting NotificationSetting?
+  pushSubscriptions   PushSubscription[]
 
   @@index([pairingCodeHash])
 }
@@ -100,16 +102,16 @@ model Strategy {
 }
 
 model StrategyVersion {
-  id          String        @id @default(cuid())
+  id          String         @id @default(cuid())
   strategyId  String
   version     Int
   /// Definición completa según src/lib/strategy/schema.ts
   definition  Json
   /// Mensaje del autor o del generador de IA.
-  message     String        @default("")
-  createdBy   String        @default("user")
-  createdAt   DateTime      @default(now())
-  strategy    Strategy      @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  message     String         @default("")
+  createdBy   String         @default("user")
+  createdAt   DateTime       @default(now())
+  strategy    Strategy       @relation(fields: [strategyId], references: [id], onDelete: Cascade)
   runs        BacktestRun[]
   deployments Deployment[]
   aiProposals AiProposal[]
@@ -223,19 +225,19 @@ model TesterRun {
 /// evita golpear Binance/Yahoo en cada backtest y guarda la muestra exacta para
 /// que una ejecución se pueda reproducir después.
 model Dataset {
-  id        String   @id @default(cuid())
-  key       String   @unique
+  id        String        @id @default(cuid())
+  key       String        @unique
   symbol    String
   market    String
   timeframe String
   provider  String
   from      DateTime
   to        DateTime
-  bars      Int      @default(0)
+  bars      Int           @default(0)
   /// Array de velas OHLCV serializado.
   candles   Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
   runs      BacktestRun[]
 
   @@unique([symbol, timeframe, provider, from, to])
@@ -545,39 +547,39 @@ model RunnerStrategy {
 /// Cuenta de Telegram del cliente (userbot). La sesión NO se guarda aquí:
 /// vive cifrada en el PC, en la carpeta de datos de la app.
 model TelegramAccount {
-  id                    String    @id @default(cuid())
-  userId                String    @unique
-  apiId                 Int       @default(0)
-  apiHash               String    @default("")
-  phone                 String    @default("")
+  id                       String    @id @default(cuid())
+  userId                   String    @unique
+  apiId                    Int       @default(0)
+  apiHash                  String    @default("")
+  phone                    String    @default("")
   /// disconnected | code | password | connected | error
-  status                String    @default("disconnected")
-  username              String    @default("")
-  lastError             String    @default("")
-  lastSeenAt            DateTime?
+  status                   String    @default("disconnected")
+  username                 String    @default("")
+  lastError                String    @default("")
+  lastSeenAt               DateTime?
   /// user = cuenta personal (GramJS) | bot = bot propio con token de BotFather
-  mode                  String    @default("user")
-  botId                 String    @default("")
-  botUsername           String    @default("")
+  mode                     String    @default("user")
+  botId                    String    @default("")
+  botUsername              String    @default("")
   /// El bot recibe todos los mensajes del grupo (modo privado desactivado)
-  botReadsAll           Boolean   @default(false)
+  botReadsAll              Boolean   @default(false)
   /// Ultimo update_id confirmado a la Bot API
-  botOffset             Int       @default(0)
+  botOffset                Int       @default(0)
   /// Dias que se conservan los mensajes de la bandeja. 0 = para siempre.
-  signalRetentionDays   Int       @default(7)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  signalRetentionDays      Int       @default(7)
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Ejecución automática de señales de Telegram
-  autoExecuteEnabled    Boolean   @default(false)
+  autoExecuteEnabled       Boolean   @default(false)
   /// Umbral mínimo de confianza (0-1) para auto-ejecutar. Ej: 0.5 = 50%
-  autoExecuteMinConfidence Float    @default(0.5)
+  autoExecuteMinConfidence Float     @default(0.5)
   /// Riesgo por operación en % del equity (similar al espejo)
-  autoExecuteRiskPct    Float     @default(1)
+  autoExecuteRiskPct       Float     @default(1)
   /// Máximo de posiciones abiertas simultáneas por señales de Telegram
-  autoExecuteMaxPositions Int      @default(3)
+  autoExecuteMaxPositions  Int       @default(3)
   /// Permitir operar en cuenta real (sin esto solo dry-run)
-  autoExecuteAllowReal  Boolean   @default(false)
+  autoExecuteAllowReal     Boolean   @default(false)
 }
 
 /// Personas cuyo mensajes se aceptan. El filtro real es `senderId`; el nombre
@@ -673,4 +675,47 @@ model Signal {
 
   @@unique([userId, chatId, messageId])
   @@index([userId, createdAt])
+}
+
+/// Qué canales y qué avisos quiere recibir cada usuario. Las credenciales de
+/// cada canal viven en su propio sitio (mail.json, token del bot, VAPID); aquí
+/// solo se guarda la decisión y el destino.
+model NotificationSetting {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  emailEnabled    Boolean  @default(true)
+  /// Vacío = usa el correo de la cuenta.
+  emailTo         String   @default("")
+  telegramEnabled Boolean  @default(false)
+  /// ID numérico, @usuario o ID de grupo (empieza por -100...).
+  telegramChatId  String   @default("")
+  webhookEnabled  Boolean  @default(false)
+  webhookUrl      String   @default("")
+  /// Secreto opcional para firmar el webhook (HMAC-SHA256).
+  webhookSecret   String   @default("")
+  pushEnabled     Boolean  @default(true)
+  botStopped      Boolean  @default(true)
+  botFailed       Boolean  @default(true)
+  dailyLoss       Boolean  @default(true)
+  runnerDown      Boolean  @default(true)
+  signalExecuted  Boolean  @default(true)
+  orderRejected   Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Suscripción Web Push del navegador. El endpoint es único por navegador.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

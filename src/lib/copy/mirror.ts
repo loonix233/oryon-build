@@ -24,6 +24,7 @@ import {
 } from "@/lib/live/bridge";
 import { sourceSnapshot } from "@/lib/copy/source";
 import { MIRROR_MAGIC } from "@/lib/live/magics";
+import { fireNotification } from "@/lib/notifications";
 
 export { MIRROR_MAGIC };
 const MIN_VOLUME = 0.01;
@@ -370,13 +371,22 @@ export async function runMirrorTick(userId: string): Promise<MirrorTickResult> {
 
     if (realized <= lossLimit && lossLimit < 0) {
       const closed = await closeAllMirrored(link.id, dbOrders);
+      const stopMessage = `Límite de pérdida diaria alcanzado (${realized.toFixed(2)} ${dest.account.currency}). Espejo detenido.`;
       await prisma.mirrorLink.update({
         where: { id: link.id },
         data: {
           enabled: false,
           lastTickAt: new Date(),
-          lastError: `Límite de pérdida diaria alcanzado (${realized.toFixed(2)} ${dest.account.currency}). Espejo detenido.`,
+          lastError: stopMessage,
         },
+      });
+      fireNotification(userId, {
+        type: "daily_loss",
+        title: "Límite diario del espejo alcanzado",
+        body: stopMessage,
+        severity: "critical",
+        url: "/copy",
+        data: { realized, currency: dest.account.currency },
       });
       return {
         ...empty,
@@ -524,13 +534,26 @@ export async function runMirrorTick(userId: string): Promise<MirrorTickResult> {
       }
     }
 
+    const lastError = errors.slice(0, 2).join(" · ");
     await prisma.mirrorLink.update({
       where: { id: link.id },
       data: {
         lastTickAt: new Date(),
-        lastError: errors.slice(0, 2).join(" · "),
+        lastError,
       },
     });
+
+    // Solo se avisa cuando aparece un error nuevo, no en cada tick.
+    if (errors[0] && errors[0] !== link.lastError) {
+      fireNotification(userId, {
+        type: "order_rejected",
+        title: "Orden del espejo rechazada",
+        body: errors[0],
+        severity: "warning",
+        url: "/copy",
+        data: { errors: errors.slice(0, 3) },
+      });
+    }
 
     return {
       ok: errors.length === 0,
