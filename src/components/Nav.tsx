@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/operador", label: "Operador" },
   { href: "/copy", label: "Copy" },
   { href: "/operar", label: "Operar" },
+  { href: "/ejecucion", label: "Ejecución" },
   { href: "/bot", label: "Piloto" },
   { href: "/contacto", label: "Contacto" },
 ];

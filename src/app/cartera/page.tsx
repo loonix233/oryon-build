@@ -6,6 +6,9 @@ import { requireUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
 import { getPortfolioCandidates } from "@/lib/persistence/queries";
 
+// La lista de versiones y la sesión se resuelven en la petición.
+export const instant = false;
+
 export async function generateMetadata() {
   const t = await getT();
   return { title: t("Cartera") };

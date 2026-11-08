@@ -54,6 +54,7 @@ model User {
   signals             Signal[]
   notificationSetting NotificationSetting?
   pushSubscriptions   PushSubscription[]
+  executionSamples    ExecutionSample[]
 
   @@index([pairingCodeHash])
 }
@@ -718,4 +719,42 @@ model PushSubscription {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// Una orden enviada al bróker, con la referencia contra la que se mide el
+/// slippage y la latencia. Se guardan también los rechazos para calcular el
+/// fill rate real.
+model ExecutionSample {
+  id             String   @id @default(cuid())
+  userId         String
+  deploymentId   String   @default("")
+  versionId      String   @default("")
+  symbol         String
+  /// live | dry
+  mode           String   @default("live")
+  /// open | close
+  action         String
+  /// long | short
+  side           String   @default("")
+  ticket         String   @default("")
+  requestedPrice Float    @default(0)
+  filledPrice    Float    @default(0)
+  volume         Float    @default(0)
+  spread         Float    @default(0)
+  spreadPct      Float    @default(0)
+  /// Slippage adverso en %; positivo = peor de lo esperado.
+  slippagePct    Float    @default(0)
+  latencyMs      Int      @default(0)
+  retcode        Int      @default(0)
+  ok             Boolean  @default(true)
+  reason         String   @default("")
+  /// asia | londres | nueva york | solapamiento | fuera | 24/7
+  session        String   @default("")
+  requestedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, requestedAt])
+  @@index([deploymentId, requestedAt])
+  @@index([userId, symbol, requestedAt])
 }

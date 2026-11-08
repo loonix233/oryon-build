@@ -11,6 +11,10 @@ interface EquityChartProps {
   benchmark?: EquityPoint[];
   /** Nombre de la serie principal. Por defecto, «estrategia». */
   seriesLabel?: string;
+  /** Nombre de la serie de referencia. Por defecto, «buy & hold». */
+  benchmarkLabel?: string;
+  /** Título del panel. */
+  title?: string;
 }
 
 const WIDTH = 1000;
@@ -23,6 +27,8 @@ export function EquityChart({
   initialEquity,
   benchmark = [],
   seriesLabel = "estrategia",
+  benchmarkLabel = "buy & hold",
+  title = "Curva de equity",
 }: EquityChartProps) {
   const t = useT();
   if (points.length < 2) {
@@ -87,7 +93,7 @@ export function EquityChart({
     <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
       <header className="flex items-baseline justify-between border-b border-line/70 px-5 py-3.5">
         <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-          {t("Curva de equity")}
+          {t(title)}
         </h3>
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 font-mono text-[11px]">
           <span className="text-muted">
@@ -109,7 +115,7 @@ export function EquityChart({
               </span>
               <span className="flex items-center gap-1">
                 <span className="h-0.5 w-4 border-t border-dashed border-accent-2" />
-                {t("buy & hold")}
+                {t(benchmarkLabel)}
               </span>
             </span>
           )}

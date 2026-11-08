@@ -18,6 +18,10 @@ import {
 } from "@/lib/live/bridge";
 import { marketClosedLabel, marketClosedNow } from "@/lib/live/session";
 import {
+  recordDeploymentExecution,
+  spreadFromTick,
+} from "@/lib/execution/quality";
+import {
   notifyDeploymentEvent,
   notifyPilotDailyLoss,
 } from "@/lib/notifications/events";
@@ -384,9 +388,38 @@ async function closePosition(
   const order = await openOrderFor(deploymentId);
   if (!order) return true;
 
+  const requestedAt = new Date();
+  const started = Date.now();
+  const spread = spreadFromTick(tick);
+  const requestedPrice = position.side === "long" ? tick.bid : tick.ask;
+  const record = (
+    ok: boolean,
+    filledPrice: number,
+    retcode: number,
+    detail: string,
+  ) => {
+    void recordDeploymentExecution(deploymentId, {
+      mode: position.source === "dry" ? "dry" : "live",
+      action: "close",
+      side: position.side,
+      ticket: position.ticket,
+      requestedPrice,
+      filledPrice,
+      volume: position.volume,
+      spread: spread.spread,
+      spreadPct: spread.spreadPct,
+      latencyMs: Date.now() - started,
+      retcode,
+      ok,
+      reason: detail,
+      requestedAt,
+    });
+  };
+
   if (position.source === "dry") {
     const exitPrice = position.side === "long" ? tick.bid : tick.ask;
     await closeDry(order.id, exitPrice, symbol, reason, closedBarTime);
+    record(true, exitPrice, 0, "simulada");
     await logEvent(
       deploymentId,
       "trade",
@@ -400,6 +433,12 @@ async function closePosition(
     const result = await bridgeClose({ ticket: position.ticket });
     const closed = result.closed[0];
     if (!closed?.ok) {
+      record(
+        false,
+        0,
+        closed?.retcode ?? 0,
+        closed?.comment ?? "cierre rechazado",
+      );
       await setLastError(
         deploymentId,
         `El bróker rechazó el cierre: ${closed?.comment ?? "sin detalle"}.`,
@@ -407,6 +446,7 @@ async function closePosition(
       );
       return false;
     }
+    record(true, closed.price, closed.retcode, closed.comment);
     await prisma.liveOrder.update({
       where: { id: order.id },
       data: {
@@ -426,11 +466,10 @@ async function closePosition(
     );
     return true;
   } catch (error) {
-    await setLastError(
-      deploymentId,
-      error instanceof Error ? error.message : "Error al cerrar la posición.",
-      "order_rejected",
-    );
+    const message =
+      error instanceof Error ? error.message : "Error al cerrar la posición.";
+    record(false, 0, 0, message);
+    await setLastError(deploymentId, message, "order_rejected");
     return false;
   }
 }
@@ -479,6 +518,35 @@ async function openPosition(
     });
   }
 
+  const requestedAt = new Date();
+  const started = Date.now();
+  const spread = spreadFromTick(tick);
+  const record = (
+    ok: boolean,
+    filledPrice: number,
+    retcode: number,
+    reason: string,
+    filledVolume: number,
+    ticket: string,
+  ) => {
+    void recordDeploymentExecution(deploymentId, {
+      mode: dryRun ? "dry" : "live",
+      action: "open",
+      side,
+      ticket,
+      requestedPrice: price,
+      filledPrice,
+      volume: filledVolume,
+      spread: spread.spread,
+      spreadPct: spread.spreadPct,
+      latencyMs: Date.now() - started,
+      retcode,
+      ok,
+      reason,
+      requestedAt,
+    });
+  };
+
   try {
     const result = await bridgeOrder({
       symbol: symbol.name,
@@ -492,6 +560,14 @@ async function openPosition(
     });
 
     if (!result.ok) {
+      record(
+        false,
+        0,
+        result.retcode,
+        result.comment,
+        result.volume || volume,
+        result.ticket,
+      );
       await setLastError(
         deploymentId,
         `Orden rechazada (${result.retcode}): ${result.comment} (tamaño calculado ${volume} lote, riesgo ${riskPct}%).`,
@@ -499,6 +575,15 @@ async function openPosition(
       );
       return false;
     }
+
+    record(
+      true,
+      result.price || price,
+      result.retcode,
+      result.comment,
+      result.volume || volume,
+      result.ticket,
+    );
 
     await prisma.liveOrder.create({
       data: {
@@ -527,11 +612,10 @@ async function openPosition(
 
     return true;
   } catch (error) {
-    await setLastError(
-      deploymentId,
-      error instanceof Error ? error.message : "Error al enviar la orden.",
-      "order_rejected",
-    );
+    const message =
+      error instanceof Error ? error.message : "Error al enviar la orden.";
+    record(false, 0, 0, message, volume, "");
+    await setLastError(deploymentId, message, "order_rejected");
     return false;
   }
 }
@@ -595,9 +679,41 @@ async function haltBot(
           symbol: row.symbol,
         });
         for (const position of positions) {
+          const started = Date.now();
+          const side = position.type === 0 ? "long" : "short";
           try {
-            await bridgeClose({ ticket: String(position.ticket) });
-          } catch {
+            const result = await bridgeClose({
+              ticket: String(position.ticket),
+            });
+            const closed = result.closed[0];
+            void recordDeploymentExecution(row.id, {
+              mode: "live",
+              action: "close",
+              side,
+              ticket: String(position.ticket),
+              requestedPrice: 0,
+              filledPrice: closed?.price ?? 0,
+              volume: position.volume,
+              latencyMs: Date.now() - started,
+              retcode: closed?.retcode ?? 0,
+              ok: Boolean(closed?.ok),
+              reason: closed?.comment ?? "",
+            });
+          } catch (error) {
+            void recordDeploymentExecution(row.id, {
+              mode: "live",
+              action: "close",
+              side,
+              ticket: String(position.ticket),
+              requestedPrice: 0,
+              filledPrice: 0,
+              volume: position.volume,
+              latencyMs: Date.now() - started,
+              retcode: 0,
+              ok: false,
+              reason:
+                error instanceof Error ? error.message : "cierre de emergencia",
+            });
             // Si una posición no se puede cerrar, mantiene su stop en el bróker.
           }
         }

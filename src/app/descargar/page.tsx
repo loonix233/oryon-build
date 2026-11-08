@@ -9,6 +9,10 @@ import {
   getLatestDesktopRelease,
 } from "@/lib/desktop/download";
 
+// La versión publicada se consulta en la petición; esta página no prioriza
+// la navegación instantánea.
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
