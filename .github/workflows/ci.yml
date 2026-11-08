@@ -29,7 +29,7 @@ jobs:
         run: npx prisma generate
 
       - name: Preparar base de datos de CI
-        run: npx prisma db push --skip-generate
+        run: npx prisma migrate deploy
 
       - name: Tipos
         run: npm run typecheck

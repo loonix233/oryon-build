@@ -33,12 +33,14 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.source.example
 
 # base de datos local de desarrollo (SQLite)
 /prisma/dev.db
 /prisma/dev.db-journal
 /prisma/dev.db-wal
 /prisma/dev.db-shm
+/.oryon/
 
 # python (puente de MetaTrader 5)
 __pycache__/
@@ -59,8 +61,18 @@ bridge.log
 # segundo terminal portable para leer la cuenta origen del espejo
 /.mt5-source/
 
-# esquema Postgres generado solo durante el build de Vercel
+# esquema Postgres generado solo durante el build/postinstall
 /prisma/schema.vercel.prisma
+/prisma/postgres/schema.prisma
+
+# oficina virtual: dependencias y build
+/virtual-office/node_modules/
+/virtual-office/dist/
+/virtual-office/.vite/
+
+# scripts temporales de un solo uso
+/fix_quotes*.js
+/scripts/tmp-*
 
 # app de escritorio: se regenera con `npm run desktop:build`
 /desktop/app/

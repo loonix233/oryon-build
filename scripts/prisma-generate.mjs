@@ -8,29 +8,16 @@
  * `npm install` con DATABASE_URL de Postgres falla al validar el esquema SQLite.
  */
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { root, isPostgres, writePostgresSchema } from "./prisma-env.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const url = process.env.DATABASE_URL ?? "";
-const isPostgres = url.length > 0 && !url.startsWith("file:");
-
-if (!isPostgres) {
+if (!isPostgres()) {
   execSync("npx prisma generate", { cwd: root, stdio: "inherit", env: process.env });
   process.exit(0);
 }
 
-const schema = readFileSync(resolve(root, "prisma/schema.prisma"), "utf8");
-const postgresSchemaPath = resolve(root, "prisma/schema.vercel.prisma");
+const schema = writePostgresSchema();
 
-writeFileSync(
-  postgresSchemaPath,
-  schema.replace('provider = "sqlite"', 'provider = "postgresql"'),
-  "utf8",
-);
-
-execSync("npx prisma generate --schema prisma/schema.vercel.prisma", {
+execSync(`npx prisma generate --schema "${schema}"`, {
   cwd: root,
   stdio: "inherit",
   env: process.env,

@@ -15,7 +15,7 @@ través de un puente local, siempre empezando en simulación.
 
 - Definir estrategias en un formato estructurado y validado
 - Construir reglas de entrada y salida desde la interfaz (precio, indicadores, valores)
-- Añadir y quitar indicadores (SMA, EMA, RSI, ATR) sin tocar código
+- Añadir y quitar indicadores (medias, osciladores, bandas, canales y volumen) sin tocar código
 - Ejecutar backtests deterministas con costes (spread, comisión, slippage)
 - Usar velas reales de Binance (cripto) y Yahoo Finance (forex), sin clave de API
 - Revertir posición en señal contraria, o ignorarla y esperar stop/objetivo
@@ -51,7 +51,7 @@ través de un puente local, siempre empezando en simulación.
 
 ```bash
 npm install
-npm run db:push   # crea prisma/dev.db (SQLite)
+npm run db:deploy   # aplica migraciones y crea prisma/dev.db (SQLite)
 npm run dev
 npm run mt5:bridge   # opcional: puente local a MetaTrader 5 (ver «Ejecución en vivo»)
 ```
@@ -277,7 +277,7 @@ src/
       optimize.ts         Validación de ejes, rejilla, scoring y ranking
       walkforward-optimize.ts  Entrenamiento anclado y prueba out-of-sample
       sensitivity.ts      Mapa 2D, métricas, mejor celda y meseta
-      indicators.ts       SMA, EMA, RSI, ATR
+      indicators.ts       Medias, osciladores, bandas, canales y volumen
       metrics.ts          Métricas agregadas
       types.ts
     market/
@@ -486,8 +486,10 @@ el motor, y permite copiarlo o descargarlo como `.mq5`.
 
 Qué incluye el EA:
 
-- Indicadores creados con handles (`iMA`, `iRSI`, `iATR`) y buffers copiados
-  una vez por vela.
+- Indicadores creados con handles nativos (`iMA`, `iRSI`, `iATR`, `iMACD`,
+  `iBands`, `iADX`, `iStochastic`, `iIchimoku`, etc.) y buffers copiados una vez
+  por vela. Los indicadores compuestos sin equivalente nativo se avisan en la
+  propia exportación y el expert no arranca mientras estén presentes.
 - Señales evaluadas sobre velas cerradas (`shift` 1 y 2), entrada a mercado en
   la apertura de la vela siguiente.
 - Stop loss y take profit en % del precio, gestionados por el bróker.
@@ -709,12 +711,13 @@ cuenta origen (contraseña de inversor)          tu cuenta destino
 
 1. En la cuenta origen, consigue el **login**, el **servidor** y la
    **contraseña de inversor** (no la maestra).
-2. Crea `.env.source` junto a `package.json`:
+2. Copia `.env.source.example` a `.env.source` y rellena los datos reales:
+   esos valores son de ejemplo, no una cuenta válida.
 
    ```
-   ORYON_SOURCE_LOGIN=12345678
-   ORYON_SOURCE_PASSWORD=contraseña-de-inversor
-   ORYON_SOURCE_SERVER=MetaQuotes-Demo
+   ORYON_SOURCE_LOGIN=<cuenta_origen>
+   ORYON_SOURCE_PASSWORD=<contraseña_de_inversor>
+   ORYON_SOURCE_SERVER=<servidor_exacto>
    ```
 
 3. Arranca el segundo terminal:
@@ -823,7 +826,28 @@ editor* y después guardas la versión.
 - El resultado es siempre revisable: la vista previa muestra reglas, indicadores
   y riesgo antes de tocar el editor.
 
-Configuración (OpenAI o cualquier endpoint compatible):
+### Configuración por usuario
+
+Cada cuenta conecta su propio proveedor desde **Operador → IA**. Es la vía
+recomendada para una instalación recién descargada: no hace falta tocar `.env`
+ni reiniciar el servidor.
+
+- Presets para OpenAI, OpenRouter, Groq, Ollama, LM Studio y el proxy local de
+  Copilot, más una opción para cualquier endpoint compatible con OpenAI.
+- Botón **Detectar IA local** para encontrar Ollama, LM Studio o el proxy en sus
+  puertos habituales. Si no hay ninguna configuración, Oryon también los detecta
+  automáticamente al vuelo (con caché de un minuto), así que una instalación con
+  Ollama o el proxy de Copilot arrancado funciona sin tocar nada.
+- En la app de escritorio el proveedor corre en tu PC; en una web alojada,
+  `localhost` es el servidor, así que ahí conviene usar una clave de OpenAI,
+  OpenRouter o Groq.
+- La clave se guarda cifrada en la base local. En producción se recomienda
+  definir `ORYON_SECRET` para derivar la clave de cifrado; en local se genera un
+  secreto por instalación en `.oryon/ai-secret`.
+- La configuración personal tiene prioridad sobre la del servidor.
+
+Las variables de entorno siguen sirviendo como configuración por defecto del
+servidor (por ejemplo, para el propietario de una instalación compartida):
 
 | Variable | Alternativa | Por defecto |
 | --- | --- | --- |
@@ -838,8 +862,8 @@ ORYON_AI_API_KEY=sk-...
 # ORYON_AI_MODEL=gpt-4o-mini
 ```
 
-Reinicia el servidor tras cambiar `.env`. Sin clave, el botón sigue visible y
-explica qué falta; el resto del laboratorio funciona igual.
+Reinicia el servidor tras cambiar `.env`. Sin ninguna configuración, el botón
+sigue visible y lleva al formulario; el resto del laboratorio funciona igual.
 
 ### Operador IA en el gráfico
 
@@ -887,14 +911,16 @@ en `GET /api/ai/proposals` y la lógica pura en `src/lib/ai/paper.ts`.
 
 Oryon usa el formato Chat Completions de OpenAI, así que sirve cualquier
 endpoint compatible. Si la URL es local (`localhost` o `127.0.0.1`) no hace
-falta clave.
+falta clave. Estos mismos valores se pueden pegar en **Operador → IA** sin tocar
+el servidor.
 
-| Proveedor | `ORYON_AI_BASE_URL` | `ORYON_AI_MODEL` | Clave |
+| Proveedor | URL base | Modelo | Clave |
 | --- | --- | --- | --- |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` | Sí |
 | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-4o-mini` | Sí |
 | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Sí |
 | Ollama | `http://localhost:11434/v1` | `llama3.2` | No |
+| LM Studio | `http://localhost:1234/v1` | el que cargues | No |
 | Copilot (proxy local) | `http://localhost:4141/v1` | `gpt-4.1` | No |
 
 **Sobre Copilot:** GitHub Models cerró el 30 de julio de 2026 y la suscripción de
@@ -985,13 +1011,21 @@ Por defecto se usa **SQLite** (`prisma/dev.db`), sin instalar nada:
 
 ```bash
 cp .env.example .env   # DATABASE_URL="file:./dev.db"
-npm run db:push
+npm run db:deploy      # aplica prisma/migrations
 npm run db:studio      # opcional, para inspeccionar
 ```
 
-Para pasar a **Postgres**, cambia `provider` a `"postgresql"` en
-`prisma/schema.prisma` y define `DATABASE_URL` con la cadena de conexión. Los
-campos `Json` y las relaciones son compatibles con ambos motores.
+Durante el desarrollo, después de editar `prisma/schema.prisma`:
+
+```bash
+npm run db:migrate     # crea una migración nueva y la aplica
+```
+
+Las migraciones versionadas viven en `prisma/migrations` (SQLite). Para
+**Postgres**, no cambies el esquema local: define `DATABASE_URL` con la cadena
+de conexión y el build genera una copia con `provider = "postgresql"` y aplica
+`prisma/postgres/migrations`. Los campos `Json` y las relaciones son
+compatibles con ambos motores.
 
 ### Desplegar en Vercel
 
@@ -1015,17 +1049,20 @@ Pasos:
    - `ORYON_ALLOWED_EMAIL` — el único correo que puede entrar (modo privado).
    - `RESEND_API_KEY` y `ORYON_MAIL_FROM` para los correos reales.
 4. Despliega. El script `build` detecta que `DATABASE_URL` es de Postgres,
-   genera el esquema equivalente, hace `prisma db push` y luego `next build`.
-   En tu PC, con `DATABASE_URL="file:./dev.db"`, compila directamente con SQLite.
+   genera el esquema equivalente, aplica `prisma migrate deploy` y luego
+   `next build`. En tu PC, con `DATABASE_URL="file:./dev.db"`, compila
+   directamente con SQLite.
 
 **Lo que no funciona en Vercel**: la ejecución en vivo y el espejo necesitan los
 puentes locales de MetaTrader 5 en `127.0.0.1:8765` y `:8766`. En la nube esas
 llamadas fallan y las páginas lo dicen; el resto (constructor, backtest,
 biblioteca, cuenta y copy) funciona igual.
 
-**Aviso**: `vercel:build` aplica `prisma db push` en cada despliegue. Sirve para
-un MVP con base vacía; para producción con datos, cambia a migraciones
-versionadas (`prisma migrate deploy`).
+**Bases ya existentes**: si la base de producción se creó antes con
+`prisma db push`, no tiene historial de migraciones. El build lo detecta
+(P3005), marca la migración inicial como aplicada y reintenta; no borra datos.
+A partir de ahí, cada cambio de esquema debe venir con su migración en
+`prisma/migrations` (SQLite) y `prisma/postgres/migrations` (Postgres).
 
 ### Cómo se guarda
 
@@ -1048,6 +1085,22 @@ versionadas (`prisma migrate deploy`).
   `POST /api/strategies/seed`) y el cliente refresca con `router.refresh()`.
   Se evitó a propósito Server Actions: en este entorno la petición se ejecuta
   pero la promesa del cliente no se resuelve.
+
+## Oficina virtual 3D (Oryon Software Company)
+
+La carpeta [`virtual-office/`](virtual-office/README.md) contiene una app Vite
+independiente con una oficina 3D navegable:
+
+- 17 departamentos y 26 empleados-IA, cada uno con su propio modelo.
+- Sprint Studio para generar una web, app, SaaS, API o bot con entregables reales.
+- Mesa quant con crypto y bolsa en vivo, indicadores, análisis y calculadora de riesgo.
+
+```bash
+npm run dev:all      # Next en :3000 + oficina en :3001
+npm run office:dev   # solo la oficina (requiere Next para /api)
+```
+
+Configuración y detalles en [`virtual-office/README.md`](virtual-office/README.md).
 
 ## Hoja de ruta
 

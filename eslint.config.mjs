@@ -16,6 +16,11 @@ const eslintConfig = defineConfig([
     // con `npm run desktop:build` / `desktop:package`.
     "desktop/app/**",
     "desktop/dist/**",
+    // App Vite independiente (`npm run office:dev`). Tiene su propio build y
+    // sus propias reglas de React/Three; no forma parte del lint de Next.
+    "virtual-office/**",
+    // Herramientas de traducción de un solo uso (no se versionan).
+    "scripts/tmp-*",
   ]),
   {
     // El proceso principal de Electron es CommonJS por diseño.

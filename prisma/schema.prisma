@@ -25,6 +25,10 @@ model User {
   passwordHash     String           @default("")
   /// Fecha en que se confirmó el correo; null si aún no se ha verificado.
   emailVerifiedAt  DateTime?
+  /// Proveedor de IA propio del usuario. La clave se guarda cifrada.
+  aiBaseUrl        String           @default("")
+  aiApiKey         String           @default("")
+  aiModel          String           @default("")
   createdAt        DateTime         @default(now())
   strategies       Strategy[]
   deployments      Deployment[]
