@@ -95,6 +95,7 @@ type LabResult = BacktestResult & {
   dataSource: "real" | "synthetic";
   provider: string;
   barsUsed: number;
+  datasetId: string | null;
   candles: ChartCandle[];
 };
 
@@ -469,6 +470,7 @@ export function StrategyLab({
               symbol: next.symbol,
               timeframe: next.timeframe,
               bars: next.barsUsed,
+              datasetId: next.datasetId,
             }),
           });
           setRunRecord(stored.ok ? "saved" : "error");
@@ -657,6 +659,7 @@ export function StrategyLab({
             {saved && (
               <Link
                 href={`/strategies/${saved.strategyId}`}
+                data-testid="lab-saved-link"
                 className="mt-2 inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-accent transition hover:underline"
               >
                 {t("ver historial â†’")}
@@ -1411,6 +1414,7 @@ export function StrategyLab({
             <button
               type="button"
               onClick={run}
+              data-testid="lab-run"
               disabled={loading || retry.active}
               className="mt-4 w-full rounded-full bg-accent px-4 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -1468,6 +1472,7 @@ export function StrategyLab({
                 <button
                   type="button"
                   onClick={openSave}
+                  data-testid="lab-save-open"
                   className="mt-3 w-full rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
                 >
                   {t("Guardar estrategia")}
@@ -1490,6 +1495,7 @@ export function StrategyLab({
                     onChange={(event) => setSaveName(event.target.value)}
                     className="field mt-1.5"
                     maxLength={120}
+                    data-testid="lab-save-name"
                   />
                 </label>
                 <label className="mt-2.5 block text-[10px] uppercase tracking-[0.14em] text-muted">
@@ -1528,6 +1534,7 @@ export function StrategyLab({
                     type="button"
                     onClick={save}
                     disabled={saving}
+                    data-testid="lab-save-submit"
                     className="flex-1 rounded-full bg-accent px-3 py-1.5 text-[11px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
                   >
                     {saving
@@ -1604,6 +1611,7 @@ export function StrategyLab({
               </span>
               {runRecord !== "idle" && (
                 <span
+                  data-testid="lab-run-record"
                   className={`font-mono text-[10px] uppercase tracking-[0.14em] ${
                     runRecord === "error"
                       ? "text-down"

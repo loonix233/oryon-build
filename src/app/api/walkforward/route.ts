@@ -4,8 +4,11 @@ import {
   MIN_WALK_FORWARD_FOLDS,
   walkForward,
 } from "@/lib/backtest/robustness";
+import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import { limitCalculation } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -79,11 +82,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = walkForward(
-    strategy,
-    loaded.candles,
-    Math.min(folds, usableFolds),
-  );
+  let result;
+  try {
+    result = await heavyQueue.run(() =>
+      walkForward(strategy, loaded.candles, Math.min(folds, usableFolds)),
+    );
+  } catch (error) {
+    const queueError = queueErrorResponse(error);
+    if (queueError) return queueError;
+    throw error;
+  }
 
   return Response.json({
     ...result,

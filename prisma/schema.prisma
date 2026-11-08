@@ -144,6 +144,8 @@ model BacktestRun {
   symbol         String          @default("")
   timeframe      String          @default("")
   bars           Int
+  /// Dataset exacto usado en la ejecución, si se guardó.
+  datasetId      String?
   /// Columnas desnormalizadas para listar y ordenar sin abrir el JSON.
   netProfitPct   Float           @default(0)
   maxDrawdownPct Float           @default(0)
@@ -152,8 +154,10 @@ model BacktestRun {
   startedAt      DateTime        @default(now())
   finishedAt     DateTime?
   version        StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  dataset        Dataset?        @relation(fields: [datasetId], references: [id], onDelete: SetNull)
 
   @@index([versionId, startedAt])
+  @@index([datasetId])
 }
 
 /// Prueba automática de una estrategia en el Strategy Tester de MetaTrader 5.
@@ -215,17 +219,27 @@ model TesterRun {
   job              TesterJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
 }
 
+/// Caché persistente de velas. La clave estable (`provider:símbolo:tf:velas`)
+/// evita golpear Binance/Yahoo en cada backtest y guarda la muestra exacta para
+/// que una ejecución se pueda reproducir después.
 model Dataset {
   id        String   @id @default(cuid())
+  key       String   @unique
   symbol    String
   market    String
   timeframe String
   provider  String
   from      DateTime
   to        DateTime
+  bars      Int      @default(0)
+  /// Array de velas OHLCV serializado.
+  candles   Json?
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  runs      BacktestRun[]
 
   @@unique([symbol, timeframe, provider, from, to])
+  @@index([updatedAt])
 }
 
 /// Estrategia publicada para operar en vivo a través del puente de MT5.

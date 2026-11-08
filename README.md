@@ -155,6 +155,22 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   pruebas locales se puede activar `ORYON_DEV_BYPASS=1`, que solo funciona con
   `NODE_ENV=development` y con una cuenta real; nunca en producción.
 
+### Observabilidad
+
+- `src/lib/observability/logger.ts` parchea `console.log/info/warn/error` para
+  emitir **una línea JSON** con `timestamp`, `level`, `service` y el mensaje.
+  Así los 41 `console.*` existentes pasan a ser logs estructurados sin tocar
+  cada llamada.
+- **Sentry o GlitchTip**: define `SENTRY_DSN` (servidor) y
+  `NEXT_PUBLIC_SENTRY_DSN` (navegador). Si no hay DSN, no se envía nada.
+  `src/instrumentation.ts` inicializa el servidor y captura errores de rutas
+  con `onRequestError`; `src/instrumentation-client.ts` hace lo mismo en el
+  navegador y enlaza las transiciones del router.
+- La recolección de datos está minimizada: sin cookies, sin cuerpos HTTP, sin
+  query params, sin variables locales de stack y sin datos de usuario. Los
+  errores enviados desde `console.error` incluyen solo los argumentos
+  serializados de forma segura.
+
 ### Correo en local y en producción
 
 El modo recomendado es **Gmail con una contraseña de aplicación**:
@@ -176,8 +192,9 @@ También sirve cualquier servidor SMTP (`ORYON_SMTP_*`) o Resend
 `onboarding@resend.dev` **solo entrega al correo con el que se creó la cuenta
 de Resend**; para enviar a cualquier destinatario hay que verificar un dominio
 y usar `ORYON_MAIL_FROM` con ese dominio. Si no hay nada configurado, los
-correos **no salen a internet**: se imprimen en la consola del servidor y se
-añaden a `.mail-outbox.jsonl` en la raíz del proyecto. Ese buzón es solo para
+correos **no salen a internet**: se guardan en `.mail-outbox.jsonl` en la raíz
+del proyecto y se registra solo el destinatario y el asunto (el cuerpo puede
+llevar enlaces con tokens y no se imprime). Ese buzón es solo para
 desarrollo: el enlace nunca se devuelve en la respuesta HTTP, porque quien
 conozca tu correo podría usarlo para cambiar la contraseña.
 
@@ -352,8 +369,21 @@ bridge/
 El laboratorio tiene un selector **Reales / Sintéticos**. Con `Reales`, si el
 proveedor falla o devuelve menos de 30 velas, el motor cae al generador
 sintético y devuelve un aviso visible en la interfaz: nunca muestra números
-como si fueran de mercado sin decirlo. Las respuestas se cachean 5 minutos en
-memoria del servidor.
+como si fueran de mercado sin decirlo.
+
+Las velas reales se guardan en la tabla **`Dataset`** (clave estable
+`provider:símbolo:temporalidad:velas`, array OHLCV y TTL por temporalidad). La
+primera consulta va al proveedor; las siguientes usan memoria y luego SQLite,
+así que un backtest repetido no vuelve a golpear Binance/Yahoo y la muestra
+queda disponible para auditar. Cada `BacktestRun` guarda el `datasetId` que usó,
+de modo que una ejecución se puede reproducir sobre las mismas velas.
+
+Los cálculos pesados (backtest, walk-forward, optimización y sensibilidad) pasan
+por una **cola en proceso** (`src/lib/jobs/heavy-queue.ts`): como máximo
+`ORYON_HEAVY_CONCURRENCY` trabajos activos y `ORYON_HEAVY_QUEUE_MAX` en espera.
+Si se llena o un trabajo espera más de `ORYON_HEAVY_QUEUE_TIMEOUT_MS`, la API
+responde `503` con `Retry-After` en vez de tumbar la instancia. En despliegues
+con varias instancias haría falta una cola durable compartida (BullMQ/Redis).
 
 Los símbolos se normalizan: `BTCUSD` → `BTCUSDT` en Binance, `EURUSD` →
 `EURUSD=X` en Yahoo, y `XAUUSD`/`NAS100`/`GER40` tienen alias a futuros e
@@ -1068,6 +1098,22 @@ Qué hace al arrancar:
 de esa instalación; después el registro se cierra (`ORYON_SINGLE_USER=true`).
 La comprobación se hace en el servidor, no en la interfaz.
 
+**Actualizaciones automáticas**: la app empaquetada usa `electron-updater`.
+`electron-builder.yml` publica en GitHub Releases (`loonix233/oryon-build`).
+Para sacar una versión:
+
+```bash
+# sube la versión en package.json (por ejemplo 0.1.1)
+GH_TOKEN=... npm run desktop:publish
+```
+
+El instalador y `latest.yml` se suben al release; la app comprueba al arrancar,
+descarga en segundo plano y pide reiniciar cuando termina. Si eliges «Más
+tarde», se instala al cerrar. En desarrollo (`npm run desktop`) no se activa.
+Si el repositorio es privado, los usuarios no podrán descargar las
+actualizaciones: usa un repositorio público o cambia `publish` a un proveedor
+`generic` con una URL accesible.
+
 **Lo que cambia respecto a la web**: todo corre en este PC, así que cerrar la
 app detiene el servidor y la ejecución en vivo. Para operar 24/5 hace falta
 dejar el PC encendido (o un VPS con Windows). El instalador no está firmado: la
@@ -1076,9 +1122,18 @@ primera vez Windows SmartScreen pedirá confirmación.
 ## Tests y CI
 
 ```bash
-npm test           # una pasada
-npm run test:watch # modo interactivo
+npm test            # unitarios (Vitest)
+npm run test:watch  # unitarios en modo interactivo
+npm run test:e2e    # Playwright: flujo crítico completo
+npm run e2e:install # instala Chromium si hace falta
 ```
+
+**E2E**: `e2e/critical-flow.spec.ts` recorre registro → enlace de verificación
+→ laboratorio → guardar → backtest → despliegue en simulación. `scripts/e2e-server.mjs`
+usa una base `prisma/e2e.db`, un `ORYON_DATA_DIR` aislado y
+`.e2e-mail.jsonl` como buzón; no toca la base ni los correos reales. Playwright
+arranca el servidor en `127.0.0.1:3100`; en CI reutiliza el build con
+`E2E_SKIP_BUILD=1`.
 
 Los tests usan **Vitest** y solo tocan librerías puras: no abren base de datos
 ni llaman a proveedores. Cubren:
@@ -1103,7 +1158,16 @@ ni llaman a proveedores. Cubren:
 
 El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
 cada pull request: instala dependencias con `npm ci`, genera Prisma Client,
-prepara una SQLite efímera y pasa tipos, lint, tests y build.
+prepara una SQLite efímera, pasa tipos, lint, tests y build, e instala Chromium
+para ejecutar el E2E.
+
+### Paridad de idiomas
+
+`tests/i18n-parity.test.ts` comprueba que toda clave presente en cualquier
+idioma existe en `en`, `pt`, `fr`, `de` e `it`, y que ninguna traducción está
+vacía. Si añades una cadena y solo la traduces a un idioma, el test falla.
+Los scripts temporales `scripts/tmp-i18n-*` se eliminaron; el flujo de trabajo
+queda en los tests y en `src/lib/i18n/messages/`.
 
 ## Base de datos
 
@@ -1228,6 +1292,11 @@ Configuración y detalles en [`virtual-office/README.md`](virtual-office/README.
 18. ✅ **Asistente de 5 pasos** — tres plantillas, mercado, temporalidad, riesgo, backtest y explicación en lenguaje llano.
 19. ✅ **Exportación completa de la cuenta** — incluye copy, espejo, runner, Telegram y señales, redactando credenciales y tokens.
 20. ✅ **PWA y móvil** — manifest, iconos, service worker con fallback offline y layouts usables en teléfono para dashboard y monitor.
+21. ✅ **E2E con Playwright** — flujo de registro, verificación, laboratorio, guardado, backtest y despliegue dry sobre una base aislada.
+22. ✅ **Observabilidad** — logs JSON, captura de errores con Sentry/GlitchTip y `onRequestError` en servidor y cliente.
+23. ✅ **Caché persistente y cola** — velas en `Dataset`, `datasetId` en cada ejecución y semáforo para cálculos pesados con 503 si se satura.
+24. ✅ **Paridad de i18n** — test que exige todas las claves en los cinco idiomas y limpieza de scripts temporales.
+25. ✅ **Auto-update de escritorio** — `electron-updater`, publicación en GitHub Releases y aviso de reinicio.
 
 ## Licencia
 

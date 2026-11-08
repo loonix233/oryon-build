@@ -4,8 +4,11 @@ import {
   sensitivityAxes,
 } from "@/lib/backtest/sensitivity";
 import { validateOptimizeAxes } from "@/lib/backtest/optimize";
+import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import { limitCalculation } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -111,12 +114,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = computeSensitivity(
-    strategy,
-    loaded.candles,
-    axes,
-    metric,
-  );
+  let result;
+  try {
+    result = await heavyQueue.run(() =>
+      computeSensitivity(strategy, loaded.candles, axes, metric),
+    );
+  } catch (error) {
+    const queueError = queueErrorResponse(error);
+    if (queueError) return queueError;
+    throw error;
+  }
 
   return Response.json({
     ok: true,

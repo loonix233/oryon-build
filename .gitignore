@@ -85,3 +85,15 @@ bridge.log
 
 # temporales de pruebas locales (nunca versionar)
 /.tmp-*
+
+# Playwright y base E2E aislada
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/prisma/e2e.db
+/prisma/e2e.db-journal
+/prisma/e2e.db-wal
+/prisma/e2e.db-shm
+/.e2e-mail.jsonl
+/.e2e-data/

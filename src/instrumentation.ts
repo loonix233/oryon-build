@@ -1,12 +1,28 @@
+import * as Sentry from "@sentry/nextjs";
+import type { Instrumentation } from "next";
+import { installStructuredConsole } from "@/lib/observability/logger";
+
 /**
  * Arranque del motor en vivo.
  *
  * Se ejecuta una vez al iniciar el servidor Next, antes de atender peticiones.
  * Aquí los temporizadores viven fuera de cualquier petición, así que el piloto
  * sigue revisando el mercado aunque nadie tenga la web abierta.
+ *
+ * Además inicializa Sentry/GlitchTip y los logs estructurados.
  */
 export async function register() {
+  installStructuredConsole();
+
+  if (process.env.NEXT_RUNTIME === "edge") {
+    await import("./sentry.edge.config");
+    return;
+  }
+
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  await import("./sentry.server.config");
+
   if (process.env.ORYON_DISABLE_RUNTIME === "1") return;
 
   try {
@@ -40,3 +56,10 @@ export async function register() {
     // arrancar; las páginas lo reintentarán al cargar.
   }
 }
+
+/**
+ * Next llama a este hook cuando una ruta o un render falla. Sentry lo traduce
+ * a un evento con la ruta, el método y el contexto del router.
+ */
+export const onRequestError: Instrumentation.onRequestError =
+  Sentry.captureRequestError;

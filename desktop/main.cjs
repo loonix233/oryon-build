@@ -10,6 +10,7 @@
  * funciona igual y las páginas que lo necesitan lo dicen.
  */
 const { app, BrowserWindow, Menu, dialog, shell } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -519,6 +520,57 @@ async function createWindow(url) {
   await mainWindow.loadURL(url);
 }
 
+/**
+ * Actualizaciones automáticas con electron-updater.
+ *
+ * Solo se activa en el paquete instalado (no en desarrollo). Descarga en
+ * segundo plano y pide reiniciar cuando termina; si el usuario lo deja para
+ * más tarde, se instala al cerrar la app.
+ */
+function setupAutoUpdate() {
+  if (!app.isPackaged || IS_DEV_URL) return;
+
+  try {
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+
+    autoUpdater.on("error", (error) => {
+      log(`[update] error: ${error.message}`);
+    });
+    autoUpdater.on("update-available", (info) => {
+      log(`[update] disponible ${info.version}`);
+    });
+    autoUpdater.on("update-downloaded", async (info) => {
+      log(`[update] descargada ${info.version}`);
+      const options = {
+        type: "info",
+        buttons: ["Reiniciar ahora", "Más tarde"],
+        defaultId: 0,
+        cancelId: 1,
+        title: "Actualización lista",
+        message: `Oryon ${info.version} está listo.`,
+        detail:
+          "Reinicia para aplicar la actualización. Si eliges más tarde, se instalará al cerrar la app.",
+      };
+
+      const result = mainWindow
+        ? await dialog.showMessageBox(mainWindow, options)
+        : await dialog.showMessageBox(options);
+
+      if (result.response === 0) autoUpdater.quitAndInstall();
+    });
+
+    const timer = setTimeout(() => {
+      autoUpdater
+        .checkForUpdatesAndNotify()
+        .catch((error) => log(`[update] check: ${error.message}`));
+    }, 12_000);
+    timer.unref?.();
+  } catch (error) {
+    log(`[update] no se pudo configurar: ${error.message}`);
+  }
+}
+
 async function boot() {
   const token = bridgeToken();
 
@@ -570,6 +622,7 @@ if (!gotLock) {
     Menu.setApplicationMenu(null);
     try {
       await boot();
+      setupAutoUpdate();
     } catch (error) {
       log(`Error de arranque: ${error.stack || error.message}`);
       dialog.showErrorBox(

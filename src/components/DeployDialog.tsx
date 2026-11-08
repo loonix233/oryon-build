@@ -121,10 +121,10 @@ export function DeployDialog({
     symbol.trim().length > 0 && !symbolMatchesStrategy(defaultSymbol, symbol);
   const canSubmit =
     !submitting &&
-    !bridgeError &&
     !symbolMismatch &&
     symbol.trim().length > 0 &&
-    (mode === "dry" || (accepted && (!isRealAccount || allowReal)));
+    (mode === "dry" ||
+      (!bridgeError && accepted && (!isRealAccount || allowReal)));
 
   if (!open) {
     return (
@@ -135,6 +135,7 @@ export function DeployDialog({
           void loadStatus();
           void searchSymbols(defaultSymbol);
         }}
+        data-testid="deploy-open"
         className="rounded-full border border-accent/40 bg-accent/5 px-5 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/10"
       >
         {t("Operar en MT5")}
@@ -219,6 +220,13 @@ export function DeployDialog({
             <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
               {bridgeError} {t("Arranca el puente con")}{" "}
               <code className="font-mono text-[11px]">{t("npm run mt5:bridge")}</code> {t("y abre MetaTrader 5.")}
+              {mode === "dry" && (
+                <span className="mt-1 block text-muted">
+                  {t(
+                    "Puedes crear el despliegue igualmente en simulación; se activará cuando arranques el puente.",
+                  )}
+                </span>
+              )}
             </div>
           ) : account ? (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-line bg-surface-2/40 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
@@ -446,6 +454,7 @@ export function DeployDialog({
                 type="button"
                 onClick={() => void submit()}
                 disabled={!canSubmit}
+                data-testid="deploy-submit"
                 className={`rounded-full px-5 py-2 text-[12px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
                   mode === "live"
                     ? "bg-down text-paper hover:bg-down/90"

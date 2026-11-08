@@ -28,7 +28,7 @@ const messages: Record<string, string> = {
   "Elige un preset, ajusta los parámetros y ejecuta el backtest. Sin registro, sin tarjeta, sin promesas.": "Pick a preset, adjust the parameters, and run the backtest. No signup, no card, no promises.",
   "Lo que el MVP": "What the MVP",
   "sí": "does",
-  "hace": "",
+  "hace": "ago",
   "Sin promesas de rentabilidad. Sin ejecución real todavía. Solo definición, validación y medición.": "No profit promises. No real execution yet. Only definition, validation, and measurement.",
   "probar ahora": "try now",
   "El rendimiento pasado no garantiza resultados futuros. Herramienta de análisis, no asesoramiento financiero.": "Past performance does not guarantee future results. Analysis tool, not financial advice.",
@@ -87,6 +87,12 @@ const messages: Record<string, string> = {
   "Crear cuenta": "Create account",
   "Creando cuenta…": "Creating account…",
   "Mínimo 8 caracteres.": "Minimum 8 characters."
+,
+  "posição": "position",
+  "operação": "operation",
+  "operações": "operations",
+  "Operação": "Operation",
+  "Operações": "Operations"
 };
 
 export default messages;

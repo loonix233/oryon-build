@@ -7,8 +7,11 @@ import {
   MIN_WF_OPT_SEGMENT_BARS,
   walkForwardOptimize,
 } from "@/lib/backtest/walkforward-optimize";
+import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import { limitCalculation } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -94,15 +97,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = walkForwardOptimize(
-    strategy,
-    loaded.candles,
-    axesValidation.axes,
-    {
-      objective,
-      folds: Number(payload.folds ?? 3),
-    },
-  );
+  let result;
+  try {
+    result = await heavyQueue.run(() =>
+      walkForwardOptimize(strategy, loaded.candles, axesValidation.axes, {
+        objective,
+        folds: Number(payload.folds ?? 3),
+      }),
+    );
+  } catch (error) {
+    const queueError = queueErrorResponse(error);
+    if (queueError) return queueError;
+    throw error;
+  }
 
   if (result.usedFolds === 0) {
     return Response.json(

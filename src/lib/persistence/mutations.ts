@@ -144,6 +144,7 @@ export async function saveRun(
     symbol: string;
     timeframe: string;
     bars: number;
+    datasetId?: string | null;
   },
 ): Promise<SaveRunResult> {
   const version = await prisma.strategyVersion.findFirst({
@@ -153,6 +154,15 @@ export async function saveRun(
 
   if (!version) {
     return { ok: false, error: "La versión ya no existe." };
+  }
+
+  let datasetId: string | null = null;
+  if (typeof input.datasetId === "string" && input.datasetId) {
+    const dataset = await prisma.dataset.findUnique({
+      where: { id: input.datasetId },
+      select: { id: true },
+    });
+    datasetId = dataset?.id ?? null;
   }
 
   const metrics = input.metrics as Partial<{
@@ -181,6 +191,7 @@ export async function saveRun(
         symbol: input.symbol.slice(0, 32),
         timeframe: input.timeframe.slice(0, 8),
         bars: Math.max(0, Math.trunc(input.bars)),
+        datasetId,
         netProfitPct: number(metrics.netProfitPct),
         maxDrawdownPct: number(metrics.maxDrawdownPct),
         totalTrades: Math.trunc(number(metrics.totalTrades)),

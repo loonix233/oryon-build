@@ -25,7 +25,10 @@ export interface EmailMessage {
 
 export type EmailDelivery = MailDelivery;
 
-const OUTBOX_FILE = path.join(process.cwd(), ".mail-outbox.jsonl");
+const OUTBOX_FILE = path.join(
+  /*turbopackIgnore: true*/ process.cwd(),
+  process.env.ORYON_MAIL_OUTBOX?.trim() || ".mail-outbox.jsonl",
+);
 
 export async function emailDelivery(): Promise<EmailDelivery> {
   const config = await resolveMailConfig();
@@ -157,7 +160,8 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
       "── correo en modo local ──────────────────────────────",
       `Para:    ${message.to}`,
       `Asunto:  ${message.subject}`,
-      message.text,
+      // El cuerpo puede contener enlaces con tokens de un solo uso: no se
+      // imprime. Queda en el buzón local (o sale por SMTP/Resend).
       `Buzón:   ${OUTBOX_FILE}`,
       "──────────────────────────────────────────────────────",
       "",

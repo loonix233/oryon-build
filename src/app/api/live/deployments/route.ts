@@ -66,6 +66,9 @@ export async function POST(request: Request) {
     );
   }
 
+  // En simulación se permite crear el despliegue aunque el puente esté
+  // apagado: quedará parado y se activará cuando MT5 esté disponible. En real
+  // seguimos exigiendo validar el símbolo contra el bróker.
   try {
     const { symbol: info, tick } = await bridgeSymbol(symbol);
     if (info.trade_mode === 0) {
@@ -87,14 +90,16 @@ export async function POST(request: Request) {
       );
     }
   } catch (error) {
-    const raw =
-      error instanceof Error
-        ? error.message
-        : "No se pudo validar el símbolo con el puente de MT5.";
-    const message = raw.startsWith("Símbolo no encontrado")
-      ? `El bróker no tiene el símbolo ${symbol}. Comprueba el nombre en tu terminal; las cuentas demo de MetaQuotes no ofrecen CFD de cripto.`
-      : raw;
-    return Response.json({ ok: false, error: message }, { status: 503 });
+    if (mode === "live") {
+      const raw =
+        error instanceof Error
+          ? error.message
+          : "No se pudo validar el símbolo con el puente de MT5.";
+      const message = raw.startsWith("Símbolo no encontrado")
+        ? `El bróker no tiene el símbolo ${symbol}. Comprueba el nombre en tu terminal; las cuentas demo de MetaQuotes no ofrecen CFD de cripto.`
+        : raw;
+      return Response.json({ ok: false, error: message }, { status: 503 });
+    }
   }
 
   const result = await createLiveDeployment(user.id, {

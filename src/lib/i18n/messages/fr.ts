@@ -87,6 +87,14 @@ const messages: Record<string, string> = {
   "Crear cuenta": "Créer un compte",
   "Creando cuenta…": "Création du compte…",
   "Mínimo 8 caracteres.": "8 caractères minimum."
+,
+  "Comisión2": "Commission 2",
+  "Comisión (%)": "Commission (%)",
+  "posição": "position",
+  "operação": "opération",
+  "operações": "opérations",
+  "Operação": "Opération",
+  "Operações": "Opérations"
 };
 
 export default messages;

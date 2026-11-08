@@ -1,8 +1,11 @@
 import { runBacktest } from "@/lib/backtest/engine";
 import type { ChartCandle } from "@/lib/backtest/types";
+import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import type { Candle } from "@/lib/market/types";
 import { limitCalculation } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -122,10 +125,19 @@ export async function POST(request: Request) {
     dataSource,
   );
 
-  const result = runBacktest(strategy, loaded.candles, {
-    maxTradesReturned: 500,
-    trials,
-  });
+  let result;
+  try {
+    result = await heavyQueue.run(() =>
+      runBacktest(strategy, loaded.candles, {
+        maxTradesReturned: 500,
+        trials,
+      }),
+    );
+  } catch (error) {
+    const queueError = queueErrorResponse(error);
+    if (queueError) return queueError;
+    throw error;
+  }
 
   return Response.json({
     ...result,
@@ -136,5 +148,6 @@ export async function POST(request: Request) {
     barsUsed: loaded.candles.length,
     dataSource: loaded.source,
     provider: loaded.provider,
+    datasetId: loaded.datasetId,
   });
 }

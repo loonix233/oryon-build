@@ -3,8 +3,11 @@ import {
   optimizeStrategy,
   validateOptimizeAxes,
 } from "@/lib/backtest/optimize";
+import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
 import { limitCalculation } from "@/lib/rate-limit";
+
+export const maxDuration = 60;
 import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
@@ -87,9 +90,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = optimizeStrategy(strategy, loaded.candles, axesValidation.axes, {
-    objective,
-  });
+  let result;
+  try {
+    result = await heavyQueue.run(() =>
+      optimizeStrategy(strategy, loaded.candles, axesValidation.axes, {
+        objective,
+      }),
+    );
+  } catch (error) {
+    const queueError = queueErrorResponse(error);
+    if (queueError) return queueError;
+    throw error;
+  }
 
   return Response.json({
     ok: true,

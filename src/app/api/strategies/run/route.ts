@@ -28,6 +28,8 @@ export async function POST(request: Request) {
     symbol: typeof payload.symbol === "string" ? payload.symbol : "",
     timeframe: typeof payload.timeframe === "string" ? payload.timeframe : "",
     bars: Number(payload.bars) || 0,
+    datasetId:
+      typeof payload.datasetId === "string" ? payload.datasetId : null,
   });
 
   return Response.json(result, { status: result.ok ? 200 : 400 });
