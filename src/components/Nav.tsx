@@ -13,7 +13,6 @@ const LINKS = [
   { href: "/copy", label: "Copy" },
   { href: "/operar", label: "Operar" },
   { href: "/bot", label: "Piloto" },
-  { href: "/descargar", label: "Descargar" },
   { href: "/contacto", label: "Contacto" },
 ];
 
