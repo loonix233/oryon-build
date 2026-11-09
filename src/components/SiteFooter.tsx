@@ -4,12 +4,14 @@ import { getT } from "@/lib/i18n/server";
 export async function SiteFooter() {
   const t = await getT();
   const links = [
+    { href: "/aprender", label: "Aprender" },
+    { href: "/glosario", label: "Glosario" },
+    { href: "/biblioteca", label: "Biblioteca" },
+    { href: "/precios", label: "Precios" },
     { href: "/confianza", label: "Confianza" },
     { href: "/estado", label: "Estado" },
     { href: "/seguridad", label: "Seguridad" },
     { href: "/docs", label: "Documentación" },
-    { href: "/precios", label: "Precios" },
-    { href: "/biblioteca", label: "Biblioteca" },
     { href: "/descargar", label: "Descargar" },
   ];
 

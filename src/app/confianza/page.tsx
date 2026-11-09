@@ -3,18 +3,20 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getT } from "@/lib/i18n/server";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return {
+  return seoMetadata({
+    path: "/confianza",
     title: t("Confianza"),
     description: t(
       "Cómo funciona el motor de Oryon, qué mide el backtest, qué costes incluye y qué límites tiene. Metodología, seguridad y estado del servicio.",
     ),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "confianza",
+  });
 }
 
 export default async function TrustPage() {

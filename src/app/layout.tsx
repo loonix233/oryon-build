@@ -4,6 +4,7 @@ import { I18nProvider } from "@/components/I18nProvider";
 import { PwaRegister } from "@/components/PwaRegister";
 import { dictionaryFor } from "@/lib/i18n/dictionaries";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { siteUrl } from "@/lib/seo/metadata";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -37,6 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
     applicationName: "Oryon",
+    metadataBase: new URL(siteUrl()),
     title: {
       default: "Oryon",
       template: "%s · Oryon",

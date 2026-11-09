@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatSize,
+  getDesktopReleaseHistory,
   getLatestDesktopRelease,
   parseLatestYml,
 } from "@/lib/desktop/download";
@@ -74,5 +75,61 @@ describe("descarga del escritorio", () => {
       "https://cdn.example/releases/latest/download/Oryon-Setup-1.2.3.exe",
     );
     expect(release?.sizeBytes).toBe(123456789);
+  });
+
+  it("parsea el historial de releases de GitHub", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                tag_name: "v1.2.3",
+                name: "Oryon 1.2.3",
+                published_at: "2026-01-02T00:00:00.000Z",
+                body: "  notas de la versión  ",
+                html_url: "https://github.com/loonix233/oryon-build/releases/tag/v1.2.3",
+                assets: [
+                  {
+                    name: "Oryon-Setup-1.2.3.exe",
+                    browser_download_url:
+                      "https://github.com/loonix233/oryon-build/releases/download/v1.2.3/Oryon-Setup-1.2.3.exe",
+                    size: 123456789,
+                  },
+                ],
+              },
+              {
+                tag_name: "v1.2.2",
+                name: "",
+                published_at: "2026-01-01T00:00:00.000Z",
+                body: "",
+                html_url:
+                  "https://github.com/loonix233/oryon-build/releases/tag/v1.2.2",
+                assets: [],
+              },
+            ]),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const history = await getDesktopReleaseHistory();
+
+    expect(history).toHaveLength(2);
+    expect(history[0]).toMatchObject({
+      version: "1.2.3",
+      name: "Oryon 1.2.3",
+      body: "notas de la versión",
+      sizeBytes: 123456789,
+      isLatest: true,
+    });
+    expect(history[0].installerUrl).toContain("Oryon-Setup-1.2.3.exe");
+    expect(history[1]).toMatchObject({
+      version: "1.2.2",
+      name: "Oryon 1.2.2",
+      installerUrl: "",
+      isLatest: false,
+    });
   });
 });

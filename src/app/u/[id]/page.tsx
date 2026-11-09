@@ -7,6 +7,7 @@ import { PublicStrategyCard } from "@/components/PublicStrategyCard";
 import { formatDate, formatPct } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { getPublicProfile } from "@/lib/library/strategies";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
 
@@ -18,11 +19,13 @@ export async function generateMetadata({
   const { id } = await params;
   const profile = await getPublicProfile(id);
   if (!profile) return { title: "Perfil público" };
-  return {
+  return seoMetadata({
+    path: `/u/${id}`,
     title: `${profile.name} · Estrategias públicas`,
-    description: profile.bio || `Estrategias públicas de ${profile.name} en Oryon.`,
-    robots: { index: true, follow: true },
-  };
+    description:
+      profile.bio || `Estrategias públicas de ${profile.name} en Oryon.`,
+    eyebrow: "perfil público",
+  });
 }
 
 export default async function PublicProfilePage({

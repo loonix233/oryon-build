@@ -3,16 +3,18 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getT } from "@/lib/i18n/server";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return {
+  return seoMetadata({
+    path: "/docs",
     title: t("Documentación y API"),
     description: t(
       "Documentación para usuarios avanzados: formato de estrategia, API pública, autenticación, runner, webhooks, cuotas y límites de Oryon.",
     ),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "documentación",
+  });
 }
 
 const STRATEGY_EXAMPLE = `{

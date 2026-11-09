@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { buildCsp, HSTS_HEADER, STATIC_SECURITY_HEADERS } from "@/lib/security/headers";
 import { isMutatingMethod, isTrustedOrigin } from "@/lib/security/origin";
 
@@ -26,6 +27,10 @@ const PUBLIC_PAGES = new Set([
   "/empezar",
   "/descargar",
   "/biblioteca",
+  "/aprender",
+  "/glosario",
+  "/comparativas",
+  "/blog",
   "/confianza",
   "/estado",
   "/seguridad",
@@ -38,7 +43,17 @@ const PUBLIC_PAGES = new Set([
   "/verificar",
   "/contacto",
 ]);
-const PUBLIC_PREFIXES = ["/recuperar/", "/s/", "/biblioteca/", "/u/"];
+const PUBLIC_PREFIXES = [
+  "/recuperar/",
+  "/s/",
+  "/biblioteca/",
+  "/u/",
+  "/mercados/",
+  "/temporalidades/",
+  "/tipos/",
+  "/comparativas/",
+  "/blog/",
+];
 /** Archivos que el navegador pide antes de tener sesión (PWA). */
 const PUBLIC_FILES = new Set(["/manifest.webmanifest", "/sw.js"]);
 /**
@@ -61,6 +76,7 @@ const PUBLIC_API = new Set([
   "/api/auth/reset-password",
   "/api/backtest",
   "/api/demo",
+  "/api/og",
   "/api/status",
   "/api/waitlist",
   "/api/billing/webhook",
@@ -85,6 +101,14 @@ function routeRequest(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
+  // `?lang=xx` permite servir una variante de idioma concreta para hreflang
+  // sin cambiar la ruta. La cookie sigue funcionando cuando no hay query.
+  const forwardedHeaders = new Headers(request.headers);
+  const lang = request.nextUrl.searchParams.get("lang");
+  if (isLocale(lang)) forwardedHeaders.set("x-oryon-locale", lang);
+  const pass = () =>
+    NextResponse.next({ request: { headers: forwardedHeaders } });
+
   if (pathname.startsWith("/api")) {
     // Un navegador que cambia estado desde otro sitio no pasa. Los clientes
     // sin navegador (runner, scripts) no envían Origin y siguen funcionando.
@@ -101,7 +125,7 @@ function routeRequest(request: NextRequest): NextResponse {
       hasSession ||
       RUNNER_PUBLIC.has(pathname)
     ) {
-      return NextResponse.next();
+      return pass();
     }
 
     return NextResponse.json(
@@ -115,7 +139,7 @@ function routeRequest(request: NextRequest): NextResponse {
     PUBLIC_PAGES.has(pathname) ||
     PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   ) {
-    return NextResponse.next();
+    return pass();
   }
 
   if (!hasSession) {
@@ -124,13 +148,22 @@ function routeRequest(request: NextRequest): NextResponse {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  return pass();
 }
 
 function withSecurityHeaders(
   request: NextRequest,
   response: NextResponse,
 ): NextResponse {
+  const lang = request.nextUrl.searchParams.get("lang");
+  if (isLocale(lang)) {
+    response.cookies.set(LOCALE_COOKIE, lang, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
+
   const dev = process.env.NODE_ENV !== "production";
   const forwardedProto = request.headers
     .get("x-forwarded-proto")
@@ -149,9 +182,18 @@ function withSecurityHeaders(
     response.headers.set("Strict-Transport-Security", HSTS_HEADER);
   }
 
-  if (request.nextUrl.pathname.startsWith("/api/")) {
+  if (
+    request.nextUrl.pathname.startsWith("/api/") &&
+    request.nextUrl.pathname !== "/api/og"
+  ) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
     response.headers.set("Pragma", "no-cache");
+  }
+  if (request.nextUrl.pathname === "/api/og") {
+    response.headers.set(
+      "Cache-Control",
+      "public, max-age=86400, s-maxage=86400, immutable",
+    );
   }
 
   return response;

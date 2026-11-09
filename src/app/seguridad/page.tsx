@@ -3,16 +3,18 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getT } from "@/lib/i18n/server";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return {
+  return seoMetadata({
+    path: "/seguridad",
     title: t("Seguridad"),
     description: t(
       "Cómo protege Oryon las sesiones, las claves de IA, el token del runner y los datos de trading. Contacto para reportar vulnerabilidades.",
     ),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "seguridad",
+  });
 }
 
 export default async function SecurityPage() {

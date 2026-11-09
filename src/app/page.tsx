@@ -1,10 +1,12 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { HeroPreview } from "@/components/HeroPreview";
 import { DemoServer } from "@/components/demo/DemoServer";
 import { getT } from "@/lib/i18n/server";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 const pillars = [
   {
@@ -38,6 +40,18 @@ const guarantees = [
   { label: "Transparente", value: "cada coste, a la vista" },
   { label: "Sin humo", value: "cero promesas de rentabilidad" },
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return seoMetadata({
+    path: "/",
+    title: t("Forja estrategias y mídelas antes de operar"),
+    description: t(
+      "Constructor de estrategias, backtest determinista, cartera multi-símbolo, centro de riesgo y ejecución local con MetaTrader 5. Prueba una demo real sin registro.",
+    ),
+    eyebrow: "Oryon",
+  });
+}
 
 export default function Home() {
   return (
@@ -258,11 +272,14 @@ async function HomeContent() {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono uppercase tracking-[0.14em]">
             <span>Oryon · v0.1.0</span>
             {[
+              { href: "/aprender", label: "Aprender" },
+              { href: "/glosario", label: "Glosario" },
+              { href: "/biblioteca", label: "Biblioteca" },
+              { href: "/precios", label: "Precios" },
               { href: "/confianza", label: "Confianza" },
               { href: "/estado", label: "Estado" },
               { href: "/seguridad", label: "Seguridad" },
               { href: "/docs", label: "Docs" },
-              { href: "/precios", label: "Precios" },
             ].map((link) => (
               <Link
                 key={link.href}

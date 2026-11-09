@@ -7,18 +7,20 @@ import {
   listPublicStrategies,
   type LibrarySort,
 } from "@/lib/library/strategies";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
 
 export async function generateMetadata() {
   const t = await getT();
-  return {
+  return seoMetadata({
+    path: "/biblioteca",
     title: t("Biblioteca pública de estrategias"),
     description: t(
       "Explora estrategias de trading publicadas por la comunidad de Oryon: mercado, temporalidad, métricas y clonación en un clic.",
     ),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "biblioteca",
+  });
 }
 
 const SORTS: Array<{ value: LibrarySort; label: string }> = [

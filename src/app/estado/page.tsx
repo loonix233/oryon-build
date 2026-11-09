@@ -7,18 +7,20 @@ import { CHANGELOG } from "@/lib/trust/changelog";
 import { getServiceStatus, type ComponentStatus } from "@/lib/trust/status";
 import { formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return {
+  return seoMetadata({
+    path: "/estado",
     title: t("Estado del servicio"),
     description: t(
       "Estado en tiempo real de la web, la base de datos y los proveedores de datos de Oryon. Changelog de producto y últimos cambios.",
     ),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "estado",
+  });
 }
 
 function statusLabel(status: ComponentStatus, t: (key: string) => string): string {

@@ -129,3 +129,112 @@ export function formatSize(bytes: number): string {
   const mb = bytes / (1024 * 1024);
   return `${mb.toFixed(1)} MB`;
 }
+
+export interface DesktopReleaseNote {
+  version: string;
+  name: string;
+  publishedAt: string;
+  body: string;
+  htmlUrl: string;
+  installerUrl: string;
+  sizeBytes: number;
+  isLatest: boolean;
+}
+
+const HISTORY_TTL_MS = 10 * 60_000;
+
+let historyMemo: { at: number; releases: DesktopReleaseNote[] } | null = null;
+
+function releasesApiUrl(): string {
+  return (
+    process.env.ORYON_DESKTOP_RELEASES_API?.trim() ||
+    "https://api.github.com/repos/loonix233/oryon-build/releases?per_page=12"
+  );
+}
+
+/**
+ * Historial de releases de GitHub. Es opcional: si la API falla, la página
+ * sigue mostrando la última versión de `latest.yml` y el enlace a releases.
+ */
+export async function getDesktopReleaseHistory(): Promise<DesktopReleaseNote[]> {
+  const now = Date.now();
+  if (historyMemo && now - historyMemo.at < HISTORY_TTL_MS) {
+    return historyMemo.releases;
+  }
+
+  try {
+    const response = await fetch(releasesApiUrl(), {
+      cache: "no-store",
+      headers: {
+        accept: "application/vnd.github+json",
+        "user-agent": "Oryon-Desktop-Download",
+      },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) {
+      historyMemo = { at: Date.now(), releases: [] };
+      return [];
+    }
+
+    const payload = (await response.json().catch(() => null)) as unknown;
+    if (!Array.isArray(payload)) {
+      historyMemo = { at: Date.now(), releases: [] };
+      return [];
+    }
+
+    const releases: DesktopReleaseNote[] = [];
+    for (const item of payload) {
+      if (!item || typeof item !== "object") continue;
+      const release = item as Record<string, unknown>;
+      const version = clean(
+        typeof release.tag_name === "string" ? release.tag_name : "",
+      ).replace(/^v/i, "");
+      if (!version) continue;
+      if (releases.some((entry) => entry.version === version)) continue;
+
+      const assets = Array.isArray(release.assets)
+        ? (release.assets as Array<Record<string, unknown>>)
+        : [];
+      const installer = assets.find((asset) => {
+        const name = typeof asset.name === "string" ? asset.name : "";
+        return name.toLowerCase().endsWith(".exe");
+      });
+
+      releases.push({
+        version,
+        name:
+          typeof release.name === "string" && release.name.trim()
+            ? release.name.trim()
+            : `Oryon ${version}`,
+        publishedAt:
+          typeof release.published_at === "string"
+            ? release.published_at
+            : new Date().toISOString(),
+        body:
+          typeof release.body === "string"
+            ? release.body.trim().slice(0, 4_000)
+            : "",
+        htmlUrl:
+          typeof release.html_url === "string" ? release.html_url : "",
+        installerUrl:
+          installer && typeof installer.browser_download_url === "string"
+            ? installer.browser_download_url
+            : "",
+        sizeBytes:
+          installer && typeof installer.size === "number"
+            ? installer.size
+            : 0,
+        isLatest: releases.length === 0,
+      });
+    }
+
+    historyMemo = { at: Date.now(), releases };
+    return releases;
+  } catch (error) {
+    logWarn("desktop/download-history", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    historyMemo = { at: Date.now(), releases: [] };
+    return [];
+  }
+}

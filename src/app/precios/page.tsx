@@ -14,18 +14,20 @@ import {
 } from "@/lib/billing/plans";
 import { formatNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return {
+  return seoMetadata({
+    path: "/precios",
     title: t("Precios"),
     description: t(
       "Planes de Oryon: gratis para probar, Pro para operar y Equipo para mesas pequeñas. Precio fundador para las primeras 100 cuentas.",
     ),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "precios",
+  });
 }
 
 function UsageBar({

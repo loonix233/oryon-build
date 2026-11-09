@@ -8,6 +8,7 @@ import { Nav } from "@/components/Nav";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { getPublicStrategy } from "@/lib/library/strategies";
+import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
 
@@ -19,11 +20,13 @@ export async function generateMetadata({
   const { id } = await params;
   const strategy = await getPublicStrategy(id);
   if (!strategy) return { title: "Estrategia pública" };
-  return {
+  return seoMetadata({
+    path: `/biblioteca/${id}`,
     title: `${strategy.title} · Biblioteca Oryon`,
     description: strategy.summary.slice(0, 160),
-    robots: { index: true, follow: true },
-  };
+    eyebrow: "estrategia pública",
+    type: "article",
+  });
 }
 
 export default async function PublicStrategyPage({
