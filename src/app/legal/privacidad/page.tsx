@@ -111,6 +111,13 @@ export default function PrivacyPage() {
             <strong>Sentry/GlitchTip</strong> solo si el operador configura un
             DSN de observabilidad.
           </li>
+          <li>
+            <strong>Google AdSense/Google LLC</strong> solo si aceptas anuncios.
+            Puede tratar identificadores de cookies, IP, datos del navegador y
+            actividad publicitaria para mostrar y medir anuncios, incluso
+            personalizados. Puedes rechazarlo o retirarlo desde las
+            preferencias de cookies.
+          </li>
         </ul>
         <p>
           No vendemos datos personales ni los usamos para publicidad de
@@ -160,11 +167,14 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="8. Menores y cookies">
+      <LegalSection title="8. Menores, cookies y publicidad">
         <p>
-          El servicio no está dirigido a menores de 18 años. Usamos solo cookies
-          esenciales de sesión e idioma; no hay publicidad ni analítica de
-          terceros. Los detalles están en la{" "}
+          El servicio no está dirigido a menores de 18 años. Usamos cookies
+          esenciales de sesión e idioma. Si aceptas anuncios, Google AdSense
+          puede instalar cookies publicitarias y tratar datos para mostrar y
+          medir anuncios; si no aceptas, el script no se carga. Puedes cambiar o
+          retirar la elección desde «Preferencias de cookies» en el footer. Los
+          detalles están en la{" "}
           <a href="/legal/cookies" className="text-accent hover:underline">
             política de cookies
           </a>

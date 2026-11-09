@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { CookieNotice } from "@/components/CookieNotice";
+import { GoogleAdsense } from "@/components/GoogleAdsense";
 import { I18nProvider } from "@/components/I18nProvider";
 import { PwaRegister } from "@/components/PwaRegister";
 import { dictionaryFor } from "@/lib/i18n/dictionaries";
@@ -89,6 +90,7 @@ export default async function RootLayout({
         <PwaRegister />
         <I18nProvider locale={locale} messages={messages}>
           {children}
+          <GoogleAdsense />
           <CookieNotice />
         </I18nProvider>
       </body>

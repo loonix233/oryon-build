@@ -1183,6 +1183,18 @@ Checklist antes de cobrar:
   de cada país. Los textos incluidos son una base operativa, no asesoramiento
   jurídico ni una garantía de cumplimiento global.
 
+### Google AdSense
+
+AdSense está preparado pero **desactivado por defecto**. Define
+`NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-...` y reconstruye. El banner de cookies
+ofrece «Aceptar anuncios» o «Solo esenciales»; el script de Google solo se carga
+con consentimiento y Consent Mode v2 empieza en denegado. `/ads.txt` se genera
+con el publisher ID. Retirar el consentimiento recarga la página para detener
+los anuncios ya cargados. Para que aparezcan anuncios sin tocar más código,
+activa **Auto ads** en AdSense o añade bloques manuales con el slot
+correspondiente. Antes de activarlo, revisa con un profesional el consentimiento
+publicitario y las cláusulas de privacidad/cookies de tu caso.
+
 ## Tests y CI
 
 ```bash

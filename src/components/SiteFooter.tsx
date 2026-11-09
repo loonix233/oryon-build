@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookiePreferencesButton } from "@/components/CookiePreferencesButton";
 import { getT } from "@/lib/i18n/server";
 
 export async function SiteFooter() {
@@ -48,6 +49,7 @@ export async function SiteFooter() {
                 {t(link.label)}
               </Link>
             ))}
+            <CookiePreferencesButton />
           </div>
           <span className="max-w-md leading-relaxed sm:text-right">
             {t(

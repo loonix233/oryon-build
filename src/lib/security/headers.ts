@@ -48,24 +48,57 @@ export interface CspOptions {
  * por nuestras API routes.
  */
 export function buildCsp({ dev = false, https = false }: CspOptions = {}): string {
-  const scriptSrc = dev
-    ? "'self' 'unsafe-inline' 'unsafe-eval'"
-    : "'self' 'unsafe-inline'";
-  const connectSrc = dev
-    ? "'self' ws: wss:"
-    : "'self' wss://stream.binance.com:9443";
+  const ads = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim());
+  const scriptSrc = [
+    dev ? "'self' 'unsafe-inline' 'unsafe-eval'" : "'self' 'unsafe-inline'",
+    ...(ads
+      ? [
+          "https://pagead2.googlesyndication.com",
+          "https://googleads.g.doubleclick.net",
+          "https://www.googletagservices.com",
+          "https://adservice.google.com",
+        ]
+      : []),
+  ].join(" ");
+  const connectSrc = [
+    dev ? "'self' ws: wss:" : "'self' wss://stream.binance.com:9443",
+    ...(ads
+      ? [
+          "https://pagead2.googlesyndication.com",
+          "https://googleads.g.doubleclick.net",
+          "https://adservice.google.com",
+          "https://www.google.com",
+        ]
+      : []),
+  ].join(" ");
+  const imgSrc = [
+    "'self' data: blob:",
+    ...(ads
+      ? [
+          "https://*.googlesyndication.com",
+          "https://*.doubleclick.net",
+          "https://www.google.com",
+          "https://www.gstatic.com",
+        ]
+      : []),
+  ].join(" ");
+  const frameSrc = ads
+    ? "'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com"
+    : dev
+      ? "'self'"
+      : "'none'";
 
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src ${imgSrc}`,
     "font-src 'self' data:",
     `connect-src ${connectSrc}`,
     "media-src 'self' blob:",
     "worker-src 'self' blob:",
-    dev ? "frame-src 'self'" : "frame-src 'none'",
+    `frame-src ${frameSrc}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

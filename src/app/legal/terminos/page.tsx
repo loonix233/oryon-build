@@ -164,6 +164,16 @@ export default function TermsPage() {
         </ul>
       </LegalSection>
 
+      <LegalSection title="7 bis. Publicidad">
+        <p>
+          Las páginas públicas pueden mostrar anuncios de Google AdSense,
+          incluidos anuncios personalizados, solo si aceptas las cookies
+          publicitarias. La publicidad no condiciona el contenido editorial ni
+          los resultados del motor. Si no aceptas, el servicio sigue funcionando
+          con cookies esenciales.
+        </p>
+      </LegalSection>
+
       <LegalSection title="8. Disponibilidad y cambios">
         <ul>
           <li>

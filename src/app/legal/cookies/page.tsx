@@ -34,6 +34,13 @@ const COOKIES = [
     duration: "Según Stripe",
     type: "Tercero esencial",
   },
+  {
+    name: "Google AdSense (__gads, __gpi, IDE, test_cookie)",
+    purpose:
+      "Medir y mostrar anuncios, limitar frecuencia y personalizar publicidad. Solo se activan si aceptas anuncios.",
+    duration: "De días a 13 meses, según Google",
+    type: "Publicidad opcional",
+  },
 ];
 
 export default function CookiesPage() {
@@ -79,12 +86,27 @@ export default function CookiesPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="3. Consentimiento">
+      <LegalSection title="3. Consentimiento y publicidad">
         <p>
           Las cookies esenciales no requieren consentimiento previo porque son
-          necesarias para prestar el servicio que solicitas. Si en el futuro
-          añadimos analítica o publicidad, pediremos consentimiento antes de
-          activarlas y actualizaremos esta página.
+          necesarias para prestar el servicio que solicitas. Las cookies de
+          Google AdSense son opcionales: el script de AdSense no se carga hasta
+          que pulsas «Aceptar anuncios». Si eliges «Solo esenciales», no se
+          activa publicidad personalizada.
+        </p>
+        <p>
+          Puedes retirar el consentimiento desde «Preferencias de cookies» en el
+          footer. Al retirarlo, la página se recarga para detener los anuncios ya
+          cargados. También puedes gestionar la personalización en{" "}
+          <a
+            href="https://adssettings.google.com"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-accent hover:underline"
+          >
+            Configuración de anuncios de Google
+          </a>
+          .
         </p>
       </LegalSection>
 
