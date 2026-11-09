@@ -8,6 +8,7 @@ import { WaitlistForm } from "@/components/WaitlistForm";
 import { getSessionUser } from "@/lib/auth/session";
 import { getUsageSummary } from "@/lib/billing/quota";
 import {
+  betaMode,
   billingConfigured,
   PLANS,
   stripePriceId,
@@ -175,6 +176,7 @@ export default async function PricingPage({
   const user = await getSessionUser();
   const usage = user ? await getUsageSummary(user.id) : null;
   const effective = user ? await getEffectivePlan(user.id) : null;
+  const beta = betaMode();
   const configured = billingConfigured();
 
   return (
@@ -201,6 +203,14 @@ export default async function PricingPage({
             <span>{t("se mantiene mientras sigas suscrito")}</span>
           </div>
         </header>
+
+        {beta && (
+          <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-accent-2/30 bg-accent-2/[0.06] px-4 py-3 text-center text-[12px] leading-relaxed text-accent-2">
+            {t(
+              "Beta gratuita: ahora mismo no se cobra nada. Los planes son orientativos y la lista de espera solo sirve para avisarte cuando abramos plazas.",
+            )}
+          </div>
+        )}
 
         {checkout === "success" && (
           <p className="mx-auto mt-5 max-w-2xl rounded-xl border border-up/30 bg-up/[0.05] px-4 py-3 text-center text-[12px] text-up">

@@ -1160,6 +1160,12 @@ dejar el PC encendido (o un VPS con Windows).
 
 ## Legal y pagos
 
+**Beta gratuita:** `ORYON_BETA_MODE=1` bloquea Stripe aunque existan claves y
+desactiva AdSense aunque exista un client ID. La app de escritorio lo activa
+siempre. Para abrir pagos, ponlo a `0` y configura Stripe/Tax; para anuncios,
+ponlo a `0` y añade el ID de AdSense.
+
+
 Las páginas `/legal`, `/legal/terminos`, `/legal/privacidad`,
 `/legal/cookies`, `/legal/reembolsos` y `/legal/aviso-legal` son públicas y
 están enlazadas desde el footer, el checkout y la lista de espera. Los datos del

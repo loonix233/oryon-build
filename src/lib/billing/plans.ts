@@ -109,7 +109,13 @@ export function stripePriceId(
   return process.env[key]?.trim() || null;
 }
 
+/** Beta gratuita: bloquea cobros aunque haya claves de Stripe. */
+export function betaMode(): boolean {
+  return /^(1|true|yes)$/i.test(process.env.ORYON_BETA_MODE?.trim() ?? "");
+}
+
 export function billingConfigured(): boolean {
+  if (betaMode()) return false;
   return Boolean(
     process.env.STRIPE_SECRET_KEY?.trim() &&
       (stripePriceId("pro") || stripePriceId("team")),

@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 
-const CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "";
+const BETA_MODE =
+  /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_BETA_MODE?.trim() ?? "");
+const CLIENT = BETA_MODE
+  ? ""
+  : process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "";
 const KEY = "oryon-cookie-consent-v2";
 const SCRIPT_ID = "oryon-adsense";
 

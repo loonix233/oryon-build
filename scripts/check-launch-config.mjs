@@ -49,13 +49,26 @@ const groups = [
   },
 ];
 
+const beta = /^(1|true|yes)$/i.test(
+  process.env.ORYON_BETA_MODE?.trim() ?? "",
+);
+if (beta) {
+  console.log(
+    "MODO BETA GRATUITA: Stripe y AdSense bloqueados intencionadamente.",
+  );
+}
+
 let missing = 0;
 for (const group of groups) {
   console.log(`\n${group.name}`);
+  const lockedByBeta =
+    beta && (group.name === "Stripe" || group.name === "AdSense");
   for (const [name, label] of group.vars) {
     const present = Boolean(process.env[name]?.trim());
-    if (!present) missing += 1;
-    console.log(`  ${present ? "OK  " : "FALTA"} ${label} (${name})`);
+    if (!present && !lockedByBeta) missing += 1;
+    console.log(
+      `  ${lockedByBeta ? "BETA" : present ? "OK  " : "FALTA"} ${label} (${name})`,
+    );
   }
 }
 

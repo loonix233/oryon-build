@@ -5,7 +5,11 @@ import { useEffect, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 
 const KEY = "oryon-cookie-consent-v2";
-const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "";
+const BETA_MODE =
+  /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_BETA_MODE?.trim() ?? "");
+const ADSENSE_CLIENT = BETA_MODE
+  ? ""
+  : process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "";
 
 export interface CookieConsentValue {
   essential: true;

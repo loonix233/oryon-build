@@ -4,7 +4,7 @@ import {
   createCheckoutSession,
   stripeCheckoutAvailable,
 } from "@/lib/billing/stripe";
-import { stripePriceId } from "@/lib/billing/plans";
+import { betaMode, stripePriceId } from "@/lib/billing/plans";
 import {
   getEffectivePlan,
   recordCheckoutConsent,
@@ -45,6 +45,18 @@ export async function POST(request: Request) {
     return Response.json(
       { ok: false, error: "Elige el plan Pro o Equipo." },
       { status: 400 },
+    );
+  }
+
+  if (betaMode()) {
+    return Response.json(
+      {
+        ok: false,
+        waitlist: true,
+        error:
+          "Oryon está en beta gratuita. Todavía no se cobra; apúntate a la lista y te avisaremos cuando abramos plazas.",
+      },
+      { status: 409 },
     );
   }
 

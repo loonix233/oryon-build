@@ -48,7 +48,11 @@ export interface CspOptions {
  * por nuestras API routes.
  */
 export function buildCsp({ dev = false, https = false }: CspOptions = {}): string {
-  const ads = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim());
+  const betaMode = /^(1|true|yes)$/i.test(
+    process.env.NEXT_PUBLIC_BETA_MODE?.trim() ?? "",
+  );
+  const ads =
+    !betaMode && Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim());
   const scriptSrc = [
     dev ? "'self' 'unsafe-inline' 'unsafe-eval'" : "'self' 'unsafe-inline'",
     ...(ads

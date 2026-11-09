@@ -614,6 +614,8 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ORYON_RUNNER_URL: runner.url,
       ORYON_RUNNER_TOKEN: runner.token,
       ORYON_DATA_DIR: dataDir(),
+      // La distribución actual es beta gratuita: nunca cobrar desde la app.
+      ORYON_BETA_MODE: "1",
       ...legalSettings(),
       ...(ai.baseUrl ? { ORYON_AI_BASE_URL: ai.baseUrl } : {}),
       ...(ai.model ? { ORYON_AI_MODEL: ai.model } : {}),
