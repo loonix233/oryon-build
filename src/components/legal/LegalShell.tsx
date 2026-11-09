@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LEGAL, legalIdentityComplete } from "@/lib/legal/config";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 const LEGAL_LINKS = [
   { href: "/legal/aviso-legal", label: "Aviso legal" },
@@ -16,14 +16,18 @@ export async function LegalShell({
   title,
   eyebrow,
   intro,
+  englishSummary,
   children,
 }: {
   title: string;
   eyebrow: string;
   intro: string;
+  /** Resumen de cortesía; no sustituye a la versión española vinculante. */
+  englishSummary?: string[];
   children: React.ReactNode;
 }) {
-  const t = await getT();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const showEnglish = locale === "en" && Boolean(englishSummary?.length);
   return (
     <>
       <Nav />
@@ -67,7 +71,53 @@ export async function LegalShell({
           </div>
         )}
 
-        <div className="mt-7 flex flex-col gap-7">{children}</div>
+        {showEnglish ? (
+          <div className="mt-6 rounded-xl border border-accent/25 bg-accent/[0.035] p-5">
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
+              English courtesy summary
+            </p>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+              This is a convenience summary, not a full legal translation. The
+              Spanish version is the binding one and prevails in case of
+              discrepancy.
+            </p>
+            <ul className="mt-3 space-y-2 text-[12px] leading-relaxed text-ink/80">
+              {englishSummary?.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent-2/70" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-[11px] text-muted">
+              Read the full binding version in{" "}
+              <Link
+                href="?lang=es"
+                className="text-accent underline underline-offset-2"
+              >
+                Spanish
+              </Link>
+              . For a reviewed translation in another language, contact{" "}
+              <a
+                href={`mailto:${LEGAL.email}`}
+                className="text-accent underline underline-offset-2"
+              >
+                {LEGAL.email}
+              </a>
+              .
+            </p>
+          </div>
+        ) : (
+          <>
+            {locale !== "es" && (
+              <p className="mt-5 rounded-lg border border-line bg-surface px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+                The binding legal text is in Spanish. A full translation is
+                available on request at {LEGAL.email}.
+              </p>
+            )}
+            <div className="mt-7 flex flex-col gap-7">{children}</div>
+          </>
+        )}
 
         <p className="mt-9 rounded-xl border border-line bg-surface px-4 py-3 text-[11px] leading-relaxed text-muted">
           {t("Titular")}: {LEGAL.operator} · {LEGAL.address} ·{" "}

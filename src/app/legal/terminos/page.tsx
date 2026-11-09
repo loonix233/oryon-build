@@ -21,6 +21,15 @@ export default function TermsPage() {
       title="Términos del servicio"
       eyebrow="términos"
       intro="Estas condiciones regulan el uso de Oryon. Al crear una cuenta o contratar un plan, aceptas esta versión. Si no estás de acuerdo, no uses el servicio."
+      englishSummary={[
+        "Oryon is an analysis, strategy-building and backtesting tool. It is not a broker, does not hold funds and does not provide personalised financial advice.",
+        "You must be 18 or older and keep your account, device and broker/AI credentials secure.",
+        "The current beta is free and invitation-only. It has no SLA; basic support is provided by email without guaranteed response times.",
+        "The software is provided for testing. Backtests are simulations; validate in demo and keep your own backups before trading real money.",
+        "You may cancel at any time. For consumers in the EU/EEA/UK, starting the digital service immediately means you acknowledge losing the 14-day withdrawal right where the law allows it.",
+        "You retain ownership of your strategies. Publishing in the public library grants only a revocable licence to display that version, and we may remove content that breaches these terms.",
+        "The service is governed by Spanish law, without prejudice to mandatory consumer rights in your country.",
+      ]}
     >
       <LegalSection title="1. Quién presta el servicio">
         <p>
@@ -161,6 +170,18 @@ export default function TermsPage() {
             tratarlos solo para prestarte el servicio y, si lo pides, para
             publicarlos en la biblioteca o compartirlos mediante un enlace.
           </li>
+          <li>
+            Al publicar en la biblioteca concedes una licencia no exclusiva y
+            revocable para mostrar la versión publicada, sus métricas y tu
+            nombre de perfil. No cedemos tu estrategia a terceros ni la
+            vendemos.
+          </li>
+          <li>
+            Podemos retirar contenido público que incumpla estos términos,
+            infrinja derechos, contenga datos personales de terceros o reciba
+            un reporte verosímil. Para reportar contenido, escribe a{" "}
+            {LEGAL.email}.
+          </li>
         </ul>
       </LegalSection>
 
@@ -171,6 +192,24 @@ export default function TermsPage() {
           publicitarias. La publicidad no condiciona el contenido editorial ni
           los resultados del motor. Si no aceptas, el servicio sigue funcionando
           con cookies esenciales.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="7 ter. Beta cerrada y soporte">
+        <p>
+          Durante la beta, Oryon se ofrece gratis y en fase de pruebas. No hay
+          SLA ni garantía de disponibilidad continua. El soporte es básico por
+          correo: respondemos a dudas y damos prioridad a errores críticos, pero
+          sin tiempos de respuesta garantizados. Antes de operar en real, prueba
+          en demo y guarda tus propias copias de la base de datos. Al terminar
+          la beta, tus datos siguen en tu equipo y puedes exportarlos o borrar
+          la cuenta desde la app; no hay un borrado automático.
+        </p>
+        <p>
+          La beta puede aceptar usuarios de otros países, pero no se ofrece donde
+          su uso sea ilegal o esté sancionado. Cada usuario debe cumplir las
+          normas de su país. Las normas imperativas de consumo y privacidad que
+          le protejan siguen siendo aplicables.
         </p>
       </LegalSection>
 

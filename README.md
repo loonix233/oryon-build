@@ -1114,8 +1114,9 @@ aparece.
 
 **Crash reporting**: el proceso principal de Electron y sus procesos hijos
 guardan informes JSON en `%APPDATA%\Oryon\crashes`. Si defines
-`ORYON_CRASH_SUBMIT_URL`, Electron también envía minidumps a ese endpoint. No se
-envía nada a terceros por defecto.
+`ORYON_CRASH_SUBMIT_URL` con un endpoint o un DSN de Sentry/GlitchTip, Electron
+envía minidumps automáticamente. El usuario puede desactivar ese envío en
+`/cuenta` → **App de escritorio**. Sin endpoint no sale nada del equipo.
 
 **Un solo usuario**: la primera cuenta que se registra queda como única cuenta
 de esa instalación; después el registro se cierra (`ORYON_SINGLE_USER=true`).

@@ -49,6 +49,13 @@ export default function CookiesPage() {
       title="Política de cookies"
       eyebrow="cookies"
       intro="Oryon no usa cookies publicitarias ni analítica de terceros. Solo las necesarias para mantener la sesión, el idioma y el pago."
+      englishSummary={[
+        "Essential cookies keep you signed in (oryon_session) and remember your language (oryon_locale). They do not require consent.",
+        "Stripe may set essential fraud-prevention cookies on its own payment domain.",
+        "Google AdSense cookies are optional and load only after you press “Accept ads”. Consent Mode v2 starts denied.",
+        "You can reject ads, keep only essential cookies, or change your choice from “Cookie preferences” in the footer.",
+        "We do not use advertising or analytics cookies unless you consent. The binding policy is Spanish.",
+      ]}
     >
       <LegalSection title="1. Qué usamos">
         <div className="overflow-x-auto">

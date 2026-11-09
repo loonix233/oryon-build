@@ -21,6 +21,15 @@ export default function PrivacyPage() {
       title="Política de privacidad"
       eyebrow="privacidad"
       intro="Oryon trata los datos mínimos para que la cuenta, el laboratorio, los avisos y los pagos funcionen. Puedes exportar o borrar tu cuenta sin pedir permiso."
+      englishSummary={[
+        "Data controller: Hugo Losilla, contact hugo.losilla09@gmail.com.",
+        "We process account data, strategies, backtests, deployments, journal entries, integrations, billing identifiers and technical logs to provide the service, secure it and comply with the law.",
+        "We do not sell personal data. Providers include Stripe for payments, hosting/infrastructure providers, market-data providers and Google AdSense only if you accept advertising cookies.",
+        "If the operator configures Sentry/GlitchTip, the desktop app may send crash minidumps automatically; you can disable this in Account → Desktop app.",
+        "You can export your data or delete your account from /cuenta. You also have access, rectification, erasure, objection, restriction and portability rights.",
+        "We keep account data while the account is active and delete it on request, except what must be retained by law or for legal claims.",
+        "The service is not for under-18s. The binding privacy text is Spanish; this is a courtesy summary.",
+      ]}
     >
       <LegalSection title="1. Responsable del tratamiento">
         <p>
@@ -55,6 +64,18 @@ export default function PrivacyPage() {
             <strong>Técnicos:</strong> dirección IP, agente de usuario, registros
             de errores y eventos de seguridad para evitar abuso y diagnosticar
             fallos.
+          </li>
+          <li>
+            <strong>Fallos de la app de escritorio:</strong> si el operador
+            configura un endpoint/DSN de Sentry o GlitchTip, Electron puede
+            enviar automáticamente minidumps con versión de la app, sistema
+            operativo, arquitectura, estado del proceso e IP. No incluye
+            estrategias, credenciales ni el contenido de la base. Puedes
+            desactivarlo en{" "}
+            <a href="/cuenta" className="text-accent hover:underline">
+              Cuenta → App de escritorio
+            </a>
+            .
           </li>
           <li>
             <strong>Avisos:</strong> email, destino de Telegram/webhook y

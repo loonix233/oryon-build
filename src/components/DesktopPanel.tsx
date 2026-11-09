@@ -246,10 +246,19 @@ export function DesktopPanel() {
           />
           <Toggle
             label={t("Informes de fallos locales")}
-            hint={t("Se guardan en la carpeta crashes; el envío remoto es opcional.")}
+            hint={t("Se guardan en la carpeta crashes.")}
             checked={settings.crashReports}
             disabled={busy !== null}
             onChange={() => void toggle("crashReports")}
+          />
+          <Toggle
+            label={t("Enviar fallos automáticamente")}
+            hint={t(
+              "Solo se envía si el operador configuró un endpoint/DSN de Sentry.",
+            )}
+            checked={settings.remoteCrashReports}
+            disabled={busy !== null}
+            onChange={() => void toggle("remoteCrashReports")}
           />
         </div>
       )}

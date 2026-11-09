@@ -8,6 +8,7 @@ import { Nav } from "@/components/Nav";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { getPublicStrategy } from "@/lib/library/strategies";
+import { LEGAL } from "@/lib/legal/config";
 import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
@@ -310,6 +311,15 @@ export default async function PublicStrategyPage({
           <Link href="/empezar" className="text-accent hover:underline">
             {t("Probar en el laboratorio")}
           </Link>
+          {" · "}
+          <a
+            href={`mailto:${LEGAL.email}?subject=${encodeURIComponent(
+              `Reportar estrategia ${strategy.title}`,
+            )}`}
+            className="text-muted transition hover:text-down"
+          >
+            {t("Reportar contenido")}
+          </a>
         </p>
       </main>
     </>

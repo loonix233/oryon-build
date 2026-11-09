@@ -3,6 +3,7 @@ interface OryonDesktopSettings {
   closeToTray: boolean;
   nativeNotifications: boolean;
   crashReports: boolean;
+  remoteCrashReports: boolean;
 }
 
 interface OryonDesktopNotification {

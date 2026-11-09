@@ -50,6 +50,13 @@ export default function LegalHub() {
       title="Legal, claro"
       eyebrow="legal"
       intro="Las reglas del servicio, qué hacemos con tus datos y cómo cancelar. Sin párrafos infinitos ni letra pequeña escondida."
+      englishSummary={[
+        "Oryon is a trading strategy analysis and backtesting tool, not a broker or financial adviser.",
+        "The current desktop beta is free and invitation-only; it has no SLA and basic email support.",
+        "You keep ownership of your strategies. The public library is moderated and you can report content.",
+        "The legal documents cover terms, privacy, cookies, refunds/cancellation and legal notice.",
+        "The binding versions are in Spanish; English summaries are provided for convenience.",
+      ]}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {PAGES.map((page) => (

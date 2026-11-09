@@ -57,8 +57,11 @@ const DEFAULT_DESKTOP_SETTINGS = {
   launchAtLogin: false,
   closeToTray: false,
   nativeNotifications: true,
-  // Solo se envía un minidump si el operador define ORYON_CRASH_SUBMIT_URL.
+  // Informes locales en %APPDATA%/Oryon/crashes.
   crashReports: true,
+  // Si hay endpoint/DSN, se envían minidumps automáticamente salvo que se
+  // desactive aquí. Sin endpoint no sale nada del equipo.
+  remoteCrashReports: true,
 };
 
 function dataDir() {
@@ -116,12 +119,16 @@ function updateDesktopSettings(patch) {
     "closeToTray",
     "nativeNotifications",
     "crashReports",
+    "remoteCrashReports",
   ]) {
     if (typeof patch?.[key] === "boolean") next[key] = patch[key];
   }
   config.desktop = next;
   writeConfig(config);
   applyLoginItem();
+  crashReporter.setUploadToServer(
+    Boolean(crashSubmitUrl()) && next.remoteCrashReports !== false,
+  );
   return next;
 }
 
@@ -191,14 +198,36 @@ function writeCrash(kind, details) {
   }
 }
 
-function startCrashReporter() {
-  const submitURL = (process.env.ORYON_CRASH_SUBMIT_URL || "").trim();
+/**
+ * Acepta una URL de minidump o un DSN de Sentry/GlitchTip.
+ * DSN: https://clave@host/123 → https://host/api/123/minidump/?sentry_key=clave
+ */
+function crashSubmitUrl() {
+  const raw = (process.env.ORYON_CRASH_SUBMIT_URL || "").trim();
+  if (!raw) return "";
+  if (!raw.startsWith("http") || !raw.includes("@")) return raw;
   try {
+    const url = new URL(raw);
+    const key = url.username;
+    const project = url.pathname.split("/").filter(Boolean).pop();
+    if (!key || !project) return raw;
+    return `${url.protocol}//${url.host}/api/${project}/minidump/?sentry_key=${encodeURIComponent(key)}`;
+  } catch {
+    return raw;
+  }
+}
+
+function startCrashReporter() {
+  const submitURL = crashSubmitUrl();
+  try {
+    const upload =
+      Boolean(submitURL) &&
+      desktopSettings().remoteCrashReports !== false;
     crashReporter.start({
       productName: "Oryon",
       companyName: "Oryon",
       submitURL: submitURL || "https://crash.invalid.oryon",
-      uploadToServer: Boolean(submitURL),
+      uploadToServer: upload,
       compress: true,
       globalExtra: {
         appVersion: app.getVersion(),
@@ -207,7 +236,13 @@ function startCrashReporter() {
       },
     });
     log(
-      `Crash reporter: ${submitURL ? "remoto configurado" : "solo informes locales"}`,
+      `Crash reporter: ${
+        upload
+          ? "remoto automático"
+          : submitURL
+            ? "remoto desactivado por el usuario"
+            : "solo informes locales"
+      }`,
     );
   } catch (error) {
     log(`Crash reporter no disponible: ${error.message}`);
