@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { MailSettingsPanel } from "@/components/MailSettingsPanel";
 import { NotificationSettingsPanel } from "@/components/NotificationSettingsPanel";
+import { PublicProfilePanel } from "@/components/PublicProfilePanel";
 
 interface AccountPanelProps {
   user: {
@@ -152,6 +153,8 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
       <MailSettingsPanel defaultEmail={user.email} />
 
       <NotificationSettingsPanel />
+
+      <PublicProfilePanel />
 
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
         <div className="flex flex-col gap-6">

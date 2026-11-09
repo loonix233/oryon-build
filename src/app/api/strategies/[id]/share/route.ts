@@ -1,13 +1,70 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { appOrigin } from "@/lib/email/mailer";
+import { ensurePublicLibrarySchema } from "@/lib/library/schema";
+import {
+  getPublicationState,
+  publishStrategy,
+  unpublishStrategy,
+} from "@/lib/library/publish";
 import { limitUserAction } from "@/lib/rate-limit";
-import { newShareToken, hashShareToken } from "@/lib/strategy/share";
+import { hashShareToken, newShareToken } from "@/lib/strategy/share";
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+async function latestVersionId(
+  userId: string,
+  strategyId: string,
+): Promise<string | null> {
+  const version = await prisma.strategyVersion.findFirst({
+    where: { strategyId, strategy: { userId } },
+    orderBy: { version: "desc" },
+    select: { id: true },
+  });
+  return version?.id ?? null;
+}
+
+/** Estado de publicación de una versión (para el panel de la biblioteca). */
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  await ensurePublicLibrarySchema();
+  const { id } = await params;
+  const requested = new URL(request.url).searchParams.get("versionId") ?? "";
+  const versionId = requested || (await latestVersionId(user.id, id));
+  if (!versionId) {
+    return Response.json(
+      { ok: false, error: "La estrategia no tiene versiones." },
+      { status: 404 },
+    );
+  }
+
+  const share = await getPublicationState(user.id, id, versionId);
+  if (!share) {
+    return Response.json(
+      { ok: false, error: "La versión no existe o no es tuya." },
+      { status: 404 },
+    );
+  }
+
+  return Response.json({
+    ok: true,
+    share,
+    publicUrl: share.publicUrl
+      ? `${appOrigin(request)}${share.publicUrl}`
+      : null,
+  });
+}
 
 /**
- * Crea o rota el enlace público de una versión concreta. El token solo se
- * devuelve una vez; si se pierde, se vuelve a generar y el anterior deja de
- * funcionar.
+ * Crea o rota el enlace secreto, publica en la biblioteca o actualiza los
+ * datos públicos. Publicar no revela el token secreto.
  */
 export async function POST(
   request: Request,
@@ -25,6 +82,7 @@ export async function POST(
   );
   if (limited) return limited;
 
+  await ensurePublicLibrarySchema();
   const { id } = await params;
 
   let body: unknown = {};
@@ -34,11 +92,58 @@ export async function POST(
     body = {};
   }
 
-  const requestedVersion =
-    typeof (body as { versionId?: unknown }).versionId === "string"
-      ? ((body as { versionId: string }).versionId ?? "")
-      : "";
+  const payload = body as {
+    versionId?: unknown;
+    public?: unknown;
+    title?: unknown;
+    summary?: unknown;
+    tags?: unknown;
+  };
 
+  const requestedVersion = text(payload.versionId);
+  const versionId =
+    requestedVersion || (await latestVersionId(user.id, id));
+  if (!versionId) {
+    return Response.json(
+      { ok: false, error: "La estrategia no existe." },
+      { status: 404 },
+    );
+  }
+
+  if (payload.public === true) {
+    const share = await publishStrategy(user.id, id, {
+      versionId,
+      title: text(payload.title),
+      summary: text(payload.summary),
+      tags: payload.tags,
+    });
+    if (!share?.publicUrl) {
+      return Response.json(
+        { ok: false, error: "No se pudo publicar la versión." },
+        { status: 404 },
+      );
+    }
+    return Response.json({
+      ok: true,
+      share,
+      publicUrl: `${appOrigin(request)}${share.publicUrl}`,
+      url: `${appOrigin(request)}${share.publicUrl}`,
+    });
+  }
+
+  if (payload.public === false) {
+    const unpublished = await unpublishStrategy(user.id, id, versionId);
+    if (!unpublished) {
+      return Response.json(
+        { ok: false, error: "La versión no estaba publicada." },
+        { status: 404 },
+      );
+    }
+    const share = await getPublicationState(user.id, id, versionId);
+    return Response.json({ ok: true, share });
+  }
+
+  // Comportamiento clásico: enlace secreto de solo lectura.
   const strategy = await prisma.strategy.findFirst({
     where: { id, userId: user.id },
     select: { id: true, name: true },
@@ -51,10 +156,7 @@ export async function POST(
   }
 
   const version = await prisma.strategyVersion.findFirst({
-    where: requestedVersion
-      ? { id: requestedVersion, strategyId: strategy.id }
-      : { strategyId: strategy.id },
-    orderBy: { version: "desc" },
+    where: { id: versionId, strategyId: strategy.id },
     select: { id: true, version: true },
   });
   if (!version) {
@@ -93,6 +195,7 @@ export async function DELETE(
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
 
+  await ensurePublicLibrarySchema();
   const { id } = await params;
 
   let body: unknown = {};
@@ -102,10 +205,7 @@ export async function DELETE(
     body = {};
   }
 
-  const requestedVersion =
-    typeof (body as { versionId?: unknown }).versionId === "string"
-      ? ((body as { versionId: string }).versionId ?? "")
-      : "";
+  const requestedVersion = text((body as { versionId?: unknown }).versionId);
 
   const versions = await prisma.strategyVersion.findMany({
     where: {

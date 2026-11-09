@@ -52,6 +52,12 @@ export async function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/biblioteca"
+            className="hidden text-[12px] text-muted transition-colors hover:text-ink lg:block"
+          >
+            {t("Explorar")}
+          </Link>
           <LocaleMenu compact />
           <ThemeToggle />
           <Suspense
@@ -77,6 +83,12 @@ export async function Nav() {
                   {t(link.label)}
                 </Link>
               ))}
+              <Link
+                href="/biblioteca"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Explorar biblioteca")}
+              </Link>
               <Link
                 href="/descargar"
                 className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"

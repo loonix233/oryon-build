@@ -25,6 +25,7 @@ const PUBLIC_PAGES = new Set([
   "/lab",
   "/empezar",
   "/descargar",
+  "/biblioteca",
   "/offline",
   "/login",
   "/register",
@@ -32,7 +33,7 @@ const PUBLIC_PAGES = new Set([
   "/verificar",
   "/contacto",
 ]);
-const PUBLIC_PREFIXES = ["/recuperar/", "/s/"];
+const PUBLIC_PREFIXES = ["/recuperar/", "/s/", "/biblioteca/", "/u/"];
 /** Archivos que el navegador pide antes de tener sesión (PWA). */
 const PUBLIC_FILES = new Set(["/manifest.webmanifest", "/sw.js"]);
 /**
@@ -54,6 +55,7 @@ const PUBLIC_API = new Set([
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/backtest",
+  "/api/demo",
   "/api/walkforward",
   "/api/optimize",
   "/api/optimize/walkforward",

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { DeployDialog } from "@/components/DeployDialog";
 import { Nav } from "@/components/Nav";
+import { PublicLibraryPanel } from "@/components/PublicLibraryPanel";
 import { StrategyTransferActions } from "@/components/StrategyTransferActions";
 import { TesterPanel } from "@/components/TesterPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -146,6 +147,16 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </dd>
         </div>
       </dl>
+
+      <PublicLibraryPanel
+        strategyId={strategy.id}
+        strategyName={strategy.name}
+        strategyDescription={strategy.description}
+        versions={strategy.versions.map((version) => ({
+          id: version.id,
+          version: version.version,
+        }))}
+      />
 
       <h2 className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
         {t("Historial de versiones")}

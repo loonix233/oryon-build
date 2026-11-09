@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { HeroPreview } from "@/components/HeroPreview";
+import { DemoServer } from "@/components/demo/DemoServer";
 import { getT } from "@/lib/i18n/server";
 
 const pillars = [
@@ -75,23 +76,29 @@ async function HomeContent() {
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
+                <a
+                  href="#demo"
+                  className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+                >
+                  {t("Probar esto")}
+                </a>
                 <Link
                   href="/lab"
-                  className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+                  className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
                 >
                   {t("Abrir el laboratorio")}
                 </Link>
                 <Link
                   href="/empezar"
-                  className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
+                  className="text-[12px] text-muted underline decoration-line underline-offset-4 transition hover:text-ink"
                 >
                   {t("Empezar en 5 pasos")}
                 </Link>
                 <Link
-                  href="/strategies"
+                  href="/biblioteca"
                   className="text-[12px] text-muted underline decoration-line underline-offset-4 transition hover:text-ink"
                 >
-                  {t("Ver estrategias")}
+                  {t("Explorar biblioteca")}
                 </Link>
               </div>
 
@@ -109,7 +116,11 @@ async function HomeContent() {
               </p>
             </div>
 
-            <HeroPreview />
+            <div id="demo" className="scroll-mt-24">
+              <Suspense fallback={<HeroPreview />}>
+                <DemoServer />
+              </Suspense>
+            </div>
           </div>
         </section>
 
@@ -198,10 +209,10 @@ async function HomeContent() {
               </div>
 
               <Link
-                href="/lab"
+                href="#demo"
                 className="self-start rounded-full bg-paper px-7 py-3 text-[13px] font-medium text-accent transition hover:bg-white"
               >
-                {t("Abrir el laboratorio")}
+                {t("Probar la demo")}
               </Link>
             </div>
           </div>

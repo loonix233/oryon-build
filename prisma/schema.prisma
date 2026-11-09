@@ -21,6 +21,8 @@ model User {
   id                  String               @id @default(cuid())
   email               String               @unique
   name                String?
+  /// Bio pública. Nunca se muestra el correo en los perfiles.
+  bio                 String               @default("")
   /// Hash scrypt de la contraseña. Vacío en cuentas antiguas sin acceso.
   passwordHash        String               @default("")
   /// Fecha en que se confirmó el correo; null si aún no se ha verificado.
@@ -127,11 +129,33 @@ model StrategyVersion {
 /// en la URL no se guarda: solo su SHA-256, igual que las sesiones. Revocar el
 /// enlace borra esta fila y deja de resolver.
 model StrategyShare {
-  id        String          @id @default(cuid())
-  tokenHash String          @unique
-  versionId String          @unique
-  createdAt DateTime        @default(now())
-  version   StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  id             String          @id @default(cuid())
+  tokenHash      String          @unique
+  versionId      String          @unique
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @default(now()) @updatedAt
+  /// Enlace secreto (/s/token) y escaparate público (/biblioteca/id) son cosas
+  /// distintas: publicar no revela el token.
+  isPublic       Boolean         @default(false)
+  title          String          @default("")
+  summary        String          @default("")
+  /// Etiquetas separadas por comas, ya normalizadas.
+  tags           String          @default("")
+  publishedAt    DateTime?
+  views          Int             @default(0)
+  clones         Int             @default(0)
+  /// Métricas copiadas del último backtest al publicar o actualizar.
+  netProfitPct   Float           @default(0)
+  maxDrawdownPct Float           @default(0)
+  totalTrades    Int             @default(0)
+  winRatePct     Float           @default(0)
+  sharpe         Float?
+  /// Orden del ranking de la biblioteca. No es una recomendación.
+  score          Float           @default(0)
+  version        StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([isPublic, publishedAt])
+  @@index([isPublic, score])
 }
 
 model BacktestRun {
