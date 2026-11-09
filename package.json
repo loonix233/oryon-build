@@ -15,6 +15,8 @@
     "test:e2e:ui": "playwright test --ui",
     "e2e:install": "playwright install chromium",
     "mail:test": "node --env-file=.env scripts/mail-test.mjs",
+    "launch:check": "node --env-file=.env scripts/check-launch-config.mjs",
+    "stripe:setup": "node --env-file=.env scripts/stripe-setup.mjs",
     "postinstall": "node scripts/prisma-generate.mjs",
     "db:generate": "prisma generate",
     "db:deploy": "node scripts/db-deploy.mjs",

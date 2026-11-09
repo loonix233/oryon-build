@@ -1173,6 +1173,16 @@ El flujo de pago:
 4. El webhook firmado activa el plan. El portal de cliente permite cambiar
    método de pago, ver facturas, actualizar datos fiscales y cancelar.
 
+Comandos de lanzamiento:
+
+```bash
+npm run launch:check   # qué variables faltan, sin mostrar secretos
+npm run stripe:setup   # crea productos/precios con IVA incluido (Stripe)
+```
+
+La guía completa está en `docs/legal/lanzamiento.md` y el alta fiscal en
+`docs/legal/alta-autonomo.md`.
+
 Checklist antes de cobrar:
 - Completar los datos legales y la dirección fiscal real.
 - Activar Stripe Tax y registrar los países donde vendes.
