@@ -11,6 +11,7 @@ files:
   - package.json
   - desktop/main.cjs
   - desktop/preload.cjs
+  - desktop/schema-upgrade.cjs
   - desktop/app/**/*
   - "!node_modules/**/*"
   # El standalone de Next trae sus propias dependencias dentro de desktop/app.

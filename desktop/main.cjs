@@ -22,6 +22,7 @@ const {
   shell,
 } = require("electron");
 const { autoUpdater } = require("electron-updater");
+const { upgradeDatabase } = require("./schema-upgrade.cjs");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -943,6 +944,17 @@ async function createWindow(url) {
  * segundo plano y pide reiniciar cuando termina; si el usuario lo deja para
  * más tarde, se instala al cerrar la app.
  */
+function updateErrorMessage(error) {
+  const raw = String(error?.message ?? error ?? "");
+  // electron-updater incluye headers y cookies de GitHub en el mensaje.
+  // Nunca deben acabar en oryon.log.
+  return raw
+    .split(/\n\s*Headers:/i)[0]
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
 function setupAutoUpdate() {
   if (!app.isPackaged || IS_DEV_URL) return;
 
@@ -951,7 +963,7 @@ function setupAutoUpdate() {
     autoUpdater.autoInstallOnAppQuit = true;
 
     autoUpdater.on("error", (error) => {
-      log(`[update] error: ${error.message}`);
+      log(`[update] error: ${updateErrorMessage(error)}`);
     });
     autoUpdater.on("update-available", (info) => {
       log(`[update] disponible ${info.version}`);
@@ -987,7 +999,7 @@ function setupAutoUpdate() {
     const timer = setTimeout(() => {
       autoUpdater
         .checkForUpdatesAndNotify()
-        .catch((error) => log(`[update] check: ${error.message}`));
+        .catch((error) => log(`[update] check: ${updateErrorMessage(error)}`));
     }, 12_000);
     timer.unref?.();
   } catch (error) {
@@ -1006,6 +1018,18 @@ async function boot() {
   }
 
   const dbPath = prepareDatabase();
+  try {
+    upgradeDatabase(dbPath);
+    log("Esquema SQLite comprobado y actualizado.");
+  } catch (error) {
+    writeCrash("schema-upgrade", {
+      message: error.message,
+      stack: String(error.stack || "").slice(0, 8_000),
+    });
+    throw new Error(
+      `No se pudo actualizar la base de datos local: ${error.message}`,
+    );
+  }
   const port = await findFreePort();
   currentDbPath = dbPath;
   currentAppUrl = `http://127.0.0.1:${port}`;
