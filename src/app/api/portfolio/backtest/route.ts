@@ -5,6 +5,7 @@ import {
 } from "@/lib/backtest/portfolio";
 import type { EquityPoint } from "@/lib/backtest/types";
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { checkQuota, quotaResponse, recordUsage } from "@/lib/billing/quota";
 import { prisma } from "@/lib/db";
 import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
@@ -54,6 +55,9 @@ export async function POST(request: Request) {
     "Has lanzado muchas carteras seguidas. Espera un minuto.",
   );
   if (limited) return limited;
+
+  const quota = await checkQuota(user.id, "portfolioPerMonth", 1);
+  if (!quota.allowed) return quotaResponse(quota);
 
   let body: unknown;
   try {
@@ -270,6 +274,12 @@ export async function POST(request: Request) {
     if (queueError) return queueError;
     throw error;
   }
+
+  await recordUsage(user.id, "portfolio", 1, {
+    legs: portfolioLegs.length,
+    bars,
+    dataSource,
+  });
 
   return Response.json({
     ok: true,

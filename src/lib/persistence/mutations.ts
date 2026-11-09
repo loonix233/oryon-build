@@ -305,7 +305,10 @@ export async function deleteAllStrategies(userId: string): Promise<{
  * Carga los presets del código en la base de datos. Idempotente: no duplica
  * los que ya existen con el mismo nombre.
  */
-export async function seedPresets(userId: string): Promise<{
+export async function seedPresets(
+  userId: string,
+  maxCreates = Number.MAX_SAFE_INTEGER,
+): Promise<{
   ok: boolean;
   created: number;
 }> {
@@ -318,6 +321,7 @@ export async function seedPresets(userId: string): Promise<{
   let created = 0;
 
   for (const preset of strategyPresets) {
+    if (created >= maxCreates) break;
     if (names.has(preset.name)) continue;
 
     await prisma.strategy.create({

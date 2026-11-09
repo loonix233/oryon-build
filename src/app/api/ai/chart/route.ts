@@ -3,6 +3,7 @@ import {
   aiNotConfiguredResponse,
   requestAiJson,
 } from "@/lib/ai/client";
+import { checkQuota, quotaResponse, recordUsage } from "@/lib/billing/quota";
 import { limitUserAction } from "@/lib/rate-limit";
 import { parseChartPlan } from "@/lib/ai/chart-plan";
 import { resolveAiConfig } from "@/lib/ai/config";
@@ -93,6 +94,9 @@ export async function POST(request: Request) {
     "Has pedido demasiados análisis seguidos. Espera unos minutos.",
   );
   if (limited) return limited;
+
+  const quota = await checkQuota(user.id, "aiCallsPerMonth", 1);
+  if (!quota.allowed) return quotaResponse(quota);
 
   const config = await resolveAiConfig(user.id);
   if (!config.configured) return aiNotConfiguredResponse();
@@ -190,6 +194,7 @@ export async function POST(request: Request) {
     0.1,
     config,
   );
+  await recordUsage(user.id, "ai", 1, { route: "ai-chart" });
 
   if (!ai.ok) {
     return Response.json(

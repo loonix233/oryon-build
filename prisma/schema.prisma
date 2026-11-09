@@ -57,6 +57,8 @@ model User {
   notificationSetting NotificationSetting?
   pushSubscriptions   PushSubscription[]
   executionSamples    ExecutionSample[]
+  subscription        Subscription?
+  usageEvents         UsageEvent[]
 
   @@index([pairingCodeHash])
 }
@@ -748,6 +750,53 @@ model PushSubscription {
 /// Una orden enviada al bróker, con la referencia contra la que se mide el
 /// slippage y la latencia. Se guardan también los rechazos para calcular el
 /// fill rate real.
+/// Plan contratado y estado de Stripe. Sin fila, el usuario está en Free.
+model Subscription {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  /// free | pro | team
+  plan                 String    @default("free")
+  /// active | trialing | past_due | canceled | incomplete
+  status               String    @default("active")
+  stripeCustomerId     String    @default("")
+  stripeSubscriptionId String    @default("")
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([stripeSubscriptionId])
+}
+
+/// Consumo medido para las cuotas de los planes.
+model UsageEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  /// backtest | portfolio | ai | other
+  kind      String
+  amount    Int      @default(1)
+  metadata  Json?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind, createdAt])
+}
+
+/// Lista de espera y precio fundador. No requiere cuenta.
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String
+  name      String   @default("")
+  plan      String   @default("pro")
+  message   String   @default("")
+  source    String   @default("precios")
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@unique([email, plan])
+  @@index([plan, createdAt])
+}
+
 model ExecutionSample {
   id             String   @id @default(cuid())
   userId         String

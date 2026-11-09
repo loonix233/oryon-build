@@ -255,7 +255,24 @@ async function HomeContent() {
 
       <footer className="border-t border-line/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-10 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span className="font-mono tracking-[0.18em]">Oryon · v0.1.0</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono uppercase tracking-[0.14em]">
+            <span>Oryon · v0.1.0</span>
+            {[
+              { href: "/confianza", label: "Confianza" },
+              { href: "/estado", label: "Estado" },
+              { href: "/seguridad", label: "Seguridad" },
+              { href: "/docs", label: "Docs" },
+              { href: "/precios", label: "Precios" },
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="transition hover:text-accent"
+              >
+                {t(link.label)}
+              </Link>
+            ))}
+          </div>
           <span className="max-w-md leading-relaxed sm:text-right">
             {t("El rendimiento pasado no garantiza resultados futuros. Herramienta de análisis, no asesoramiento financiero.")}
           </span>

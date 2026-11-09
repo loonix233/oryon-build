@@ -1,4 +1,5 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { checkQuota, quotaResponse } from "@/lib/billing/quota";
 import { deleteAllStrategies, saveStrategy } from "@/lib/persistence/mutations";
 import { validateStrategy } from "@/lib/strategy/schema";
 import { enqueueTesterJob } from "@/lib/tester/store";
@@ -21,6 +22,11 @@ export async function POST(request: Request) {
     name?: unknown;
     message?: unknown;
   };
+
+  if (typeof payload.strategyId !== "string" || !payload.strategyId) {
+    const quota = await checkQuota(user.id, "strategies", 1);
+    if (!quota.allowed) return quotaResponse(quota);
+  }
 
   const result = await saveStrategy(user.id, {
     strategyId:

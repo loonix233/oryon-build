@@ -1,6 +1,8 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
-import { startBot } from "@/lib/live/bot";
+import { checkQuota, quotaResponse } from "@/lib/billing/quota";
+import { botNameFor, startBot } from "@/lib/live/bot";
 import { removeDeployments } from "@/lib/live/cleanup";
+import { prisma } from "@/lib/db";
 
 /**
  * Crea (o reanuda) un piloto multi-mercado desde la app.
@@ -40,6 +42,28 @@ export async function POST(request: Request) {
       { ok: false, error: "Selecciona al menos un mercado." },
       { status: 400 },
     );
+  }
+
+  // El piloto puede reutilizar despliegues existentes. Solo cuentan los
+  // símbolos nuevos para no bloquear una simple reanudación.
+  const version = await prisma.strategyVersion.findFirst({
+    where: { id: payload.versionId, strategy: { userId: user.id } },
+    select: { strategy: { select: { name: true } } },
+  });
+  if (version) {
+    const botName = botNameFor(version.strategy.name);
+    const existing = await prisma.deployment.findMany({
+      where: { userId: user.id, botName },
+      select: { symbol: true },
+    });
+    const existingSymbols = new Set(
+      existing.map((deployment) => deployment.symbol.toUpperCase()),
+    );
+    const newSymbols = symbols
+      .map((symbol) => symbol.trim().toUpperCase())
+      .filter((symbol) => symbol && !existingSymbols.has(symbol));
+    const quota = await checkQuota(user.id, "deployments", newSymbols.length);
+    if (!quota.allowed) return quotaResponse(quota);
   }
 
   const result = await startBot({

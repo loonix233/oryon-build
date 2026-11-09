@@ -52,12 +52,29 @@ export async function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/biblioteca"
-            className="hidden text-[12px] text-muted transition-colors hover:text-ink lg:block"
-          >
-            {t("Explorar")}
-          </Link>
+          <details className="relative hidden lg:block">
+            <summary className="flex h-8 cursor-pointer list-none items-center rounded-full border border-line px-3 text-[11px] text-muted transition hover:text-ink marker:content-none">
+              {t("Más")}
+            </summary>
+            <div className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-line bg-paper p-2 shadow-xl">
+              {[
+                { href: "/biblioteca", label: "Explorar biblioteca" },
+                { href: "/precios", label: "Precios" },
+                { href: "/confianza", label: "Confianza" },
+                { href: "/estado", label: "Estado" },
+                { href: "/seguridad", label: "Seguridad" },
+                { href: "/docs", label: "Docs / API" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="block rounded-lg px-3 py-2 text-[12px] text-muted transition hover:bg-surface-2 hover:text-ink"
+                >
+                  {t(link.label)}
+                </Link>
+              ))}
+            </div>
+          </details>
           <LocaleMenu compact />
           <ThemeToggle />
           <Suspense
@@ -88,6 +105,18 @@ export async function Nav() {
                 className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
               >
                 {t("Explorar biblioteca")}
+              </Link>
+              <Link
+                href="/precios"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Precios")}
+              </Link>
+              <Link
+                href="/confianza"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Confianza, estado y docs")}
               </Link>
               <Link
                 href="/descargar"

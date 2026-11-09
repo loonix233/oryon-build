@@ -3,6 +3,7 @@ import {
   aiNotConfiguredResponse,
   requestAiJson,
 } from "@/lib/ai/client";
+import { checkQuota, quotaResponse, recordUsage } from "@/lib/billing/quota";
 import { limitUserAction } from "@/lib/rate-limit";
 import { resolveAiConfig } from "@/lib/ai/config";
 import { validateStrategy } from "@/lib/strategy/schema";
@@ -113,6 +114,9 @@ export async function POST(request: Request) {
   );
   if (limited) return limited;
 
+  const quota = await checkQuota(user.id, "aiCallsPerMonth", 1);
+  if (!quota.allowed) return quotaResponse(quota);
+
   const config = await resolveAiConfig(user.id);
   if (!config.configured) return aiNotConfiguredResponse();
 
@@ -147,6 +151,7 @@ export async function POST(request: Request) {
     : `Petición del usuario:\n${prompt}\n\nNo hay estrategia base: crea una desde cero.`;
 
   const ai = await requestAiJson(SYSTEM_PROMPT, userContent, 0.2, config);
+  await recordUsage(user.id, "ai", 1, { route: "ai-strategy" });
 
   if (!ai.ok) {
     return Response.json(

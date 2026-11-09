@@ -1,0 +1,79 @@
+import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { appOrigin } from "@/lib/email/mailer";
+import {
+  createCheckoutSession,
+  stripeCheckoutAvailable,
+} from "@/lib/billing/stripe";
+import { stripePriceId } from "@/lib/billing/plans";
+import { getEffectivePlan } from "@/lib/billing/subscription";
+import { limitUserAction } from "@/lib/rate-limit";
+
+export async function POST(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "billing-checkout",
+    10,
+    60 * 60_000,
+    "Has iniciado demasiados pagos seguidos. Espera un rato.",
+  );
+  if (limited) return limited;
+
+  let body: unknown = {};
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+  const payload = body as { plan?: unknown; founder?: unknown };
+  const plan = payload.plan === "team" ? "team" : payload.plan === "pro" ? "pro" : null;
+  const founderRequested = payload.founder === true;
+  const founder =
+    founderRequested && Boolean(stripePriceId(plan ?? "pro", true));
+
+  if (!plan) {
+    return Response.json(
+      { ok: false, error: "Elige el plan Pro o Equipo." },
+      { status: 400 },
+    );
+  }
+
+  if (!stripeCheckoutAvailable(plan, founder)) {
+    return Response.json(
+      {
+        ok: false,
+        waitlist: true,
+        error:
+          "El pago todavía no está activo. Apúntate a la lista y te avisamos cuando abramos plazas.",
+      },
+      { status: 409 },
+    );
+  }
+
+  try {
+    const effective = await getEffectivePlan(user.id);
+    const url = await createCheckoutSession({
+      plan,
+      founder,
+      userId: user.id,
+      email: user.email,
+      customerId: effective.stripeCustomerId || undefined,
+      origin: appOrigin(request),
+    });
+    return Response.json({ ok: true, url });
+  } catch (error) {
+    return Response.json(
+      {
+        ok: false,
+        waitlist: true,
+        error:
+          error instanceof Error
+            ? error.message
+            : "No se pudo iniciar el pago.",
+      },
+      { status: 502 },
+    );
+  }
+}

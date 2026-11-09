@@ -1,4 +1,5 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { checkQuota, quotaResponse } from "@/lib/billing/quota";
 import { bridgeSymbol } from "@/lib/live/bridge";
 import { removeDeployments } from "@/lib/live/cleanup";
 import { ensureRuntime } from "@/lib/live/runtime";
@@ -101,6 +102,9 @@ export async function POST(request: Request) {
       return Response.json({ ok: false, error: message }, { status: 503 });
     }
   }
+
+  const quota = await checkQuota(user.id, "deployments", 1);
+  if (!quota.allowed) return quotaResponse(quota);
 
   const result = await createLiveDeployment(user.id, {
     versionId: payload.versionId,

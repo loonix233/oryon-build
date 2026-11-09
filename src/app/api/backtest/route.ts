@@ -1,3 +1,5 @@
+import { getApiUser } from "@/lib/auth/api";
+import { checkQuota, quotaResponse, recordUsage } from "@/lib/billing/quota";
 import { runBacktest } from "@/lib/backtest/engine";
 import type { ChartCandle } from "@/lib/backtest/types";
 import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
@@ -74,6 +76,12 @@ export async function POST(request: Request) {
   const limited = await limitCalculation(request, "backtest");
   if (limited) return limited;
 
+  const user = await getApiUser();
+  if (user) {
+    const quota = await checkQuota(user.id, "backtestsPerMonth", 1);
+    if (!quota.allowed) return quotaResponse(quota);
+  }
+
   let body: unknown;
 
   try {
@@ -137,6 +145,15 @@ export async function POST(request: Request) {
     const queueError = queueErrorResponse(error);
     if (queueError) return queueError;
     throw error;
+  }
+
+  if (user) {
+    await recordUsage(user.id, "backtest", 1, {
+      symbol: strategy.symbol,
+      timeframe: strategy.timeframe,
+      bars: loaded.candles.length,
+      dataSource: loaded.source,
+    });
   }
 
   return Response.json({
