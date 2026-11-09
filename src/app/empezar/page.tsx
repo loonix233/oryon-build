@@ -1,3 +1,5 @@
+export const instant = false;
+
 import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { OnboardingWizard } from "@/components/OnboardingWizard";

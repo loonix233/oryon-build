@@ -23,19 +23,27 @@ export function WaitlistForm({
   const [name, setName] = useState("");
   const [plan, setPlan] = useState<"pro" | "team">(defaultPlan);
   const [message, setMessage] = useState("");
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !consent) return;
     setBusy(true);
     setFeedback(null);
     try {
       const response = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, name, plan, message, source }),
+        body: JSON.stringify({
+          email,
+          name,
+          plan,
+          message,
+          source,
+          consent: true,
+        }),
       });
       const payload = (await response.json().catch(() => null)) as
         | { ok?: boolean; message?: string; error?: string }
@@ -141,11 +149,27 @@ export function WaitlistForm({
         </label>
       </div>
 
+      <label className="mt-4 flex items-start gap-2 text-[10px] leading-relaxed text-muted">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(event) => setConsent(event.target.checked)}
+          className="mt-0.5"
+        />
+        <span>
+          {t("Acepto que Oryon me avise por correo cuando abra el pago.")}{" "}
+          <a href="/legal/privacidad" className="text-accent hover:underline">
+            {t("Privacidad")}
+          </a>
+          .
+        </span>
+      </label>
+
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          disabled={busy}
-          className="rounded-full bg-accent px-5 py-2.5 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
+          disabled={busy || !consent}
+          className="rounded-full bg-accent px-5 py-2.5 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy ? t("Guardando…") : t("Apuntarme a la lista")}
         </button>

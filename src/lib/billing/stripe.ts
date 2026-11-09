@@ -51,6 +51,7 @@ export async function createCheckoutSession(input: {
   email: string;
   customerId?: string;
   origin: string;
+  termsVersion?: string;
 }): Promise<string> {
   const priceId = stripePriceId(input.plan, input.founder === true);
   if (!priceId) {
@@ -67,6 +68,20 @@ export async function createCheckoutSession(input: {
   params.set("metadata[founder]", input.founder ? "1" : "0");
   params.set("subscription_data[metadata][userId]", input.userId);
   params.set("subscription_data[metadata][plan]", input.plan);
+  if (input.termsVersion) {
+    params.set("subscription_data[metadata][termsVersion]", input.termsVersion);
+    params.set("metadata[termsVersion]", input.termsVersion);
+  }
+  // Impuestos y dirección: Stripe Tax calcula el IVA/VAT/GST según el país y
+  // la condición fiscal del cliente. El operador debe tener registros activos
+  // en Stripe para los países donde venda. `STRIPE_AUTOMATIC_TAX=false` permite
+  // desactivarlo en pruebas sin tocar el código.
+  if (process.env.STRIPE_AUTOMATIC_TAX !== "false") {
+    params.set("automatic_tax[enabled]", "true");
+  }
+  params.set("billing_address_collection", "required");
+  params.set("tax_id_collection[enabled]", "true");
+  params.set("locale", "auto");
   params.set(
     "success_url",
     `${input.origin}/precios?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
@@ -74,6 +89,10 @@ export async function createCheckoutSession(input: {
   params.set("cancel_url", `${input.origin}/precios?checkout=cancel`);
   if (input.customerId) {
     params.set("customer", input.customerId);
+    // Con un cliente existente, Stripe Tax necesita actualizar la dirección
+    // recogida en Checkout.
+    params.set("customer_update[address]", "auto");
+    params.set("customer_update[name]", "auto");
   } else if (input.email) {
     params.set("customer_email", input.email);
   }
@@ -128,6 +147,25 @@ export function verifyStripeSignature(
   });
 }
 
+export async function createBillingPortalSession(input: {
+  customerId: string;
+  returnUrl: string;
+}): Promise<string> {
+  const params = new URLSearchParams();
+  params.set("customer", input.customerId);
+  params.set("return_url", input.returnUrl);
+  const session = await stripeRequest("billing_portal/sessions", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
+  const url = session.url;
+  if (typeof url !== "string" || !url.startsWith("https://")) {
+    throw new Error("Stripe no devolvió una URL de portal válida.");
+  }
+  return url;
+}
+
 export async function fetchStripeSubscription(
   subscriptionId: string,
 ): Promise<{
@@ -136,6 +174,7 @@ export async function fetchStripeSubscription(
   currentPeriodEnd: Date | null;
   customerId: string;
   plan: string;
+  cancelAtPeriodEnd: boolean;
 } | null> {
   try {
     const data = await stripeRequest(`subscriptions/${subscriptionId}`);
@@ -151,6 +190,7 @@ export async function fetchStripeSubscription(
       customerId:
         typeof data.customer === "string" ? data.customer : "",
       plan: typeof metadata.plan === "string" ? metadata.plan : "pro",
+      cancelAtPeriodEnd: data.cancel_at_period_end === true,
     };
   } catch {
     return null;

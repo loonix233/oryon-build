@@ -9,7 +9,18 @@
  * El puente de MetaTrader 5 se lanza solo si existe Python. Si no, la app
  * funciona igual y las páginas que lo necesitan lo dicen.
  */
-const { app, BrowserWindow, Menu, dialog, shell } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  Tray,
+  Notification,
+  crashReporter,
+  dialog,
+  ipcMain,
+  nativeImage,
+  shell,
+} = require("electron");
 const { autoUpdater } = require("electron-updater");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
@@ -24,12 +35,30 @@ const IS_DEV_URL = DEV_URL.length > 0;
 
 // Nombre y carpeta de datos estables, aunque el paquete se llame oryon-build.
 app.setName("Oryon");
-app.setPath("userData", path.join(app.getPath("appData"), "Oryon"));
+app.setPath(
+  "userData",
+  process.env.ORYON_DESKTOP_USER_DATA
+    ? path.resolve(process.env.ORYON_DESKTOP_USER_DATA)
+    : path.join(app.getPath("appData"), "Oryon"),
+);
 
 /** @type {import("node:child_process").ChildProcess[]} */
 const children = [];
 let mainWindow = null;
+let tray = null;
+let serverChild = null;
+let currentDbPath = "";
+let currentAppUrl = "";
+let trayHintShown = false;
 let shuttingDown = false;
+
+const DEFAULT_DESKTOP_SETTINGS = {
+  launchAtLogin: false,
+  closeToTray: false,
+  nativeNotifications: true,
+  // Solo se envía un minidump si el operador define ORYON_CRASH_SUBMIT_URL.
+  crashReports: true,
+};
 
 function dataDir() {
   return app.getPath("userData");
@@ -68,6 +97,320 @@ function writeConfig(config) {
     JSON.stringify(config, null, 2),
     "utf8",
   );
+}
+
+function desktopSettings() {
+  const config = readConfig();
+  const saved =
+    config.desktop && typeof config.desktop === "object" ? config.desktop : {};
+  return { ...DEFAULT_DESKTOP_SETTINGS, ...saved };
+}
+
+function updateDesktopSettings(patch) {
+  const config = readConfig();
+  const current = desktopSettings();
+  const next = { ...current };
+  for (const key of [
+    "launchAtLogin",
+    "closeToTray",
+    "nativeNotifications",
+    "crashReports",
+  ]) {
+    if (typeof patch?.[key] === "boolean") next[key] = patch[key];
+  }
+  config.desktop = next;
+  writeConfig(config);
+  applyLoginItem();
+  return next;
+}
+
+/** Windows: registrar o quitar Oryon del arranque automático. */
+function applyLoginItem() {
+  if (!app.isPackaged || process.platform !== "win32") return;
+  const settings = desktopSettings();
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: settings.launchAtLogin === true,
+      path: process.execPath,
+      args: [],
+    });
+    log(`Arranque con Windows: ${settings.launchAtLogin ? "activado" : "desactivado"}`);
+  } catch (error) {
+    log(`No se pudo cambiar el arranque automático: ${error.message}`);
+  }
+}
+
+function iconPath() {
+  const packaged = path.join(APP_DIR, "public", "icon-192.png");
+  if (fs.existsSync(packaged)) return packaged;
+  const source = path.join(__dirname, "..", "public", "icon-192.png");
+  if (fs.existsSync(source)) return source;
+  return path.join(__dirname, "build", "icon.ico");
+}
+
+function showNativeNotification({ title, body, silent = false }) {
+  if (!desktopSettings().nativeNotifications) return false;
+  if (!Notification.isSupported()) return false;
+  try {
+    new Notification({
+      title: String(title || "Oryon").slice(0, 120),
+      body: String(body || "").slice(0, 500),
+      icon: iconPath(),
+      silent,
+    }).show();
+    return true;
+  } catch (error) {
+    log(`No se pudo mostrar la notificación nativa: ${error.message}`);
+    return false;
+  }
+}
+
+function crashDir() {
+  return path.join(dataDir(), "crashes");
+}
+
+function writeCrash(kind, details) {
+  if (!desktopSettings().crashReports) return;
+  const payload = {
+    timestamp: new Date().toISOString(),
+    kind,
+    appVersion: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    electron: process.versions.electron,
+    details: details || {},
+  };
+  try {
+    fs.mkdirSync(crashDir(), { recursive: true });
+    const file = path.join(crashDir(), `crash-${Date.now()}.json`);
+    fs.writeFileSync(file, JSON.stringify(payload, null, 2), "utf8");
+    log(`[crash] ${kind} · ${file}`);
+  } catch (error) {
+    log(`[crash] no se pudo guardar el informe: ${error.message}`);
+  }
+}
+
+function startCrashReporter() {
+  const submitURL = (process.env.ORYON_CRASH_SUBMIT_URL || "").trim();
+  try {
+    crashReporter.start({
+      productName: "Oryon",
+      companyName: "Oryon",
+      submitURL: submitURL || "https://crash.invalid.oryon",
+      uploadToServer: Boolean(submitURL),
+      compress: true,
+      globalExtra: {
+        appVersion: app.getVersion(),
+        platform: process.platform,
+        arch: process.arch,
+      },
+    });
+    log(
+      `Crash reporter: ${submitURL ? "remoto configurado" : "solo informes locales"}`,
+    );
+  } catch (error) {
+    log(`Crash reporter no disponible: ${error.message}`);
+  }
+}
+
+startCrashReporter();
+
+process.on("uncaughtException", (error) => {
+  writeCrash("uncaughtException", {
+    message: error?.message ?? String(error),
+    stack: String(error?.stack ?? "").slice(0, 8_000),
+  });
+});
+
+process.on("unhandledRejection", (reason) => {
+  writeCrash("unhandledRejection", {
+    reason:
+      reason instanceof Error
+        ? reason.message
+        : String(reason).slice(0, 2_000),
+    stack:
+      reason instanceof Error ? String(reason.stack ?? "").slice(0, 8_000) : "",
+  });
+});
+
+function backupsDir() {
+  return path.join(dataDir(), "backups");
+}
+
+function showMainWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function setupTray() {
+  if (tray) return;
+  try {
+    const image = nativeImage.createFromPath(iconPath());
+    if (image.isEmpty()) {
+      log("No se encontró un icono para la bandeja.");
+      return;
+    }
+    tray = new Tray(image.resize({ width: 16, height: 16 }));
+    tray.setToolTip("Oryon");
+    const menu = Menu.buildFromTemplate([
+      { label: "Abrir Oryon", click: showMainWindow },
+      {
+        label: "Abrir en el navegador",
+        click: () => {
+          if (currentAppUrl) void shell.openExternal(currentAppUrl);
+        },
+      },
+      { type: "separator" },
+      {
+        label: "Abrir copias de seguridad",
+        click: () => {
+          fs.mkdirSync(backupsDir(), { recursive: true });
+          void shell.openPath(backupsDir());
+        },
+      },
+      {
+        label: "Abrir carpeta de datos",
+        click: () => void shell.openPath(dataDir()),
+      },
+      {
+        label: "Informes de fallos",
+        click: () => {
+          fs.mkdirSync(crashDir(), { recursive: true });
+          void shell.openPath(crashDir());
+        },
+      },
+      { type: "separator" },
+      {
+        label: "Salir",
+        click: () => {
+          shuttingDown = true;
+          app.quit();
+        },
+      },
+    ]);
+    tray.setContextMenu(menu);
+    tray.on("click", showMainWindow);
+    tray.on("double-click", showMainWindow);
+  } catch (error) {
+    log(`No se pudo crear la bandeja: ${error.message}`);
+  }
+}
+
+function waitForChildExit(child, timeoutMs = 4_000) {
+  return new Promise((resolve) => {
+    if (!child || child.exitCode !== null) {
+      resolve();
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        // ya estaba cerrado
+      }
+      resolve();
+    }, timeoutMs);
+    child.once("exit", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
+async function stopServerForRestore() {
+  shuttingDown = true;
+  if (!serverChild) return;
+  if (process.platform === "win32") {
+    try {
+      spawn(
+        process.env.ComSpec || "cmd.exe",
+        ["/d", "/s", "/c", `taskkill /PID ${serverChild.pid} /T /F`],
+        { windowsHide: true, stdio: "ignore" },
+      );
+    } catch {
+      // se intenta matar también con kill
+    }
+  }
+  try {
+    serverChild.kill();
+  } catch {
+    // ya estaba cerrado
+  }
+  await waitForChildExit(serverChild);
+}
+
+async function restoreBackup(name) {
+  try {
+    if (typeof name !== "string" || !/^oryon-backup-[A-Za-z0-9._-]+\.db$/.test(name)) {
+      return { ok: false, error: "Nombre de copia no válido." };
+    }
+    const candidate = path.join(backupsDir(), name);
+    if (path.dirname(candidate) !== backupsDir() || !fs.existsSync(candidate)) {
+      return { ok: false, error: "La copia de seguridad no existe." };
+    }
+    if (!currentDbPath || !fs.existsSync(currentDbPath)) {
+      return { ok: false, error: "No encuentro la base de datos actual." };
+    }
+
+    const options = {
+      type: "warning",
+      buttons: ["Restaurar y reiniciar", "Cancelar"],
+      defaultId: 1,
+      cancelId: 1,
+      title: "Restaurar copia de seguridad",
+      message: `Se reemplazará la base actual por ${name}.`,
+      detail:
+        "La app se cerrará, guardará una copia de emergencia de la base actual y se reiniciará con la copia elegida. No se puede deshacer desde fuera.",
+    };
+    const result = mainWindow
+      ? await dialog.showMessageBox(mainWindow, options)
+      : await dialog.showMessageBox(options);
+    if (result.response !== 0) return { ok: false, cancelled: true };
+
+    fs.mkdirSync(backupsDir(), { recursive: true });
+    const emergency = path.join(
+      backupsDir(),
+      `oryon-before-restore-${Date.now()}.db`,
+    );
+    fs.copyFileSync(currentDbPath, emergency);
+    await stopServerForRestore();
+
+    try {
+      fs.copyFileSync(candidate, currentDbPath);
+      for (const suffix of ["-wal", "-shm"]) {
+        try {
+          fs.rmSync(`${currentDbPath}${suffix}`, { force: true });
+        } catch {
+          // no existen
+        }
+      }
+      log(`Base restaurada desde ${candidate}. Copia previa: ${emergency}`);
+      app.relaunch();
+      app.exit(0);
+      return { ok: true, relaunching: true };
+    } catch (error) {
+      // Si falla la restauración, al menos vuelve a la base anterior.
+      try {
+        fs.copyFileSync(emergency, currentDbPath);
+      } catch {
+        // queda el informe de error
+      }
+      writeCrash("restore-backup", {
+        message: error.message,
+        backup: candidate,
+      });
+      app.relaunch();
+      app.exit(1);
+      return { ok: false, error: "No se pudo restaurar la copia." };
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Error desconocido.",
+    };
+  }
 }
 
 /** Token compartido entre el servidor y el puente local de MT5. */
@@ -110,6 +453,30 @@ function aiSettings() {
     model: process.env.ORYON_AI_MODEL || config.aiModel || "",
     key: process.env.ORYON_AI_API_KEY || config.aiKey || "",
   };
+}
+
+/** Datos legales opcionales para la app de escritorio (config.json → legal). */
+function legalSettings() {
+  const config = readConfig();
+  const legal =
+    config.legal && typeof config.legal === "object" ? config.legal : {};
+  const map = {
+    ORYON_LEGAL_NAME: legal.name,
+    ORYON_LEGAL_TRADE_NAME: legal.tradeName,
+    ORYON_LEGAL_ADDRESS: legal.address,
+    ORYON_LEGAL_COUNTRY: legal.country,
+    ORYON_LEGAL_EMAIL: legal.email,
+    ORYON_LEGAL_VAT_ID: legal.vatId,
+    ORYON_LEGAL_REGISTRY: legal.registry,
+    ORYON_LEGAL_JURISDICTION: legal.jurisdiction,
+    ORYON_LEGAL_HOSTING: legal.hosting,
+    ORYON_LEGAL_DPO_EMAIL: legal.dpoEmail,
+  };
+  const out = {};
+  for (const [key, value] of Object.entries(map)) {
+    if (typeof value === "string" && value.trim()) out[key] = value.trim();
+  }
+  return out;
 }
 
 /** La base vive en datos de usuario, nunca en Archivos de programa. */
@@ -211,6 +578,7 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ORYON_RUNNER_URL: runner.url,
       ORYON_RUNNER_TOKEN: runner.token,
       ORYON_DATA_DIR: dataDir(),
+      ...legalSettings(),
       ...(ai.baseUrl ? { ORYON_AI_BASE_URL: ai.baseUrl } : {}),
       ...(ai.model ? { ORYON_AI_MODEL: ai.model } : {}),
       ...(ai.key ? { ORYON_AI_API_KEY: ai.key } : {}),
@@ -220,11 +588,18 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
 
   pipeLogs(child, "server");
   children.push(child);
+  serverChild = child;
   log(`Servidor en 127.0.0.1:${port} (base ${dbPath})`);
 
   child.on("exit", (code) => {
+    if (serverChild === child) serverChild = null;
     log(`Servidor terminado con código ${code}`);
     if (!shuttingDown && code !== 0) {
+      showNativeNotification({
+        title: "Oryon se ha detenido",
+        body: "El servidor local ha terminado. Revisa el registro para ver el detalle.",
+      });
+      writeCrash("server-exit", { code });
       dialog.showErrorBox(
         "Oryon se ha detenido",
         `El servidor local ha terminado (código ${code}). Revisa el registro:\n${logPath()}`,
@@ -500,10 +875,51 @@ async function createWindow(url) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, "preload.cjs"),
     },
   });
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
+
+  mainWindow.on("close", (event) => {
+    if (shuttingDown || !desktopSettings().closeToTray) return;
+    event.preventDefault();
+    mainWindow.hide();
+    if (!trayHintShown) {
+      trayHintShown = true;
+      showNativeNotification({
+        title: "Oryon sigue en la bandeja",
+        body: "Puedes abrirlo desde el icono de la bandeja o salir del todo desde su menú.",
+      });
+    }
+  });
+
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+
+  mainWindow.on("unresponsive", () => {
+    writeCrash("window-unresponsive", { url: currentAppUrl });
+    showNativeNotification({
+      title: "Oryon no responde",
+      body: "La ventana está tardando en responder. Puedes cerrarla y volver a abrirla.",
+    });
+  });
+
+  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+    writeCrash("render-process-gone", details);
+    showNativeNotification({
+      title: "La ventana de Oryon se ha cerrado",
+      body: "Se ha guardado un informe de fallo. La app intentará recargar la ventana.",
+    });
+    setTimeout(() => {
+      try {
+        mainWindow?.reload();
+      } catch {
+        // si la ventana ya no existe, se queda cerrada
+      }
+    }, 1_000).unref?.();
+  });
 
   // Nada de navegar fuera de la app: los enlaces externos van al navegador.
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
@@ -539,9 +955,17 @@ function setupAutoUpdate() {
     });
     autoUpdater.on("update-available", (info) => {
       log(`[update] disponible ${info.version}`);
+      showNativeNotification({
+        title: "Actualización disponible",
+        body: `Oryon ${info.version} se está descargando en segundo plano.`,
+      });
     });
     autoUpdater.on("update-downloaded", async (info) => {
       log(`[update] descargada ${info.version}`);
+      showNativeNotification({
+        title: "Actualización lista",
+        body: `Oryon ${info.version} se instalará al reiniciar.`,
+      });
       const options = {
         type: "info",
         buttons: ["Reiniciar ahora", "Más tarde"],
@@ -576,12 +1000,15 @@ async function boot() {
 
   if (IS_DEV_URL) {
     log(`Modo desarrollo contra ${DEV_URL}`);
+    currentAppUrl = DEV_URL;
     await createWindow(DEV_URL);
     return;
   }
 
   const dbPath = prepareDatabase();
   const port = await findFreePort();
+  currentDbPath = dbPath;
+  currentAppUrl = `http://127.0.0.1:${port}`;
   // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
   const bridgePort = await findFreePort();
   const ai = aiSettings();
@@ -606,6 +1033,36 @@ async function boot() {
   );
 }
 
+ipcMain.handle("oryon:get-settings", () => desktopSettings());
+
+ipcMain.handle("oryon:set-settings", (_event, patch) => {
+  const settings = updateDesktopSettings(
+    patch && typeof patch === "object" ? patch : {},
+  );
+  return settings;
+});
+
+ipcMain.handle("oryon:notify", (_event, input) => {
+  const payload = input && typeof input === "object" ? input : {};
+  return showNativeNotification({
+    title: typeof payload.title === "string" ? payload.title : "Oryon",
+    body: typeof payload.body === "string" ? payload.body : "",
+    silent: payload.silent === true,
+  });
+});
+
+ipcMain.handle("oryon:restore-backup", (_event, name) => restoreBackup(name));
+ipcMain.handle("oryon:open-data-dir", () => shell.openPath(dataDir()));
+ipcMain.handle("oryon:open-logs", () => shell.openPath(logPath()));
+ipcMain.handle("oryon:relaunch", () => {
+  app.relaunch();
+  app.exit(0);
+});
+
+app.on("child-process-gone", (_event, details) => {
+  writeCrash("child-process-gone", details);
+});
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -620,11 +1077,21 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     // Sin menú nativo: la ventana muestra solo la interfaz de Oryon.
     Menu.setApplicationMenu(null);
+    setupTray();
+    applyLoginItem();
     try {
       await boot();
       setupAutoUpdate();
     } catch (error) {
       log(`Error de arranque: ${error.stack || error.message}`);
+      writeCrash("boot", {
+        message: error.message,
+        stack: String(error.stack || "").slice(0, 8_000),
+      });
+      showNativeNotification({
+        title: "No se pudo iniciar Oryon",
+        body: "Revisa el registro de la app para ver el detalle.",
+      });
       dialog.showErrorBox(
         "No se pudo iniciar Oryon",
         `${error.message}\n\nRegistro: ${logPath()}`,
@@ -633,7 +1100,11 @@ if (!gotLock) {
     }
   });
 
-  app.on("window-all-closed", () => app.quit());
+  app.on("activate", showMainWindow);
+
+  app.on("window-all-closed", () => {
+    if (!desktopSettings().closeToTray || !tray) app.quit();
+  });
 
   app.on("before-quit", () => {
     shuttingDown = true;

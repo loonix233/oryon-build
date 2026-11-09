@@ -9,6 +9,7 @@ export interface EffectivePlan {
   stripeCustomerId: string;
   stripeSubscriptionId: string;
   currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
 }
 
 const ACTIVE_STATUSES = new Set(["active", "trialing"]);
@@ -28,6 +29,7 @@ export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
       stripeCustomerId: subscription?.stripeCustomerId ?? "",
       stripeSubscriptionId: subscription?.stripeSubscriptionId ?? "",
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
+      cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
     };
   }
 
@@ -42,7 +44,37 @@ export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
     stripeCustomerId: subscription.stripeCustomerId,
     stripeSubscriptionId: subscription.stripeSubscriptionId,
     currentPeriodEnd: subscription.currentPeriodEnd,
+    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
   };
+}
+
+/**
+ * Deja constancia de la aceptación de términos y del acceso inmediato antes
+ * de enviar al usuario a Stripe. No activa el plan: el webhook lo confirma.
+ */
+export async function recordCheckoutConsent(input: {
+  userId: string;
+  plan: PlanId;
+  version: string;
+}): Promise<void> {
+  await ensureBillingSchema();
+  const now = new Date();
+  await prisma.subscription.upsert({
+    where: { userId: input.userId },
+    create: {
+      userId: input.userId,
+      plan: input.plan,
+      status: "incomplete",
+      termsAcceptedAt: now,
+      termsVersion: input.version,
+      withdrawalWaiverAt: now,
+    },
+    update: {
+      termsAcceptedAt: now,
+      termsVersion: input.version,
+      withdrawalWaiverAt: now,
+    },
+  });
 }
 
 export async function upsertSubscription(input: {
@@ -52,6 +84,7 @@ export async function upsertSubscription(input: {
   stripeCustomerId?: string;
   stripeSubscriptionId?: string;
   currentPeriodEnd?: Date | null;
+  cancelAtPeriodEnd?: boolean;
 }): Promise<void> {
   await ensureBillingSchema();
   await prisma.subscription.upsert({
@@ -63,6 +96,7 @@ export async function upsertSubscription(input: {
       stripeCustomerId: input.stripeCustomerId ?? "",
       stripeSubscriptionId: input.stripeSubscriptionId ?? "",
       currentPeriodEnd: input.currentPeriodEnd ?? null,
+      cancelAtPeriodEnd: input.cancelAtPeriodEnd ?? false,
     },
     update: {
       plan: input.plan,
@@ -74,6 +108,9 @@ export async function upsertSubscription(input: {
         ? { stripeSubscriptionId: input.stripeSubscriptionId }
         : {}),
       currentPeriodEnd: input.currentPeriodEnd ?? null,
+      ...(input.cancelAtPeriodEnd !== undefined
+        ? { cancelAtPeriodEnd: input.cancelAtPeriodEnd }
+        : {}),
     },
   });
 }

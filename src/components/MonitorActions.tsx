@@ -52,6 +52,12 @@ export function MonitorActions({
         setError(payload?.error ?? t("No se pudo completar la acción."));
         return;
       }
+      if (action === "run" && payload.result?.status === "alert") {
+        void window.oryonDesktop?.notify({
+          title: t("Alerta del monitor"),
+          body: payload.result.summary ?? t("La estrategia cruzó un umbral."),
+        });
+      }
       setMessage(
         action === "run"
           ? payload.result?.summary ??

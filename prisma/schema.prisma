@@ -772,6 +772,13 @@ model Subscription {
   stripeCustomerId     String    @default("")
   stripeSubscriptionId String    @default("")
   currentPeriodEnd     DateTime?
+  /// Prueba de aceptación de los términos en el momento del pago.
+  termsAcceptedAt      DateTime?
+  termsVersion         String    @default("")
+  /// Prueba del consentimiento de acceso inmediato/renuncia al desistimiento.
+  withdrawalWaiverAt   DateTime?
+  /// Si Stripe confirma que no renovará al final del periodo.
+  cancelAtPeriodEnd    Boolean   @default(false)
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -802,6 +809,8 @@ model WaitlistEntry {
   message   String   @default("")
   source    String   @default("precios")
   userId    String?
+  /// Fecha de consentimiento para recibir el aviso de apertura.
+  consentAt DateTime?
   createdAt DateTime @default(now())
 
   @@unique([email, plan])

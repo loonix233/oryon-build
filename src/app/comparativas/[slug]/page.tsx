@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { notFound } from "next/navigation";
 import { ArticlePage } from "@/components/seo/ArticlePage";
 import { COMPARISONS } from "@/lib/seo/content";

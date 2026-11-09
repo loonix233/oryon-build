@@ -60,6 +60,7 @@ export async function Nav() {
               {[
                 { href: "/diario", label: "Diario" },
                 { href: "/integraciones", label: "Integraciones" },
+                { href: "/legal", label: "Legal" },
                 { href: "/contacto", label: "Contacto" },
                 { href: "/biblioteca", label: "Explorar biblioteca" },
                 { href: "/aprender", label: "Aprender" },
@@ -129,6 +130,12 @@ export async function Nav() {
                 className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
               >
                 {t("Integraciones")}
+              </Link>
+              <Link
+                href="/legal"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Legal")}
               </Link>
               <Link
                 href="/contacto"

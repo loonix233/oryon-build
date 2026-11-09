@@ -1091,8 +1091,31 @@ Qué hace al arrancar:
 - Entra directo: al abrir, crea la sesión de la única cuenta de la instalación
   y no pide contraseña (`ORYON_DESKTOP_AUTOLOGIN=true`). La primera vez, si no
   hay ninguna cuenta, abre el registro.
-- Escribe el registro en `%APPDATA%\Oryon\oryon.log` (menú **Oryon → Abrir
-  registro**).
+- Escribe el registro en `%APPDATA%\Oryon\oryon.log` (bandeja → **Abrir carpeta
+  de datos** o **Ver registro**).
+- Muestra un icono en la bandeja con accesos a abrir la app, abrir el
+  navegador, copias de seguridad y salir.
+- En `%APPDATA%\Oryon\config.json` puedes añadir un bloque `legal` con los datos
+del titular (`name`, `address`, `email`, `vatId`, `country`, `jurisdiction`…)
+para que la app instalada muestre las páginas legales completas sin variables
+de entorno. Reinicia la app después de guardarlo.
+
+En `/cuenta` → **App de escritorio** puedes activar el arranque con Windows,
+  cerrar a la bandeja, notificaciones nativas e informes locales de fallos.
+- Las notificaciones nativas muestran actualizaciones, alertas del monitor y
+  pausas automáticas de la cesta de copy. Los ajustes se guardan en
+  `%APPDATA%\Oryon\config.json`.
+
+**Copias de seguridad**: en `/cuenta` → **App de escritorio** se crean copias
+consistentes de SQLite con `VACUUM INTO` en `%APPDATA%\Oryon\backups`. Se pueden
+descargar, borrar o restaurar. Restaurar guarda antes una copia de emergencia,
+para el servidor, reemplaza la base y reinicia la app. En la web esta sección no
+aparece.
+
+**Crash reporting**: el proceso principal de Electron y sus procesos hijos
+guardan informes JSON en `%APPDATA%\Oryon\crashes`. Si defines
+`ORYON_CRASH_SUBMIT_URL`, Electron también envía minidumps a ese endpoint. No se
+envía nada a terceros por defecto.
 
 **Un solo usuario**: la primera cuenta que se registra queda como única cuenta
 de esa instalación; después el registro se cierra (`ORYON_SINGLE_USER=true`).
@@ -1122,10 +1145,43 @@ página dejará de depender de GitHub. Importante: para que el **auto-update**
 detecte una versión nueva hay que subir `version` en `package.json`; reemplazar
 el `.exe` dentro del mismo release no cambia la versión que ve la app.
 
+**Icono y firma**: `electron-builder.yml` usa `desktop/build/icon.ico` para el
+ejecutable, el instalador NSIS, el desinstalador y la cabecera. Para firmar,
+define `CSC_LINK` y `CSC_KEY_PASSWORD` (o `WIN_CSC_LINK` /
+`WIN_CSC_KEY_PASSWORD`) al ejecutar `npm run desktop:package`/`desktop:publish`.
+También se puede usar Azure Trusted Signing con `azureSignOptions`. Sin
+certificado, el instalador se genera sin firmar y SmartScreen pedirá
+confirmación; el icono propio sí se aplica siempre.
+
 **Lo que cambia respecto a la web**: todo corre en este PC, así que cerrar la
 app detiene el servidor y la ejecución en vivo. Para operar 24/5 hace falta
-dejar el PC encendido (o un VPS con Windows). El instalador no está firmado: la
-primera vez Windows SmartScreen pedirá confirmación.
+dejar el PC encendido (o un VPS con Windows).
+
+## Legal y pagos
+
+Las páginas `/legal`, `/legal/terminos`, `/legal/privacidad`,
+`/legal/cookies`, `/legal/reembolsos` y `/legal/aviso-legal` son públicas y
+están enlazadas desde el footer, el checkout y la lista de espera. Los datos del
+titular salen de `ORYON_LEGAL_*` (ver `.env.example`). Si faltan, la página
+muestra un aviso visible y no se debe publicar así.
+
+El flujo de pago:
+1. El usuario marca términos, privacidad y acceso inmediato.
+2. `POST /api/billing/checkout` guarda la aceptación y crea la sesión de Stripe.
+3. Stripe recoge dirección, datos fiscales y calcula impuestos con Stripe Tax.
+4. El webhook firmado activa el plan. El portal de cliente permite cambiar
+   método de pago, ver facturas, actualizar datos fiscales y cancelar.
+
+Checklist antes de cobrar:
+- Completar los datos legales y la dirección fiscal real.
+- Activar Stripe Tax y registrar los países donde vendes.
+- Crear precios mensuales y fundador con `tax_behavior` coherente (inclusive
+  para B2C en la UE/Reino Unido).
+- Configurar el portal de cliente y la URL de términos/privacidad en Stripe.
+- Configurar `STRIPE_WEBHOOK_SECRET` y probar el webhook en modo test.
+- Revisar con un profesional las cláusulas de consumo, impuestos y privacidad
+  de cada país. Los textos incluidos son una base operativa, no asesoramiento
+  jurídico ni una garantía de cumplimiento global.
 
 ## Tests y CI
 

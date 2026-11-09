@@ -10,8 +10,14 @@ directories:
 files:
   - package.json
   - desktop/main.cjs
+  - desktop/preload.cjs
   - desktop/app/**/*
   - "!node_modules/**/*"
+  # El standalone de Next trae sus propias dependencias dentro de desktop/app.
+  # Hay que incluirlas explícitamente: el patrón anterior excluye cualquier
+  # carpeta llamada node_modules, también la anidada.
+  - "desktop/app/node_modules/**/*"
+  - "desktop/app/.next/node_modules/**/*"
   # electron-updater y sus dependencias: el proceso principal las necesita en
   # tiempo de ejecución, fuera del standalone de Next.
   - "node_modules/electron-updater/**/*"
@@ -51,6 +57,16 @@ win:
     - target: portable
       arch:
         - x64
+  icon: desktop/build/icon.ico
+  signAndEditExecutable: true
+  verifyUpdateCodeSignature: true
+  # Firma de código: electron-builder lee CSC_LINK + CSC_KEY_PASSWORD
+  # (o WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD). También admite Azure Trusted
+  # Signing con `azureSignOptions`. Sin certificado, el instalador se genera
+  # sin firmar y Windows SmartScreen pedirá confirmación.
+  signtoolOptions:
+    signingHashAlgorithms:
+      - sha256
 
 nsis:
   artifactName: Oryon-Setup-${version}.${ext}
@@ -60,6 +76,9 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Oryon
+  installerIcon: desktop/build/icon.ico
+  uninstallerIcon: desktop/build/icon.ico
+  installerHeaderIcon: desktop/build/icon.ico
 
 portable:
   artifactName: Oryon-Portable-${version}.${ext}

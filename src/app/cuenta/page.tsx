@@ -4,6 +4,7 @@ import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
+import { DesktopPanel } from "@/components/DesktopPanel";
 import { PreferencesPanel } from "@/components/PreferencesPanel";
 import { PwaInstallCard } from "@/components/PwaInstallCard";
 import { getT } from "@/lib/i18n/server";
@@ -82,6 +83,8 @@ export default async function CuentaPage({
         </Suspense>
 
         <PwaInstallCard />
+
+        <DesktopPanel />
 
         <PreferencesPanel />
 

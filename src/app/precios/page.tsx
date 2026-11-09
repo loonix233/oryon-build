@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { BillingPortalButton } from "@/components/BillingPortalButton";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -12,7 +13,8 @@ import {
   stripePriceId,
   type Plan,
 } from "@/lib/billing/plans";
-import { formatNumber } from "@/lib/format";
+import { getEffectivePlan } from "@/lib/billing/subscription";
+import { formatDate, formatNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { seoMetadata } from "@/lib/seo/metadata";
 
@@ -131,15 +133,24 @@ function PlanCard({
             {t("Empezar gratis")}
           </Link>
         ) : configured ? (
-          <CheckoutButton
-            plan={plan.id as "pro" | "team"}
-            founder={Boolean(founderPrice)}
-            label={
-              founderPrice
-                ? `${t("Reservar fundador")} · ${formatNumber(founderPrice, 0)} €/mes`
-                : t("Pasar a este plan")
-            }
-          />
+          loggedIn ? (
+            <CheckoutButton
+              plan={plan.id as "pro" | "team"}
+              founder={Boolean(founderPrice)}
+              label={
+                founderPrice
+                  ? `${t("Reservar fundador")} · ${formatNumber(founderPrice, 0)} €/mes`
+                  : t("Pasar a este plan")
+              }
+            />
+          ) : (
+            <Link
+              href="/register?next=/precios"
+              className="inline-flex rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+            >
+              {t("Crear cuenta para pagar")}
+            </Link>
+          )
         ) : (
           <a
             href="#waitlist"
@@ -163,6 +174,7 @@ export default async function PricingPage({
   const checkout = typeof params.checkout === "string" ? params.checkout : "";
   const user = await getSessionUser();
   const usage = user ? await getUsageSummary(user.id) : null;
+  const effective = user ? await getEffectivePlan(user.id) : null;
   const configured = billingConfigured();
 
   return (
@@ -223,6 +235,62 @@ export default async function PricingPage({
             );
           })}
         </section>
+
+        <p className="mx-auto mt-4 max-w-3xl text-center text-[10.5px] leading-relaxed text-muted/70">
+          {t(
+            "Precios en euros. Stripe calcula impuestos y muestra el importe final antes de pagar. La suscripción se renueva cada mes y puedes cancelarla cuando quieras desde el portal.",
+          )}{" "}
+          <Link href="/legal/terminos" className="text-accent hover:underline">
+            {t("Términos")}
+          </Link>
+          {" · "}
+          <Link href="/legal/privacidad" className="text-accent hover:underline">
+            {t("Privacidad")}
+          </Link>
+          {" · "}
+          <Link href="/legal/reembolsos" className="text-accent hover:underline">
+            {t("Reembolsos")}
+          </Link>
+        </p>
+
+        {effective &&
+          (effective.planId !== "free" || effective.stripeCustomerId) && (
+            <section className="card-shadow-sm mt-6 rounded-2xl border border-line bg-surface p-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+                    {t("Tu suscripción")}
+                  </h2>
+                  <p className="mt-1 text-[13px] text-ink">
+                    {t("Plan")} {t(effective.plan.name)} ·{" "}
+                    <span className="text-muted">{t(effective.status)}</span>
+                    {effective.currentPeriodEnd
+                      ? ` · ${
+                          effective.cancelAtPeriodEnd
+                            ? t("acceso hasta")
+                            : t("próxima renovación")
+                        } ${formatDate(effective.currentPeriodEnd)}`
+                      : ""}
+                  </p>
+                  {effective.cancelAtPeriodEnd && (
+                    <p className="mt-1 text-[11px] text-accent-2">
+                      {t(
+                        "La suscripción no se renovará. Puedes reactivarla desde el portal antes de que termine el periodo.",
+                      )}
+                    </p>
+                  )}
+                  {effective.status === "past_due" && (
+                    <p className="mt-1 text-[11px] text-down">
+                      {t(
+                        "El último pago falló. Actualiza el método de pago para no perder el acceso.",
+                      )}
+                    </p>
+                  )}
+                </div>
+                <BillingPortalButton />
+              </div>
+            </section>
+          )}
 
         {usage && (
           <section className="card-shadow-sm mt-6 rounded-2xl border border-line bg-surface p-5">

@@ -69,6 +69,19 @@ export const accountExportSelect = {
   },
   journalEntries: { orderBy: { createdAt: "asc" } },
   copyRiskSetting: true,
+  subscription: {
+    select: {
+      plan: true,
+      status: true,
+      currentPeriodEnd: true,
+      termsAcceptedAt: true,
+      termsVersion: true,
+      withdrawalWaiverAt: true,
+      cancelAtPeriodEnd: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  },
   integrations: {
     select: {
       id: true,

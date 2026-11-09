@@ -13,6 +13,7 @@ interface StripeObject {
   subscription?: string;
   client_reference_id?: string;
   current_period_end?: number;
+  cancel_at_period_end?: boolean;
   metadata?: Record<string, string>;
 }
 
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
             stripeSubscription?.customerId ?? object.customer ?? "",
           stripeSubscriptionId: subscriptionId,
           currentPeriodEnd: stripeSubscription?.currentPeriodEnd ?? null,
+          cancelAtPeriodEnd: stripeSubscription?.cancelAtPeriodEnd ?? false,
         });
       }
     }
@@ -110,6 +112,7 @@ export async function POST(request: Request) {
             typeof object.current_period_end === "number"
               ? new Date(object.current_period_end * 1000)
               : null,
+          cancelAtPeriodEnd: object.cancel_at_period_end === true,
         });
       }
     }

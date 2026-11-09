@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { notFound } from "next/navigation";
 import { ArticlePage } from "@/components/seo/ArticlePage";
 import { TYPES } from "@/lib/seo/content";

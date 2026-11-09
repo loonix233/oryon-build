@@ -1,0 +1,240 @@
+import type { Metadata } from "next";
+import { LegalSection, LegalShell } from "@/components/legal/LegalShell";
+import { LEGAL } from "@/lib/legal/config";
+import { seoMetadata } from "@/lib/seo/metadata";
+
+export const instant = false;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoMetadata({
+    path: "/legal/terminos",
+    title: "Términos del servicio",
+    description:
+      "Condiciones de uso y contratación de Oryon: cuenta, planes, pagos, cancelación, riesgo y responsabilidad.",
+    eyebrow: "términos",
+  });
+}
+
+export default function TermsPage() {
+  return (
+    <LegalShell
+      title="Términos del servicio"
+      eyebrow="términos"
+      intro="Estas condiciones regulan el uso de Oryon. Al crear una cuenta o contratar un plan, aceptas esta versión. Si no estás de acuerdo, no uses el servicio."
+    >
+      <LegalSection title="1. Quién presta el servicio">
+        <p>
+          El servicio lo presta {LEGAL.operator}, con domicilio en{" "}
+          {LEGAL.address} y contacto en {LEGAL.email}
+          {LEGAL.vatId ? `, NIF/VAT ${LEGAL.vatId}` : ""}. Oryon es el nombre
+          comercial de la herramienta.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="2. Qué es Oryon y qué no es">
+        <ul>
+          <li>
+            Oryon es una herramienta de análisis, construcción de estrategias,
+            backtesting, cartera y ejecución asistida. No es un bróker, no
+            custodia fondos y no gestiona tu capital.
+          </li>
+          <li>
+            No es asesoramiento financiero, fiscal o legal personalizado. Las
+            decisiones de inversión son tuyas y el rendimiento pasado no
+            garantiza resultados futuros.
+          </li>
+          <li>
+            Los backtests son simulaciones. Los costes, el spread, el swap, la
+            liquidez y la ejecución real pueden diferir. Prueba siempre en demo
+            antes de arriesgar dinero.
+          </li>
+          <li>
+            La ejecución en vivo se apoya en el puente local de MetaTrader 5.
+            Oryon no envía órdenes al bróker desde sus servidores.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="3. Cuenta y seguridad">
+        <ul>
+          <li>
+            Debes ser mayor de edad y tener capacidad para contratar. Los datos
+            de registro deben ser veraces.
+          </li>
+          <li>
+            Eres responsable de mantener la confidencialidad de tu contraseña,
+            de tu equipo y de las claves de bróker o IA que configures.
+          </li>
+          <li>
+            Podemos suspender cuentas que abusen del servicio, intenten acceder
+            a datos de terceros, eludan cuotas o incumplan la ley.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="4. Planes, precios e impuestos">
+        <ul>
+          <li>
+            Los planes y límites vigentes se muestran en{" "}
+            <a href="/precios" className="text-accent hover:underline">
+              /precios
+            </a>
+            . El plan Gratis no caduca; los planes Pro y Equipo se renuevan
+            mensualmente hasta que los canceles.
+          </li>
+          <li>
+            Los precios se muestran en euros. Salvo que se indique otra cosa, se
+            entienden con impuestos incluidos para consumidores cuando
+            corresponda. Stripe muestra el importe final, impuestos y moneda
+            antes de pagar.
+          </li>
+          <li>
+            El precio fundador se aplica a las primeras 100 cuentas de pago y se
+            mantiene mientras la suscripción siga activa y sin interrupciones.
+            No es un descuento retroactivo ni transferible.
+          </li>
+          <li>
+            El cobro lo procesa Stripe. No almacenamos números de tarjeta. Si
+            un pago falla, podemos suspender el plan hasta regularizarlo.
+          </li>
+          <li>
+            Las facturas y el historial de pagos están disponibles en el portal
+            de cliente de Stripe.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="5. Cancelación y desistimiento">
+        <ul>
+          <li>
+            Puedes cancelar cuando quieras desde el portal de cliente. La
+            cancelación detiene la renovación y mantiene el acceso hasta el
+            final del periodo ya pagado, salvo que la ley exija otra cosa.
+          </li>
+          <li>
+            Si contratas como consumidor en la UE/EEE o Reino Unido, con
+            carácter general tienes 14 días para desistir. Al solicitar el
+            acceso inmediato al servicio digital y marcarlo expresamente,
+            pides que empiece antes y reconoces que pierdes ese derecho una vez
+            prestado, cuando la ley lo permita.
+          </li>
+          <li>
+            Los reembolsos por cobros duplicados, errores o falta de servicio
+            se tramitan según la política de{" "}
+            <a href="/legal/reembolsos" className="text-accent hover:underline">
+              reembolsos y cancelación
+            </a>
+            . Tus derechos imperativos como consumidor no quedan limitados.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="6. Uso aceptable">
+        <ul>
+          <li>
+            No puedes usar Oryon para actividades ilícitas, manipulación de
+            mercado, fraude, blanqueo o incumplimiento de las normas de tu
+            bróker o mercado.
+          </li>
+          <li>
+            No puedes intentar acceder a cuentas ajenas, eludir límites, hacer
+            scraping abusivo, revender el servicio sin permiso ni introducir
+            malware.
+          </li>
+          <li>
+            Las estrategias, textos e imágenes que subas deben ser tuyos o
+            tener derechos para usarlos.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="7. Propiedad intelectual">
+        <ul>
+          <li>
+            El software, la marca, la interfaz y la documentación de Oryon
+            pertenecen a su titular. Te damos una licencia limitada, no
+            exclusiva y no transferible para usar el servicio mientras tu
+            cuenta esté activa.
+          </li>
+          <li>
+            Tus estrategias, datos y exportaciones son tuyos. Nos autorizas a
+            tratarlos solo para prestarte el servicio y, si lo pides, para
+            publicarlos en la biblioteca o compartirlos mediante un enlace.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="8. Disponibilidad y cambios">
+        <ul>
+          <li>
+            El servicio se ofrece “tal cual” y puede cambiar, mejorar o
+            interrumpirse por mantenimiento. No prometemos disponibilidad
+            ininterrumpida ni un SLA, salvo acuerdo escrito para Equipo.
+          </li>
+          <li>
+            Podemos actualizar estos términos por cambios legales, técnicos o
+            de producto. Publicaremos la nueva versión y, si el cambio es
+            relevante, avisaremos antes de que se aplique.
+          </li>
+        </ul>
+      </LegalSection>
+
+      <LegalSection title="9. Responsabilidad">
+        <p>
+          En la medida permitida por la ley, no respondemos de pérdidas de
+          trading, lucro cesante, pérdida de datos causada por tu equipo,
+          errores de proveedores externos o decisiones tomadas a partir de un
+          backtest. Nada en estos términos excluye la responsabilidad por dolo,
+          culpa grave o los derechos que la ley reconoce imperativamente a los
+          consumidores.
+        </p>
+        <p>
+          Si detectas un error, escríbenos a {LEGAL.email}. Corregiremos el
+          problema o, si no es posible, aplicaremos la política de reembolsos.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="10. Datos personales">
+        <p>
+          El tratamiento se describe en la{" "}
+          <a href="/legal/privacidad" className="text-accent hover:underline">
+            política de privacidad
+          </a>
+          . Puedes exportar o borrar tu cuenta desde{" "}
+          <a href="/cuenta" className="text-accent hover:underline">
+            /cuenta
+          </a>
+          .
+        </p>
+      </LegalSection>
+
+      <LegalSection title="11. Ley aplicable y conflictos">
+        <p>
+          Estos términos se rigen por la ley de {LEGAL.jurisdiction}, sin
+          perjuicio de las normas imperativas que protejan a los consumidores
+          en su país de residencia. Para consumidores de la UE/EEE, la
+          plataforma europea de resolución de litigios está en{" "}
+          <a
+            href="https://ec.europa.eu/consumers/odr"
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-accent hover:underline"
+          >
+            ec.europa.eu/consumers/odr
+          </a>
+          . También puedes reclamar ante la autoridad de consumo de tu país.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="12. Contacto">
+        <p>
+          {LEGAL.operator} · {LEGAL.address} ·{" "}
+          <a href={`mailto:${LEGAL.email}`} className="text-accent hover:underline">
+            {LEGAL.email}
+          </a>
+          {LEGAL.vatId ? ` · NIF/VAT ${LEGAL.vatId}` : ""}
+        </p>
+      </LegalSection>
+    </LegalShell>
+  );
+}

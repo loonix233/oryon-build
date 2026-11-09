@@ -13,6 +13,34 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-11-09",
+    title: "Legal, pagos con impuestos y gestión de suscripción",
+    summary:
+      "Términos, privacidad, cookies, reembolsos y aviso legal, con consentimiento de pago y portal de Stripe.",
+    changes: [
+      "Páginas legales públicas y enlazadas desde el footer y el pago.",
+      "Consentimiento de términos, privacidad y acceso inmediato antes de Stripe.",
+      "Stripe Tax, dirección, datos fiscales y facturas desde el portal.",
+      "Aviso de cookies esenciales y consentimiento en la lista de espera.",
+    ],
+    tag: "confianza",
+  },
+  {
+    date: "2026-11-09",
+    title: "Monitor, diario, riesgo de copy y escritorio",
+    summary:
+      "Vigilancia programada, diario de operaciones, backtest con costes reales y app de Windows con bandeja y copias.",
+    changes: [
+      "Monitor diario/semanal con régimen, umbrales y avisos.",
+      "Diario con etiquetas, capturas, lecciones e historial de versiones.",
+      "Swap, spread por sesión, filtros horarios, multi-temporalidad y tamaño por riesgo.",
+      "Riesgo agregado de copy trading y pausa automática.",
+      "TradingView por webhook; Binance/Bybit en solo lectura; cTrader configurado.",
+      "Backups SQLite, bandeja, arranque con Windows, notificaciones nativas y crash reporting.",
+    ],
+    tag: "producto",
+  },
+  {
+    date: "2026-11-09",
     title: "Biblioteca pública, demo en portada y perfiles",
     summary:
       "Oryon deja de ser solo una herramienta privada: hay un escaparate público para comparar y clonar estrategias.",

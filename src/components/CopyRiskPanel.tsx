@@ -57,6 +57,14 @@ export function CopyRiskPanel({ initial }: { initial: CopyRiskSummary }) {
         setError(payload?.error ?? t("No se pudo actualizar el riesgo."));
         return;
       }
+      if (action === "check" && payload.risk.paused && !risk.paused) {
+        void window.oryonDesktop?.notify({
+          title: t("Cesta de copy pausada"),
+          body:
+            payload.risk.reason ||
+            t("La cesta superó el límite de pérdida configurado."),
+        });
+      }
       setRisk(payload.risk);
       setMessage(
         action === "check"

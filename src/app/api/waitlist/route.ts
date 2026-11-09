@@ -41,6 +41,17 @@ export async function POST(request: Request) {
     );
   }
 
+  if (payload.consent !== true) {
+    return Response.json(
+      {
+        ok: false,
+        error:
+          "Marca la casilla para que podamos avisarte cuando abramos el pago.",
+      },
+      { status: 422 },
+    );
+  }
+
   await ensureBillingSchema();
   const user = await getApiUser();
 
@@ -54,11 +65,13 @@ export async function POST(request: Request) {
         message,
         source,
         userId: user?.id ?? null,
+        consentAt: new Date(),
       },
       update: {
         name: name || undefined,
         message: message || undefined,
         source,
+        consentAt: new Date(),
         ...(user ? { userId: user.id } : {}),
       },
     });

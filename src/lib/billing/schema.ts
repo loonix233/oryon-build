@@ -15,6 +15,10 @@ const TABLES = [
     "stripeCustomerId" TEXT NOT NULL DEFAULT '',
     "stripeSubscriptionId" TEXT NOT NULL DEFAULT '',
     "currentPeriodEnd" DATETIME,
+    "termsAcceptedAt" DATETIME,
+    "termsVersion" TEXT NOT NULL DEFAULT '',
+    "withdrawalWaiverAt" DATETIME,
+    "cancelAtPeriodEnd" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
     CONSTRAINT "Subscription_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
@@ -39,6 +43,7 @@ const TABLES = [
     "message" TEXT NOT NULL DEFAULT '',
     "source" TEXT NOT NULL DEFAULT 'precios',
     "userId" TEXT,
+    "consentAt" DATETIME,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "WaitlistEntry_email_plan_key" ON "WaitlistEntry"("email", "plan")`,
@@ -56,5 +61,34 @@ export async function ensureBillingSchema(): Promise<void> {
   for (const statement of TABLES) {
     await prisma.$executeRawUnsafe(statement);
   }
+
+  // Bases de escritorio creadas antes del consentimiento de pago.
+  const columns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("Subscription")`,
+  );
+  const existing = new Set(columns.map((column) => column.name));
+  const additions: Array<[string, string]> = [
+    ["termsAcceptedAt", "DATETIME"],
+    ["termsVersion", "TEXT NOT NULL DEFAULT ''"],
+    ["withdrawalWaiverAt", "DATETIME"],
+    ["cancelAtPeriodEnd", "BOOLEAN NOT NULL DEFAULT false"],
+  ];
+  for (const [name, type] of additions) {
+    if (!existing.has(name)) {
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "Subscription" ADD COLUMN "${name}" ${type}`,
+      );
+    }
+  }
+
+  const waitlistColumns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("WaitlistEntry")`,
+  );
+  if (!waitlistColumns.some((column) => column.name === "consentAt")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "WaitlistEntry" ADD COLUMN "consentAt" DATETIME`,
+    );
+  }
+
   ensured = true;
 }

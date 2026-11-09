@@ -1,3 +1,5 @@
+export const instant = false;
+
 import { notFound } from "next/navigation";
 import { ArticlePage } from "@/components/seo/ArticlePage";
 import { TIMEFRAMES } from "@/lib/seo/content";
