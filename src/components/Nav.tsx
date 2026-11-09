@@ -10,13 +10,13 @@ const LINKS = [
   { href: "/riesgo", label: "Riesgo" },
   { href: "/lab", label: "Laboratorio" },
   { href: "/strategies", label: "Estrategias" },
+  { href: "/monitor", label: "Monitor" },
   { href: "/cartera", label: "Cartera" },
   { href: "/operador", label: "Operador" },
   { href: "/copy", label: "Copy" },
   { href: "/operar", label: "Operar" },
   { href: "/ejecucion", label: "Ejecución" },
   { href: "/bot", label: "Piloto" },
-  { href: "/contacto", label: "Contacto" },
 ];
 
 export async function Nav() {
@@ -58,6 +58,9 @@ export async function Nav() {
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-line bg-paper p-2 shadow-xl">
               {[
+                { href: "/diario", label: "Diario" },
+                { href: "/integraciones", label: "Integraciones" },
+                { href: "/contacto", label: "Contacto" },
                 { href: "/biblioteca", label: "Explorar biblioteca" },
                 { href: "/aprender", label: "Aprender" },
                 { href: "/glosario", label: "Glosario" },
@@ -110,10 +113,28 @@ export async function Nav() {
                 {t("Explorar biblioteca")}
               </Link>
               <Link
+                href="/diario"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Diario")}
+              </Link>
+              <Link
                 href="/aprender"
                 className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
               >
                 {t("Aprender")}
+              </Link>
+              <Link
+                href="/integraciones"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Integraciones")}
+              </Link>
+              <Link
+                href="/contacto"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Contacto")}
               </Link>
               <Link
                 href="/precios"

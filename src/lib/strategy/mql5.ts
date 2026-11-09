@@ -111,6 +111,16 @@ function operandExpr(operand: Operand, shift: number): string {
         case "breakoutLow":
           return `PatBreakLow(TF, ${operand.bars}, ${shift})`;
       }
+      return "0.0";
+    case "higherTimeframe": {
+      if (operand.source === "price") {
+        return `${PRICE_FN[operand.field]}(_Symbol, ${TIMEFRAME[operand.timeframe]}, ${shift})`;
+      }
+      // El EA genera los indicadores en la temporalidad base. Las condiciones
+      // multi-temporalidad se avisan en la UI de exportación; aquí se usa la
+      // serie base para que el código siga compilando.
+      return `g_${operand.indicatorId ?? "ind"}[${shift}]`;
+    }
   }
 }
 
@@ -566,7 +576,16 @@ enum ENUM_ORYON_TRAIL
    ORYON_TRAIL_ATR     = 2    // Múltiplo de ATR
 };
 
-input double InpRiskPercent    = ${mqlNumber(strategy.risk.positionSizePct)};   // % del equity por operación
+enum ENUM_ORYON_SIZING
+{
+   ORYON_EQUITY = 0,   // % fijo del equity
+   ORYON_RISK   = 1    // Riesgo real hasta el stop
+};
+
+input ENUM_ORYON_SIZING InpSizingMode = ${strategy.risk.sizingMode === "riskPct" ? "ORYON_RISK" : "ORYON_EQUITY"}; // Tamaño de posición
+input double InpRiskPercent    = ${mqlNumber(strategy.risk.positionSizePct)};   // % del equity por operación (modo equity)
+input double InpRiskPerTradePct = ${mqlNumber(strategy.risk.riskPerTradePct ?? 1)};   // % del equity arriesgado (modo riesgo)
+input double InpMaxLeverage    = ${mqlNumber(strategy.risk.maxLeverage ?? 1)};   // Apalancamiento máximo (modo riesgo)
 input ENUM_ORYON_EXIT InpStopMode = ${stopMode}; // Patrón del stop
 input double InpStopLossPct    = ${mqlNumber(stopDefault)};   // Stop en % (reserva y modo porcentaje)
 input int    InpStopAtrPeriod  = ${strategy.risk.stopLossAtrPeriod};      // Periodo ATR del stop
@@ -787,7 +806,23 @@ void OpenTrade(bool isLong)
    double contract = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_CONTRACT_SIZE);
    if(price <= 0.0 || contract <= 0.0) return;
 
-   double notional = AccountInfoDouble(ACCOUNT_EQUITY) * InpRiskPercent / 100.0;
+   double sl = OryonStopPrice(isLong, price);
+   double tp = OryonTargetPrice(isLong, price);
+
+   double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+   double notional = equity * InpRiskPercent / 100.0;
+   if(InpSizingMode == ORYON_RISK && sl > 0.0)
+   {
+      double stopDistance = MathAbs(price - sl);
+      if(stopDistance > 0.0)
+      {
+         double riskMoney = equity * InpRiskPerTradePct / 100.0;
+         notional = riskMoney * price / stopDistance;
+         double cap = equity * InpMaxLeverage;
+         if(notional > cap) notional = cap;
+      }
+   }
+
    double lots = NormalizeLots(notional / (price * contract));
    if(lots <= 0.0)
    {
@@ -803,9 +838,6 @@ void OpenTrade(bool isLong)
       Print("Oryon: margen insuficiente para ", lots, " lotes.");
       return;
    }
-
-   double sl = OryonStopPrice(isLong, price);
-   double tp = OryonTargetPrice(isLong, price);
 
    bool sent = isLong
       ? trade.Buy(lots, _Symbol, 0.0, sl, tp, "oryon")

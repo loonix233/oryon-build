@@ -25,6 +25,7 @@ const TABLES = [
     "runnerDown" BOOLEAN NOT NULL DEFAULT true,
     "signalExecuted" BOOLEAN NOT NULL DEFAULT true,
     "orderRejected" BOOLEAN NOT NULL DEFAULT true,
+    "monitorAlert" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
     CONSTRAINT "NotificationSetting_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
@@ -57,5 +58,16 @@ export async function ensureNotificationSchema(): Promise<void> {
   for (const statement of TABLES) {
     await prisma.$executeRawUnsafe(statement);
   }
+
+  // Bases de escritorio creadas antes del monitor: la columna no existe aún.
+  const columns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("NotificationSetting")`,
+  );
+  if (!columns.some((column) => column.name === "monitorAlert")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "NotificationSetting" ADD COLUMN "monitorAlert" BOOLEAN NOT NULL DEFAULT true`,
+    );
+  }
+
   ensured = true;
 }

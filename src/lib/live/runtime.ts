@@ -1,5 +1,10 @@
-import { evaluateGroup } from "@/lib/backtest/evaluate";
+import {
+  evaluateGroup,
+  type EvaluationContext,
+} from "@/lib/backtest/evaluate";
+import { buildHigherTimeframeMap } from "@/lib/backtest/higher-timeframe";
 import { computeIndicatorMap } from "@/lib/backtest/indicators";
+import { isTradingTime } from "@/lib/backtest/time";
 import { loadCandles } from "@/lib/market/data";
 import { TIMEFRAME_MINUTES } from "@/lib/market/types";
 import type { Candle } from "@/lib/market/types";
@@ -868,6 +873,10 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     }
 
     const indicators = computeIndicatorMap(candles, strategy.indicators);
+    const evaluationContext: EvaluationContext = {
+      baseTimeframe: strategy.timeframe,
+      higherTimeframes: buildHigherTimeframeMap(strategy, candles),
+    };
     const signalBar = candles[signalIndex];
     const isNewBar =
       !deployment.lastBarTime ||
@@ -1100,23 +1109,48 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       }
     }
 
+    const canTradeTime = isTradingTime(strategy.timeFilter, signalBar.time);
     const longEntry = strategy.entry.long
-      ? evaluateGroup(strategy.entry.long, candles, indicators, signalIndex)
+      ? evaluateGroup(
+          strategy.entry.long,
+          candles,
+          indicators,
+          signalIndex,
+          evaluationContext,
+        )
       : false;
     const shortEntry = strategy.entry.short
-      ? evaluateGroup(strategy.entry.short, candles, indicators, signalIndex)
+      ? evaluateGroup(
+          strategy.entry.short,
+          candles,
+          indicators,
+          signalIndex,
+          evaluationContext,
+        )
       : false;
     const exitLong = strategy.exit.long
-      ? evaluateGroup(strategy.exit.long, candles, indicators, signalIndex)
+      ? evaluateGroup(
+          strategy.exit.long,
+          candles,
+          indicators,
+          signalIndex,
+          evaluationContext,
+        )
       : false;
     const exitShort = strategy.exit.short
-      ? evaluateGroup(strategy.exit.short, candles, indicators, signalIndex)
+      ? evaluateGroup(
+          strategy.exit.short,
+          candles,
+          indicators,
+          signalIndex,
+          evaluationContext,
+        )
       : false;
 
     const canLong = strategy.direction !== "short";
     const canShort = strategy.direction !== "long";
-    const entryLong = canLong && longEntry;
-    const entryShort = canShort && shortEntry;
+    const entryLong = canLong && canTradeTime && longEntry;
+    const entryShort = canShort && canTradeTime && shortEntry;
 
     if (position) {
       const isLong = position.side === "long";

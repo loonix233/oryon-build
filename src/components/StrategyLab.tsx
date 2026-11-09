@@ -29,7 +29,11 @@ import type {
   Operand,
   Strategy,
 } from "@/lib/strategy/schema";
-import { validateStrategy } from "@/lib/strategy/schema";
+import {
+  DEFAULT_TIME_FILTER,
+  validateStrategy,
+  type Session,
+} from "@/lib/strategy/schema";
 import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
 import { LAB_DRAFT_KEY } from "@/lib/strategy/draft";
 import { downloadStrategyJson, parseStrategyImport } from "@/lib/strategy/transfer";
@@ -221,10 +225,45 @@ export function StrategyLab({
     }));
   };
 
-  const updateCost = (key: keyof Strategy["costs"], value: number) => {
+  const updateCost = <K extends keyof Strategy["costs"]>(
+    key: K,
+    value: Strategy["costs"][K],
+  ) => {
     setStrategy((current) => ({
       ...current,
       costs: { ...current.costs, [key]: value },
+    }));
+  };
+
+  const updateTimeFilter = <K extends keyof NonNullable<Strategy["timeFilter"]>>(
+    key: K,
+    value: NonNullable<Strategy["timeFilter"]>[K],
+  ) => {
+    setStrategy((current) => ({
+      ...current,
+      timeFilter: {
+        ...DEFAULT_TIME_FILTER,
+        ...current.timeFilter,
+        [key]: value,
+      },
+    }));
+  };
+
+  const updateSessionSpread = (session: Session, value: number) => {
+    setStrategy((current) => ({
+      ...current,
+      costs: {
+        ...current.costs,
+        spreadBySession: {
+          asia: 1,
+          london: 1,
+          overlap: 1,
+          newYork: 1,
+          offHours: 1,
+          ...current.costs.spreadBySession,
+          [session]: value,
+        },
+      },
     }));
   };
 
@@ -927,6 +966,62 @@ export function StrategyLab({
           <div className="border-t border-line/70 p-5">
             <p className={SECTION_TITLE}>{t("Riesgo y costes")}</p>
 
+            <div className="mb-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
+                {t("Tamaño por operación")}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label={t("Modo")} help={HELP.lab.positionSize}>
+                  <select
+                    className="field"
+                    value={strategy.risk.sizingMode ?? "equityPct"}
+                    onChange={(event) =>
+                      updateRisk(
+                        "sizingMode",
+                        event.target.value === "riskPct"
+                          ? "riskPct"
+                          : "equityPct",
+                      )
+                    }
+                  >
+                    <option value="equityPct">
+                      {t("% fijo del equity")}
+                    </option>
+                    <option value="riskPct">
+                      {t("Riesgo real hasta el stop")}
+                    </option>
+                  </select>
+                </Field>
+                {(strategy.risk.sizingMode ?? "equityPct") === "riskPct" ? (
+                  <>
+                    <Field label={t("Riesgo por operación (%)")}>
+                      <NumberInput
+                        value={strategy.risk.riskPerTradePct ?? 1}
+                        onChange={(value) =>
+                          updateRisk("riskPerTradePct", value ?? 1)
+                        }
+                        step={0.1}
+                      />
+                    </Field>
+                    <Field label={t("Apalancamiento máx.")}>
+                      <NumberInput
+                        value={strategy.risk.maxLeverage ?? 1}
+                        onChange={(value) =>
+                          updateRisk("maxLeverage", value ?? 1)
+                        }
+                        step={0.5}
+                      />
+                    </Field>
+                    <p className="self-end text-[10px] leading-relaxed text-muted/70">
+                      {t(
+                        "El tamaño se calcula con la distancia al stop; el % fijo queda como respaldo si no hay stop.",
+                      )}
+                    </p>
+                  </>
+                ) : null}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <Field label={t("TamaÃ±o (%)")} help={HELP.lab.positionSize}>
                 <NumberInput
@@ -1352,6 +1447,171 @@ export function StrategyLab({
                   step={0.001}
                 />
               </Field>
+            </div>
+
+            <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
+                {t("Swap / funding y spread por sesión")}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label={t("Swap largo %/día")}>
+                  <NumberInput
+                    value={strategy.costs.swapLongPctPerDay ?? 0}
+                    onChange={(value) =>
+                      updateCost("swapLongPctPerDay", value ?? 0)
+                    }
+                    step={0.001}
+                  />
+                </Field>
+                <Field label={t("Swap corto %/día")}>
+                  <NumberInput
+                    value={strategy.costs.swapShortPctPerDay ?? 0}
+                    onChange={(value) =>
+                      updateCost("swapShortPctPerDay", value ?? 0)
+                    }
+                    step={0.001}
+                  />
+                </Field>
+              </div>
+              <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
+                {t(
+                  "Negativo = abono. Se prorratea por el tiempo que la posición está abierta.",
+                )}
+              </p>
+
+              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-muted/60">
+                {t("Multiplicador del spread por sesión")}
+              </p>
+              <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    ["asia", "Asia"],
+                    ["london", "Londres"],
+                    ["overlap", "Solapamiento"],
+                    ["newYork", "Nueva York"],
+                    ["offHours", "Fuera"],
+                  ] as Array<[Session, string]>
+                ).map(([session, label]) => (
+                  <Field key={session} label={t(label)}>
+                    <NumberInput
+                      value={
+                        strategy.costs.spreadBySession?.[session] ?? 1
+                      }
+                      onChange={(value) =>
+                        updateSessionSpread(session, value ?? 1)
+                      }
+                      step={0.05}
+                    />
+                  </Field>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 p-3">
+              <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted/70">
+                {t("Filtro de horario para abrir")}
+              </p>
+              <label className="flex items-start gap-2 text-[12px] leading-relaxed text-muted">
+                <input
+                  type="checkbox"
+                  checked={strategy.timeFilter?.enabled ?? false}
+                  onChange={(event) =>
+                    updateTimeFilter("enabled", event.target.checked)
+                  }
+                  className="mt-0.5"
+                />
+                {t("Solo abrir dentro de la ventana y los días marcados")}
+              </label>
+
+              {(strategy.timeFilter?.enabled ?? false) && (
+                <>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Field label={t("Hora inicio UTC")}>
+                      <NumberInput
+                        value={strategy.timeFilter?.startHourUtc ?? 0}
+                        onChange={(value) =>
+                          updateTimeFilter("startHourUtc", value ?? 0)
+                        }
+                        integer
+                      />
+                    </Field>
+                    <Field label={t("Hora fin UTC")}>
+                      <NumberInput
+                        value={strategy.timeFilter?.endHourUtc ?? 23}
+                        onChange={(value) =>
+                          updateTimeFilter("endHourUtc", value ?? 23)
+                        }
+                        integer
+                      />
+                    </Field>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+                      const days = strategy.timeFilter?.days ?? [1, 2, 3, 4, 5];
+                      const active = days.includes(day);
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          onClick={() =>
+                            updateTimeFilter(
+                              "days",
+                              active
+                                ? days.filter((item) => item !== day)
+                                : [...days, day].sort((a, b) => a - b),
+                            )
+                          }
+                          className={`rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] transition ${
+                            active
+                              ? "border-accent/40 bg-accent/10 text-accent"
+                              : "border-line text-muted hover:text-ink"
+                          }`}
+                        >
+                          {["lun", "mar", "mié", "jue", "vie", "sáb", "dom"][day - 1]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[10px] text-muted/60">
+                    {t("Sesiones (vacío = cualquiera)")}
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ["asia", "Asia"],
+                        ["london", "Londres"],
+                        ["overlap", "Solapamiento"],
+                        ["newYork", "Nueva York"],
+                        ["offHours", "Fuera"],
+                      ] as Array<[Session, string]>
+                    ).map(([session, label]) => {
+                      const sessions = strategy.timeFilter?.sessions ?? [];
+                      const active = sessions.includes(session);
+                      return (
+                        <button
+                          key={session}
+                          type="button"
+                          onClick={() =>
+                            updateTimeFilter(
+                              "sessions",
+                              active
+                                ? sessions.filter((item) => item !== session)
+                                : [...sessions, session],
+                            )
+                          }
+                          className={`rounded-full border px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] transition ${
+                            active
+                              ? "border-accent/40 bg-accent/10 text-accent"
+                              : "border-line text-muted hover:text-ink"
+                          }`}
+                        >
+                          {t(label)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -1877,6 +2137,7 @@ export function StrategyLab({
               hint={t("cuÃ¡ndo abrir")}
               group={strategy.entry.long}
               indicators={strategy.indicators}
+              timeframe={strategy.timeframe}
               onChange={(group) => setGroup("entry", "long", group)}
             />
             <ConditionEditor
@@ -1884,6 +2145,7 @@ export function StrategyLab({
               hint={t("cuÃ¡ndo abrir")}
               group={strategy.entry.short}
               indicators={strategy.indicators}
+              timeframe={strategy.timeframe}
               onChange={(group) => setGroup("entry", "short", group)}
             />
             <ConditionEditor
@@ -1891,6 +2153,7 @@ export function StrategyLab({
               hint={t("cuÃ¡ndo cerrar")}
               group={strategy.exit.long}
               indicators={strategy.indicators}
+              timeframe={strategy.timeframe}
               onChange={(group) => setGroup("exit", "long", group)}
             />
             <ConditionEditor
@@ -1898,6 +2161,7 @@ export function StrategyLab({
               hint={t("cuÃ¡ndo cerrar")}
               group={strategy.exit.short}
               indicators={strategy.indicators}
+              timeframe={strategy.timeframe}
               onChange={(group) => setGroup("exit", "short", group)}
             />
           </div>

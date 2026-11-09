@@ -171,8 +171,12 @@ export function monteCarlo(
   const rand = mulberry32(options.seed ?? 42);
 
   // Impacto de cada operación sobre el equity total, no sobre el nocional.
-  const returns = trades.map(
-    (trade) => (trade.pnlPct / 100) * (positionSizePct / 100),
+  // El motor ya rellena `returnPct` incluso con tamaño por riesgo; el cálculo
+  // antiguo queda como respaldo para operaciones importadas.
+  const returns = trades.map((trade) =>
+    trade.returnPct !== 0
+      ? trade.returnPct / 100
+      : (trade.pnlPct / 100) * (positionSizePct / 100),
   );
 
   const finals: number[] = [];

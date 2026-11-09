@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { EquityPoint } from "@/lib/backtest/types";
+import { diffStrategies, type StrategyChange } from "@/lib/strategy/diff";
 import type { Strategy } from "@/lib/strategy/schema";
 
 export interface RunSummary {
@@ -59,6 +60,8 @@ export interface VersionSummary {
   runCount: number;
   latestRun: RunSummary | null;
   tester: TesterJobSummary | null;
+  /** Cambios frente a la versión anterior, ya legibles para la interfaz. */
+  changes: StrategyChange[];
 }
 
 export interface StrategySummary {
@@ -179,6 +182,7 @@ export async function getStrategySummaries(
             runCount: latest._count.runs,
             latestRun: latest.runs[0] ?? null,
             tester: null,
+            changes: [],
           }
         : null,
     };
@@ -272,29 +276,37 @@ export async function getStrategyDetail(
 
   if (!row) return null;
 
-  const versions: VersionSummary[] = row.versions.map((version) => ({
-    id: version.id,
-    version: version.version,
-    createdAt: version.createdAt,
-    message: version.message,
-    createdBy: version.createdBy,
-    runCount: version._count.runs,
-    latestRun: version.runs[0] ?? null,
-    tester: version.testerJobs[0]
-      ? {
-          id: version.testerJobs[0].id,
-          status: version.testerJobs[0].status,
-          requestedAt: version.testerJobs[0].requestedAt,
-          startedAt: version.testerJobs[0].startedAt,
-          finishedAt: version.testerJobs[0].finishedAt,
-          lastError: version.testerJobs[0].lastError,
-          params:
-            (version.testerJobs[0].params as Record<string, unknown> | null) ??
-            {},
-          run: version.testerJobs[0].run,
-        }
-      : null,
-  }));
+  let previousDefinition: Strategy | null = null;
+  const versions: VersionSummary[] = row.versions.map((version) => {
+    const definition = version.definition as unknown as Strategy;
+    const changes = diffStrategies(previousDefinition, definition);
+    previousDefinition = definition;
+
+    return {
+      id: version.id,
+      version: version.version,
+      createdAt: version.createdAt,
+      message: version.message,
+      createdBy: version.createdBy,
+      runCount: version._count.runs,
+      latestRun: version.runs[0] ?? null,
+      changes,
+      tester: version.testerJobs[0]
+        ? {
+            id: version.testerJobs[0].id,
+            status: version.testerJobs[0].status,
+            requestedAt: version.testerJobs[0].requestedAt,
+            startedAt: version.testerJobs[0].startedAt,
+            finishedAt: version.testerJobs[0].finishedAt,
+            lastError: version.testerJobs[0].lastError,
+            params:
+              (version.testerJobs[0].params as Record<string, unknown> | null) ??
+              {},
+            run: version.testerJobs[0].run,
+          }
+        : null,
+    };
+  });
 
   const latest = versions.at(-1) ?? null;
   const latestDefinition = row.versions.at(-1)?.definition;

@@ -1,12 +1,21 @@
 import { detectPattern } from "@/lib/backtest/patterns";
 import type { Series } from "@/lib/backtest/indicators";
-import type { Candle } from "@/lib/market/types";
+import {
+  higherTimeframeIndex,
+  type HigherTimeframeMap,
+} from "@/lib/backtest/higher-timeframe";
+import type { Candle, Timeframe } from "@/lib/market/types";
 import type {
   Comparator,
   Condition,
   ConditionGroup,
   Operand,
 } from "@/lib/strategy/schema";
+
+export interface EvaluationContext {
+  higherTimeframes?: HigherTimeframeMap;
+  baseTimeframe: Timeframe;
+}
 
 /**
  * Evaluación de condiciones compartida por el backtest y la operación en vivo.
@@ -18,6 +27,7 @@ export function operandValue(
   candles: Candle[],
   indicators: Record<string, Series>,
   index: number,
+  context?: EvaluationContext,
 ): number | null {
   switch (operand.type) {
     case "price":
@@ -35,6 +45,23 @@ export function operandValue(
       return detectPattern(candles, index, operand.pattern, operand.bars)
         ? 1
         : 0;
+    case "higherTimeframe": {
+      if (!context) return null;
+      const higher = context.higherTimeframes?.[operand.timeframe];
+      if (!higher) return null;
+      const higherIndex = higherTimeframeIndex(
+        higher,
+        candles[index].time,
+        context.baseTimeframe,
+      );
+      if (higherIndex < 0) return null;
+
+      if (operand.source === "price") {
+        return higher.candles[higherIndex]?.[operand.field] ?? null;
+      }
+      if (!operand.indicatorId) return null;
+      return higher.indicators[operand.indicatorId]?.[higherIndex] ?? null;
+    }
   }
 }
 
@@ -58,11 +85,24 @@ export function evaluateCondition(
   candles: Candle[],
   indicators: Record<string, Series>,
   index: number,
+  context?: EvaluationContext,
 ): boolean {
   if (index < 1) return false;
 
-  const left = operandValue(condition.left, candles, indicators, index);
-  const right = operandValue(condition.right, candles, indicators, index);
+  const left = operandValue(
+    condition.left,
+    candles,
+    indicators,
+    index,
+    context,
+  );
+  const right = operandValue(
+    condition.right,
+    candles,
+    indicators,
+    index,
+    context,
+  );
   if (left === null || right === null) return false;
 
   if (condition.op === "crossAbove" || condition.op === "crossBelow") {
@@ -71,12 +111,14 @@ export function evaluateCondition(
       candles,
       indicators,
       index - 1,
+      context,
     );
     const previousRight = operandValue(
       condition.right,
       candles,
       indicators,
       index - 1,
+      context,
     );
     if (previousLeft === null || previousRight === null) return false;
 
@@ -93,11 +135,12 @@ export function evaluateGroup(
   candles: Candle[],
   indicators: Record<string, Series>,
   index: number,
+  context?: EvaluationContext,
 ): boolean {
   const results = group.conditions.map((node) =>
     "mode" in node
-      ? evaluateGroup(node, candles, indicators, index)
-      : evaluateCondition(node, candles, indicators, index),
+      ? evaluateGroup(node, candles, indicators, index, context)
+      : evaluateCondition(node, candles, indicators, index, context),
   );
 
   return group.mode === "all" ? results.every(Boolean) : results.some(Boolean);

@@ -106,6 +106,18 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               {t("Comparar ejecuciones")}
             </Link>
           )}
+          <Link
+            href={`/monitor?strategy=${strategy.id}`}
+            className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+          >
+            {t("Vigilar cada día")}
+          </Link>
+          <Link
+            href={`/diario?strategy=${strategy.id}`}
+            className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+          >
+            {t("Diario de operaciones")}
+          </Link>
           <StrategyTransferActions
             strategyId={strategy.id}
             versions={strategy.versions.map((version) => ({
@@ -197,6 +209,28 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                 <p className="border-b border-line/60 px-5 py-3 text-[12px] italic leading-[1.7] text-muted">
                   «{version.message}»
                 </p>
+              )}
+
+              {version.changes.length > 0 && (
+                <details className="border-b border-line/60 px-5 py-3">
+                  <summary className="cursor-pointer font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70 marker:content-none">
+                    {t("Cambios frente a la versión anterior")} ·{" "}
+                    {version.changes.length}
+                  </summary>
+                  <ul className="mt-2 max-h-64 space-y-1 overflow-auto pr-1">
+                    {version.changes.map((change) => (
+                      <li
+                        key={change.field}
+                        className="grid gap-0.5 text-[10.5px] leading-relaxed text-muted sm:grid-cols-[minmax(0,1fr)_auto]"
+                      >
+                        <span className="text-ink/80">{t(change.label)}</span>
+                        <span className="font-mono text-[9.5px] text-muted/70">
+                          {change.before} → {change.after}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
 
               <div className="px-5 py-3.5">

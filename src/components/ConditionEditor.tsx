@@ -7,6 +7,7 @@ import type {
   IndicatorSpec,
   Operand,
 } from "@/lib/strategy/schema";
+import { TIMEFRAME_MINUTES, type Timeframe } from "@/lib/market/types";
 import { FieldHelp } from "@/components/FieldHelp";
 import { indicatorLabel } from "@/lib/strategy/indicator-meta";
 import { HELP } from "@/lib/ui/help";
@@ -22,6 +23,7 @@ const COMPARATORS: Array<{ value: Comparator; label: string }> = [
 ];
 
 const PRICE_FIELDS = ["open", "high", "low", "close"] as const;
+const HIGHER_TIMEFRAMES: Timeframe[] = ["5m", "15m", "1h", "4h", "1d"];
 
 const PATTERNS: Array<{ value: string; label: string }> = [
   { value: "bullishEngulfing", label: "envolvente ↑" },
@@ -38,6 +40,7 @@ interface ConditionEditorProps {
   hint: string;
   group: ConditionGroup | null;
   indicators: IndicatorSpec[];
+  timeframe: Timeframe;
   onChange: (group: ConditionGroup | null) => void;
 }
 
@@ -46,6 +49,7 @@ export function ConditionEditor({
   hint,
   group,
   indicators,
+  timeframe,
   onChange,
 }: ConditionEditorProps) {
   const t = useT();
@@ -144,6 +148,7 @@ export function ConditionEditor({
                 <OperandEditor
                   value={condition.left}
                   indicators={indicators}
+                  timeframe={timeframe}
                   onChange={(left) =>
                     updateCondition(index, { ...condition, left })
                   }
@@ -172,6 +177,7 @@ export function ConditionEditor({
                 <OperandEditor
                   value={condition.right}
                   indicators={indicators}
+                  timeframe={timeframe}
                   onChange={(right) =>
                     updateCondition(index, { ...condition, right })
                   }
@@ -207,13 +213,18 @@ export function ConditionEditor({
 function OperandEditor({
   value,
   indicators,
+  timeframe,
   onChange,
 }: {
   value: Operand;
   indicators: IndicatorSpec[];
+  timeframe: Timeframe;
   onChange: (operand: Operand) => void;
 }) {
   const t = useT();
+  const higherOptions = HIGHER_TIMEFRAMES.filter(
+    (item) => TIMEFRAME_MINUTES[item] > TIMEFRAME_MINUTES[timeframe],
+  );
   const switchType = (type: Operand["type"]) => {
     if (type === "price") {
       onChange({ type: "price", field: "close" });
@@ -226,6 +237,14 @@ function OperandEditor({
       );
     } else if (type === "pattern") {
       onChange({ type: "pattern", pattern: "bullishEngulfing", bars: 20 });
+    } else if (type === "higherTimeframe") {
+      const next = higherOptions[0] ?? "1d";
+      onChange({
+        type: "higherTimeframe",
+        timeframe: next,
+        source: "price",
+        field: "close",
+      });
     } else {
       onChange({ type: "constant", value: 0 });
     }
@@ -241,6 +260,7 @@ function OperandEditor({
       >
         <option value="price">{t("precio")}</option>
         <option value="indicator">{t("ind.")}</option>
+        <option value="higherTimeframe">{t("otra tf")}</option>
         <option value="pattern">{t("patrón")}</option>
         <option value="constant">{t("valor")}</option>
       </select>
@@ -284,6 +304,98 @@ function OperandEditor({
             ))
           )}
         </select>
+      )}
+
+      {value.type === "higherTimeframe" && (
+        <>
+          <select
+            value={value.timeframe}
+            onChange={(event) =>
+              onChange({
+                ...value,
+                timeframe: event.target.value as Timeframe,
+              })
+            }
+            className="field-sm w-[64px] shrink-0"
+            aria-label={t("Temporalidad superior")}
+          >
+            {higherOptions.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+          <select
+            value={value.source}
+            onChange={(event) => {
+              const source =
+                event.target.value === "indicator" ? "indicator" : "price";
+              const first = indicators[0];
+              onChange(
+                source === "indicator" && first
+                  ? {
+                      type: "higherTimeframe",
+                      timeframe: value.timeframe,
+                      source: "indicator",
+                      indicatorId: first.id,
+                      field: "close",
+                    }
+                  : {
+                      type: "higherTimeframe",
+                      timeframe: value.timeframe,
+                      source: "price",
+                      field: "close",
+                    },
+              );
+            }}
+            className="field-sm w-[64px] shrink-0"
+            aria-label={t("Fuente de la temporalidad")}
+          >
+            <option value="price">{t("precio")}</option>
+            <option value="indicator">{t("ind.")}</option>
+          </select>
+          {value.source === "price" ? (
+            <select
+              value={value.field}
+              onChange={(event) =>
+                onChange({
+                  ...value,
+                  field: event.target.value as typeof PRICE_FIELDS[number],
+                })
+              }
+              className="field-sm min-w-0 flex-1"
+              aria-label={t("Campo de precio")}
+            >
+              {PRICE_FIELDS.map((field) => (
+                <option key={field} value={field}>
+                  {field}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select
+              value={value.indicatorId ?? ""}
+              onChange={(event) =>
+                onChange({
+                  ...value,
+                  indicatorId: event.target.value || undefined,
+                })
+              }
+              className="field-sm min-w-0 flex-1"
+              aria-label={t("Indicador")}
+            >
+              {indicators.length === 0 ? (
+                <option value="">{t("sin indicadores")}</option>
+              ) : (
+                indicators.map((indicator) => (
+                  <option key={indicator.id} value={indicator.id}>
+                    {indicatorLabel(indicator)}
+                  </option>
+                ))
+              )}
+            </select>
+          )}
+        </>
       )}
 
       {value.type === "pattern" && (

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { subscribeDashboard } from "@/lib/dashboard/client";
 import type { DashboardPosition } from "@/lib/dashboard/types";
-import { formatNumber, formatPrice } from "@/lib/format";
+import { formatDateTime, formatNumber, formatPrice } from "@/lib/format";
 import { useT } from "@/components/I18nProvider";
 
 export function PositionsTable({ magic }: { magic?: number } = {}) {
@@ -11,6 +11,7 @@ export function PositionsTable({ magic }: { magic?: number } = {}) {
   const [positions, setPositions] = useState<DashboardPosition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [offlineAt, setOfflineAt] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -20,9 +21,11 @@ export function PositionsTable({ magic }: { magic?: number } = {}) {
         if (cancelled) return;
         if (data) {
           setPositions(data.positions);
+          setOfflineAt(data.offline ? data.cachedAt ?? data.updatedAt : null);
           setError(null);
         } else if (nextError) {
           setError(t(nextError));
+          setOfflineAt(null);
         }
         setLoading(false);
       },
@@ -52,7 +55,7 @@ export function PositionsTable({ magic }: { magic?: number } = {}) {
     );
   }
 
-  if (error) {
+  if (error && positions.length === 0) {
     return (
       <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
         <header className="border-b border-line/70 px-4 py-3">
@@ -72,10 +75,21 @@ export function PositionsTable({ magic }: { magic?: number } = {}) {
           {t("Posiciones abiertas")}
         </h3>
         <span className="font-mono text-[10px] text-muted/60">
-          {positions.length}{" "}
-          {positions.length === 1 ? t("posición") : t("posiciones")}
+          {offlineAt
+            ? `${t("sin conexión")} · ${formatDateTime(new Date(offlineAt))}`
+            : `${positions.length} ${
+                positions.length === 1 ? t("posición") : t("posiciones")
+              }`}
         </span>
       </header>
+
+      {offlineAt && (
+        <p className="border-b border-line/60 bg-surface-2/40 px-4 py-2 text-[10.5px] leading-relaxed text-muted">
+          {t(
+            "Mostrando la última posición guardada en este dispositivo. Los precios pueden estar desactualizados.",
+          )}
+        </p>
+      )}
 
       {positions.length === 0 ? (
         <div className="p-8 text-center text-[13px] text-muted">

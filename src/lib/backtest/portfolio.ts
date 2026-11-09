@@ -1,9 +1,21 @@
-import { evaluateGroup } from "@/lib/backtest/evaluate";
+import {
+  evaluateGroup,
+  type EvaluationContext,
+} from "@/lib/backtest/evaluate";
+import { buildHigherTimeframeMap } from "@/lib/backtest/higher-timeframe";
 import {
   computeIndicatorMap,
   type Series,
 } from "@/lib/backtest/indicators";
 import { computeBenchmarkMetrics, computeMetrics } from "@/lib/backtest/metrics";
+import { positionNotional } from "@/lib/backtest/sizing";
+import {
+  baseCostRate,
+  costRateAt,
+  isTradingTime,
+  swapCost,
+  swapRateForSide,
+} from "@/lib/backtest/time";
 import type {
   BacktestMetrics,
   BenchmarkMetrics,
@@ -151,12 +163,14 @@ interface OpenPosition {
   targetPrice: number | null;
   bestPrice: number;
   equityAtEntry: number;
+  swapRatePct: number;
 }
 
 interface LegState {
   input: PortfolioLegInput;
   candles: Candle[];
   indicators: Record<string, Series>;
+  evaluationContext: EvaluationContext;
   timeToIndex: Map<number, number>;
   returns: Map<number, number>;
   returnTimes: number[];
@@ -177,8 +191,7 @@ interface LegState {
 }
 
 function costRate(strategy: Strategy): number {
-  const { spreadPct, commissionPct, slippagePct } = strategy.costs;
-  return (spreadPct + commissionPct + slippagePct) / 100;
+  return baseCostRate(strategy);
 }
 
 function mean(values: number[]): number {
@@ -440,6 +453,10 @@ export function runPortfolioBacktest(
       input: leg,
       candles: leg.candles,
       indicators: computeIndicatorMap(leg.candles, leg.strategy.indicators),
+      evaluationContext: {
+        baseTimeframe: leg.strategy.timeframe,
+        higherTimeframes: buildHigherTimeframeMap(leg.strategy, leg.candles),
+      },
       timeToIndex,
       returns,
       returnTimes: [...returns.keys()],
@@ -516,8 +533,15 @@ export function runPortfolioBacktest(
       position.side === "long"
         ? position.notional * (price / position.entryPrice - 1)
         : position.notional * (1 - price / position.entryPrice);
-    const exitCost = position.notional * state.rate;
-    const netPnl = grossPnl - exitCost;
+    const exitCost =
+      position.notional * costRateAt(state.input.strategy, exitTime);
+    const funding = swapCost(
+      position.notional,
+      state.candles[position.entryIndex].time,
+      exitTime,
+      position.swapRatePct,
+    );
+    const netPnl = grossPnl - exitCost - funding;
 
     realizedEquity += netPnl;
     grossNotional = Math.max(0, grossNotional - position.notional);
@@ -551,7 +575,7 @@ export function runPortfolioBacktest(
     state.trades += 1;
     state.realizedPnl += pnl;
     state.barsInMarket += trade.bars;
-    state.totalCosts += exitCost;
+    state.totalCosts += exitCost + funding;
     if (pnl > 0) {
       state.wins += 1;
       state.grossProfit += pnl;
@@ -609,7 +633,13 @@ export function runPortfolioBacktest(
         position.side === "long" ? strategy.exit.long : strategy.exit.short;
       const signalExit =
         exitGroup !== null &&
-        evaluateGroup(exitGroup, state.candles, state.indicators, index);
+        evaluateGroup(
+          exitGroup,
+          state.candles,
+          state.indicators,
+          index,
+          state.evaluationContext,
+        );
       const timeExit =
         strategy.risk.maxBarsInTrade !== null &&
         index - position.entryIndex >= strategy.risk.maxBarsInTrade;
@@ -634,7 +664,13 @@ export function runPortfolioBacktest(
       if (
         oppositeAllowed &&
         oppositeGroup !== null &&
-        evaluateGroup(oppositeGroup, state.candles, state.indicators, index)
+        evaluateGroup(
+          oppositeGroup,
+          state.candles,
+          state.indicators,
+          index,
+          state.evaluationContext,
+        )
       ) {
         closePosition(state, candle.close, index, "signal");
         position = null;
@@ -680,14 +716,29 @@ export function runPortfolioBacktest(
 
     const canLong = strategy.direction !== "short";
     const canShort = strategy.direction !== "long";
+    const canTradeTime = isTradingTime(strategy.timeFilter, candle.time);
     const longSignal =
       canLong &&
+      canTradeTime &&
       strategy.entry.long !== null &&
-      evaluateGroup(strategy.entry.long, state.candles, state.indicators, index);
+      evaluateGroup(
+        strategy.entry.long,
+        state.candles,
+        state.indicators,
+        index,
+        state.evaluationContext,
+      );
     const shortSignal =
       canShort &&
+      canTradeTime &&
       strategy.entry.short !== null &&
-      evaluateGroup(strategy.entry.short, state.candles, state.indicators, index);
+      evaluateGroup(
+        strategy.entry.short,
+        state.candles,
+        state.indicators,
+        index,
+        state.evaluationContext,
+      );
     const side: Side | null = longSignal
       ? "long"
       : shortSignal
@@ -721,10 +772,13 @@ export function runPortfolioBacktest(
       return;
     }
 
-    const baseNotional =
-      sizingEquity *
-      (strategy.risk.positionSizePct / 100) *
-      state.allocation;
+    const size = positionNotional({
+      equity: sizingEquity,
+      risk: strategy.risk,
+      entry: candle.close,
+      stopPrice: plan.stopPrice,
+    });
+    const baseNotional = size.notional * state.allocation;
     if (baseNotional < minNotional) {
       limits.blockedByExposure += 1;
       state.blocked += 1;
@@ -788,7 +842,8 @@ export function runPortfolioBacktest(
       return;
     }
 
-    const entryCost = notional * state.rate;
+    const entryCost =
+      notional * costRateAt(strategy, candle.time);
     const riskAmount = notional * stopDistance;
     realizedEquity -= entryCost;
     grossNotional += notional;
@@ -806,6 +861,7 @@ export function runPortfolioBacktest(
       targetPrice: plan.targetPrice,
       bestPrice: candle.close,
       equityAtEntry: sizingEquity,
+      swapRatePct: swapRateForSide(strategy.costs, side),
     };
     state.position = nextPosition;
     open.push(nextPosition);

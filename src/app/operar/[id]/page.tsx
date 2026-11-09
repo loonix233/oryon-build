@@ -88,6 +88,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           >
             {t("Calidad de ejecución")}
           </Link>
+          <Link
+            href={`/diario?deployment=${deployment.id}&symbol=${deployment.symbol}&strategy=${deployment.strategyId}`}
+            className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+          >
+            {t("Añadir al diario")}
+          </Link>
         </div>
       </header>
 

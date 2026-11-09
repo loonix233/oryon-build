@@ -30,6 +30,7 @@ export function isEventEnabled(
     runnerDown: boolean;
     signalExecuted: boolean;
     orderRejected: boolean;
+    monitorAlert?: boolean;
   },
   type: NotificationEventType,
 ): boolean {
@@ -46,6 +47,8 @@ export function isEventEnabled(
       return settings.signalExecuted;
     case "order_rejected":
       return settings.orderRejected;
+    case "monitor_alert":
+      return settings.monitorAlert !== false;
   }
 }
 
@@ -133,6 +136,7 @@ export async function updateNotificationSettings(
       runnerDown: boolean(input.runnerDown, current.runnerDown),
       signalExecuted: boolean(input.signalExecuted, current.signalExecuted),
       orderRejected: boolean(input.orderRejected, current.orderRejected),
+      monitorAlert: boolean(input.monitorAlert, current.monitorAlert),
     },
   });
 
@@ -154,6 +158,7 @@ export function publicSettings(row: {
   runnerDown: boolean;
   signalExecuted: boolean;
   orderRejected: boolean;
+  monitorAlert?: boolean;
 }): PublicNotificationSettings {
   return {
     emailEnabled: row.emailEnabled,
@@ -170,5 +175,6 @@ export function publicSettings(row: {
     runnerDown: row.runnerDown,
     signalExecuted: row.signalExecuted,
     orderRejected: row.orderRejected,
+    monitorAlert: row.monitorAlert !== false,
   };
 }

@@ -142,6 +142,30 @@ export function notifySignalExecuted(input: {
   });
 }
 
+export function notifyMonitorAlert(input: {
+  userId: string;
+  monitorId: string;
+  name: string;
+  title: string;
+  summary: string;
+  regime: string;
+}): void {
+  fireNotification(input.userId, {
+    type: "monitor_alert",
+    title: input.title,
+    body: `${input.name}: ${input.summary}${
+      input.regime ? `\nRégimen actual: ${input.regime}.` : ""
+    }`,
+    severity: "warning",
+    url: `/monitor/${input.monitorId}`,
+    data: {
+      monitorId: input.monitorId,
+      name: input.name,
+      regime: input.regime,
+    },
+  });
+}
+
 export function notifySignalRejected(input: {
   userId: string;
   chatTitle: string;

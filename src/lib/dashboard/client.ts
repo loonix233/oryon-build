@@ -19,11 +19,39 @@ interface SubscribeOptions {
   intervalMs?: number;
 }
 
+const CACHE_KEY = "oryon-dashboard-cache-v1";
+
 const listeners = new Set<DashboardListener>();
 let snapshot: DashboardSnapshot | null = null;
 let lastError: string | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 let inFlight = false;
+
+function readCache(): DashboardSnapshot | null {
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DashboardSnapshot>;
+    if (
+      !Array.isArray(parsed.positions) ||
+      !parsed.summary ||
+      typeof parsed.updatedAt !== "number"
+    ) {
+      return null;
+    }
+    return parsed as DashboardSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(value: DashboardSnapshot): void {
+  try {
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(value));
+  } catch {
+    // Sin localStorage la app sigue funcionando, solo pierde el modo offline.
+  }
+}
 const options: Required<SubscribeOptions> = {
   magic: 0,
   dailyLossLimitPct: 3,
@@ -68,12 +96,21 @@ async function poll() {
   inFlight = true;
   try {
     snapshot = await fetchSnapshot();
+    writeCache(snapshot);
     lastError = null;
   } catch (error) {
     lastError =
       error instanceof Error
         ? error.message
         : "No se pudo conectar con MetaTrader 5.";
+    const cached = readCache();
+    if (cached) {
+      snapshot = {
+        ...cached,
+        offline: true,
+        cachedAt: cached.updatedAt,
+      };
+    }
   } finally {
     inFlight = false;
     notify();

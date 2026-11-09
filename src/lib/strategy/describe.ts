@@ -49,6 +49,18 @@ export function operandLabel(
         ? `${label} (${operand.bars})`
         : label;
     }
+    case "higherTimeframe": {
+      const prefix = `${operand.timeframe}`;
+      if (operand.source === "price") {
+        return `${prefix} precio (${operand.field})`;
+      }
+      const indicator = indicators.find(
+        (item) => item.id === operand.indicatorId,
+      );
+      return `${prefix} ${
+        indicator ? indicatorLabel(indicator) : operand.indicatorId ?? "indicador"
+      }`;
+    }
   }
 }
 

@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
 import { PreferencesPanel } from "@/components/PreferencesPanel";
+import { PwaInstallCard } from "@/components/PwaInstallCard";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -79,6 +80,8 @@ export default async function CuentaPage({
         <Suspense fallback={<Banner />}>
           <VerificationNotice searchParams={searchParams} />
         </Suspense>
+
+        <PwaInstallCard />
 
         <PreferencesPanel />
 

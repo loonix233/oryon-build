@@ -6,7 +6,8 @@ export type NotificationEventType =
   | "daily_loss"
   | "runner_down"
   | "signal_executed"
-  | "order_rejected";
+  | "order_rejected"
+  | "monitor_alert";
 
 export type NotificationChannel = "email" | "telegram" | "webhook" | "push";
 
@@ -51,6 +52,7 @@ export interface NotificationSettingsInput {
   runnerDown?: boolean;
   signalExecuted?: boolean;
   orderRejected?: boolean;
+  monitorAlert?: boolean;
 }
 
 export interface PublicNotificationSettings {
@@ -68,6 +70,7 @@ export interface PublicNotificationSettings {
   runnerDown: boolean;
   signalExecuted: boolean;
   orderRejected: boolean;
+  monitorAlert: boolean;
 }
 
 export interface NotificationChannelMeta {

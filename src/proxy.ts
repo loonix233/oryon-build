@@ -77,6 +77,7 @@ const PUBLIC_API = new Set([
   "/api/backtest",
   "/api/demo",
   "/api/og",
+  "/api/monitors/run",
   "/api/status",
   "/api/waitlist",
   "/api/billing/webhook",
@@ -91,7 +92,8 @@ const PUBLIC_API = new Set([
  * autorizan dentro del Route Handler: lecturas públicas y IA con sesión o
  * `ORYON_OFFICE_TOKEN`. Así el proxy no la corta antes de tiempo.
  */
-const PUBLIC_API_PREFIXES = ["/api/office/", "/api/shares/"];
+const PUBLIC_API_PREFIXES = [
+  "/api/integrations/tradingview/","/api/office/", "/api/shares/"];
 
 export function proxy(request: NextRequest) {
   return withSecurityHeaders(request, routeRequest(request));

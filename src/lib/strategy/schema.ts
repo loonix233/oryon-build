@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Market, Timeframe } from "@/lib/market/types";
+import { TIMEFRAME_MINUTES, type Market, type Timeframe } from "@/lib/market/types";
 
 /**
  * Modelo de estrategia de Oryon.
@@ -13,6 +13,17 @@ export const SCHEMA_VERSION = 1 as const;
 
 export const timeframeSchema = z.enum(["1m", "5m", "15m", "1h", "4h", "1d"]);
 export const marketSchema = z.enum(["forex", "crypto"]);
+
+/** Sesiones de mercado usadas por el filtro horario y el spread variable. */
+export const sessionSchema = z.enum([
+  "asia",
+  "london",
+  "overlap",
+  "newYork",
+  "offHours",
+]);
+
+export type Session = z.infer<typeof sessionSchema>;
 
 /**
  * Catálogo de indicadores. La lista es la fuente de verdad para el esquema, el
@@ -134,6 +145,17 @@ export const operandSchema = z.discriminatedUnion("type", [
     /** Velas para las rupturas de máximo/mínimo. */
     bars: z.number().int().min(2).max(200).default(20),
   }),
+  /**
+   * Condición de otra temporalidad. Se evalúa con la última vela cerrada de
+   * esa temporalidad, agregando las velas base para no mirar el futuro.
+   */
+  z.object({
+    type: z.literal("higherTimeframe"),
+    timeframe: timeframeSchema,
+    source: z.enum(["price", "indicator"]).default("price"),
+    field: z.enum(["open", "high", "low", "close"]).default("close"),
+    indicatorId: z.string().min(1).max(32).optional(),
+  }),
 ]);
 
 export const comparatorSchema = z.enum([
@@ -178,9 +200,21 @@ export const exitModeSchema = z.enum(["percent", "atr", "swing", "none"]);
 /** Cómo se arrastra el stop a medida que el precio avanza. */
 export const trailingModeSchema = z.enum(["none", "percent", "atr"]);
 
+export const sizingModeSchema = z.enum(["equityPct", "riskPct"]);
+
 export const riskSchema = z.object({
-  /** % del equity asignado a cada operación. */
+  /** % del equity asignado a cada operación (modo equityPct o respaldo). */
   positionSizePct: z.number().min(0.1).max(100).default(100),
+
+  /**
+   * equityPct: tamaño = % del equity.
+   * riskPct: tamaño calculado desde la distancia real al stop.
+   */
+  sizingMode: sizingModeSchema.optional(),
+  /** % del equity que se arriesga por operación en modo riskPct. */
+  riskPerTradePct: z.number().min(0.01).max(50).optional(),
+  /** Apalancamiento máximo permitido en modo riskPct. */
+  maxLeverage: z.number().min(1).max(50).optional(),
   /** Stop loss en % del precio de entrada. `null` lo desactiva. */
   stopLossPct: z.number().min(0).max(100).nullable().default(2),
   /** Take profit en % del precio de entrada. `null` lo desactiva. */
@@ -228,6 +262,14 @@ export const riskSchema = z.object({
   breakevenOffsetPct: z.number().min(0).max(5).default(0.05),
 });
 
+export const sessionSpreadSchema = z.object({
+  asia: z.number().min(0.1).max(10).optional(),
+  london: z.number().min(0.1).max(10).optional(),
+  overlap: z.number().min(0.1).max(10).optional(),
+  newYork: z.number().min(0.1).max(10).optional(),
+  offHours: z.number().min(0.1).max(10).optional(),
+});
+
 export const costsSchema = z.object({
   /** Spread en % aplicado al entrar y al salir. */
   spreadPct: z.number().min(0).max(5).default(0.01),
@@ -235,6 +277,28 @@ export const costsSchema = z.object({
   commissionPct: z.number().min(0).max(5).default(0.02),
   /** Deslizamiento en % del precio, por lado. */
   slippagePct: z.number().min(0).max(5).default(0.01),
+  /**
+   * Multiplicadores del spread por sesión. 1 = spread base. Permite modelar
+   * el ensanchamiento de Asia o el cierre de Nueva York sin inventar precios.
+   */
+  spreadBySession: sessionSpreadSchema.optional(),
+  /** Swap/funding diario en % del notional. Negativo = abono. */
+  swapLongPctPerDay: z.number().min(-10).max(10).optional(),
+  swapShortPctPerDay: z.number().min(-10).max(10).optional(),
+});
+
+export const timeFilterSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** Días ISO permitidos: 1 = lunes … 7 = domingo. */
+  days: z
+    .array(z.number().int().min(1).max(7))
+    .max(7)
+    .default([1, 2, 3, 4, 5]),
+  /** Ventana UTC; si start > end, cruza la medianoche. */
+  startHourUtc: z.number().int().min(0).max(23).default(0),
+  endHourUtc: z.number().int().min(0).max(23).default(23),
+  /** Si hay sesiones, además de la ventana horaria debe coincidir una. */
+  sessions: z.array(sessionSchema).max(5).default([]),
 });
 
 export const strategySchema = z.object({
@@ -258,6 +322,8 @@ export const strategySchema = z.object({
   }),
   risk: riskSchema,
   costs: costsSchema,
+  /** Filtro de horario para abrir operaciones (las salidas siempre se permiten). */
+  timeFilter: timeFilterSchema.optional(),
 });
 
 export type IndicatorKind = (typeof indicatorKinds)[number];
@@ -269,6 +335,9 @@ export type MarketSymbol = { market: Market; timeframe: Timeframe };
 /** Valores por defecto del riesgo; el editor y los ejemplos parten de aquí. */
 export const DEFAULT_RISK: Strategy["risk"] = {
   positionSizePct: 100,
+  sizingMode: "equityPct",
+  riskPerTradePct: 1,
+  maxLeverage: 1,
   stopLossPct: 2,
   takeProfitPct: 4,
   maxBarsInTrade: null,
@@ -295,6 +364,29 @@ export const DEFAULT_RISK: Strategy["risk"] = {
   breakevenEnabled: false,
   breakevenTriggerPct: 1,
   breakevenOffsetPct: 0.05,
+};
+
+export const DEFAULT_COSTS: Strategy["costs"] = {
+  spreadPct: 0.01,
+  commissionPct: 0.02,
+  slippagePct: 0.01,
+  spreadBySession: {
+    asia: 1,
+    london: 1,
+    overlap: 1,
+    newYork: 1,
+    offHours: 1,
+  },
+  swapLongPctPerDay: 0,
+  swapShortPctPerDay: 0,
+};
+
+export const DEFAULT_TIME_FILTER: NonNullable<Strategy["timeFilter"]> = {
+  enabled: false,
+  days: [1, 2, 3, 4, 5],
+  startHourUtc: 0,
+  endHourUtc: 23,
+  sessions: [],
 };
 
 /**
@@ -343,6 +435,24 @@ export function validateStrategy(
           errors.push(
             `${label}: referencia a indicador inexistente "${operand.indicatorId}"`,
           );
+        }
+        if (operand.type === "higherTimeframe") {
+          if (
+            TIMEFRAME_MINUTES[operand.timeframe] <=
+            TIMEFRAME_MINUTES[strategy.timeframe]
+          ) {
+            errors.push(
+              `${label}: la temporalidad ${operand.timeframe} debe ser mayor que ${strategy.timeframe}`,
+            );
+          }
+          if (
+            operand.source === "indicator" &&
+            (!operand.indicatorId || !ids.has(operand.indicatorId))
+          ) {
+            errors.push(
+              `${label}: condición multi-temporalidad sin indicador válido`,
+            );
+          }
         }
       }
     });

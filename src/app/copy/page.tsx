@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Prisma } from "@prisma/client";
 import { Nav } from "@/components/Nav";
+import { CopyRiskPanel } from "@/components/CopyRiskPanel";
 import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
 import { FieldHelp } from "@/components/FieldHelp";
@@ -22,6 +23,7 @@ import {
 } from "@/lib/copy/score";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { bridgeAccount, type BridgeAccount, type BridgePosition } from "@/lib/live/bridge";
+import { getCopyRiskSummary } from "@/lib/copy/risk";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -220,7 +222,7 @@ async function CopyContent({
     return text ? `/copy?${text}` : "/copy";
   }
 
-  const [signals, total, candidates, matched, follows, bridge] =
+  const [signals, total, candidates, matched, follows, bridge, copyRisk] =
     await Promise.all([
       prisma.copySignal.findMany({
         where,
@@ -237,6 +239,7 @@ async function CopyContent({
         take: 6,
       }),
       loadBridge(),
+      getCopyRiskSummary(user.id),
     ]);
 
   const watched = new Set(follows.map((follow) => follow.signalId));
@@ -306,6 +309,8 @@ async function CopyContent({
           )}
         </article>
       </section>
+
+      <CopyRiskPanel initial={copyRisk} />
 
       <section className="mt-6 rounded-xl border border-accent/25 bg-accent/[0.035] px-5 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

@@ -10,6 +10,9 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/api/",
           "/dashboard",
+          "/monitor",
+          "/diario",
+          "/integraciones",
           "/operador",
           "/operar",
           "/copy",

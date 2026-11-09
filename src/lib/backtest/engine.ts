@@ -1,8 +1,19 @@
 import type { Candle } from "@/lib/market/types";
 import type { Strategy } from "@/lib/strategy/schema";
-import { evaluateGroup } from "@/lib/backtest/evaluate";
+import {
+  evaluateGroup,
+  type EvaluationContext,
+} from "@/lib/backtest/evaluate";
+import { buildHigherTimeframeMap } from "@/lib/backtest/higher-timeframe";
 import { computeIndicatorMap } from "@/lib/backtest/indicators";
 import { computeBenchmarkMetrics, computeMetrics } from "@/lib/backtest/metrics";
+import { positionNotional } from "@/lib/backtest/sizing";
+import {
+  costRateAt,
+  isTradingTime,
+  swapCost,
+  swapRateForSide,
+} from "@/lib/backtest/time";
 import {
   atrAt,
   buildExitPlan,
@@ -28,31 +39,32 @@ interface OpenPosition {
   /** Mejor cierre desde la entrada; alimenta breakeven y trailing. */
   bestPrice: number;
   entryCost: number;
+  /** Equity antes de pagar la entrada; base del retorno de la operación. */
+  equityAtEntry: number;
+  /** Swap/funding diario aplicable a este lado, en % del notional. */
+  swapRatePct: number;
 }
 
 const DEFAULT_INITIAL_EQUITY = 10_000;
 
-function costRate(strategy: Strategy): number {
-  const { spreadPct, commissionPct, slippagePct } = strategy.costs;
-  return (spreadPct + commissionPct + slippagePct) / 100;
-}
-
 /**
  * Compra en el primer cierre y vende en el último, con los mismos costes de
- * ida y vuelta. Es la referencia honesta para saber si la estrategia aporta
- * algo o solo cabalga el mercado.
+ * ida y vuelta y el funding del lado largo. Es la referencia honesta para
+ * saber si la estrategia aporta algo o solo cabalga el mercado.
  */
 function buildBuyHoldCurve(
+  strategy: Strategy,
   candles: Candle[],
   initialEquity: number,
-  rate: number,
 ): { curve: EquityPoint[]; finalEquity: number } {
   if (candles.length === 0) {
     return { curve: [], finalEquity: initialEquity };
   }
 
   const entry = candles[0].close;
-  const invested = initialEquity * (1 - rate);
+  const entryRate = costRateAt(strategy, candles[0].time);
+  const exitRate = costRateAt(strategy, candles[candles.length - 1].time);
+  const invested = initialEquity * (1 - entryRate);
   let peak = invested;
   const curve: EquityPoint[] = [];
 
@@ -67,7 +79,14 @@ function buildBuyHoldCurve(
     });
   }
 
-  const finalEquity = (curve[curve.length - 1]?.equity ?? invested) * (1 - rate);
+  const funding = swapCost(
+    invested,
+    candles[0].time,
+    candles[candles.length - 1].time,
+    swapRateForSide(strategy.costs, "long"),
+  );
+  const finalEquity =
+    (curve[curve.length - 1]?.equity ?? invested) * (1 - exitRate) - funding;
   const last = curve[curve.length - 1];
   if (last) {
     last.equity = finalEquity;
@@ -103,12 +122,16 @@ export function runBacktest(
   }
 
   const indicators = computeIndicatorMap(candles, strategy.indicators);
-  const rate = costRate(strategy);
+  const evaluationContext: EvaluationContext = {
+    baseTimeframe: strategy.timeframe,
+    higherTimeframes: buildHigherTimeframeMap(strategy, candles),
+  };
 
   let equity = initialEquity;
   let position: OpenPosition | null = null;
   let peakEquity = initialEquity;
   let totalCosts = 0;
+  let warnedRiskFallback = false;
 
   const trades: Trade[] = [];
   const equityCurve: EquityPoint[] = [];
@@ -125,11 +148,18 @@ export function runBacktest(
         ? position.notional * (price / position.entryPrice - 1)
         : position.notional * (1 - price / position.entryPrice);
 
-    const exitCost = position.notional * rate;
-    const netPnl = grossPnl - exitCost;
+    const exitCost = position.notional * costRateAt(strategy, candles[index].time);
+    const funding = swapCost(
+      position.notional,
+      candles[position.entryIndex].time,
+      candles[index].time,
+      position.swapRatePct,
+    );
+    const netPnl = grossPnl - exitCost - funding;
+    const pnl = netPnl - position.entryCost;
 
     equity += netPnl;
-    totalCosts += position.entryCost + exitCost;
+    totalCosts += position.entryCost + exitCost + funding;
 
     trades.push({
       side: position.side,
@@ -140,12 +170,12 @@ export function runBacktest(
       entryPrice: position.entryPrice,
       exitPrice: price,
       notional: position.notional,
-      pnl: netPnl - position.entryCost,
-      pnlPct:
-        position.notional > 0
-          ? ((netPnl - position.entryCost) / position.notional) * 100
+      pnl,
+      pnlPct: position.notional > 0 ? (pnl / position.notional) * 100 : 0,
+      returnPct:
+        position.equityAtEntry > 0
+          ? (pnl / position.equityAtEntry) * 100
           : 0,
-      returnPct: 0,
       bars: index - position.entryIndex,
       exitReason: reason,
     });
@@ -197,7 +227,7 @@ export function runBacktest(
 
       const signalExit =
         exitGroup !== null &&
-        evaluateGroup(exitGroup, candles, indicators, i);
+        evaluateGroup(exitGroup, candles, indicators, i, evaluationContext);
 
       const timeExit =
         strategy.risk.maxBarsInTrade !== null &&
@@ -220,7 +250,7 @@ export function runBacktest(
       if (
         oppositeAllowed &&
         oppositeGroup !== null &&
-        evaluateGroup(oppositeGroup, candles, indicators, i)
+        evaluateGroup(oppositeGroup, candles, indicators, i, evaluationContext)
       ) {
         closePosition(i, candle.close, "signal");
       }
@@ -269,15 +299,31 @@ export function runBacktest(
       const canLong = strategy.direction !== "short";
       const canShort = strategy.direction !== "long";
 
+      const canTradeTime = isTradingTime(strategy.timeFilter, candle.time);
+
       const longSignal =
         canLong &&
+        canTradeTime &&
         strategy.entry.long !== null &&
-        evaluateGroup(strategy.entry.long, candles, indicators, i);
+        evaluateGroup(
+          strategy.entry.long,
+          candles,
+          indicators,
+          i,
+          evaluationContext,
+        );
 
       const shortSignal =
         canShort &&
+        canTradeTime &&
         strategy.entry.short !== null &&
-        evaluateGroup(strategy.entry.short, candles, indicators, i);
+        evaluateGroup(
+          strategy.entry.short,
+          candles,
+          indicators,
+          i,
+          evaluationContext,
+        );
 
       const side: Side | null = longSignal
         ? "long"
@@ -286,10 +332,6 @@ export function runBacktest(
           : null;
 
       if (side) {
-        const notional = equity * (strategy.risk.positionSizePct / 100);
-        const entryCost = notional * rate;
-        equity -= entryCost;
-
         const plan = buildExitPlan({
           risk: strategy.risk,
           side,
@@ -298,16 +340,38 @@ export function runBacktest(
           index: i,
         });
 
-        position = {
-          side,
-          entryIndex: i,
-          entryPrice: candle.close,
-          notional,
-          entryCost,
+        const size = positionNotional({
+          equity,
+          risk: strategy.risk,
+          entry: candle.close,
           stopPrice: plan.stopPrice,
-          targetPrice: plan.targetPrice,
-          bestPrice: candle.close,
-        };
+        });
+        if (size.fellBackToEquity && !warnedRiskFallback) {
+          warnedRiskFallback = true;
+          warnings.push(
+            "El tamaño por riesgo no encontró un stop válido: se usó el % fijo del equity.",
+          );
+        }
+
+        const notional = size.notional;
+        if (notional > 0) {
+          const entryCost = notional * costRateAt(strategy, candle.time);
+          const equityAtEntry = equity;
+          equity -= entryCost;
+
+          position = {
+            side,
+            entryIndex: i,
+            entryPrice: candle.close,
+            notional,
+            entryCost,
+            equityAtEntry,
+            swapRatePct: swapRateForSide(strategy.costs, side),
+            stopPrice: plan.stopPrice,
+            targetPrice: plan.targetPrice,
+            bestPrice: candle.close,
+          };
+        }
       }
     }
 
@@ -336,11 +400,6 @@ export function runBacktest(
     if (last) last.equity = equity;
   }
 
-  // El retorno de cada operación se expresa sobre el equity en el momento de entrar.
-  for (const trade of trades) {
-    trade.returnPct = trade.pnlPct * (strategy.risk.positionSizePct / 100);
-  }
-
   const metrics = computeMetrics({
     trades,
     equityCurve,
@@ -354,7 +413,7 @@ export function runBacktest(
     trialVariance: options.trialVariance,
   });
 
-  const buyHold = buildBuyHoldCurve(candles, initialEquity, rate);
+  const buyHold = buildBuyHoldCurve(strategy, candles, initialEquity);
   const benchmark = computeBenchmarkMetrics({
     equityCurve: buyHold.curve,
     initialEquity,

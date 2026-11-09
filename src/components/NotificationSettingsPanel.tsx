@@ -20,6 +20,7 @@ interface Settings {
   runnerDown: boolean;
   signalExecuted: boolean;
   orderRejected: boolean;
+  monitorAlert: boolean;
 }
 
 interface View {
@@ -40,7 +41,8 @@ type ToggleKey =
   | "dailyLoss"
   | "runnerDown"
   | "signalExecuted"
-  | "orderRejected";
+  | "orderRejected"
+  | "monitorAlert";
 
 const EVENTS: Array<{ key: ToggleKey; label: string; hint: string }> = [
   {
@@ -72,6 +74,11 @@ const EVENTS: Array<{ key: ToggleKey; label: string; hint: string }> = [
     key: "orderRejected",
     label: "Orden rechazada",
     hint: "Si el bróker rechaza una orden o un cierre.",
+  },
+  {
+    key: "monitorAlert",
+    label: "Monitor de estrategia",
+    hint: "Si una comprobación programada detecta un cambio de régimen o un umbral.",
   },
 ];
 

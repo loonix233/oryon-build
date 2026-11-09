@@ -53,4 +53,8 @@ export interface DashboardSnapshot {
   positions: DashboardPosition[];
   summary: PnLSummary;
   updatedAt: number;
+  /** true cuando la instantánea viene de la caché local, sin red. */
+  offline?: boolean;
+  /** Momento en que se guardó la última instantánea online. */
+  cachedAt?: number;
 }

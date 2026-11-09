@@ -39,10 +39,18 @@ const STRATEGY_EXAMPLE = `{
     "short": null
   },
   "exit": { "long": null, "short": null },
-  "risk": { "positionSizePct": 10, "stopLossMode": "atr",
-            "stopLossAtrMultiple": 2.5, "takeProfitMode": "atr",
-            "takeProfitAtrMultiple": 4 },
-  "costs": { "spreadPct": 0.01, "commissionPct": 0.02, "slippagePct": 0.01 }
+  "risk": { "positionSizePct": 10, "sizingMode": "riskPct",
+            "riskPerTradePct": 1, "maxLeverage": 1,
+            "stopLossMode": "atr", "stopLossAtrMultiple": 2.5,
+            "takeProfitMode": "atr", "takeProfitAtrMultiple": 4 },
+  "costs": { "spreadPct": 0.01, "commissionPct": 0.02, "slippagePct": 0.01,
+             "swapLongPctPerDay": 0.005, "swapShortPctPerDay": 0.005,
+             "spreadBySession": { "asia": 1.4, "london": 1,
+                                  "overlap": 0.9, "newYork": 1.1,
+                                  "offHours": 1.6 } },
+  "timeFilter": { "enabled": true, "days": [1,2,3,4,5],
+                  "startHourUtc": 7, "endHourUtc": 20,
+                  "sessions": ["london", "overlap", "newYork"] }
 }`;
 
 const CURL_BACKTEST = `curl -X POST https://tu-dominio/api/backtest \\
@@ -166,6 +174,76 @@ export default async function DocsPage() {
             )}
           </p>
           <Code>{CURL_DEMO}</Code>
+        </Block>
+
+        <Block title={t("Realismo del backtest")}>
+          <ul>
+            <li>
+              {t(
+                "`costs.spreadBySession` multiplica el spread según la sesión UTC. `swapLongPctPerDay` y `swapShortPctPerDay` prorratean swap/funding por el tiempo en mercado.",
+              )}
+            </li>
+            <li>
+              {t(
+                "`timeFilter` bloquea entradas fuera de días, horas o sesiones. Las salidas por stop, objetivo, señal o tiempo siempre se permiten.",
+              )}
+            </li>
+            <li>
+              {t(
+                "Las condiciones `higherTimeframe` usan la última vela cerrada de una temporalidad superior; se agregan las velas base y no se mira el futuro.",
+              )}
+            </li>
+            <li>
+              {t(
+                "`risk.sizingMode: \"riskPct\"` calcula el notional desde la distancia real al stop. `maxLeverage` limita el tamaño; si no hay stop, se usa el % fijo como respaldo.",
+              )}
+            </li>
+          </ul>
+        </Block>
+
+        <Block title={t("Monitor y diario")}>
+          <ul>
+            <li>
+              {t(
+                "POST /api/monitors crea una vigilancia diaria o semanal. POST /api/monitors/[id]/run la ejecuta ahora. El cron llama a /api/monitors/run con el secreto del servidor.",
+              )}
+            </li>
+            <li>
+              {t(
+                "Cada ejecución guarda régimen, métricas y avisos. Si cambia el régimen o se cruza un umbral, se envía un aviso `monitor_alert`.",
+              )}
+            </li>
+            <li>
+              {t(
+                "POST /api/journal guarda notas, etiquetas, captura y lección. PATCH/DELETE /api/journal/[id] edita o borra. Las capturas se validan y nunca se sirven desde disco.",
+              )}
+            </li>
+            <li>
+              {t(
+                "El historial de versiones calcula los cambios frente a la versión anterior; no sobrescribe definiciones antiguas.",
+              )}
+            </li>
+          </ul>
+        </Block>
+
+        <Block title={t("Integraciones")}>
+          <ul>
+            <li>
+              {t(
+                "TradingView: POST /api/integrations/tradingview/[token] acepta JSON o texto y guarda una señal. El token solo se muestra al crear la conexión.",
+              )}
+            </li>
+            <li>
+              {t(
+                "Binance y Bybit se conectan en modo de solo lectura para probar credenciales y consultar la cuenta. La ejecución sigue reservada a MT5.",
+              )}
+            </li>
+            <li>
+              {t(
+                "cTrader guarda la configuración OAuth; el flujo completo queda pendiente de una fase posterior.",
+              )}
+            </li>
+          </ul>
         </Block>
 
         <Block title={t("Cartera y optimización")}>

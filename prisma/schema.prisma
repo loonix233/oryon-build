@@ -59,6 +59,10 @@ model User {
   executionSamples    ExecutionSample[]
   subscription        Subscription?
   usageEvents         UsageEvent[]
+  strategyMonitors    StrategyMonitor[]
+  journalEntries      TradeJournalEntry[]
+  copyRiskSetting     CopyRiskSetting?
+  integrations        Integration[]
 
   @@index([pairingCodeHash])
 }
@@ -102,6 +106,8 @@ model Strategy {
   updatedAt   DateTime          @updatedAt
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   versions    StrategyVersion[]
+  monitors    StrategyMonitor[]
+  journalEntries TradeJournalEntry[]
 
   @@index([userId, updatedAt])
 }
@@ -122,6 +128,8 @@ model StrategyVersion {
   aiProposals AiProposal[]
   testerJobs  TesterJob[]
   share       StrategyShare?
+  monitors    StrategyMonitor[]
+  journalEntries TradeJournalEntry[]
 
   @@unique([strategyId, version])
   @@index([strategyId, createdAt])
@@ -301,6 +309,7 @@ model Deployment {
   events          DeploymentEvent[]
   orders          LiveOrder[]
   snapshots       LiveSnapshot[]
+  journalEntries  TradeJournalEntry[]
 
   @@index([userId, status])
   @@index([userId, botName])
@@ -341,6 +350,7 @@ model LiveOrder {
   openedAt      DateTime   @default(now())
   closedAt      DateTime?
   deployment    Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+  journalEntries TradeJournalEntry[]
 
   @@index([deploymentId, openedAt])
   @@index([deploymentId, status])
@@ -727,6 +737,7 @@ model NotificationSetting {
   runnerDown      Boolean  @default(true)
   signalExecuted  Boolean  @default(true)
   orderRejected   Boolean  @default(true)
+  monitorAlert    Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -795,6 +806,166 @@ model WaitlistEntry {
 
   @@unique([email, plan])
   @@index([plan, createdAt])
+}
+
+/// Vigilancia programada de una estrategia. Cada ejecución guarda una foto del
+/// régimen de mercado y de las métricas para avisar cuando algo cambia.
+model StrategyMonitor {
+  id                  String    @id @default(cuid())
+  userId              String
+  strategyId          String
+  versionId           String
+  /// Nombre visible; vacío = nombre de la estrategia.
+  name                String    @default("")
+  enabled             Boolean   @default(true)
+  /// daily | weekly
+  frequency           String    @default("daily")
+  /// Hora UTC (0-23) a la que se ejecuta.
+  hourUtc             Int       @default(7)
+  /// Día ISO para frequency=weekly (1 = lunes, 7 = domingo).
+  weekday             Int       @default(1)
+  /// real | synthetic
+  dataSource          String    @default("real")
+  bars                Int       @default(1500)
+  alertOnRegimeChange Boolean   @default(true)
+  /// 0 = sin umbral.
+  maxDrawdownPct      Float     @default(0)
+  /// null = sin umbral.
+  minNetProfitPct     Float?
+  /// null = sin umbral.
+  minWinRatePct       Float?
+  lastRunAt           DateTime?
+  nextRunAt           DateTime?
+  /// pending | ok | alert | error
+  lastStatus          String    @default("pending")
+  lastMessage         String    @default("")
+  lastRegime          String    @default("")
+  lastMetrics         Json?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  strategy            Strategy  @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  version             StrategyVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  runs                StrategyMonitorRun[]
+
+  @@index([userId, enabled, nextRunAt])
+  @@index([strategyId, createdAt])
+}
+
+/// Resultado de una comprobación programada con el régimen detectado.
+model StrategyMonitorRun {
+  id             String    @id @default(cuid())
+  monitorId      String
+  /// ok | alert | error
+  status         String    @default("ok")
+  regime         String    @default("")
+  previousRegime String    @default("")
+  regimeChanged  Boolean   @default(false)
+  title          String    @default("")
+  summary        String    @default("")
+  metrics        Json?
+  warnings       Json?
+  dataSource     String    @default("")
+  provider       String    @default("")
+  bars           Int       @default(0)
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+  monitor        StrategyMonitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, startedAt])
+}
+
+/// Diario de operaciones. Puede nacer de una orden real o ser una entrada
+/// manual; guarda notas, etiquetas, captura y la lección aprendida.
+model TradeJournalEntry {
+  id            String    @id @default(cuid())
+  userId        String
+  deploymentId  String?
+  orderId       String?
+  strategyId    String?
+  versionId     String?
+  symbol        String    @default("")
+  /// long | short | ""
+  side          String    @default("")
+  setup         String    @default("")
+  /// Etiquetas separadas por comas, normalizadas.
+  tags          String    @default("")
+  notes         String    @default("")
+  lesson        String    @default("")
+  /// URL http(s) o data:image/... limitada; nunca se sirve desde disco.
+  screenshotUrl String    @default("")
+  screenshotAlt String    @default("")
+  pnl           Float?
+  pnlPct        Float?
+  openedAt      DateTime?
+  closedAt      DateTime?
+  rating        Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deployment    Deployment? @relation(fields: [deploymentId], references: [id], onDelete: SetNull)
+  order         LiveOrder? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  strategy      Strategy? @relation(fields: [strategyId], references: [id], onDelete: SetNull)
+  version       StrategyVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, closedAt])
+  @@index([userId, symbol])
+  @@index([deploymentId, closedAt])
+}
+
+/// Configuración y última foto del riesgo agregado de una cesta de señales
+/// seguidas. No ejecuta órdenes: pausa la cesta y deja el motivo para que el
+/// usuario decida si vuelve a activarla.
+model CopyRiskSetting {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  enabled            Boolean   @default(true)
+  maxBasketLossPct   Float     @default(5)
+  maxCorrelation     Float     @default(0.8)
+  windowDays         Int       @default(30)
+  autoPause          Boolean   @default(true)
+  pausedUntil        DateTime?
+  lastCheckAt        DateTime?
+  lastBasketLossPct  Float     @default(0)
+  lastReason         String    @default("")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, lastCheckAt])
+}
+
+/// Conexión con un servicio externo.
+///
+/// - TradingView usa `tokenHash` y recibe alertas por webhook.
+/// - Binance/Bybit guardan la API key en `config` y el secreto cifrado; por
+///   ahora la conexión es de solo lectura (saldo y estado), no enruta órdenes.
+/// - cTrader guarda la configuración OAuth pendiente de completar.
+model Integration {
+  id              String    @id @default(cuid())
+  userId          String
+  /// tradingview | binance | bybit | ctrader
+  kind            String
+  label           String    @default("")
+  enabled         Boolean   @default(true)
+  /// SHA-256 del token del webhook; el token en claro solo se muestra al crear.
+  tokenHash       String    @default("")
+  /// Secreto/API secret cifrado. Nunca se devuelve al cliente.
+  secretEncrypted String    @default("")
+  config          Json?
+  /// disconnected | configured | connected | error
+  status          String    @default("disconnected")
+  lastError       String    @default("")
+  lastCheckedAt   DateTime?
+  lastEventAt     DateTime?
+  eventCount      Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, label])
+  @@index([userId, kind])
+  @@index([tokenHash])
 }
 
 model ExecutionSample {

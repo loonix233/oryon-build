@@ -63,6 +63,27 @@ export const accountExportSelect = {
   telegramChannels: { orderBy: { createdAt: "asc" } },
   telegramChats: { orderBy: { createdAt: "asc" } },
   signals: { orderBy: { createdAt: "asc" } },
+  strategyMonitors: {
+    orderBy: { createdAt: "asc" },
+    include: { runs: { orderBy: { startedAt: "asc" } } },
+  },
+  journalEntries: { orderBy: { createdAt: "asc" } },
+  copyRiskSetting: true,
+  integrations: {
+    select: {
+      id: true,
+      kind: true,
+      label: true,
+      enabled: true,
+      status: true,
+      lastError: true,
+      lastCheckedAt: true,
+      lastEventAt: true,
+      eventCount: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  },
 } satisfies Prisma.UserSelect;
 
 export type AccountExportSource = Prisma.UserGetPayload<{
@@ -88,6 +109,10 @@ export function buildAccountExport(
     telegramChannels,
     telegramChats,
     signals,
+    strategyMonitors,
+    journalEntries,
+    copyRiskSetting,
+    integrations,
     ...user
   } = data;
 
@@ -119,6 +144,10 @@ export function buildAccountExport(
     telegramChannels,
     telegramChats,
     signals,
+    strategyMonitors,
+    tradeJournalEntries: journalEntries,
+    copyRiskSetting,
+    integrations,
     redactedFields: [
       "passwordHash",
       "aiApiKey",
@@ -128,6 +157,9 @@ export function buildAccountExport(
       "runnerTokenHash",
       "pairingCodeHash",
       "strategyShare.tokenHash",
+      "integration.secretEncrypted",
+      "integration.tokenHash",
+      "integration.config",
     ],
   };
 }
