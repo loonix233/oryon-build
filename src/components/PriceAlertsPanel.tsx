@@ -1,0 +1,494 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useT } from "@/components/I18nProvider";
+
+export interface AlertView {
+  id: string;
+  email: string;
+  symbol: string;
+  market: string;
+  direction: string;
+  entry: number | null;
+  takeProfit: number | null;
+  stopLoss: number | null;
+  status: string;
+  lastPrice: number | null;
+  lastCheckedAt: string | null;
+  triggeredAt: string | null;
+  triggeredKind: string | null;
+  lastError: string;
+  createdAt: string;
+}
+
+function money(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("es-ES", {
+    maximumFractionDigits: 8,
+  }).format(value);
+}
+
+function when(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+}
+
+function statusTone(status: string): string {
+  if (status === "triggered") return "border-amber-500/40 bg-amber-500/10 text-amber-700";
+  if (status === "paused") return "border-line bg-surface-2 text-muted";
+  return "border-up/40 bg-up/10 text-up";
+}
+
+export function PriceAlertsPanel({
+  initialAlerts,
+  accountEmail,
+}: {
+  initialAlerts: AlertView[];
+  accountEmail: string;
+}) {
+  const t = useT();
+  const [alerts, setAlerts] = useState<AlertView[]>(initialAlerts);
+  const [email, setEmail] = useState(accountEmail);
+  const [symbol, setSymbol] = useState("BTCUSDT");
+  const [direction, setDirection] = useState<"long" | "short">("long");
+  const [entry, setEntry] = useState("");
+  const [takeProfit, setTakeProfit] = useState("");
+  const [stopLoss, setStopLoss] = useState("");
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+
+  async function refresh() {
+    const response = await fetch("/api/alerts", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = (await response.json()) as { alerts?: AlertView[] };
+    if (data.alerts) setAlerts(data.alerts);
+  }
+
+  async function createAlert(event: FormEvent) {
+    event.preventDefault();
+    setBusy("create");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          symbol,
+          direction,
+          entry: entry || null,
+          takeProfit: takeProfit || null,
+          stopLoss: stopLoss || null,
+        }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        alert?: AlertView;
+        error?: string;
+      };
+      if (!response.ok || !data.ok || !data.alert) {
+        setMessage({
+          kind: "error",
+          text: data.error ?? t("No se pudo crear la alerta."),
+        });
+        return;
+      }
+      setAlerts((current) => [data.alert!, ...current]);
+      setEntry("");
+      setTakeProfit("");
+      setStopLoss("");
+      setMessage({ kind: "ok", text: t("Alerta creada.") });
+    } catch {
+      setMessage({ kind: "error", text: t("No se pudo crear la alerta.") });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function testEmail() {
+    setBusy("test");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/alerts/test-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      setMessage(
+        response.ok && data.ok
+          ? { kind: "ok", text: t("Correo de prueba enviado.") }
+          : {
+              kind: "error",
+              text: data.error ?? t("No se pudo enviar el correo."),
+            },
+      );
+    } catch {
+      setMessage({ kind: "error", text: t("No se pudo enviar el correo.") });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function checkAll() {
+    setBusy("all");
+    setMessage(null);
+    try {
+      const response = await fetch("/api/alerts/check", { method: "POST" });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        triggered?: number;
+        results?: Array<{
+          symbol: string;
+          hit: string | null;
+          emailSent: boolean;
+        }>;
+        error?: string;
+      };
+      await refresh();
+      if (!response.ok || !data.ok) {
+        setMessage({
+          kind: "error",
+          text: data.error ?? t("No se pudo enviar el correo."),
+        });
+        return;
+      }
+      const triggered = (data.results ?? []).find((result) => result.hit);
+      if (triggered?.hit === "tp") {
+        setMessage({
+          kind: "ok",
+          text: `${triggered.symbol}: ${t("Tocó tu take profit.")}`,
+        });
+      } else if (triggered?.hit === "sl") {
+        setMessage({
+          kind: "ok",
+          text: `${triggered.symbol}: ${t("Tocó tu stop loss.")}`,
+        });
+      } else {
+        setMessage({
+          kind: "ok",
+          text: `${t("Comprobación completada.")} ${t("sin cambios")}.`,
+        });
+      }
+    } catch {
+      setMessage({ kind: "error", text: t("No se pudo enviar el correo.") });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function checkOne(alert: AlertView) {
+    setBusy(alert.id);
+    setMessage(null);
+    try {
+      const response = await fetch(`/api/alerts/${alert.id}/check`, {
+        method: "POST",
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        result?: { hit: string | null; emailSent: boolean; error?: string };
+        error?: string;
+      };
+      await refresh();
+      if (!response.ok || !data.ok) {
+        setMessage({
+          kind: "error",
+          text: data.error ?? t("No se pudo enviar el correo."),
+        });
+        return;
+      }
+      if (data.result?.hit === "tp") {
+        setMessage({
+          kind: "ok",
+          text: `${alert.symbol}: ${t("Tocó tu take profit.")}`,
+        });
+      } else if (data.result?.hit === "sl") {
+        setMessage({
+          kind: "ok",
+          text: `${alert.symbol}: ${t("Tocó tu stop loss.")}`,
+        });
+      } else if (data.result?.error) {
+        setMessage({ kind: "error", text: data.result.error });
+      } else {
+        setMessage({
+          kind: "ok",
+          text: `${alert.symbol}: ${t("sin cambios")}.`,
+        });
+      }
+    } catch {
+      setMessage({ kind: "error", text: t("No se pudo enviar el correo.") });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function toggle(alert: AlertView) {
+    setBusy(alert.id);
+    try {
+      const response = await fetch(`/api/alerts/${alert.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: alert.status === "paused" ? "active" : "paused",
+        }),
+      });
+      if (response.ok) await refresh();
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function remove(alert: AlertView) {
+    if (!window.confirm(t("¿Eliminar esta alerta?"))) return;
+    setBusy(alert.id);
+    try {
+      const response = await fetch(`/api/alerts/${alert.id}`, {
+        method: "DELETE",
+      });
+      if (response.ok) {
+        setAlerts((current) => current.filter((item) => item.id !== alert.id));
+      }
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[360px,1fr]">
+      <form
+        onSubmit={createAlert}
+        className="card-shadow-sm h-fit rounded-xl border border-line bg-surface p-5"
+      >
+        <h2 className="font-display text-[22px] leading-tight text-ink">
+          {t("Nueva alerta")}
+        </h2>
+        <p className="mt-2 text-[12px] leading-relaxed text-muted">
+          {t(
+            "Máx. 20 alertas por cuenta. El correo se usa solo para estos avisos.",
+          )}
+        </p>
+
+        <label className="mt-4 block text-[11px] text-muted">
+          {t("Correo de aviso")}
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="mt-1.5 w-full rounded-lg border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none focus:border-accent/50"
+          />
+        </label>
+
+        <label className="mt-3 block text-[11px] text-muted">
+          {t("Símbolo")}
+          <input
+            required
+            value={symbol}
+            onChange={(event) => setSymbol(event.target.value.toUpperCase())}
+            placeholder="BTCUSDT / EURUSD / XAUUSD"
+            className="mt-1.5 w-full rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[13px] text-ink outline-none focus:border-accent/50"
+          />
+        </label>
+
+        <label className="mt-3 block text-[11px] text-muted">
+          {t("dirección")}
+          <select
+            value={direction}
+            onChange={(event) =>
+              setDirection(event.target.value === "short" ? "short" : "long")
+            }
+            className="mt-1.5 w-full rounded-lg border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none focus:border-accent/50"
+          >
+            <option value="long">{t("largo")}</option>
+            <option value="short">{t("corto")}</option>
+          </select>
+        </label>
+
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <label className="block text-[11px] text-muted">
+            {t("Entrada")}
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={entry}
+              onChange={(event) => setEntry(event.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-line bg-paper px-2 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/50"
+            />
+          </label>
+          <label className="block text-[11px] text-muted">
+            TP
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={takeProfit}
+              onChange={(event) => setTakeProfit(event.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-line bg-paper px-2 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/50"
+            />
+          </label>
+          <label className="block text-[11px] text-muted">
+            SL
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={stopLoss}
+              onChange={(event) => setStopLoss(event.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-line bg-paper px-2 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/50"
+            />
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          disabled={busy === "create"}
+          className="mt-4 w-full rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
+        >
+          {busy === "create" ? t("Guardando.") : t("Crear alerta")}
+        </button>
+        <button
+          type="button"
+          onClick={testEmail}
+          disabled={busy === "test"}
+          className="mt-2 w-full rounded-full border border-line bg-paper px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+        >
+          {busy === "test" ? t("Enviando.") : t("Probar correo")}
+        </button>
+        {message && (
+          <p
+            className={`mt-3 text-[11.5px] leading-relaxed ${
+              message.kind === "ok" ? "text-up" : "text-down"
+            }`}
+          >
+            {message.text}
+          </p>
+        )}
+      </form>
+
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-[22px] leading-tight text-ink">
+            {t("Tus alertas")}
+          </h2>
+          <button
+            type="button"
+            onClick={checkAll}
+            disabled={busy === "all" || alerts.length === 0}
+            className="rounded-full border border-line bg-surface px-4 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+          >
+            {busy === "all" ? t("Comprobando.") : t("Comprobar todas")}
+          </button>
+        </div>
+
+        {alerts.length === 0 ? (
+          <p className="mt-6 rounded-xl border border-dashed border-line bg-surface px-5 py-8 text-center text-[12px] text-muted">
+            {t(
+              "Sin alertas todavía. Crea una para vigilar tu take profit o stop loss.",
+            )}
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {alerts.map((alert) => (
+              <article
+                key={alert.id}
+                className="card-shadow-sm rounded-xl border border-line bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[13px] font-medium text-ink">
+                        {alert.symbol}
+                      </span>
+                      <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] text-muted">
+                        {alert.market}
+                      </span>
+                      <span className="rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] text-muted">
+                        {alert.direction === "short" ? t("corto") : t("largo")}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] ${statusTone(
+                          alert.status,
+                        )}`}
+                      >
+                        {alert.status === "triggered"
+                          ? t("Disparada")
+                          : alert.status === "paused"
+                            ? t("Pausada")
+                            : t("Activa")}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-muted">
+                      {t("Correo de aviso")}: {alert.email}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => checkOne(alert)}
+                      disabled={busy === alert.id}
+                      className="rounded-full border border-line bg-paper px-3 py-1 text-[10.5px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+                    >
+                      {busy === alert.id ? t("Comprobando.") : t("Comprobar ahora")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggle(alert)}
+                      disabled={busy === alert.id}
+                      className="rounded-full border border-line bg-paper px-3 py-1 text-[10.5px] text-muted transition hover:text-ink disabled:opacity-50"
+                    >
+                      {alert.status === "paused" ? t("Reanudar") : t("Pausar")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => remove(alert)}
+                      disabled={busy === alert.id}
+                      className="rounded-full border border-line bg-paper px-3 py-1 text-[10.5px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
+                    >
+                      {t("Eliminar")}
+                    </button>
+                  </div>
+                </div>
+
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-[11px] sm:grid-cols-4">
+                  <div>
+                    <dt className="text-muted/60">TP</dt>
+                    <dd className="text-ink/85">{money(alert.takeProfit)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted/60">SL</dt>
+                    <dd className="text-ink/85">{money(alert.stopLoss)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted/60">{t("Precio actual")}</dt>
+                    <dd className="text-ink/85">{money(alert.lastPrice)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted/60">{t("Última comprobación")}</dt>
+                    <dd className="text-ink/85">{when(alert.lastCheckedAt)}</dd>
+                  </div>
+                </dl>
+
+                {alert.status === "triggered" && alert.triggeredKind && (
+                  <p className="mt-2 text-[11px] text-amber-700">
+                    {alert.triggeredKind === "tp"
+                      ? t("Tocó tu take profit.")
+                      : t("Tocó tu stop loss.")}{" "}
+                    · {when(alert.triggeredAt)}
+                  </p>
+                )}
+                {alert.lastError && (
+                  <p className="mt-2 text-[11px] text-down">{alert.lastError}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

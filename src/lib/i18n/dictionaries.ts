@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/config";
 import { AI_SETTINGS_MESSAGES } from "@/lib/i18n/messages/ai-settings";
+import { ALERT_MESSAGES } from "@/lib/i18n/messages/alerts";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
@@ -30,6 +31,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXTRA_MESSAGES.en,
     ...INDICATOR_MESSAGES.en,
     ...AI_SETTINGS_MESSAGES.en,
+    ...ALERT_MESSAGES.en,
     ...PRIORITY_MESSAGES.en,
     ...PRODUCT_MESSAGES.en,
     ...EDITORIAL_MESSAGES.en,
@@ -46,6 +48,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXTRA_MESSAGES.pt,
     ...INDICATOR_MESSAGES.pt,
     ...AI_SETTINGS_MESSAGES.pt,
+    ...ALERT_MESSAGES.pt,
     ...PRIORITY_MESSAGES.pt,
     ...PRODUCT_MESSAGES.pt,
     ...EDITORIAL_MESSAGES.pt,
@@ -62,6 +65,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXTRA_MESSAGES.fr,
     ...INDICATOR_MESSAGES.fr,
     ...AI_SETTINGS_MESSAGES.fr,
+    ...ALERT_MESSAGES.fr,
     ...PRIORITY_MESSAGES.fr,
     ...PRODUCT_MESSAGES.fr,
     ...EDITORIAL_MESSAGES.fr,
@@ -78,6 +82,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXTRA_MESSAGES.de,
     ...INDICATOR_MESSAGES.de,
     ...AI_SETTINGS_MESSAGES.de,
+    ...ALERT_MESSAGES.de,
     ...PRIORITY_MESSAGES.de,
     ...PRODUCT_MESSAGES.de,
     ...EDITORIAL_MESSAGES.de,
@@ -94,6 +99,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXTRA_MESSAGES.it,
     ...INDICATOR_MESSAGES.it,
     ...AI_SETTINGS_MESSAGES.it,
+    ...ALERT_MESSAGES.it,
     ...PRIORITY_MESSAGES.it,
     ...PRODUCT_MESSAGES.it,
     ...EDITORIAL_MESSAGES.it,

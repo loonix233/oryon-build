@@ -75,12 +75,20 @@ export default async function MonitorPage({
               )}
             </p>
           </div>
-          <Link
-            href="/strategies"
-            className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
-          >
-            {t("Ir a la biblioteca")}
-          </Link>
+          <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+            <Link
+              href="/alertas"
+              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+            >
+              {t("Alertas de precio")}
+            </Link>
+            <Link
+              href="/strategies"
+              className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+            >
+              {t("Ir a la biblioteca")}
+            </Link>
+          </div>
         </header>
 
         <PageHelp

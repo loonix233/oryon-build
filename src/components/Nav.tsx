@@ -58,6 +58,7 @@ export async function Nav() {
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-line bg-paper p-2 shadow-xl">
               {[
+                { href: "/alertas", label: "Avisos" },
                 { href: "/diario", label: "Diario" },
                 { href: "/integraciones", label: "Integraciones" },
                 { href: "/legal", label: "Legal" },
@@ -112,6 +113,12 @@ export async function Nav() {
                 className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
               >
                 {t("Explorar biblioteca")}
+              </Link>
+              <Link
+                href="/alertas"
+                className="block rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-surface-2 hover:text-ink"
+              >
+                {t("Avisos")}
               </Link>
               <Link
                 href="/diario"

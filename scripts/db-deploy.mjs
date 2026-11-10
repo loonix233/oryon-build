@@ -18,11 +18,25 @@ const schema = isPostgres()
   ? writePostgresSchema()
   : `${root}/prisma/schema.prisma`;
 
+// Neon y otros Postgres gestionados dan una URL pooled para la aplicación y
+// una directa para tareas de administración. Las migraciones necesitan la
+// directa: el pooler no mantiene bien el advisory lock de Prisma y el build
+// falla con P1002. En SQLite no hay nada que cambiar.
+const migrationEnv = { ...process.env };
+if (isPostgres() && process.env.DATABASE_URL_UNPOOLED?.trim()) {
+  migrationEnv.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED.trim();
+  // Neon puede dejar el advisory lock de Prisma colgado tras un build
+  // interrumpido. En producción solo hay un build a la vez, así que se puede
+  // desactivar ese lock para esta migración.
+  migrationEnv.PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK = "true";
+  console.log("Migrando con la conexión directa (DATABASE_URL_UNPOOLED).");
+}
+
 function deploy() {
   try {
     const output = execSync(
       `npx prisma migrate deploy --schema "${schema}"`,
-      { cwd: root, env: process.env, encoding: "utf8", stdio: "pipe" },
+      { cwd: root, env: migrationEnv, encoding: "utf8", stdio: "pipe" },
     );
     process.stdout.write(output);
     return { status: 0, output };
@@ -39,7 +53,7 @@ function resolveBaseline() {
   );
   execSync(
     `npx prisma migrate resolve --applied ${INITIAL_MIGRATION} --schema "${schema}"`,
-    { cwd: root, env: process.env, stdio: "inherit" },
+    { cwd: root, env: migrationEnv, stdio: "inherit" },
   );
 }
 

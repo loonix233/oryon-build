@@ -1,0 +1,23 @@
+name: Price alerts
+
+on:
+  schedule:
+    # GitHub puede retrasar el inicio unos minutos; es una limitación suya.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar alertas de TP/SL
+        env:
+          ORYON_CRON_SECRET: ${{ secrets.ORYON_CRON_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 \
+            -X POST "https://oryon-six.vercel.app/api/alerts/run" \
+            -H "Authorization: Bearer ${ORYON_CRON_SECRET}"
