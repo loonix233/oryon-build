@@ -3,11 +3,13 @@ import { AI_SETTINGS_MESSAGES } from "@/lib/i18n/messages/ai-settings";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
+import { EDITORIAL_MESSAGES } from "@/lib/i18n/messages/editorial";
 import { EXECUTION_LIBRARY_MESSAGES } from "@/lib/i18n/messages/execution-library";
 import { EXTRA_MESSAGES } from "@/lib/i18n/messages/extras";
 import fr from "@/lib/i18n/messages/fr";
 import { GLOSSARY } from "@/lib/i18n/messages/glossary";
 import { INDICATOR_MESSAGES } from "@/lib/i18n/messages/indicators";
+import { INTERFACE_MESSAGES } from "@/lib/i18n/messages/interface";
 import it from "@/lib/i18n/messages/it";
 import { PAGE_MESSAGES } from "@/lib/i18n/messages/pages";
 import { PRIORITY_MESSAGES } from "@/lib/i18n/messages/priority";
@@ -30,9 +32,11 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.en,
     ...PRIORITY_MESSAGES.en,
     ...PRODUCT_MESSAGES.en,
+    ...EDITORIAL_MESSAGES.en,
     ...EXECUTION_LIBRARY_MESSAGES.en,
     ...PUBLIC_PAGES_MESSAGES.en,
     ...RISK_PROFILE_MESSAGES.en,
+    ...INTERFACE_MESSAGES.en,
     ...GLOSSARY.en,
   },
   pt: {
@@ -44,9 +48,11 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.pt,
     ...PRIORITY_MESSAGES.pt,
     ...PRODUCT_MESSAGES.pt,
+    ...EDITORIAL_MESSAGES.pt,
     ...EXECUTION_LIBRARY_MESSAGES.pt,
     ...PUBLIC_PAGES_MESSAGES.pt,
     ...RISK_PROFILE_MESSAGES.pt,
+    ...INTERFACE_MESSAGES.pt,
     ...GLOSSARY.pt,
   },
   fr: {
@@ -58,9 +64,11 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.fr,
     ...PRIORITY_MESSAGES.fr,
     ...PRODUCT_MESSAGES.fr,
+    ...EDITORIAL_MESSAGES.fr,
     ...EXECUTION_LIBRARY_MESSAGES.fr,
     ...PUBLIC_PAGES_MESSAGES.fr,
     ...RISK_PROFILE_MESSAGES.fr,
+    ...INTERFACE_MESSAGES.fr,
     ...GLOSSARY.fr,
   },
   de: {
@@ -72,9 +80,11 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.de,
     ...PRIORITY_MESSAGES.de,
     ...PRODUCT_MESSAGES.de,
+    ...EDITORIAL_MESSAGES.de,
     ...EXECUTION_LIBRARY_MESSAGES.de,
     ...PUBLIC_PAGES_MESSAGES.de,
     ...RISK_PROFILE_MESSAGES.de,
+    ...INTERFACE_MESSAGES.de,
     ...GLOSSARY.de,
   },
   it: {
@@ -86,9 +96,11 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.it,
     ...PRIORITY_MESSAGES.it,
     ...PRODUCT_MESSAGES.it,
+    ...EDITORIAL_MESSAGES.it,
     ...EXECUTION_LIBRARY_MESSAGES.it,
     ...PUBLIC_PAGES_MESSAGES.it,
     ...RISK_PROFILE_MESSAGES.it,
+    ...INTERFACE_MESSAGES.it,
     ...GLOSSARY.it,
   },
 };
