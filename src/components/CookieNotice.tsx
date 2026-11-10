@@ -67,6 +67,22 @@ export function CookieNotice() {
     };
   }, [visible]);
 
+  // Si el usuario se va a otra pestaña sin elegir, al volver se le recuerda.
+  useEffect(() => {
+    const reopen = () => {
+      if (document.visibilityState !== "visible") return;
+      const stored = readConsent();
+      setHasChoice(Boolean(stored));
+      if (!stored) setVisible(true);
+    };
+    document.addEventListener("visibilitychange", reopen);
+    window.addEventListener("focus", reopen);
+    return () => {
+      document.removeEventListener("visibilitychange", reopen);
+      window.removeEventListener("focus", reopen);
+    };
+  }, []);
+
   function save(ads: boolean) {
     const value: CookieConsentValue = {
       essential: true,
@@ -139,19 +155,52 @@ export function CookieNotice() {
                     )
                   : t(
                       "Solo usamos cookies esenciales para la sesión y el idioma. Sin publicidad ni analítica de terceros.",
-                    )}{" "}
-                <Link
-                  href="/legal/cookies"
-                  className="text-accent hover:underline"
-                >
-                  {t("Más información")}
-                </Link>
+                    )}
                 {hasChoice
                   ? ` · ${t("Puedes cambiarlo desde el footer")}`
                   : ""}
               </p>
             </div>
           </div>
+
+          <details className="mt-4 rounded-lg border border-line/70 bg-surface-2/40 px-3 py-2">
+            <summary className="cursor-pointer list-none text-[11px] font-medium text-accent marker:content-none">
+              {t("Más información")}
+            </summary>
+            <div className="mt-3 space-y-3 text-[11px] leading-relaxed text-muted">
+              <div>
+                <p className="font-medium text-ink">
+                  {t("Cookies esenciales")}
+                </p>
+                <p>{t("Sesión e idioma. Siempre activas.")}</p>
+              </div>
+              {ADSENSE_CLIENT && (
+                <div>
+                  <p className="font-medium text-ink">
+                    {t("Cookies publicitarias")}
+                  </p>
+                  <p>
+                    {t(
+                      "Solo si aceptas. Google AdSense puede usarlas para mostrarte anuncios.",
+                    )}
+                  </p>
+                </div>
+              )}
+              <div>
+                <p className="font-medium text-ink">{t("Analítica")}</p>
+                <p>{t("No usamos analítica de terceros.")}</p>
+              </div>
+              <Link
+                href="/legal/cookies"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block text-accent hover:underline"
+              >
+                {t("Leer la política completa")}
+              </Link>
+            </div>
+          </details>
+
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
             {ADSENSE_CLIENT && (
               <Link
