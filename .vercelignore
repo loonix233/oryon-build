@@ -1,0 +1,20 @@
+# Artefactos que no deben subirse al despliegue web.
+/.next
+/node_modules
+/desktop
+/virtual-office
+/bridge
+/test-results
+/e2e
+/tests
+/.oryon
+/.github
+/docs
+/.env
+/.env.*
+!/.env.example
+!/.env.source.example
+*.log
+*.tsbuildinfo
+.e2e-mail.jsonl
+.mail-outbox.jsonl
