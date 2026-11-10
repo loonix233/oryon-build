@@ -7,10 +7,9 @@ Fecha: 2026-11-10
 - **Español:** completo y es la versión de referencia.
 - **Pantallas traducidas:** laboratorio, dashboard, operar, monitor, diario,
   cuenta, precios, cartera, copy, integraciones, ejecución, biblioteca pública,
-  confianza, seguridad, descargas y estado del servicio están en inglés,
-  portugués, francés, alemán e italiano. El test `i18n-coverage` falla si vuelve a
-  aparecer una cadena sin traducir en ellas.
-- **Resto de la interfaz:** quedan **267 cadenas únicas** que caen al español. El
+  confianza, seguridad, descargas, estado del servicio, riesgo, onboarding,
+  perfiles públicos y parada global.
+- **Resto de la interfaz:** quedan **170 cadenas únicas** que caen al español. El
   test global está congelado en ese número y hay que bajarlo al traducir cada
   bloque.
 - **Legal:** español vinculante; inglés es un resumen de cortesía. El resto de
@@ -29,6 +28,8 @@ Fecha: 2026-11-10
    `src/lib/i18n/messages/execution-library.ts`.
 4. **Páginas públicas:** 112 cadenas de confianza, seguridad, descargas y estado
    en `src/lib/i18n/messages/public-pages.ts`.
+5. **Riesgo y perfiles:** 97 cadenas de riesgo, onboarding, perfiles públicos y
+   parada global en `src/lib/i18n/messages/risk-profile.ts`.
 
 Cada bloque usa una fila por cadena y las seis versiones alineadas
 (es, en, pt, fr, de, it). Se integran en `src/lib/i18n/dictionaries.ts` antes del
@@ -47,20 +48,19 @@ monitor no muestre “Journal” al indicar una comprobación diaria.
 - El test de cobertura comprueba que las pantallas ya traducidas no vuelvan a
   caer al español.
 
-## Zonas con más deuda (267 cadenas)
+## Zonas con más deuda (170 cadenas)
 
 - Docs: 46.
-- Riesgo: 32.
-- Onboarding: 22; RiskStopButton: 21; perfiles públicos: 25.
-- Transferencias: 11; demo, rigor y SEO: 29.
-- Aprender, comparativas, glosario y blog: 33.
-- Navegación, cookies, shell legal, inicio y contacto: el resto.
+- Transferencias, demo y rigor: 31.
+- Aprender, comparativas, SEO, glosario y blog: 49.
+- Cookies, shell legal, navegación, inicio y componentes auxiliares: el resto.
 
 ## Plan recomendado
 
-1. Traducir riesgo, onboarding, perfiles y botón de parada (100).
-2. Seguir con docs y contenido editorial (SEO, blog, glosario, comparativas).
-3. Terminar con navegación, cookies, inicio y componentes auxiliares.
-4. Bajar `MAX_MISSING` en `tests/i18n-coverage.test.ts` con cada bloque.
-5. Mantener el español como fuente de verdad y congelar la versión legal
+1. Traducir docs y contenido editorial: aprender, comparativas, SEO, glosario y
+   blog (88).
+2. Terminar con navegación, inicio, cookies, shell legal, transferencias, demo y
+   componentes auxiliares (82).
+3. Bajar `MAX_MISSING` en `tests/i18n-coverage.test.ts` con cada bloque.
+4. Mantener el español como fuente de verdad y congelar la versión legal
    revisada.

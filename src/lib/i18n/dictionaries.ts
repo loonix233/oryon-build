@@ -14,6 +14,7 @@ import { PRIORITY_MESSAGES } from "@/lib/i18n/messages/priority";
 import { PRODUCT_MESSAGES } from "@/lib/i18n/messages/product";
 import { PUBLIC_PAGES_MESSAGES } from "@/lib/i18n/messages/public-pages";
 import pt from "@/lib/i18n/messages/pt";
+import { RISK_PROFILE_MESSAGES } from "@/lib/i18n/messages/risk-profile";
 
 export type Dictionary = Record<string, string>;
 
@@ -31,6 +32,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PRODUCT_MESSAGES.en,
     ...EXECUTION_LIBRARY_MESSAGES.en,
     ...PUBLIC_PAGES_MESSAGES.en,
+    ...RISK_PROFILE_MESSAGES.en,
     ...GLOSSARY.en,
   },
   pt: {
@@ -44,6 +46,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PRODUCT_MESSAGES.pt,
     ...EXECUTION_LIBRARY_MESSAGES.pt,
     ...PUBLIC_PAGES_MESSAGES.pt,
+    ...RISK_PROFILE_MESSAGES.pt,
     ...GLOSSARY.pt,
   },
   fr: {
@@ -57,6 +60,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PRODUCT_MESSAGES.fr,
     ...EXECUTION_LIBRARY_MESSAGES.fr,
     ...PUBLIC_PAGES_MESSAGES.fr,
+    ...RISK_PROFILE_MESSAGES.fr,
     ...GLOSSARY.fr,
   },
   de: {
@@ -70,6 +74,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PRODUCT_MESSAGES.de,
     ...EXECUTION_LIBRARY_MESSAGES.de,
     ...PUBLIC_PAGES_MESSAGES.de,
+    ...RISK_PROFILE_MESSAGES.de,
     ...GLOSSARY.de,
   },
   it: {
@@ -83,6 +88,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PRODUCT_MESSAGES.it,
     ...EXECUTION_LIBRARY_MESSAGES.it,
     ...PUBLIC_PAGES_MESSAGES.it,
+    ...RISK_PROFILE_MESSAGES.it,
     ...GLOSSARY.it,
   },
 };

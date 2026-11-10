@@ -9,7 +9,7 @@ import { DICTIONARIES } from "@/lib/i18n/dictionaries";
  * páginas de documentación y contenido SEO están en español a propósito.
  * El límite evita que la deuda aumente sin control; bájalo al traducir.
  */
-const MAX_MISSING = 267;
+const MAX_MISSING = 170;
 const ROOT = path.join(process.cwd(), "src");
 // Pantallas que ya deben estar completas en los cinco idiomas. Si se añade una
 // cadena nueva aquí, tradúcela antes de tocar el límite global.
@@ -46,6 +46,11 @@ const PRIORITY_FILES = [
   "app/seguridad",
   "app/descargar",
   "app/estado",
+  "app/riesgo",
+  "components/OnboardingWizard.tsx",
+  "components/RiskStopButton.tsx",
+  "components/PublicProfilePanel.tsx",
+  "app/u",
 ];
 const UNION = new Set<string>();
 for (const dictionary of Object.values(DICTIONARIES)) {
