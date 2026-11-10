@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   getWatchlist,
   setWatchlist,
@@ -10,6 +10,7 @@ import {
   type WatchlistItem,
 } from "@/lib/dashboard/market-stream";
 import { formatPrice, formatPct } from "@/lib/format";
+import { inferMarket } from "@/lib/dashboard/symbols";
 import { useT } from "@/components/I18nProvider";
 
 const DEFAULT_WATCHLIST = [
@@ -71,6 +72,7 @@ export function Watchlist() {
   const [showAdd, setShowAdd] = useState(false);
   const [newSymbol, setNewSymbol] = useState("");
   const [newMarket, setNewMarket] = useState<"crypto" | "forex">("crypto");
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -85,28 +87,60 @@ export function Watchlist() {
     return () => unsubscribe();
   }, []);
 
-  const handleAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const symbol = newSymbol.trim().toUpperCase();
+  const handleAdd = async (event: FormEvent) => {
+    event.preventDefault();
+    const symbol = newSymbol.trim().toUpperCase().replace(/\s+/g, "");
     if (!symbol) return;
 
-    const validSymbols = newMarket === "crypto" ? CRYPTO_SYMBOLS : FOREX_SYMBOLS;
-    if (!validSymbols.includes(symbol as typeof validSymbols[number])) {
+    if (!/^[A-Z0-9][A-Z0-9._/=-]{1,19}$/.test(symbol)) {
       setError(
         `${t("Símbolo no válido para")} ${newMarket === "crypto" ? t("Cripto") : t("Forex")}`,
       );
       return;
     }
 
-    if (items.some((i) => i.symbol === symbol)) {
+    if (items.some((item) => item.symbol === symbol)) {
       setError(t("El símbolo ya está en la lista"));
       return;
     }
 
-    addToWatchlist(symbol, newMarket, "1h");
-    setNewSymbol("");
+    setChecking(true);
     setError(null);
-    setShowAdd(false);
+
+    try {
+      // No limitamos a una lista fija: cualquier símbolo que el proveedor
+      // reconozca se puede añadir. Así aparecen activos nuevos sin esperar a
+      // una actualización de Oryon.
+      const response = await fetch(
+        `/api/dashboard/quotes?symbols=${encodeURIComponent(symbol)}&markets=${newMarket}`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error("network");
+
+      const data = (await response.json()) as {
+        quotes?: Array<{ last?: number }>;
+      };
+      const quote = data.quotes?.[0];
+      if (
+        !quote ||
+        typeof quote.last !== "number" ||
+        !Number.isFinite(quote.last)
+      ) {
+        setError(
+          t("No se encontró el activo. Revisa el símbolo o el mercado."),
+        );
+        return;
+      }
+
+      addToWatchlist(symbol, newMarket, "1h");
+      setNewSymbol("");
+      setError(null);
+      setShowAdd(false);
+    } catch {
+      setError(t("No se pudo comprobar el activo."));
+    } finally {
+      setChecking(false);
+    }
   };
 
   const handleRemove = (symbol: string) => {
@@ -148,18 +182,32 @@ export function Watchlist() {
             <input
               type="text"
               value={newSymbol}
-              onChange={(e) => setNewSymbol(e.target.value)}
+              list="watchlist-symbols"
+              onChange={(event) => {
+                const value = event.target.value
+                  .toUpperCase()
+                  .replace(/\s+/g, "");
+                setNewSymbol(value);
+                if (value) setNewMarket(inferMarket(value));
+                if (error) setError(null);
+              }}
               placeholder={newMarket === "crypto" ? "BTCUSDT" : "EURUSD"}
               className="field-sm flex-1 min-w-[100px] bg-surface border-line text-ink uppercase"
-              maxLength={12}
+              maxLength={20}
               autoComplete="off"
               required
             />
+            <datalist id="watchlist-symbols">
+              {[...CRYPTO_SYMBOLS, ...FOREX_SYMBOLS].map((symbol) => (
+                <option key={symbol} value={symbol} />
+              ))}
+            </datalist>
             <button
               type="submit"
-              className="rounded-full bg-accent px-4 py-1.5 text-[11.5px] font-medium text-paper transition hover:bg-accent/90"
+              disabled={checking}
+              className="rounded-full bg-accent px-4 py-1.5 text-[11.5px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
             >
-              {t("Añadir")}
+              {checking ? t("Comprobando.") : t("Añadir")}
             </button>
           </div>
           {error && <p className="mt-1.5 text-[11px] text-down">{error}</p>}

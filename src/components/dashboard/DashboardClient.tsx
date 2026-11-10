@@ -20,9 +20,9 @@ export function DashboardClient() {
       <MarketTicker maxItems={12} />
 
       {/* Main content */}
-      <div className="flex min-h-[70vh] flex-1 overflow-hidden rounded-xl border border-line/70 bg-surface/40">
-        {/* Left sidebar - Watchlist */}
-        <aside className="w-64 flex-shrink-0 border-r border-line/50 bg-surface/50 hidden lg:block">
+      <div className="flex min-h-[70vh] flex-1 flex-col overflow-hidden rounded-xl border border-line/70 bg-surface/40 lg:flex-row">
+        {/* Watchlist: barra superior en móvil/tablet, lateral en escritorio. */}
+        <aside className="h-[360px] w-full flex-shrink-0 border-b border-line/50 bg-surface/50 lg:h-auto lg:w-64 lg:border-b-0 lg:border-r">
           <Watchlist />
         </aside>
 
