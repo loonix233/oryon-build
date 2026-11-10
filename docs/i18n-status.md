@@ -5,11 +5,11 @@ Fecha: 2026-11-10
 ## Resumen
 
 - **Español:** completo y es la versión de referencia.
-- **Pantallas prioritarias:** laboratorio, dashboard, operar, monitor, diario,
-  cuenta, precios, cartera, copy e integraciones están traducidas al inglés,
-  portugués, francés, alemán e italiano. El test `i18n-coverage` falla si vuelve
-  a aparecer una cadena sin traducir en esas pantallas.
-- **Resto de la interfaz:** quedan **500 cadenas únicas** que caen al español.
+- **Pantallas traducidas:** laboratorio, dashboard, operar, monitor, diario,
+  cuenta, precios, cartera, copy, integraciones, ejecución y biblioteca pública
+  están en inglés, portugués, francés, alemán e italiano. El test
+  `i18n-coverage` falla si vuelve a aparecer una cadena sin traducir en ellas.
+- **Resto de la interfaz:** quedan **379 cadenas únicas** que caen al español.
   El test global está congelado en ese número y hay que bajarlo al traducir cada
   bloque.
 - **Legal:** español vinculante; inglés es un resumen de cortesía. El resto de
@@ -26,6 +26,8 @@ Fecha: 2026-11-10
    `src/lib/i18n/messages/priority.ts`.
 2. **Producto:** 145 cadenas de cartera, copy e integraciones en
    `src/lib/i18n/messages/product.ts`.
+3. **Ejecución y biblioteca:** 121 cadenas en
+   `src/lib/i18n/messages/execution-library.ts`.
 
 Cada bloque usa una fila por cadena y las seis versiones alineadas
 (es, en, pt, fr, de, it). Se integran en `src/lib/i18n/dictionaries.ts` antes del
@@ -44,17 +46,20 @@ monitor no muestre “Journal” al indicar una comprobación diaria.
 - El test de cobertura comprueba que las pantallas ya traducidas no vuelvan a
   caer al español.
 
-## Zonas con más deuda (500 cadenas)
+## Zonas con más deuda (379 cadenas)
 
-- `/ejecucion`, `/docs`, `/confianza`, `/biblioteca`, `/seguridad`, `/descargar`.
-- Ajustes de notificaciones fuera de cuenta, panel de escritorio auxiliar y
-  componentes de riesgo.
-- Artículos SEO y páginas de mercado/temporalidad/tipo.
+- Docs: 46.
+- Confianza: 43.
+- Riesgo: 35.
+- Descargar: 32.
+- Seguridad: 28.
+- Onboarding: 22; RiskStopButton: 21; perfiles públicos: 27.
+- Estado, transferencias, demo, rigor y SEO: el resto.
 
 ## Plan recomendado
 
-1. Traducir ejecución, biblioteca, confianza, seguridad y descargas.
-2. Seguir con riesgo, operador, bot y componentes auxiliares.
+1. Traducir confianza, seguridad, descargas y estado (114).
+2. Seguir con riesgo, onboarding, perfiles y componentes auxiliares.
 3. Dejar para el final el contenido SEO/blog y la documentación extensa.
 4. Bajar `MAX_MISSING` en `tests/i18n-coverage.test.ts` con cada bloque.
 5. Mantener el español como fuente de verdad y congelar la versión legal

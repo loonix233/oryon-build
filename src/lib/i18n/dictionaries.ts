@@ -3,6 +3,7 @@ import { AI_SETTINGS_MESSAGES } from "@/lib/i18n/messages/ai-settings";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
+import { EXECUTION_LIBRARY_MESSAGES } from "@/lib/i18n/messages/execution-library";
 import { EXTRA_MESSAGES } from "@/lib/i18n/messages/extras";
 import fr from "@/lib/i18n/messages/fr";
 import { GLOSSARY } from "@/lib/i18n/messages/glossary";
@@ -27,6 +28,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.en,
     ...PRIORITY_MESSAGES.en,
     ...PRODUCT_MESSAGES.en,
+    ...EXECUTION_LIBRARY_MESSAGES.en,
     ...GLOSSARY.en,
   },
   pt: {
@@ -38,6 +40,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.pt,
     ...PRIORITY_MESSAGES.pt,
     ...PRODUCT_MESSAGES.pt,
+    ...EXECUTION_LIBRARY_MESSAGES.pt,
     ...GLOSSARY.pt,
   },
   fr: {
@@ -49,6 +52,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.fr,
     ...PRIORITY_MESSAGES.fr,
     ...PRODUCT_MESSAGES.fr,
+    ...EXECUTION_LIBRARY_MESSAGES.fr,
     ...GLOSSARY.fr,
   },
   de: {
@@ -60,6 +64,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.de,
     ...PRIORITY_MESSAGES.de,
     ...PRODUCT_MESSAGES.de,
+    ...EXECUTION_LIBRARY_MESSAGES.de,
     ...GLOSSARY.de,
   },
   it: {
@@ -71,6 +76,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.it,
     ...PRIORITY_MESSAGES.it,
     ...PRODUCT_MESSAGES.it,
+    ...EXECUTION_LIBRARY_MESSAGES.it,
     ...GLOSSARY.it,
   },
 };
