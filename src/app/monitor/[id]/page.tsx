@@ -66,7 +66,7 @@ export default async function MonitorDetail({
           <div className="min-w-0">
             <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
               {t(monitor.strategy.name)} · v{monitor.version.version} ·{" "}
-              {monitor.frequency === "weekly" ? t("semanal") : t("diario")}
+              {monitor.frequency === "weekly" ? t("semanal") : t("diaria")}
             </p>
             <h1 className="mt-2 font-display text-[36px] leading-none tracking-tight text-ink">
               {t(monitor.name || monitor.strategy.name)}

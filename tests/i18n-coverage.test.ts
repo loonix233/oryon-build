@@ -9,8 +9,31 @@ import { DICTIONARIES } from "@/lib/i18n/dictionaries";
  * páginas de documentación y contenido SEO están en español a propósito.
  * El límite evita que la deuda aumente sin control; bájalo al traducir.
  */
-const MAX_MISSING = 1_000;
+const MAX_MISSING = 645;
 const ROOT = path.join(process.cwd(), "src");
+// Pantallas que ya deben estar completas en los cinco idiomas. Si se añade una
+// cadena nueva aquí, tradúcela antes de tocar el límite global.
+const PRIORITY_FILES = [
+  "components/StrategyLab.tsx",
+  "app/dashboard",
+  "components/dashboard",
+  "app/operar",
+  "app/monitor",
+  "components/Monitor",
+  "app/diario",
+  "components/JournalForm.tsx",
+  "components/DeleteJournalEntryButton.tsx",
+  "app/cuenta",
+  "components/DesktopPanel.tsx",
+  "components/AccountPanel.tsx",
+  "components/PreferencesPanel.tsx",
+  "components/NotificationSettingsPanel.tsx",
+  "components/PwaInstallCard.tsx",
+  "app/precios",
+  "components/CheckoutButton.tsx",
+  "components/BillingPortalButton.tsx",
+  "components/WaitlistForm.tsx",
+];
 const UNION = new Set<string>();
 for (const dictionary of Object.values(DICTIONARIES)) {
   for (const key of Object.keys(dictionary)) UNION.add(key);
@@ -37,6 +60,25 @@ describe("cobertura de i18n", () => {
       }
     }
 
-    expect(missing.size).toBeLessThanOrEqual(MAX_MISSING);
+    expect(
+      missing.size,
+      `Hay ${missing.size} cadenas sin traducir; el límite es ${MAX_MISSING}.`,
+    ).toBeLessThanOrEqual(MAX_MISSING);
+  });
+
+  it("las pantallas prioritarias están completas", () => {
+    const missing = new Set<string>();
+    for (const file of walk(ROOT)) {
+      const relative = path.relative(ROOT, file).replaceAll(path.sep, "/");
+      if (!PRIORITY_FILES.some((prefix) => relative === prefix || relative.startsWith(`${prefix}/`))) {
+        continue;
+      }
+      const source = fs.readFileSync(file, "utf8");
+      for (const match of source.matchAll(/\bt\(\s*["']([^"'\\]+)["']/g)) {
+        if (!UNION.has(match[1])) missing.add(match[1]);
+      }
+    }
+
+    expect([...missing]).toEqual([]);
   });
 });
