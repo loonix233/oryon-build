@@ -220,7 +220,7 @@ export default async function TrustPage() {
             </li>
             <li>
               {t(
-                "Oryon no custodía tu dinero ni conecta con tu cuenta sin tu configuración local.",
+                "Oryon no custodia tu dinero ni conecta con tu cuenta sin tu configuración local.",
               )}
             </li>
           </ul>

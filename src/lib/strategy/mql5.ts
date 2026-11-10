@@ -609,7 +609,7 @@ input double InpBreakevenOffsetPct = ${mqlNumber(strategy.risk.breakevenOffsetPc
 input ENUM_ORYON_TRAIL InpTrailingTpMode = ${strategy.risk.trailingTakeProfitMode === "percent" ? "ORYON_TRAIL_PERCENT" : strategy.risk.trailingTakeProfitMode === "atr" ? "ORYON_TRAIL_ATR" : "ORYON_TRAIL_NONE"}; // Trailing del objetivo
 input double InpTrailingTpPct    = ${mqlNumber(strategy.risk.trailingTakeProfitPct)};   // Distancia del trailing del objetivo (%)
 input int    InpTrailingTpAtrPeriod = ${strategy.risk.trailingTakeProfitAtrPeriod};      // Periodo ATR del trailing del objetivo
-input double InpTrailingTpAtrMultiple = ${mqlNumber(strategy.risk.trailingTakeProfitAtrMultiple)};   // M�ltiplo ATR del trailing del objetivo
+input double InpTrailingTpAtrMultiple = ${mqlNumber(strategy.risk.trailingTakeProfitAtrMultiple)};   // Múltiplo ATR del trailing del objetivo
 input double InpTrailingTpActivationPct = ${mqlNumber(strategy.risk.trailingTakeProfitActivationPct)};   // % a favor antes de arrastrar el objetivo
 input int    InpMaxBars        = ${barsDefault};      // Cierre por tiempo en velas (0 = sin límite)
 input long   InpMagic          = 20261025; // Magic number
