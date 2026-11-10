@@ -80,6 +80,7 @@ const PUBLIC_API = new Set([
   "/api/demo",
   "/api/og",
   "/api/monitors/run",
+  "/api/alerts/run",
   "/api/status",
   "/api/waitlist",
   "/api/billing/webhook",
