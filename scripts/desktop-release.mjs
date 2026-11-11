@@ -42,13 +42,34 @@ if (!fs.existsSync(installer)) {
 }
 
 const notesArg = process.argv.indexOf("--notes");
+const notesFileArg = process.argv.indexOf("--notes-file");
 const notes =
-  notesArg >= 0 && process.argv[notesArg + 1]
-    ? String(process.argv[notesArg + 1])
-        .split(";")
-        .map((line) => line.trim())
+  notesFileArg >= 0 && process.argv[notesFileArg + 1]
+    ? fs
+        .readFileSync(process.argv[notesFileArg + 1], "utf8")
+        .split(/\r?\n/)
+        .map((line) => line.replace(/^[-*]\s*/, "").trim())
         .filter(Boolean)
-    : [];
+    : notesArg >= 0 && process.argv[notesArg + 1]
+      ? String(process.argv[notesArg + 1])
+          .split(";")
+          .map((line) => line.trim())
+          .filter(Boolean)
+      : [];
+
+/** Ejecuta un comando y devuelve stdout + stderr juntos. */
+function run(command) {
+  try {
+    return execSync(command, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 10 * 1024 * 1024,
+    });
+  } catch (error) {
+    return `${error?.stdout ?? ""}\n${error?.stderr ?? ""}`;
+  }
+}
 
 const bytes = fs.statSync(installer).size;
 const sha512 = crypto
@@ -64,25 +85,25 @@ console.log(`Tamaño:     ${(bytes / (1024 * 1024)).toFixed(1)} MB`);
 console.log("Subiendo a Vercel Blob…");
 
 let url = "";
-try {
-  const command = `npx --yes vercel@latest blob put "${installer}" --access public --pathname "downloads/${fileName}" --force`;
-  const output = execSync(command, {
-    cwd: root,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  const match = output.match(/https:\/\/[^\s"']+/);
-  url = match ? match[0] : "";
-} catch (error) {
-  const detail = String(error?.stderr || error?.message || error);
-  fail(
-    `No se pudo subir el instalador a Vercel Blob.\n${detail.slice(0, 800)}`,
-  );
+// El CLI escribe el resultado en stdout o stderr según la versión: se juntan.
+const uploadOutput = run(
+  `npx --yes vercel@latest blob put "${installer}" --access public --pathname "downloads/${fileName}" --force 2>&1`,
+);
+url = uploadOutput.match(/https:\/\/[^\s"']+\.exe/)?.[0] ?? "";
+
+if (!url) {
+  // Si la subida fue bien pero no imprimió la URL, se busca en el listado.
+  const listOutput = run(`npx --yes vercel@latest blob list 2>&1`);
+  const row = listOutput
+    .split(/\r?\n/)
+    .find((line) => line.includes(`downloads/${fileName}`));
+  url = row?.match(/https:\/\/[^\s"']+/)?.[0] ?? "";
 }
 
 if (!url) {
-  fail("La subida terminó sin devolver la URL pública del instalador.");
+  fail(
+    `No se pudo subir el instalador a Vercel Blob.\n${uploadOutput.slice(0, 800)}`,
+  );
 }
 
 console.log(`URL pública: ${url}`);
