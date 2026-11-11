@@ -116,12 +116,6 @@ export default async function DownloadPage() {
                 </span>
               </div>
 
-              <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                {t(
-                  "Si Windows SmartScreen avisa, elige «Más información» → «Ejecutar de todas formas». El instalador todavía no está firmado.",
-                )}
-              </p>
-
               {latest.sha512 ? (
                 <details className="mt-4 rounded-xl border border-line bg-surface-2/40 px-3 py-2.5">
                   <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70 marker:content-none">
