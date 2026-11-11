@@ -26,7 +26,7 @@ export async function Nav() {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
-        <Link href="/" className="group flex items-center gap-2">
+        <Link href="/" className="group flex shrink-0 items-center gap-2">
           <Image
             src="/icon-192.png"
             alt=""
@@ -41,7 +41,7 @@ export async function Nav() {
         </Link>
 
         {/* Escritorio: enlaces en línea. En móvil se pliegan en «Menú». */}
-        <nav className="hidden items-center gap-6 text-[13px] text-muted md:flex">
+        <nav className="hidden items-center gap-4 text-[13px] text-muted lg:flex xl:gap-6">
           {LINKS.map((link) => (
             <Link
               key={link.href}
@@ -102,7 +102,7 @@ export async function Nav() {
             <NavUser />
           </Suspense>
 
-          <details className="relative md:hidden">
+          <details className="relative lg:hidden">
             <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full border border-line text-[11px] text-muted marker:content-none">
               <span aria-hidden>☰</span>
               <span className="sr-only">{t("Menú")}</span>
