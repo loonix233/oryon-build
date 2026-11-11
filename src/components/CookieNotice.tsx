@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useT } from "@/components/I18nProvider";
+import { useLocale, useT } from "@/components/I18nProvider";
 import { CONSENT_KEY, LEGACY_CONSENT_KEYS } from "@/lib/cookies/consent";
 import { CONSENT_POLICIES } from "@/lib/legal/consent-policies";
 
@@ -44,6 +44,8 @@ function atEnd(container: HTMLElement | null): boolean {
 
 export function CookieNotice() {
   const t = useT();
+  const locale = useLocale();
+  const policies = CONSENT_POLICIES[locale] ?? CONSENT_POLICIES.es;
   const [visible, setVisible] = useState(false);
   const [hasChoice, setHasChoice] = useState(false);
   // El aviso tiene dos pasos: resumen y detalle de privacidad. El detalle no
@@ -234,9 +236,11 @@ export function CookieNotice() {
                   </button>
                 )}
               </div>
-              <p className="mt-2 text-[10px] leading-relaxed text-muted">
-                {t("El texto vinculante está en español.")}
-              </p>
+              {locale !== "es" && (
+                <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                  {t("El texto vinculante está en español.")}
+                </p>
+              )}
             </div>
 
             <div
@@ -252,7 +256,7 @@ export function CookieNotice() {
                   )}
                 </p>
 
-                {CONSENT_POLICIES.map((doc, docIndex) => (
+                {policies.map((doc, docIndex) => (
                   <section
                     key={doc.title}
                     className={
@@ -299,12 +303,14 @@ export function CookieNotice() {
                                     Cookie
                                   </th>
                                   <th className="py-1.5 pr-2 font-normal">
-                                    Para qué
+                                    {t("Para qué")}
                                   </th>
                                   <th className="py-1.5 pr-2 font-normal">
-                                    Duración
+                                    {t("Duración")}
                                   </th>
-                                  <th className="py-1.5 font-normal">Tipo</th>
+                                  <th className="py-1.5 font-normal">
+                                    {t("Tipo")}
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-line/60">
