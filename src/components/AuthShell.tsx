@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { getT } from "@/lib/i18n/server";
 
@@ -23,6 +24,14 @@ export async function AuthShell({
   return (
     <main className="hero-glow flex min-h-screen flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-6">
+        <Image
+          src="/icon-192.png"
+          alt=""
+          width={28}
+          height={28}
+          className="h-7 w-7 rounded-full"
+          priority
+        />
         <span className="font-display text-[28px] leading-none tracking-tight text-ink">
           Oryon
         </span>

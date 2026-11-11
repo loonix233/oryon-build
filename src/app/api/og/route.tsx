@@ -9,6 +9,7 @@ function text(value: string | null, fallback: string, max: number): string {
 /** Imagen OG compartida por las páginas SEO, precios y descargas. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
+  const iconUrl = new URL("/icon-192.png", request.url).toString();
   const eyebrow = text(params.get("eyebrow"), "Oryon", 48);
   const title = text(params.get("title"), "Backtesting honesto", 120);
   const subtitle = text(
@@ -114,7 +115,15 @@ export async function GET(request: Request) {
             paddingTop: 24,
           }}
         >
-          <div style={{ display: "flex", alignItems: "baseline", gap: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={iconUrl}
+              width={56}
+              height={56}
+              alt=""
+              style={{ borderRadius: 999 }}
+            />
             <span style={{ fontSize: 40, letterSpacing: -1 }}>Oryon</span>
             <span
               style={{

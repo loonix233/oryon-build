@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { CookiePreferencesButton } from "@/components/CookiePreferencesButton";
 import { getT } from "@/lib/i18n/server";
@@ -27,7 +28,16 @@ export async function SiteFooter() {
     <footer className="mt-auto border-t border-line/70">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-10 text-[11px] text-muted">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono uppercase tracking-[0.14em]">
-          <span>Oryon · v0.1.1</span>
+          <span className="flex items-center gap-2">
+            <Image
+              src="/icon-192.png"
+              alt=""
+              width={16}
+              height={16}
+              className="h-4 w-4 rounded-full"
+            />
+            <span>Oryon · v0.1.1</span>
+          </span>
           {links.map((link) => (
             <Link
               key={link.href}

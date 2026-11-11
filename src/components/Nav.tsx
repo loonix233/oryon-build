@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LocaleMenu } from "@/components/LocaleMenu";
@@ -25,7 +26,15 @@ export async function Nav() {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
-        <Link href="/" className="group flex items-baseline gap-2">
+        <Link href="/" className="group flex items-center gap-2">
+          <Image
+            src="/icon-192.png"
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-7 rounded-full"
+            priority
+          />
           <span className="font-display text-[28px] leading-none tracking-tight text-ink">
             Oryon
           </span>
