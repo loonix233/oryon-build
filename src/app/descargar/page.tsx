@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -35,6 +36,9 @@ function parseDate(value: string): Date | null {
 }
 
 export default async function DownloadPage() {
+  // La versión publicada se consulta en cada petición: nada de congelarla en
+  // el prerender.
+  await connection();
   const t = await getT();
   const [latest, history] = await Promise.all([
     getLatestDesktopRelease(),

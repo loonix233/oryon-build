@@ -224,7 +224,9 @@ export async function getRiskOverview(userId: string): Promise<RiskOverview> {
         : "No se pudo leer la cuenta de MetaTrader 5.";
   }
 
-  const [remoteBot, mirror, telegram] = await Promise.all([
+  // Un desajuste de esquema en una tabla opcional no debe tumbar la pantalla
+  // entera: cada consulta falla por separado y se muestra el resto.
+  const [remoteBotResult, mirrorResult, telegramResult] = await Promise.allSettled([
     prisma.remoteBot.findUnique({
       where: { userId },
       select: { enabled: true, strategyName: true },
@@ -241,6 +243,28 @@ export async function getRiskOverview(userId: string): Promise<RiskOverview> {
       select: { autoExecuteEnabled: true, status: true },
     }),
   ]);
+
+  for (const [name, result] of [
+    ["remoteBot", remoteBotResult],
+    ["mirror", mirrorResult],
+    ["telegram", telegramResult],
+  ] as const) {
+    if (result.status === "rejected") {
+      logWarn("risk/query", {
+        query: name,
+        error:
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason),
+      });
+    }
+  }
+
+  const remoteBot =
+    remoteBotResult.status === "fulfilled" ? remoteBotResult.value : null;
+  const mirror = mirrorResult.status === "fulfilled" ? mirrorResult.value : null;
+  const telegram =
+    telegramResult.status === "fulfilled" ? telegramResult.value : null;
 
   const deploymentByMagic = new Map(
     deployments.map((deployment) => [deployment.magic, deployment]),

@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-11T21:18:45.043Z",
+  "updatedAt": "2026-11-11T21:52:52.568Z",
   "releases": [
+    {
+      "version": "0.1.9",
+      "releasedAt": "2026-11-11T21:52:52.568Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.9.exe",
+      "sizeBytes": 210584499,
+      "sha512": "23DLYTtYqjBG7nSw/Vl3r3Ms1DKJ6xn53qTdDEXAM5EikF1hqD+oxQzUCQFQEYphujXastPnuPmKh/VZ2MqS2w==",
+      "notes": [
+        "La pantalla de riesgo carga los datos en vez de quedarse en el esqueleto.",
+        "La página de descarga se genera en cada petición y no en el prerender."
+      ]
+    },
     {
       "version": "0.1.8",
       "releasedAt": "2026-11-11T21:18:45.043Z",
@@ -10,17 +21,6 @@
       "notes": [
         "La watchlist sugiere símbolos de cripto o de forex según el mercado elegido.",
         "Añade más activos a las sugerencias de cada mercado."
-      ]
-    },
-    {
-      "version": "0.1.7",
-      "releasedAt": "2026-11-11T20:59:52.661Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.7.exe",
-      "sizeBytes": 210579338,
-      "sha512": "rBOmY/+Xrl7FjJrFr4nTDanSX8fjoBelKbM28DTVlL8qS3rCdEXJJ3oWSFFzd0blbB/o8xUdl6IfwUza8qkJtw==",
-      "notes": [
-        "Detalle de privacidad del aviso de cookies traducido a los cinco idiomas.",
-        "Quita los enlaces a las políticas dentro del aviso."
       ]
     }
   ]

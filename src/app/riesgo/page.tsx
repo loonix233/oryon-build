@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { RiskStopButton } from "@/components/RiskStopButton";
@@ -39,11 +38,9 @@ function correlationClass(value: number | null): string {
 }
 
 export default function RiskPage() {
-  return (
-    <Suspense fallback={<RiskSkeleton />}>
-      <RiskContent />
-    </Suspense>
-  );
+  // Sin Suspense de página: en esta versión de Next el contenido transmitido
+  // no se revelaba y la pantalla se quedaba en el esqueleto para siempre.
+  return <RiskContent />;
 }
 
 async function RiskContent() {
@@ -483,23 +480,5 @@ function Metric({
       </p>
       {hint && <p className="mt-0.5 text-[10px] text-muted/70">{hint}</p>}
     </div>
-  );
-}
-
-function RiskSkeleton() {
-  return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-12">
-      <div className="h-24 animate-pulse rounded-xl border border-line bg-surface-2/60" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className="h-24 animate-pulse rounded-xl border border-line bg-surface-2/60"
-          />
-        ))}
-      </div>
-      <div className="h-40 animate-pulse rounded-xl border border-line bg-surface-2/60" />
-      <div className="h-64 animate-pulse rounded-xl border border-line bg-surface-2/60" />
-    </main>
   );
 }
