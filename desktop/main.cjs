@@ -1088,7 +1088,7 @@ function setupAutoUpdate() {
         ? await dialog.showMessageBox(mainWindow, options)
         : await dialog.showMessageBox(options);
 
-      if (result.response === 0) autoUpdater.quitAndInstall();
+      if (result.response === 0) autoUpdater.quitAndInstall(true, true);
     });
     autoUpdater.on("error", (error) => {
       const message = updateErrorMessage(error);
@@ -1208,7 +1208,7 @@ ipcMain.handle("oryon:update-state", () => updateState());
 ipcMain.handle("oryon:check-updates", () => checkForUpdatesNow());
 ipcMain.handle("oryon:install-update", () => {
   if (updateStatus.status !== "ready") return false;
-  setImmediate(() => autoUpdater.quitAndInstall());
+  setImmediate(() => autoUpdater.quitAndInstall(true, true));
   return true;
 });
 

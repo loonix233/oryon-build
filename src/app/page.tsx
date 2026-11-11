@@ -270,7 +270,7 @@ async function HomeContent() {
       <footer className="border-t border-line/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-10 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono uppercase tracking-[0.14em]">
-            <span>Oryon · v0.1.3</span>
+            <span>Oryon · v0.1.4</span>
             {[
               { href: "/aprender", label: "Aprender" },
               { href: "/glosario", label: "Glosario" },

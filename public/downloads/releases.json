@@ -1,16 +1,26 @@
 {
-  "updatedAt": "2026-11-11T14:54:17.258Z",
+  "updatedAt": "2026-11-11T15:12:44.423Z",
   "releases": [
     {
-      "version": "0.1.3",
-      "releasedAt": "2026-11-11T14:54:17.258Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.3.exe",
-      "sizeBytes": 210553216,
-      "sha512": "qj8SuODaxhA+cjZhIC9uubmOIL7pkYYFxMnEDXdlFw92luo9lkqG31O5qUb+frtDwr9IZkrRJjzXdtuit2NtiQ==",
+      "version": "0.1.4",
+      "releasedAt": "2026-11-11T15:12:44.423Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.4.exe",
+      "sizeBytes": 210553966,
+      "sha512": "ERJS+34VCpHU83aOqnF9/BGacXBlxc5X66Fzlkzou9bkdETzp71moZolswHIv4UoocGTOm8QCND4aAoOCIgPfg==",
       "notes": [
-        "Actualizaciones dentro de la app: comprobar, descargar y reiniciar para instalar.",
-        "Instalador y latest.yml alojados en Oryon, sin GitHub.",
-        "Registro de actualizaciones en el log para diagnosticar."
+        "La actualización se instala en silencio y reabre Oryon sola.",
+        "Comprobación de actualizaciones más robusta y registro en el log."
+      ]
+    },
+    {
+      "version": "0.1.3",
+      "releasedAt": "2026-11-11T15:05:21.697Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.3.exe",
+      "sizeBytes": 210553548,
+      "sha512": "U2XyowJH9AWN60pw05zCr03pWkcSoLNsx3qW8npbmT6w8ofhefbVBrXvbG0u1IIL043WS5xJ/P0jBq3LlgIIig==",
+      "notes": [
+        "La actualización se instala en silencio y reabre Oryon sola.",
+        "Aviso de SmartScreen más claro en la página de descarga."
       ]
     },
     {
