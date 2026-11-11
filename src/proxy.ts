@@ -55,6 +55,9 @@ const PUBLIC_PREFIXES = [
   "/tipos/",
   "/comparativas/",
   "/blog/",
+  // Instaladores y latest.yml: los descarga cualquiera, con o sin sesión,
+  // incluidos los clientes de electron-updater.
+  "/downloads/",
 ];
 /** Archivos que el navegador pide antes de tener sesión (PWA). */
 const PUBLIC_FILES = new Set(["/manifest.webmanifest", "/sw.js"]);
@@ -206,6 +209,6 @@ function withSecurityHeaders(
 
 export const config = {
   matcher: [
-    "/((?!_next/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+    "/((?!_next/|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|yml|exe)$).*)",
   ],
 };
