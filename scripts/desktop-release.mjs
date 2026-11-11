@@ -155,6 +155,24 @@ fs.writeFileSync(
   "utf8",
 );
 
+// El plan gratuito de Vercel Blob tiene 1 GB: se conservan los dos
+// instaladores más recientes y se borran los anteriores.
+const KEEP_VERSIONS = 2;
+const kept = releases.slice(0, KEEP_VERSIONS);
+const dropped = releases.slice(KEEP_VERSIONS);
+if (dropped.length > 0) {
+  const paths = dropped
+    .map((item) => `downloads/Oryon-Setup-${item.version}.exe`)
+    .join(" ");
+  run(`npx --yes vercel@latest blob delete ${paths} 2>&1`);
+  fs.writeFileSync(
+    releasesPath,
+    `${JSON.stringify({ updatedAt: releasedAt, releases: kept }, null, 2)}\n`,
+    "utf8",
+  );
+  console.log(`Borrados ${dropped.length} instaladores antiguos del almacenamiento.`);
+}
+
 console.log("\nListo. Archivos actualizados:");
 console.log("  public/downloads/latest.yml");
 console.log("  public/downloads/releases.json");
