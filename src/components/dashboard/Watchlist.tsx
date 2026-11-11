@@ -10,7 +10,6 @@ import {
   type WatchlistItem,
 } from "@/lib/dashboard/market-stream";
 import { formatPrice, formatPct } from "@/lib/format";
-import { inferMarket } from "@/lib/dashboard/symbols";
 import { useT } from "@/components/I18nProvider";
 
 const DEFAULT_WATCHLIST = [
@@ -25,11 +24,15 @@ const DEFAULT_WATCHLIST = [
 const CRYPTO_SYMBOLS: readonly string[] = [
   "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT",
   "ADAUSDT", "DOGEUSDT", "AVAXUSDT", "LINKUSDT", "DOTUSDT",
+  "LTCUSDT", "TRXUSDT", "ATOMUSDT", "NEARUSDT", "SUIUSDT",
+  "ARBUSDT", "OPUSDT", "INJUSDT", "APTUSDT", "FILUSDT",
 ];
 
 const FOREX_SYMBOLS: readonly string[] = [
   "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD",
-  "USDCHF", "NZDUSD", "EURGBP", "XAUUSD", "NAS100", "GER40",
+  "USDCHF", "NZDUSD", "EURGBP", "EURJPY", "GBPJPY",
+  "AUDJPY", "EURCHF", "XAUUSD", "XAGUSD", "USOIL",
+  "UKOIL", "NAS100", "GER40",
 ];
 
 function Sparkline({ data, color }: { data: number[]; color: string }) {
@@ -182,13 +185,20 @@ export function Watchlist() {
             <input
               type="text"
               value={newSymbol}
-              list="watchlist-symbols"
+              list={`watchlist-symbols-${newMarket}`}
               onChange={(event) => {
                 const value = event.target.value
                   .toUpperCase()
                   .replace(/\s+/g, "");
                 setNewSymbol(value);
-                if (value) setNewMarket(inferMarket(value));
+                // El mercado se ajusta solo cuando el símbolo lo deja claro:
+                // un par USDT es cripto y un par de seis letras es forex. Así
+                // no salta de mercado mientras se está escribiendo.
+                if (/(USDT|USDC|FDUSD|BUSD)$/.test(value)) {
+                  setNewMarket("crypto");
+                } else if (/^[A-Z]{6}$/.test(value)) {
+                  setNewMarket("forex");
+                }
                 if (error) setError(null);
               }}
               placeholder={newMarket === "crypto" ? "BTCUSDT" : "EURUSD"}
@@ -197,10 +207,14 @@ export function Watchlist() {
               autoComplete="off"
               required
             />
-            <datalist id="watchlist-symbols">
-              {[...CRYPTO_SYMBOLS, ...FOREX_SYMBOLS].map((symbol) => (
-                <option key={symbol} value={symbol} />
-              ))}
+            {/* Una lista por mercado: antes se mezclaban y salían los mismos
+                símbolos eligieras cripto o forex. */}
+            <datalist id={`watchlist-symbols-${newMarket}`}>
+              {(newMarket === "crypto" ? CRYPTO_SYMBOLS : FOREX_SYMBOLS).map(
+                (symbol) => (
+                  <option key={symbol} value={symbol} />
+                ),
+              )}
             </datalist>
             <button
               type="submit"
