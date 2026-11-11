@@ -339,25 +339,6 @@ export function CookieNotice() {
                   </section>
                 ))}
 
-                <div className="mt-5 flex flex-col gap-1.5 text-[11px]">
-                  <Link
-                    href="/legal/cookies"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-block text-accent hover:underline"
-                  >
-                    {t("Leer la política completa")}
-                  </Link>
-                  <Link
-                    href="/legal/privacidad"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-block text-accent hover:underline"
-                  >
-                    {t("Política de privacidad")}
-                  </Link>
-                </div>
-
                 <p className="mt-5 rounded-lg border border-line/70 bg-surface-2/40 px-3 py-2.5 text-center text-[10px] text-muted">
                   {t("Fin de las políticas.")}
                 </p>
