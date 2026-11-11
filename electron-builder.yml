@@ -58,7 +58,6 @@ win:
     - target: portable
       arch:
         - x64
-  icon: desktop/build/icon.ico
   signAndEditExecutable: true
   verifyUpdateCodeSignature: true
   # Firma de código: electron-builder lee CSC_LINK + CSC_KEY_PASSWORD
@@ -77,9 +76,6 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Oryon
-  installerIcon: desktop/build/icon.ico
-  uninstallerIcon: desktop/build/icon.ico
-  installerHeaderIcon: desktop/build/icon.ico
 
 portable:
   artifactName: Oryon-Portable-${version}.${ext}
