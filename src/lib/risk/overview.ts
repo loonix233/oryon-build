@@ -218,10 +218,17 @@ export async function getRiskOverview(userId: string): Promise<RiskOverview> {
   try {
     snapshot = await getDashboardSnapshot({ dailyLossLimitPct: 3 });
   } catch (error) {
-    bridgeError =
+    const message =
       error instanceof Error
         ? error.message
         : "No se pudo leer la cuenta de MetaTrader 5.";
+    // En la web no hay puente local: no tiene sentido enseñar un error de
+    // configuración que el usuario no puede resolver desde el navegador.
+    const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+    bridgeError =
+      !desktop && message.includes("ORYON_BRIDGE_TOKEN")
+        ? "La cuenta de MetaTrader 5 solo está disponible en la app de escritorio."
+        : message;
   }
 
   // Un desajuste de esquema en una tabla opcional no debe tumbar la pantalla
