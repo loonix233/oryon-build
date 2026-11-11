@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-11T16:35:06.354Z",
+  "updatedAt": "2026-11-11T20:59:52.661Z",
   "releases": [
+    {
+      "version": "0.1.7",
+      "releasedAt": "2026-11-11T20:59:52.661Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.7.exe",
+      "sizeBytes": 210579338,
+      "sha512": "rBOmY/+Xrl7FjJrFr4nTDanSX8fjoBelKbM28DTVlL8qS3rCdEXJJ3oWSFFzd0blbB/o8xUdl6IfwUza8qkJtw==",
+      "notes": [
+        "Detalle de privacidad del aviso de cookies traducido a los cinco idiomas.",
+        "Quita los enlaces a las políticas dentro del aviso."
+      ]
+    },
     {
       "version": "0.1.6",
       "releasedAt": "2026-11-11T16:35:06.354Z",
