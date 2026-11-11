@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
+import { CONSENT_POLICIES } from "@/lib/legal/consent-policies";
 
 const KEY = "oryon-cookie-consent-v2";
 const BETA_MODE =
@@ -33,6 +34,14 @@ function readConsent(): CookieConsentValue | null {
   }
 }
 
+/** El margen absorbe el redondeo de píxeles al llegar al final. */
+function atEnd(container: HTMLElement | null): boolean {
+  if (!container) return false;
+  return (
+    container.scrollHeight - container.scrollTop - container.clientHeight <= 16
+  );
+}
+
 export function CookieNotice() {
   const t = useT();
   const [visible, setVisible] = useState(false);
@@ -40,6 +49,10 @@ export function CookieNotice() {
   // El aviso tiene dos pasos: resumen y detalle de privacidad. El detalle no
   // se puede cerrar sin elegir una opción.
   const [detail, setDetail] = useState(false);
+  // Los botones de decisión solo se activan al llegar al final del texto.
+  const [readToEnd, setReadToEnd] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const textRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     // Se lee tras el primer pintado para no romper la hidratación: en el
@@ -88,6 +101,36 @@ export function CookieNotice() {
     };
   }, []);
 
+  // Al abrir el detalle se empieza arriba y se comprueba si hace falta bajar.
+  // Si el texto cabe entero en pantalla se da por leído.
+  useEffect(() => {
+    if (!detail) return;
+    const container = scrollRef.current;
+    if (container) {
+      container.scrollTop = 0;
+      container.focus({ preventScroll: true });
+    }
+    const update = () => setReadToEnd(atEnd(container));
+    // La primera medida se hace tras pintar: así el alto real ya incluye el
+    // texto completo y no se activa el botón por error.
+    const frame = window.requestAnimationFrame(update);
+
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(update);
+    if (observer) {
+      if (container) observer.observe(container);
+      if (textRef.current) observer.observe(textRef.current);
+    }
+    window.addEventListener("resize", update);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [detail]);
+
   function save(ads: boolean) {
     const value: CookieConsentValue = {
       essential: true,
@@ -117,6 +160,22 @@ export function CookieNotice() {
 
   if (!visible) return null;
 
+  const decisionButton = (ads: boolean) => (
+    <button
+      key={ads ? "ads" : "essential"}
+      type="button"
+      onClick={() => save(ads)}
+      disabled={!readToEnd}
+      className={
+        ads
+          ? "rounded-full bg-accent px-4 py-2 text-[11px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-accent"
+          : "rounded-full border border-line bg-surface px-4 py-2 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line disabled:hover:text-ink"
+      }
+    >
+      {ads ? t("Aceptar anuncios") : ADSENSE_CLIENT ? t("Solo esenciales") : t("Entendido")}
+    </button>
+  );
+
   return (
     <div
       className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-4 backdrop-blur-sm sm:items-center"
@@ -127,13 +186,13 @@ export function CookieNotice() {
         aria-modal="true"
         aria-labelledby="cookie-title"
         aria-describedby={detail ? undefined : "cookie-description"}
-        className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-2xl"
       >
         <div className="h-1 w-full shrink-0 bg-accent" />
 
         {detail ? (
           <>
-            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <div className="shrink-0 border-b border-line/70 px-5 pb-3 pt-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-accent">
@@ -161,114 +220,147 @@ export function CookieNotice() {
                       className="h-3.5 w-3.5"
                       aria-hidden="true"
                     >
-                      <path
-                        d="M6 6l12 12M18 6L6 18"
-                        strokeLinecap="round"
-                      />
+                      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
                     </svg>
                   </button>
                 )}
               </div>
-
-              <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                {t(
-                  "Responsable: Hugo Losilla (Oryon, España). Contacto: oryon.help@outlook.com",
-                )}
+              <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                {t("El texto vinculante está en español.")}
               </p>
+            </div>
 
-              <div className="mt-4 space-y-3 text-[11px] leading-relaxed text-muted">
-                <div>
-                  <p className="font-medium text-ink">
-                    {t("Qué datos tratamos")}
-                  </p>
-                  <p>
-                    {t(
-                      "Sesión, idioma, preferencias y los datos de tu cuenta. No hacemos perfilado publicitario sin tu permiso.",
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-medium text-ink">
-                    {t("Cookies esenciales")}
-                  </p>
-                  <p>{t("Sesión e idioma. Siempre activas.")}</p>
-                </div>
-                {ADSENSE_CLIENT && (
-                  <div>
-                    <p className="font-medium text-ink">
-                      {t("Cookies publicitarias")}
-                    </p>
-                    <p>
-                      {t(
-                        "Solo si aceptas. Google AdSense puede usarlas para mostrarte anuncios.",
-                      )}
-                    </p>
-                  </div>
-                )}
-                <div>
-                  <p className="font-medium text-ink">{t("Analítica")}</p>
-                  <p>{t("No usamos analítica de terceros.")}</p>
-                </div>
-                <div>
-                  <p className="font-medium text-ink">{t("Conservación")}</p>
-                  <p>
-                    {t(
-                      "Mientras mantengas la cuenta o hasta que pidas su eliminación.",
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-medium text-ink">{t("Tus derechos")}</p>
-                  <p>
-                    {t(
-                      "Puedes acceder, rectificar, exportar o eliminar tus datos desde tu cuenta o escribiendo a nuestro correo.",
-                    )}
-                  </p>
-                </div>
-              </div>
+            <div
+              ref={scrollRef}
+              onScroll={() => setReadToEnd(atEnd(scrollRef.current))}
+              tabIndex={0}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+            >
+              <div ref={textRef}>
+                <p className="text-[11px] leading-relaxed text-muted">
+                  {t(
+                    "Responsable: Hugo Losilla (Oryon, España). Contacto: oryon.help@outlook.com",
+                  )}
+                </p>
 
-              <div className="mt-4 flex flex-col gap-1.5 text-[11px]">
-                <Link
-                  href="/legal/cookies"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-block text-accent hover:underline"
-                >
-                  {t("Leer la política completa")}
-                </Link>
-                <Link
-                  href="/legal/privacidad"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-block text-accent hover:underline"
-                >
-                  {t("Política de privacidad")}
-                </Link>
+                {CONSENT_POLICIES.map((doc, docIndex) => (
+                  <section
+                    key={doc.title}
+                    className={
+                      docIndex === 0
+                        ? "mt-5"
+                        : "mt-6 border-t border-line/70 pt-5"
+                    }
+                  >
+                    <h3 className="font-display text-[15px] leading-tight text-ink">
+                      {doc.title}
+                    </h3>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                      {doc.intro}
+                    </p>
+                    {doc.sections.map((section) => (
+                      <div key={section.title} className="mt-4">
+                        <h4 className="text-[11px] font-medium text-ink">
+                          {section.title}
+                        </h4>
+                        {section.paragraphs?.map((paragraph) => (
+                          <p
+                            key={paragraph}
+                            className="mt-1.5 text-[11px] leading-relaxed text-muted"
+                          >
+                            {paragraph}
+                          </p>
+                        ))}
+                        {section.bullets && (
+                          <ul className="mt-1.5 flex flex-col gap-1.5 text-[11px] leading-relaxed text-muted">
+                            {section.bullets.map((item) => (
+                              <li key={item} className="flex gap-2">
+                                <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-accent" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {section.table && (
+                          <div className="mt-2 overflow-x-auto">
+                            <table className="w-full min-w-[420px] text-left text-[10.5px]">
+                              <thead className="border-b border-line font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                                <tr>
+                                  <th className="py-1.5 pr-2 font-normal">
+                                    Cookie
+                                  </th>
+                                  <th className="py-1.5 pr-2 font-normal">
+                                    Para qué
+                                  </th>
+                                  <th className="py-1.5 pr-2 font-normal">
+                                    Duración
+                                  </th>
+                                  <th className="py-1.5 font-normal">Tipo</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-line/60">
+                                {section.table.map((row) => (
+                                  <tr key={row.name}>
+                                    <td className="py-1.5 pr-2 font-mono text-[9.5px] text-ink/85">
+                                      {row.name}
+                                    </td>
+                                    <td className="py-1.5 pr-2 text-muted">
+                                      {row.purpose}
+                                    </td>
+                                    <td className="py-1.5 pr-2 text-muted">
+                                      {row.duration}
+                                    </td>
+                                    <td className="py-1.5 text-muted">
+                                      {row.type}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </section>
+                ))}
+
+                <div className="mt-5 flex flex-col gap-1.5 text-[11px]">
+                  <Link
+                    href="/legal/cookies"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block text-accent hover:underline"
+                  >
+                    {t("Leer la política completa")}
+                  </Link>
+                  <Link
+                    href="/legal/privacidad"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block text-accent hover:underline"
+                  >
+                    {t("Política de privacidad")}
+                  </Link>
+                </div>
+
+                <p className="mt-5 rounded-lg border border-line/70 bg-surface-2/40 px-3 py-2.5 text-center text-[10px] text-muted">
+                  {t("Fin de las políticas.")}
+                </p>
               </div>
             </div>
 
             <div className="shrink-0 border-t border-line/70 bg-surface-2/40 px-5 py-4">
-              <p className="mb-3 text-[10px] leading-relaxed text-muted">
-                {t("Elige una opción para cerrar este aviso.")}
+              <p
+                aria-live="polite"
+                className="mb-3 text-[10px] leading-relaxed text-muted"
+              >
+                {readToEnd
+                  ? t("Elige una opción para cerrar este aviso.")
+                  : t("Desplázate hasta el final para continuar.")}
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => save(false)}
-                  autoFocus
-                  className="rounded-full border border-line bg-surface px-4 py-2 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
-                >
-                  {ADSENSE_CLIENT ? t("Solo esenciales") : t("Entendido")}
-                </button>
-                {ADSENSE_CLIENT && (
-                  <button
-                    type="button"
-                    onClick={() => save(true)}
-                    className="rounded-full bg-accent px-4 py-2 text-[11px] font-medium text-paper transition hover:bg-accent/90"
-                  >
-                    {t("Aceptar anuncios")}
-                  </button>
-                )}
+                {decisionButton(false)}
+                {ADSENSE_CLIENT && decisionButton(true)}
               </div>
             </div>
           </>
@@ -340,7 +432,10 @@ export function CookieNotice() {
 
             <button
               type="button"
-              onClick={() => setDetail(true)}
+              onClick={() => {
+                setReadToEnd(false);
+                setDetail(true);
+              }}
               className="mt-4 flex w-full items-center justify-between rounded-lg border border-line/70 bg-surface-2/40 px-3 py-2.5 text-left text-[11px] font-medium text-accent transition hover:border-accent/40"
             >
               {t("Más información")}
@@ -352,7 +447,11 @@ export function CookieNotice() {
                 className="h-3.5 w-3.5"
                 aria-hidden="true"
               >
-                <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                <path
+                  d="M9 6l6 6-6 6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             </button>
 
