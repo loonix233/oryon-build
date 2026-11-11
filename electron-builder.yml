@@ -39,9 +39,10 @@ files:
   - "node_modules/sax/**/*"
 
 publish:
-  provider: github
-  owner: loonix233
-  repo: oryon-build
+  # Los instaladores y latest.yml viven en nuestra propia web y en Vercel Blob:
+  # nada de GitHub. `npm run desktop:release` sube el .exe y actualiza el yml.
+  provider: generic
+  url: https://oryon-six.vercel.app/downloads
 
 asar: false
 
@@ -59,7 +60,10 @@ win:
       arch:
         - x64
   signAndEditExecutable: true
-  verifyUpdateCodeSignature: true
+  # Sin certificado de firma el instalador no está firmado. Verificar la firma
+  # del update bloquearía todas las actualizaciones, así que se desactiva
+  # conscientemente; el checksum SHA-512 de latest.yml sí se comprueba.
+  verifyUpdateCodeSignature: false
   # Firma de código: electron-builder lee CSC_LINK + CSC_KEY_PASSWORD
   # (o WIN_CSC_LINK + WIN_CSC_KEY_PASSWORD). También admite Azure Trusted
   # Signing con `azureSignOptions`. Sin certificado, el instalador se genera

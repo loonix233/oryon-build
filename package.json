@@ -34,7 +34,7 @@
     "desktop": "electron .",
     "desktop:dev": "node scripts/desktop-dev.mjs",
     "desktop:package": "npm run desktop:build && electron-builder --win --x64",
-    "desktop:publish": "npm run desktop:build && electron-builder --win --x64 --publish always"
+    "desktop:release": "npm run desktop:package && node scripts/desktop-release.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

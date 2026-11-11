@@ -28,6 +28,8 @@ export function DesktopPanel() {
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [updateState, setUpdateState] =
+    useState<OryonDesktopUpdateState | null>(null);
 
   const loadBackups = useCallback(async () => {
     try {
@@ -71,6 +73,43 @@ export function DesktopPanel() {
       await loadBackups();
     })();
   }, [loadBackups, t]);
+
+  // Estado de actualizaciones: se pinta al instante y luego escucha los
+  // cambios que emite Electron (comprobando, descargando, lista…).
+  useEffect(() => {
+    const updates = window.oryonDesktop?.updates;
+    if (!updates) return;
+    let alive = true;
+    updates
+      .getState()
+      .then((state) => {
+        if (alive) setUpdateState(state);
+      })
+      .catch(() => {
+        // Sin estado se muestra el bloque en blanco; no es un error visible.
+      });
+    const off = updates.onStatus((state) => setUpdateState(state));
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
+
+  async function checkUpdates() {
+    const updates = window.oryonDesktop?.updates;
+    if (!updates) return;
+    setBusy("update");
+    try {
+      setUpdateState(await updates.check());
+    } catch {
+      setFeedback({
+        kind: "error",
+        text: t("No se pudo comprobar la actualización."),
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function toggle(key: keyof OryonDesktopSettings) {
     if (!settings || !window.oryonDesktop) return;
@@ -193,6 +232,28 @@ export function DesktopPanel() {
   }
 
   if (!available) return null;
+
+  const updateStatus = updateState?.status ?? "idle";
+  const hasNewerVersion = Boolean(
+    updateState?.latestVersion &&
+      updateState.latestVersion !== updateState.currentVersion,
+  );
+  const statusMessage =
+    updateStatus === "checking"
+      ? t("Comprobando…")
+      : updateStatus === "downloading"
+        ? `${t("Descargando la actualización…")} ${updateState?.percent ?? 0}%`
+        : updateStatus === "ready"
+          ? t("Lista para instalar.")
+          : updateStatus === "current"
+            ? t("Estás al día.")
+            : updateStatus === "error"
+              ? t("No se pudo comprobar la actualización.")
+              : updateStatus === "unsupported"
+                ? t("La comprobación solo funciona en la app instalada.")
+                : hasNewerVersion
+                  ? t("Hay una versión nueva disponible.")
+                  : "";
 
   return (
     <section className="mt-6 rounded-xl border border-line bg-surface p-5">
@@ -354,6 +415,76 @@ export function DesktopPanel() {
               </tbody>
             </table>
           </div>
+        )}
+      </div>
+
+      <div className="mt-5 border-t border-line/70 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              {t("Actualizaciones")}
+            </h3>
+            <p className="mt-1 text-[10.5px] text-muted/70">
+              {t("Versión instalada")}: v
+              {updateState?.currentVersion ?? "—"}
+              {hasNewerVersion && updateState?.latestVersion
+                ? ` · ${t("Última disponible")}: v${updateState.latestVersion}`
+                : ""}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {updateStatus === "ready" ? (
+              <button
+                type="button"
+                onClick={() => void window.oryonDesktop?.updates.install()}
+                className="rounded-full bg-accent px-4 py-2 text-[11px] font-medium text-paper transition hover:bg-accent/90"
+              >
+                {t("Reiniciar e instalar")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void checkUpdates()}
+                disabled={
+                  busy !== null ||
+                  updateStatus === "checking" ||
+                  updateStatus === "downloading"
+                }
+                className="rounded-full border border-line bg-surface px-4 py-2 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+              >
+                {updateStatus === "checking"
+                  ? t("Comprobando…")
+                  : updateStatus === "error"
+                    ? t("Reintentar")
+                    : t("Buscar actualizaciones")}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {statusMessage && (
+          <p
+            className={`mt-2 text-[11px] leading-relaxed ${
+              updateStatus === "error" ? "text-down" : "text-muted"
+            }`}
+          >
+            {statusMessage}
+          </p>
+        )}
+
+        {updateStatus === "downloading" && (
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+            <div
+              className="h-full rounded-full bg-accent transition-all"
+              style={{ width: `${updateState?.percent ?? 0}%` }}
+            />
+          </div>
+        )}
+
+        {updateStatus === "ready" && (
+          <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
+            {t("Se instalará al cerrar la app.")}
+          </p>
         )}
       </div>
 

@@ -4,6 +4,7 @@ import { ALERT_MESSAGES } from "@/lib/i18n/messages/alerts";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import { COOKIE_MESSAGES } from "@/lib/i18n/messages/cookies";
 import { DASHBOARD_MESSAGES } from "@/lib/i18n/messages/dashboard";
+import { DESKTOP_UPDATE_MESSAGES } from "@/lib/i18n/messages/desktop-updates";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
 import { EDITORIAL_MESSAGES } from "@/lib/i18n/messages/editorial";
@@ -43,6 +44,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PUBLIC_PAGES_MESSAGES.en,
     ...RISK_PROFILE_MESSAGES.en,
     ...INTERFACE_MESSAGES.en,
+    ...DESKTOP_UPDATE_MESSAGES.en,
     ...GLOSSARY.en,
   },
   pt: {
@@ -62,6 +64,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PUBLIC_PAGES_MESSAGES.pt,
     ...RISK_PROFILE_MESSAGES.pt,
     ...INTERFACE_MESSAGES.pt,
+    ...DESKTOP_UPDATE_MESSAGES.pt,
     ...GLOSSARY.pt,
   },
   fr: {
@@ -81,6 +84,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PUBLIC_PAGES_MESSAGES.fr,
     ...RISK_PROFILE_MESSAGES.fr,
     ...INTERFACE_MESSAGES.fr,
+    ...DESKTOP_UPDATE_MESSAGES.fr,
     ...GLOSSARY.fr,
   },
   de: {
@@ -100,6 +104,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PUBLIC_PAGES_MESSAGES.de,
     ...RISK_PROFILE_MESSAGES.de,
     ...INTERFACE_MESSAGES.de,
+    ...DESKTOP_UPDATE_MESSAGES.de,
     ...GLOSSARY.de,
   },
   it: {
@@ -119,6 +124,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...PUBLIC_PAGES_MESSAGES.it,
     ...RISK_PROFILE_MESSAGES.it,
     ...INTERFACE_MESSAGES.it,
+    ...DESKTOP_UPDATE_MESSAGES.it,
     ...GLOSSARY.it,
   },
 };

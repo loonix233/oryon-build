@@ -1,11 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
-  desktopReleasesUrl,
   formatSize,
   getDesktopReleaseHistory,
   getLatestDesktopRelease,
@@ -16,8 +14,6 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { seoMetadata } from "@/lib/seo/metadata";
 
-// La versión publicada se consulta en la petición; esta página no prioriza
-// la navegación instantánea.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,30 +35,24 @@ function parseDate(value: string): Date | null {
 }
 
 export default async function DownloadPage() {
-  await connection();
   const t = await getT();
   const [latest, history] = await Promise.all([
     getLatestDesktopRelease(),
     getDesktopReleaseHistory(),
   ]);
-  const releasesUrl = desktopReleasesUrl();
-  const latestHistory = latest
-    ? history.find((entry) => entry.version === latest.version) ?? null
-    : null;
-  const latestHtmlUrl = latestHistory?.htmlUrl || releasesUrl;
-  const publishedAt = parseDate(latestHistory?.publishedAt ?? "");
-  const releaseNotes = latestHistory?.body?.trim() ?? "";
+  const publishedAt = parseDate(history[0]?.publishedAt ?? "");
+  const releaseNotes = history[0]?.body?.trim() ?? "";
 
-  const historyRows: DesktopReleaseNote[] = [...history];
+  const historyRows: DesktopReleaseNote[] = history;
   if (latest && !historyRows.some((entry) => entry.version === latest.version)) {
     historyRows.unshift({
       version: latest.version,
       name: `Oryon ${latest.version}`,
       publishedAt: "",
       body: "",
-      htmlUrl: releasesUrl,
       installerUrl: latest.installerUrl,
       sizeBytes: latest.sizeBytes,
+      sha512: latest.sha512,
       isLatest: true,
     });
   }
@@ -92,7 +82,7 @@ export default async function DownloadPage() {
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
                   <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted/60">
-                    {t("Última versión")}
+                    {t("última versión")}
                   </p>
                   <p className="mt-1 font-display text-[30px] leading-none text-ink">
                     v{latest.version}
@@ -115,20 +105,15 @@ export default async function DownloadPage() {
               </div>
 
               <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line/70 pt-4">
-                <a
-                  href={latestHtmlUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-full border border-line bg-surface px-4 py-2 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
-                >
-                  {t("Ver release en GitHub")}
-                </a>
                 <Link
                   href="/docs"
                   className="text-[11px] text-muted transition hover:text-accent"
                 >
                   {t("Documentación y requisitos técnicos")} →
                 </Link>
+                <span className="text-[11px] text-muted/60">
+                  {t("Descarga directa desde Oryon, sin intermediarios.")}
+                </span>
               </div>
 
               <p className="mt-3 text-[11px] leading-relaxed text-muted">
@@ -150,17 +135,11 @@ export default async function DownloadPage() {
                   </div>
                   <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
                     {t(
-                      "Compara este valor con el que publica el release antes de ejecutar el instalador.",
+                      "Compara este valor con el que publicamos aquí antes de ejecutar el instalador.",
                     )}
                   </p>
                 </details>
-              ) : (
-                <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 px-3 py-2 text-[10.5px] leading-relaxed text-muted">
-                  {t(
-                    "Este release no publica el SHA-512 en latest.yml. Revisa el checksum en la página de releases de GitHub.",
-                  )}
-                </p>
-              )}
+              ) : null}
             </>
           ) : (
             <>
@@ -169,17 +148,9 @@ export default async function DownloadPage() {
               </p>
               <p className="mt-2 text-[12px] leading-relaxed text-muted">
                 {t(
-                  "Cuando publiques un release con `npm run desktop:publish`, esta página mostrará automáticamente la versión y el instalador nuevos.",
+                  "En cuanto se publique un instalador con `npm run desktop:release`, esta página mostrará la versión y la descarga.",
                 )}
               </p>
-              <a
-                href={releasesUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 inline-flex rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
-              >
-                {t("Abrir la página de releases")}
-              </a>
             </>
           )}
         </section>
@@ -217,11 +188,6 @@ export default async function DownloadPage() {
                 ))}
               </ul>
             )}
-            {releaseNotes && (
-              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.1em] text-muted/60">
-                {t("Notas leídas del release de GitHub")}
-              </p>
-            )}
           </article>
         </section>
 
@@ -230,42 +196,31 @@ export default async function DownloadPage() {
             <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
               {t("Historial de versiones")}
             </h2>
-            <a
-              href={releasesUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono text-[10px] uppercase tracking-[0.1em] text-accent hover:underline"
-            >
-              {t("Todos los releases")} →
-            </a>
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted/60">
+              {historyRows.length} {t("versiones")}
+            </span>
           </header>
 
           {historyRows.length === 0 ? (
             <p className="px-5 py-6 text-[12px] leading-relaxed text-muted">
-              {t(
-                "No se pudo consultar el historial de GitHub en este momento. Puedes verlo directamente en la página de releases.",
-              )}
+              {t("Todavía no hay versiones anteriores.")}
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] text-left text-[11px]">
+              <table className="w-full min-w-[520px] text-left text-[11px]">
                 <thead className="bg-surface-2/60 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
                   <tr>
                     <th className="px-5 py-2.5 font-normal">{t("Versión")}</th>
                     <th className="px-5 py-2.5 font-normal">{t("Fecha")}</th>
-                    <th className="px-5 py-2.5 text-right font-normal">{t("Tamaño")}</th>
+                    <th className="px-5 py-2.5 text-right font-normal">
+                      {t("Tamaño")}
+                    </th>
                     <th className="px-5 py-2.5 font-normal">{t("Descarga")}</th>
-                    <th className="px-5 py-2.5" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/60 font-mono">
                   {historyRows.map((release) => {
                     const date = parseDate(release.publishedAt);
-                    const installer =
-                      release.installerUrl ||
-                      (release.version === latest?.version
-                        ? latest.installerUrl
-                        : "");
                     return (
                       <tr key={release.version}>
                         <td className="px-5 py-2.5 text-ink/85">
@@ -283,33 +238,12 @@ export default async function DownloadPage() {
                           {formatSize(release.sizeBytes) || "—"}
                         </td>
                         <td className="px-5 py-2.5">
-                          {installer ? (
-                            <a
-                              href={installer}
-                              download
-                              className="text-accent hover:underline"
-                            >
-                              {t("Descargar")}
-                            </a>
-                          ) : (
-                            <a
-                              href={release.htmlUrl || releasesUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-muted hover:text-accent"
-                            >
-                              {t("Ver assets")}
-                            </a>
-                          )}
-                        </td>
-                        <td className="px-5 py-2.5 text-right">
                           <a
-                            href={release.htmlUrl || releasesUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-muted hover:text-accent"
+                            href={release.installerUrl}
+                            download
+                            className="text-accent hover:underline"
                           >
-                            {t("notas")} →
+                            {t("Descargar")}
                           </a>
                         </td>
                       </tr>
@@ -339,14 +273,14 @@ export default async function DownloadPage() {
             </p>
             <p className="mt-2 text-[12px] leading-relaxed text-muted">
               {t(
-                "No hace falta instalar nada: el laboratorio y la demo funcionan en el navegador.",
+                "Puedes usar el laboratorio en la web sin instalar nada. La app es para ejecutar en tu equipo y conectar con MT5.",
               )}
             </p>
             <Link
-              href="/#demo"
-              className="mt-3 inline-block font-mono text-[10px] uppercase tracking-[0.14em] text-accent hover:underline"
+              href="/lab"
+              className="mt-3 inline-block text-[12px] text-accent hover:underline"
             >
-              {t("Probar la demo")} →
+              {t("Abrir el laboratorio")} →
             </Link>
           </div>
         </section>

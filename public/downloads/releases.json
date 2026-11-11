@@ -1,0 +1,13 @@
+{
+  "updatedAt": "2026-11-11T13:02:01.460Z",
+  "releases": [
+    {
+      "version": "0.1.1",
+      "releasedAt": "2026-11-11T13:02:01.460Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.1.exe",
+      "sizeBytes": 210552054,
+      "sha512": "GDjgSBUByS1wCaXpiUMNLDopFx6JuG2MCujUO6/Bievg0NbGgSEa3Wdlq7MTVpbCFom6B7XSsbxCQB52Hb+CMA==",
+      "notes": []
+    }
+  ]
+}

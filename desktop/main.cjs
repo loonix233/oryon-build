@@ -975,16 +975,40 @@ async function createWindow(url) {
 }
 
 /**
- * Actualizaciones automáticas con electron-updater.
+ * Actualizaciones con electron-updater, servidas desde nuestra propia web.
  *
- * Solo se activa en el paquete instalado (no en desarrollo). Descarga en
- * segundo plano y pide reiniciar cuando termina; si el usuario lo deja para
- * más tarde, se instala al cerrar la app.
+ * `latest.yml` y el instalador viven en https://oryon-six.vercel.app/downloads
+ * (el .exe en Vercel Blob). La app avisa a la interfaz del estado para que
+ * /cuenta muestre la versión instalada, si hay una nueva y el progreso.
  */
+const UPDATE_BASE = (
+  process.env.ORYON_DESKTOP_UPDATE_BASE || "https://oryon-six.vercel.app/downloads"
+).replace(/\/$/, "");
+
+const updateStatus = {
+  status: "idle",
+  currentVersion: app.getVersion(),
+  latestVersion: null,
+  percent: null,
+  error: null,
+  checkedAt: null,
+};
+
+function updateState() {
+  return { ...updateStatus };
+}
+
+function emitUpdateState(patch) {
+  Object.assign(updateStatus, patch);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("oryon:update-status", updateState());
+  }
+}
+
 function updateErrorMessage(error) {
   const raw = String(error?.message ?? error ?? "");
-  // electron-updater incluye headers y cookies de GitHub en el mensaje.
-  // Nunca deben acabar en oryon.log.
+  // electron-updater incluye cabeceras y cookies en el mensaje: no deben
+  // acabar en oryon.log.
   return raw
     .split(/\n\s*Headers:/i)[0]
     .replace(/\s+/g, " ")
@@ -993,24 +1017,57 @@ function updateErrorMessage(error) {
 }
 
 function setupAutoUpdate() {
-  if (!app.isPackaged || IS_DEV_URL) return;
+  if (!app.isPackaged || IS_DEV_URL) {
+    emitUpdateState({ status: "unsupported" });
+    return;
+  }
 
   try {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
+    // La fuente es nuestro dominio; el yml apunta al .exe en Vercel Blob.
+    autoUpdater.setFeedURL({ provider: "generic", url: UPDATE_BASE });
 
-    autoUpdater.on("error", (error) => {
-      log(`[update] error: ${updateErrorMessage(error)}`);
+    autoUpdater.on("checking-for-update", () => {
+      emitUpdateState({ status: "checking", error: null });
     });
     autoUpdater.on("update-available", (info) => {
       log(`[update] disponible ${info.version}`);
+      emitUpdateState({
+        status: "downloading",
+        latestVersion: info.version,
+        percent: 0,
+        error: null,
+      });
       showNativeNotification({
         title: "Actualización disponible",
         body: `Oryon ${info.version} se está descargando en segundo plano.`,
       });
     });
+    autoUpdater.on("update-not-available", (info) => {
+      emitUpdateState({
+        status: "current",
+        latestVersion: info?.version ?? updateStatus.currentVersion,
+        percent: null,
+        error: null,
+        checkedAt: Date.now(),
+      });
+    });
+    autoUpdater.on("download-progress", (progress) => {
+      emitUpdateState({
+        status: "downloading",
+        percent: Math.max(0, Math.min(100, Math.round(progress.percent || 0))),
+      });
+    });
     autoUpdater.on("update-downloaded", async (info) => {
       log(`[update] descargada ${info.version}`);
+      emitUpdateState({
+        status: "ready",
+        latestVersion: info.version,
+        percent: 100,
+        error: null,
+        checkedAt: Date.now(),
+      });
       showNativeNotification({
         title: "Actualización lista",
         body: `Oryon ${info.version} se instalará al reiniciar.`,
@@ -1032,16 +1089,42 @@ function setupAutoUpdate() {
 
       if (result.response === 0) autoUpdater.quitAndInstall();
     });
+    autoUpdater.on("error", (error) => {
+      const message = updateErrorMessage(error);
+      log(`[update] error: ${message}`);
+      emitUpdateState({ status: "error", error: message });
+    });
 
     const timer = setTimeout(() => {
+      if (!app.isPackaged) return;
       autoUpdater
-        .checkForUpdatesAndNotify()
+        .checkForUpdates()
         .catch((error) => log(`[update] check: ${updateErrorMessage(error)}`));
     }, 12_000);
     timer.unref?.();
   } catch (error) {
     log(`[update] no se pudo configurar: ${error.message}`);
+    emitUpdateState({ status: "error", error: updateErrorMessage(error) });
   }
+}
+
+async function checkForUpdatesNow() {
+  if (!app.isPackaged || IS_DEV_URL) {
+    emitUpdateState({ status: "unsupported" });
+    return updateState();
+  }
+  if (updateStatus.status === "downloading" || updateStatus.status === "ready") {
+    return updateState();
+  }
+  emitUpdateState({ status: "checking", error: null });
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch (error) {
+    const message = updateErrorMessage(error);
+    log(`[update] check manual: ${message}`);
+    emitUpdateState({ status: "error", error: message });
+  }
+  return updateState();
 }
 
 async function boot() {
@@ -1118,6 +1201,14 @@ ipcMain.handle("oryon:open-logs", () => shell.openPath(logPath()));
 ipcMain.handle("oryon:relaunch", () => {
   app.relaunch();
   app.exit(0);
+});
+
+ipcMain.handle("oryon:update-state", () => updateState());
+ipcMain.handle("oryon:check-updates", () => checkForUpdatesNow());
+ipcMain.handle("oryon:install-update", () => {
+  if (updateStatus.status !== "ready") return false;
+  setImmediate(() => autoUpdater.quitAndInstall());
+  return true;
 });
 
 app.on("child-process-gone", (_event, details) => {

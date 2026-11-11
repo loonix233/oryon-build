@@ -11,4 +11,14 @@ contextBridge.exposeInMainWorld("oryonDesktop", {
   openDataDir: () => ipcRenderer.invoke("oryon:open-data-dir"),
   openLogs: () => ipcRenderer.invoke("oryon:open-logs"),
   relaunch: () => ipcRenderer.invoke("oryon:relaunch"),
+  updates: {
+    getState: () => ipcRenderer.invoke("oryon:update-state"),
+    check: () => ipcRenderer.invoke("oryon:check-updates"),
+    install: () => ipcRenderer.invoke("oryon:install-update"),
+    onStatus: (callback) => {
+      const handler = (_event, state) => callback(state);
+      ipcRenderer.on("oryon:update-status", handler);
+      return () => ipcRenderer.removeListener("oryon:update-status", handler);
+    },
+  },
 });
