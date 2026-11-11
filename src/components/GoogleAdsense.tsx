@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { CONSENT_KEY } from "@/lib/cookies/consent";
 
 const BETA_MODE =
   /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_BETA_MODE?.trim() ?? "");
 const CLIENT = BETA_MODE
   ? ""
   : process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "";
-const KEY = "oryon-cookie-consent-v2";
 const SCRIPT_ID = "oryon-adsense";
 
 interface Consent {
@@ -16,7 +16,7 @@ interface Consent {
 
 function consentFromStorage(): Consent | null {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(CONSENT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { ads?: unknown };
     return { ads: parsed.ads === true };

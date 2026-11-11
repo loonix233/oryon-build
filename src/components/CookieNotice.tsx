@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
+import { CONSENT_KEY, LEGACY_CONSENT_KEYS } from "@/lib/cookies/consent";
 import { CONSENT_POLICIES } from "@/lib/legal/consent-policies";
 
-const KEY = "oryon-cookie-consent-v2";
 const BETA_MODE =
   /^(1|true|yes)$/i.test(process.env.NEXT_PUBLIC_BETA_MODE?.trim() ?? "");
 const ADSENSE_CLIENT = BETA_MODE
@@ -20,7 +20,7 @@ export interface CookieConsentValue {
 
 function readConsent(): CookieConsentValue | null {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(CONSENT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CookieConsentValue>;
     if (parsed.essential !== true) return null;
@@ -58,6 +58,15 @@ export function CookieNotice() {
     // Se lee tras el primer pintado para no romper la hidratación: en el
     // servidor no hay localStorage. El retardo es imperceptible.
     const timer = window.setTimeout(() => {
+      // Las versiones anteriores del aviso ya no valen: al renovarlo se pide
+      // la decisión otra vez y se limpian las claves viejas.
+      for (const legacy of LEGACY_CONSENT_KEYS) {
+        try {
+          window.localStorage.removeItem(legacy);
+        } catch {
+          // Si el almacenamiento está bloqueado no hay nada que limpiar.
+        }
+      }
       const stored = readConsent();
       setHasChoice(Boolean(stored));
       setDetail(false);
@@ -138,7 +147,7 @@ export function CookieNotice() {
       date: new Date().toISOString(),
     };
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(value));
+      window.localStorage.setItem(CONSENT_KEY, JSON.stringify(value));
     } catch {
       // Si el navegador bloquea el almacenamiento, se mantiene la elección
       // solo durante esta página.
