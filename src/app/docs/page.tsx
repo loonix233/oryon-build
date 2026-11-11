@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getT } from "@/lib/i18n/server";
+import { LEGAL } from "@/lib/legal/config";
 import { seoMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -314,10 +315,10 @@ export default async function DocsPage() {
           <p>
             {t("Para reportar una vulnerabilidad:")}{" "}
             <a
-              href="mailto:hugo.losilla09@gmail.com?subject=Seguridad%20Oryon"
+              href={`mailto:${LEGAL.email}?subject=Seguridad%20Oryon`}
               className="text-accent hover:underline"
             >
-              hugo.losilla09@gmail.com
+              {LEGAL.email}
             </a>
             .
           </p>

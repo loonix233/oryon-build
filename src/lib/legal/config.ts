@@ -21,7 +21,7 @@ export const LEGAL = {
     "Dirección pendiente de configurar (ORYON_LEGAL_ADDRESS)",
   ),
   country: value("ORYON_LEGAL_COUNTRY", "España"),
-  email: value("ORYON_LEGAL_EMAIL", "hugo.losilla09@gmail.com"),
+  email: value("ORYON_LEGAL_EMAIL", "oryon.help@outlook.com"),
   vatId: value("ORYON_LEGAL_VAT_ID", ""),
   registry: value("ORYON_LEGAL_REGISTRY", ""),
   jurisdiction: value("ORYON_LEGAL_JURISDICTION", "España"),

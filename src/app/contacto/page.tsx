@@ -1,6 +1,7 @@
 import { Nav } from "@/components/Nav";
 import { ContactForm } from "@/components/ContactForm";
 import { getT } from "@/lib/i18n/server";
+import { LEGAL } from "@/lib/legal/config";
 
 export async function generateMetadata() {
   const t = await getT();
@@ -98,10 +99,10 @@ export default async function ContactoPage() {
                 {t("Si prefieres el correo de siempre, escribe a:")}
               </p>
               <a
-                href="mailto:hugo.losilla09@gmail.com"
+                href={`mailto:${LEGAL.email}`}
                 className="mt-2 inline-block break-all font-mono text-[11px] text-accent transition hover:underline"
               >
-                hugo.losilla09@gmail.com
+                {LEGAL.email}
               </a>
               <p className="mt-3 text-[10.5px] leading-relaxed text-muted/70">
                 {t(

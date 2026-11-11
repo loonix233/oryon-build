@@ -172,6 +172,6 @@ describe("configuración de correo local", () => {
     const config = await resolveMailConfig();
     expect(config.provider).toBe("none");
     expect(config.source).toBe("none");
-    expect(config.recipient).toBe("hugo.losilla09@gmail.com");
+    expect(config.recipient).toBe("oryon.help@outlook.com");
   });
 });

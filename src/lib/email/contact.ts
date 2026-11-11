@@ -5,7 +5,7 @@
  * mismas opciones y etiquetas que valida el servidor.
  */
 
-export const DEFAULT_CONTACT_RECIPIENT = "hugo.losilla09@gmail.com";
+export const DEFAULT_CONTACT_RECIPIENT = "oryon.help@outlook.com";
 
 export const CONTACT_TOPICS = [
   { value: "soporte", label: "Soporte técnico" },

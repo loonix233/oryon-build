@@ -22,11 +22,11 @@ export default function LegalNoticePage() {
       eyebrow="aviso legal"
       intro="Información de identificación del prestador del servicio y reglas básicas de responsabilidad y propiedad intelectual."
       englishSummary={[
-        "Service provider: Hugo Losilla, trading as Oryon, Spain. Contact: hugo.losilla09@gmail.com.",
+        `Service provider: Hugo Losilla, trading as Oryon, Spain. Contact: ${LEGAL.email}.`,
         "Oryon is an analysis and backtesting tool. It is not a broker, does not hold funds and does not provide personalised financial advice.",
         "The website and desktop app are hosted/run with the infrastructure described in the Spanish notice; payments are processed by Stripe.",
         "Oryon's code, brand, interface and documentation are protected by intellectual-property rights. You may not redistribute them without permission.",
-        "Claims should be sent first to hugo.losilla09@gmail.com. EU/EEA consumers may use the European ODR platform and their local consumer authority.",
+        `Claims should be sent first to ${LEGAL.email}. EU/EEA consumers may use the European ODR platform and their local consumer authority.`,
         "The binding legal notice is in Spanish; this is a courtesy summary.",
       ]}
     >

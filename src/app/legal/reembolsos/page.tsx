@@ -25,7 +25,7 @@ export default function RefundsPage() {
         "You can cancel at any time from the Stripe customer portal. Access continues until the end of the paid period.",
         "EU/EEA/UK consumers generally have 14 days to withdraw. If you request immediate access to the digital service, you acknowledge losing that right once the service has been provided, where the law allows it.",
         "Duplicate charges, technical errors or a prolonged failure to provide the service are refunded. Used periods are generally not refunded, except where mandatory law says otherwise.",
-        "To request a refund, email hugo.losilla09@gmail.com with the account email, charge date and reason. Mandatory consumer rights are unaffected.",
+        `To request a refund, email ${LEGAL.email} with the account email, charge date and reason. Mandatory consumer rights are unaffected.`,
       ]}
     >
       <LegalSection title="1. Cancelar la suscripción">
