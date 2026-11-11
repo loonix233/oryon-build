@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-11-11T14:40:01.487Z",
+  "updatedAt": "2026-11-11T14:54:17.258Z",
   "releases": [
+    {
+      "version": "0.1.3",
+      "releasedAt": "2026-11-11T14:54:17.258Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.3.exe",
+      "sizeBytes": 210553216,
+      "sha512": "qj8SuODaxhA+cjZhIC9uubmOIL7pkYYFxMnEDXdlFw92luo9lkqG31O5qUb+frtDwr9IZkrRJjzXdtuit2NtiQ==",
+      "notes": [
+        "Actualizaciones dentro de la app: comprobar, descargar y reiniciar para instalar.",
+        "Instalador y latest.yml alojados en Oryon, sin GitHub.",
+        "Registro de actualizaciones en el log para diagnosticar."
+      ]
+    },
     {
       "version": "0.1.2",
       "releasedAt": "2026-11-11T14:40:01.487Z",

@@ -1045,6 +1045,7 @@ function setupAutoUpdate() {
       });
     });
     autoUpdater.on("update-not-available", (info) => {
+      log(`[update] al día (${info?.version ?? updateStatus.currentVersion})`);
       emitUpdateState({
         status: "current",
         latestVersion: info?.version ?? updateStatus.currentVersion,
