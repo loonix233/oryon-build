@@ -36,7 +36,7 @@ export async function SiteFooter() {
               height={16}
               className="h-4 w-4 rounded-full"
             />
-            <span>Oryon · v0.1.7</span>
+            <span>Oryon · v0.1.8</span>
           </span>
           {links.map((link) => (
             <Link

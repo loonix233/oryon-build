@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-11T20:59:52.661Z",
+  "updatedAt": "2026-11-11T21:18:45.043Z",
   "releases": [
+    {
+      "version": "0.1.8",
+      "releasedAt": "2026-11-11T21:18:45.043Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.8.exe",
+      "sizeBytes": 210579648,
+      "sha512": "iQYldCw4BP4PoFZRPdz29OAdktl8mM2syLdBLi2SCsZDOSN1GInCzgL9ZtvKURdvyaH2s+TEna/zJ1zJ6Wcm/A==",
+      "notes": [
+        "La watchlist sugiere símbolos de cripto o de forex según el mercado elegido.",
+        "Añade más activos a las sugerencias de cada mercado."
+      ]
+    },
     {
       "version": "0.1.7",
       "releasedAt": "2026-11-11T20:59:52.661Z",
@@ -10,17 +21,6 @@
       "notes": [
         "Detalle de privacidad del aviso de cookies traducido a los cinco idiomas.",
         "Quita los enlaces a las políticas dentro del aviso."
-      ]
-    },
-    {
-      "version": "0.1.6",
-      "releasedAt": "2026-11-11T16:35:06.354Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.6.exe",
-      "sizeBytes": 210554188,
-      "sha512": "9ONjfmHjhZiAR/XEfMcmX8BOLlW9fgX/j1HR0e6Nk3JylKo+1a4cnDgs5YVW3p8izGNUMZ6tinTxrmJ28GqVxA==",
-      "notes": [
-        "La página de descarga dentro de la app lee siempre la última versión publicada.",
-        "Sin aviso de SmartScreen en la página de descarga."
       ]
     }
   ]

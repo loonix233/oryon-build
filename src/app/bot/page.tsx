@@ -25,11 +25,11 @@ export async function generateMetadata() {
 }
 
 /**
- * La app de escritorio opera con su puente y solo necesita el
- * emparejamiento para que la web pueda mandarle órdenes.
+ * En la web no hay puente de MT5: el piloto se configura en remoto y lo
+ * ejecuta el PC vinculado. Solo la app de escritorio habla con MT5 en local.
  */
-const HOSTED = false;
 const DESKTOP = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+const HOSTED = !DESKTOP;
 
 export default async function BotPage() {
   const t = await getT();
