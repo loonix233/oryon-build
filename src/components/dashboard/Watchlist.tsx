@@ -154,18 +154,18 @@ export function Watchlist() {
   return (
     <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface flex flex-col h-full">
       <header className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h3 className="truncate font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
             {t("Watchlist")}
           </h3>
-          <span className="font-mono text-[10px] text-muted/60">
+          <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-muted/60">
             {items.length} {t("símbolos")}
           </span>
         </div>
         <button
           type="button"
           onClick={() => setShowAdd(!showAdd)}
-          className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition hover:text-ink hover:border-accent"
+          className="shrink-0 whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition hover:text-ink hover:border-accent"
         >
           {showAdd ? t("Cancelar") : t("Añadir")}
         </button>
