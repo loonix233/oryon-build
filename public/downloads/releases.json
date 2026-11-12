@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-12T14:15:57.709Z",
+  "updatedAt": "2026-11-12T17:41:14.519Z",
   "releases": [
+    {
+      "version": "0.1.11",
+      "releasedAt": "2026-11-12T17:41:14.519Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.11.exe",
+      "sizeBytes": 210593710,
+      "sha512": "CbiFiW7M2e9couXqE6QeVD7nH9llJV5MxIh23MyRtLaUKKjHU/TeE2jPeSH6zpNUC2cpV3YVfir2O+7zUdvxCA==",
+      "notes": [
+        "El dashboard, el riesgo, el copy y el piloto quedan solo en la web.",
+        "La app de escritorio se centra en construir, probar y operar."
+      ]
+    },
     {
       "version": "0.1.10",
       "releasedAt": "2026-11-12T14:15:57.709Z",
@@ -10,17 +21,6 @@
       "notes": [
         "El contador de símbolos de la watchlist ya no se parte en dos líneas.",
         "Botón de salir dentro de Mi cuenta, no en la cabecera."
-      ]
-    },
-    {
-      "version": "0.1.9",
-      "releasedAt": "2026-11-11T21:52:52.568Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.9.exe",
-      "sizeBytes": 210584499,
-      "sha512": "23DLYTtYqjBG7nSw/Vl3r3Ms1DKJ6xn53qTdDEXAM5EikF1hqD+oxQzUCQFQEYphujXastPnuPmKh/VZ2MqS2w==",
-      "notes": [
-        "La pantalla de riesgo carga los datos en vez de quedarse en el esqueleto.",
-        "La página de descarga se genera en cada petición y no en el prerender."
       ]
     }
   ]
