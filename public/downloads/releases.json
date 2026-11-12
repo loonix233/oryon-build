@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-12T17:41:14.519Z",
+  "updatedAt": "2026-11-12T18:01:19.399Z",
   "releases": [
+    {
+      "version": "0.1.12",
+      "releasedAt": "2026-11-12T18:01:19.399Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.12.exe",
+      "sizeBytes": 210594149,
+      "sha512": "brmt2fmr7vIPtvY9ScXK4TKXEa+SRnx8PDL4G16jpDMjWt5ZBs4E1SaszooefY+VpWEQbiirfDgJbyqh5S2lXw==",
+      "notes": [
+        "El dashboard, el riesgo, el copy y el piloto vuelven a la app de escritorio.",
+        "La web se queda con laboratorio, biblioteca, avisos y cuenta."
+      ]
+    },
     {
       "version": "0.1.11",
       "releasedAt": "2026-11-12T17:41:14.519Z",
@@ -10,17 +21,6 @@
       "notes": [
         "El dashboard, el riesgo, el copy y el piloto quedan solo en la web.",
         "La app de escritorio se centra en construir, probar y operar."
-      ]
-    },
-    {
-      "version": "0.1.10",
-      "releasedAt": "2026-11-12T14:15:57.709Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.10.exe",
-      "sizeBytes": 210578030,
-      "sha512": "SZdFhdhoVSOMypmNn2jCH1nYEtUCe2uTSvI6Ys6Roh+ByPiTEChqZ9uKEPwb18wcbY+Zhg1nyMqSabjGZQ6mxQ==",
-      "notes": [
-        "El contador de símbolos de la watchlist ya no se parte en dos líneas.",
-        "Botón de salir dentro de Mi cuenta, no en la cabecera."
       ]
     }
   ]
