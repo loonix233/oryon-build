@@ -679,9 +679,20 @@ export function StrategyLab({
                 onClick={() => setAiOpen(true)}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-accent/35 bg-accent/[0.04] px-4 py-2 text-[12px] font-medium text-accent transition hover:border-accent/60 hover:bg-accent/[0.08]"
               >
-                <span aria-hidden="true" className="text-[13px] leading-none">
-                  âœ¦
-                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  className="h-3.5 w-3.5"
+                >
+                  <path
+                    d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
                 {t("Proponer con IA")}
               </button>
             ) : (
@@ -689,9 +700,20 @@ export function StrategyLab({
                 href="/login?next=/lab"
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[12px] font-medium text-muted transition hover:border-accent/40 hover:text-accent"
               >
-                <span aria-hidden="true" className="text-[13px] leading-none">
-                  âœ¦
-                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  className="h-3.5 w-3.5"
+                >
+                  <path
+                    d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
                 {t("Entrar para usar la IA")}
               </Link>
             )}
