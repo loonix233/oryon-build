@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-11-12T18:01:19.399Z",
+  "updatedAt": "2026-11-12T21:30:11.186Z",
   "releases": [
+    {
+      "version": "0.1.13",
+      "releasedAt": "2026-11-12T21:30:11.186Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.13.exe",
+      "sizeBytes": 211593076,
+      "sha512": "PKvh9wjpGNxNtMqupfEexmXWTxyGtKLamLTyl7jt0/XaKFIfz9eQaKWgjFw6EAGcKMEvTcB9By8iyWpTNqvbGA==",
+      "notes": [
+        "Icono limpio en el botón «Proponer con IA» del laboratorio."
+      ]
+    },
     {
       "version": "0.1.12",
       "releasedAt": "2026-11-12T18:01:19.399Z",
@@ -10,17 +20,6 @@
       "notes": [
         "El dashboard, el riesgo, el copy y el piloto vuelven a la app de escritorio.",
         "La web se queda con laboratorio, biblioteca, avisos y cuenta."
-      ]
-    },
-    {
-      "version": "0.1.11",
-      "releasedAt": "2026-11-12T17:41:14.519Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.11.exe",
-      "sizeBytes": 210593710,
-      "sha512": "CbiFiW7M2e9couXqE6QeVD7nH9llJV5MxIh23MyRtLaUKKjHU/TeE2jPeSH6zpNUC2cpV3YVfir2O+7zUdvxCA==",
-      "notes": [
-        "El dashboard, el riesgo, el copy y el piloto quedan solo en la web.",
-        "La app de escritorio se centra en construir, probar y operar."
       ]
     }
   ]

@@ -52,6 +52,9 @@ asar: false
 npmRebuild: false
 
 win:
+  # Empaquetar comprimiendo con store evita que la compresión NSIS tarde una
+  # hora en este equipo; el instalador es más grande pero se genera en minutos.
+  compression: store
   target:
     - target: nsis
       arch:
