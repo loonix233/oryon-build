@@ -85,25 +85,37 @@ console.log(`Tamaño:     ${(bytes / (1024 * 1024)).toFixed(1)} MB`);
 console.log("Subiendo a Vercel Blob…");
 
 let url = "";
-// El CLI escribe el resultado en stdout o stderr según la versión: se juntan.
-const uploadOutput = run(
-  `npx --yes vercel@latest blob put "${installer}" --access public --pathname "downloads/${fileName}" --force 2>&1`,
-);
-url = uploadOutput.match(/https:\/\/[^\s"']+\.exe/)?.[0] ?? "";
+const skipUpload = process.argv.includes("--skip-upload");
 
-if (!url) {
-  // Si la subida fue bien pero no imprimió la URL, se busca en el listado.
-  const listOutput = run(`npx --yes vercel@latest blob list 2>&1`);
-  const row = listOutput
-    .split(/\r?\n/)
-    .find((line) => line.includes(`downloads/${fileName}`));
-  url = row?.match(/https:\/\/[^\s"']+/)?.[0] ?? "";
-}
-
-if (!url) {
-  fail(
-    `No se pudo subir el instalador a Vercel Blob.\n${uploadOutput.slice(0, 800)}`,
+if (skipUpload) {
+  // Útil si la subida se hizo a mano con `vercel blob put`.
+  const base = (
+    process.env.ORYON_BLOB_PUBLIC_BASE?.trim() ||
+    "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com"
+  ).replace(/\/$/, "");
+  url = `${base}/downloads/${fileName}`;
+  console.log(`Subida omitida. URL: ${url}`);
+} else {
+  // El CLI escribe el resultado en stdout o stderr según la versión: se juntan.
+  const uploadOutput = run(
+    `npx --yes vercel@latest blob put "${installer}" --access public --pathname "downloads/${fileName}" --force 2>&1`,
   );
+  url = uploadOutput.match(/https:\/\/[^\s"']+\.exe/)?.[0] ?? "";
+
+  if (!url) {
+    // Si la subida fue bien pero no imprimió la URL, se busca en el listado.
+    const listOutput = run(`npx --yes vercel@latest blob list 2>&1`);
+    const row = listOutput
+      .split(/\r?\n/)
+      .find((line) => line.includes(`downloads/${fileName}`));
+    url = row?.match(/https:\/\/[^\s"']+/)?.[0] ?? "";
+  }
+
+  if (!url) {
+    fail(
+      `No se pudo subir el instalador a Vercel Blob.\n${uploadOutput.slice(0, 800)}`,
+    );
+  }
 }
 
 console.log(`URL pública: ${url}`);

@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-11T21:52:52.568Z",
+  "updatedAt": "2026-11-12T14:15:57.709Z",
   "releases": [
+    {
+      "version": "0.1.10",
+      "releasedAt": "2026-11-12T14:15:57.709Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.10.exe",
+      "sizeBytes": 210578030,
+      "sha512": "SZdFhdhoVSOMypmNn2jCH1nYEtUCe2uTSvI6Ys6Roh+ByPiTEChqZ9uKEPwb18wcbY+Zhg1nyMqSabjGZQ6mxQ==",
+      "notes": [
+        "El contador de símbolos de la watchlist ya no se parte en dos líneas.",
+        "Botón de salir dentro de Mi cuenta, no en la cabecera."
+      ]
+    },
     {
       "version": "0.1.9",
       "releasedAt": "2026-11-11T21:52:52.568Z",
@@ -10,17 +21,6 @@
       "notes": [
         "La pantalla de riesgo carga los datos en vez de quedarse en el esqueleto.",
         "La página de descarga se genera en cada petición y no en el prerender."
-      ]
-    },
-    {
-      "version": "0.1.8",
-      "releasedAt": "2026-11-11T21:18:45.043Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.8.exe",
-      "sizeBytes": 210579648,
-      "sha512": "iQYldCw4BP4PoFZRPdz29OAdktl8mM2syLdBLi2SCsZDOSN1GInCzgL9ZtvKURdvyaH2s+TEna/zJ1zJ6Wcm/A==",
-      "notes": [
-        "La watchlist sugiere símbolos de cripto o de forex según el mercado elegido.",
-        "Añade más activos a las sugerencias de cada mercado."
       ]
     }
   ]
