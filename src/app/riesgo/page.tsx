@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Nav } from "@/components/Nav";
+import { WebOnlySection } from "@/components/WebOnlySection";
 import { PageHelp } from "@/components/PageHelp";
 import { RiskStopButton } from "@/components/RiskStopButton";
 import { requireUser } from "@/lib/auth/session";
@@ -37,9 +38,13 @@ function correlationClass(value: number | null): string {
   return "text-ink/70";
 }
 
-export default function RiskPage() {
+export default async function RiskPage() {
   // Sin Suspense de página: en esta versión de Next el contenido transmitido
   // no se revelaba y la pantalla se quedaba en el esqueleto para siempre.
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN === "true") {
+    const t = await getT();
+    return <WebOnlySection title={t("Centro de riesgo")} />;
+  }
   return <RiskContent />;
 }
 

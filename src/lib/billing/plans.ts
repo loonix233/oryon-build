@@ -49,13 +49,13 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 20,
     },
     features: [
-      "Laboratorio y biblioteca web (sin app)",
+      "Web completa: dashboard, riesgo, copy y piloto",
       "3 estrategias guardadas",
       "2 despliegues en demo",
       "30 backtests al mes",
       "5 carteras al mes",
       "20 llamadas de IA al mes",
-      "Laboratorio, biblioteca y demo",
+      "Laboratorio y biblioteca",
       "Avisos de precio (3 activos)",
     ],
     entitlements: [],
@@ -76,7 +76,6 @@ export const PLANS: Plan[] = [
     features: [
       "Descargar la app de escritorio",
       "Ejecución en cuenta real",
-      "Copy trading y piloto automático",
       "Telegram con ejecución automática",
       "Monitor de estrategias",
       "25 estrategias y 10 despliegues",

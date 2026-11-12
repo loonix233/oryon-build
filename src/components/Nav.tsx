@@ -20,8 +20,15 @@ const LINKS = [
   { href: "/bot", label: "Piloto" },
 ];
 
+/** Secciones que solo existen en la web, no en la app de escritorio. */
+const WEB_ONLY = new Set(["/dashboard", "/riesgo", "/copy", "/bot"]);
+
 export async function Nav() {
   const t = await getT();
+  const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+  const links = desktop
+    ? LINKS.filter((link) => !WEB_ONLY.has(link.href))
+    : LINKS;
 
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
@@ -42,7 +49,7 @@ export async function Nav() {
 
         {/* Escritorio: enlaces en línea. En móvil se pliegan en «Menú». */}
         <nav className="hidden items-center gap-4 text-[13px] text-muted lg:flex xl:gap-6">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -108,7 +115,7 @@ export async function Nav() {
               <span className="sr-only">{t("Menú")}</span>
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-paper p-2 shadow-xl">
-              {LINKS.map((link) => (
+              {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
