@@ -16,6 +16,7 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     Condición: "Condition",
     // Cuenta
     "Mi cuenta": "My account",
+    "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Sign out of this browser. Your strategies and data stay saved in your account.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
       "Manage your password, export your data or delete the account locally.",
     "Tu cuenta y tus datos": "Your account and your data",
@@ -583,6 +584,7 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
   pt: {
     Condición: "Condição",
     "Mi cuenta": "A minha conta",
+    "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Termina a sessão neste navegador. As tuas estratégias e dados ficam guardados na tua conta.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
       "Gira a palavra-passe, exporta os teus dados ou elimina a conta localmente.",
     "Tu cuenta y tus datos": "A tua conta e os teus dados",
@@ -1149,6 +1151,7 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
   fr: {
     Condición: "Condition",
     "Mi cuenta": "Mon compte",
+    "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Déconnecte-toi de ce navigateur. Tes stratégies et tes données restent enregistrées dans ton compte.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
       "Gérez le mot de passe, exportez vos données ou supprimez le compte en local.",
     "Tu cuenta y tus datos": "Votre compte et vos données",
@@ -1716,6 +1719,7 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
   de: {
     Condición: "Bedingung",
     "Mi cuenta": "Mein Konto",
+    "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Melde dich in diesem Browser ab. Deine Strategien und Daten bleiben in deinem Konto gespeichert.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
       "Verwalte dein Passwort, exportiere deine Daten oder lösche das Konto lokal.",
     "Tu cuenta y tus datos": "Dein Konto und deine Daten",
@@ -2283,6 +2287,7 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
   it: {
     Condición: "Condizione",
     "Mi cuenta": "Il mio account",
+    "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Esci da questo browser. Le tue strategie e i tuoi dati restano salvati nel tuo account.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
       "Gestisci la password, esporta i tuoi dati o elimina l'account in locale.",
     "Tu cuenta y tus datos": "Il tuo account e i tuoi dati",

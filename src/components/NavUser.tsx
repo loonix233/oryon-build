@@ -1,10 +1,6 @@
 import Link from "next/link";
-import { LogoutButton } from "@/components/LogoutButton";
 import { getSessionUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
-
-/** En la app de escritorio no hay pantalla de acceso: «Salir» no aporta nada. */
-const DESKTOP_AUTOLOGIN = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
 /**
  * Parte de la cabecera que depende de la sesión. Se renderiza dentro de un
@@ -42,7 +38,6 @@ export async function NavUser() {
       >
         {t("Cuenta")}
       </Link>
-      {DESKTOP_AUTOLOGIN ? null : <LogoutButton />}
     </span>
   );
 }

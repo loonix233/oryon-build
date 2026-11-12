@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { LogoutButton } from "@/components/LogoutButton";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
@@ -13,6 +14,9 @@ export async function generateMetadata() {
   const t = await getT();
   return { title: t("Cuenta") };
 }
+
+/** En la app de escritorio no hay pantalla de acceso: «Salir» no aplica. */
+const DESKTOP_AUTOLOGIN = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
 type CuentaSearchParams = Promise<{ verificar?: string | string[] }>;
 
@@ -101,6 +105,22 @@ export default async function CuentaPage({
         >
           <Account />
         </Suspense>
+
+        {DESKTOP_AUTOLOGIN ? null : (
+          <section className="mt-6 rounded-xl border border-line bg-surface p-5">
+            <h2 className="font-display text-[22px] leading-tight text-ink">
+              {t("Sesión")}
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted">
+              {t(
+                "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.",
+              )}
+            </p>
+            <div className="mt-4">
+              <LogoutButton />
+            </div>
+          </section>
+        )}
       </main>
     </>
   );
