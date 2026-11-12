@@ -8,6 +8,7 @@ import {
   type BotStrategyOption,
 } from "@/components/BotPanel";
 import { Nav } from "@/components/Nav";
+import { planGate } from "@/components/PlanGate";
 import { PairDevicePanel } from "@/components/PairDevicePanel";
 import { RunnerPanel } from "@/components/RunnerPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -33,6 +34,9 @@ const HOSTED = !DESKTOP;
 
 export default async function BotPage() {
   const t = await getT();
+  const user = await requireUser();
+  const gate = await planGate(user.id, "bot");
+  if (gate) return gate;
   return (
     <>
       <Nav />

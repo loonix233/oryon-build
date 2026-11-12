@@ -9,6 +9,7 @@ import { FieldHelp } from "@/components/FieldHelp";
 import { FollowSignalButton } from "@/components/FollowSignalButton";
 import { PageHelp } from "@/components/PageHelp";
 import { TelegramPanel } from "@/components/TelegramPanel";
+import { planGate } from "@/components/PlanGate";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { HELP } from "@/lib/ui/help";
@@ -136,6 +137,8 @@ async function CopyContent({
 }) {
   const t = await getT();
   const user = await requireUser();
+  const gate = await planGate(user.id, "copy");
+  if (gate) return gate;
   const params = await searchParams;
 
   const onlyWinners = params.filtro !== "todas";

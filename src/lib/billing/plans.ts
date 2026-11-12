@@ -1,5 +1,16 @@
 export type PlanId = "free" | "pro" | "team";
 
+/** Secciones que desbloquea un plan de pago. */
+export type PlanFeature =
+  | "real-execution"
+  | "copy"
+  | "telegram"
+  | "monitors"
+  | "bot"
+  | "integrations"
+  | "export"
+  | "team";
+
 export interface PlanLimits {
   strategies: number;
   deployments: number;
@@ -16,6 +27,7 @@ export interface Plan {
   founderPriceMonthly: number | null;
   limits: PlanLimits;
   features: string[];
+  entitlements: PlanFeature[];
   highlighted?: boolean;
 }
 
@@ -36,20 +48,23 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 20,
     },
     features: [
+      "App de escritorio (modo demo)",
       "3 estrategias guardadas",
-      "2 despliegues simultáneos",
+      "2 despliegues en demo",
       "30 backtests al mes",
       "5 carteras al mes",
       "20 llamadas de IA al mes",
-      "Laboratorio y demo pública",
+      "Laboratorio, biblioteca y demo",
+      "Avisos de precio (3 activos)",
     ],
+    entitlements: [],
   },
   {
     id: "pro",
     name: "Pro",
-    tagline: "Para operar varias estrategias con límites y ejecución real.",
-    priceMonthly: 29,
-    founderPriceMonthly: 19,
+    tagline: "Para operar en real, automatizar y escalar.",
+    priceMonthly: 10,
+    founderPriceMonthly: 7,
     limits: {
       strategies: 25,
       deployments: 10,
@@ -58,22 +73,33 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 500,
     },
     features: [
-      "25 estrategias guardadas",
-      "10 despliegues simultáneos",
+      "Ejecución en cuenta real",
+      "Copy trading y piloto automático",
+      "Telegram con ejecución automática",
+      "Monitor de estrategias",
+      "25 estrategias y 10 despliegues",
       "1.000 backtests al mes",
-      "100 carteras al mes",
       "500 llamadas de IA al mes",
-      "Precio fundador bloqueado mientras sigas suscrito",
+      "Exportar e importar todo",
       "Soporte por correo",
+    ],
+    entitlements: [
+      "real-execution",
+      "copy",
+      "telegram",
+      "monitors",
+      "bot",
+      "integrations",
+      "export",
     ],
     highlighted: true,
   },
   {
     id: "team",
     name: "Equipo",
-    tagline: "Para mesas pequeñas que comparten método, límites y capital.",
-    priceMonthly: 79,
-    founderPriceMonthly: 59,
+    tagline: "Para mesas pequeñas que comparten método y capital.",
+    priceMonthly: 20,
+    founderPriceMonthly: 14,
     limits: {
       strategies: 100,
       deployments: 50,
@@ -82,13 +108,23 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 2_000,
     },
     features: [
-      "100 estrategias guardadas",
-      "50 despliegues simultáneos",
-      "5.000 backtests al mes",
-      "500 carteras al mes",
-      "2.000 llamadas de IA al mes",
       "Todo lo de Pro",
-      "Soporte prioritario y perfil público de equipo",
+      "100 estrategias y 50 despliegues",
+      "5.000 backtests al mes",
+      "2.000 llamadas de IA al mes",
+      "Biblioteca compartida del equipo",
+      "Perfil público de equipo",
+      "Soporte prioritario",
+    ],
+    entitlements: [
+      "real-execution",
+      "copy",
+      "telegram",
+      "monitors",
+      "bot",
+      "integrations",
+      "export",
+      "team",
     ],
   },
 ];

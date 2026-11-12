@@ -1,6 +1,7 @@
 import { IntegrationManager } from "@/components/IntegrationManager";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
+import { planGate } from "@/components/PlanGate";
 import { requireUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
 import { listIntegrations } from "@/lib/integrations/store";
@@ -15,6 +16,8 @@ export async function generateMetadata() {
 export default async function IntegrationsPage() {
   const t = await getT();
   const user = await requireUser();
+  const gate = await planGate(user.id, "integrations");
+  if (gate) return gate;
   const integrations = await listIntegrations(user.id);
 
   return (

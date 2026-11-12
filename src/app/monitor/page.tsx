@@ -4,6 +4,7 @@ import { MonitorActions } from "@/components/MonitorActions";
 import { MonitorForm, type MonitorStrategyOption } from "@/components/MonitorForm";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
+import { planGate } from "@/components/PlanGate";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
@@ -142,6 +143,8 @@ async function MonitorContent({
 }) {
   const t = await getT();
   const user = await requireUser();
+  const gate = await planGate(user.id, "monitors");
+  if (gate) return gate;
   await ensureTradingFeatureSchema();
 
   const [monitors, candidates] = await Promise.all([
