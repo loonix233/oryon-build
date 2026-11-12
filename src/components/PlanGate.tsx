@@ -43,10 +43,10 @@ export async function planGate(
               {t("Ver planes y precios")}
             </Link>
             <Link
-              href="/dashboard"
+              href="/lab"
               className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink transition hover:border-accent/40 hover:text-accent"
             >
-              {t("Volver al dashboard")}
+              {t("Laboratorio")}
             </Link>
           </div>
         </div>

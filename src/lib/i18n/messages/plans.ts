@@ -8,6 +8,30 @@ type PlanRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly PlanRow[] = [
   [
+    "Solo en la app",
+    "App only",
+    "Apenas na app",
+    "Uniquement dans l'app",
+    "Nur in der App",
+    "Solo nell'app",
+  ],
+  [
+    "El dashboard, el riesgo, el copy y el piloto están en la app de escritorio. Se incluyen con los planes Pro y Equipo.",
+    "Dashboard, risk, copy and auto-pilot live in the desktop app. They are included with the Pro and Team plans.",
+    "O dashboard, o risco, o copy e o piloto estão na app de ambiente de trabalho. Incluem-se nos planos Pro e Equipa.",
+    "Le tableau de bord, le risque, le copy et le pilote sont dans l'application de bureau. Ils sont inclus avec les offres Pro et Équipe.",
+    "Dashboard, Risiko, Copy und Autopilot gibt es in der Desktop-App. Sie sind in den Plänen Pro und Team enthalten.",
+    "Dashboard, rischio, copy e pilota sono nell'app desktop. Sono inclusi nei piani Pro e Team.",
+  ],
+  [
+    "Descargar la app",
+    "Download the app",
+    "Descarregar a app",
+    "Télécharger l'application",
+    "App herunterladen",
+    "Scarica l'app",
+  ],
+  [
     "Solo en la web",
     "Web only",
     "Apenas na web",
@@ -38,6 +62,14 @@ const ROWS: readonly PlanRow[] = [
     "Web complet : tableau de bord, risque, copy et pilote",
     "Komplette Web-App: Dashboard, Risiko, Copy und Autopilot",
     "Web completa: dashboard, rischio, copy e pilota",
+  ],
+  [
+    "Web: laboratorio, biblioteca y avisos",
+    "Web: lab, library and alerts",
+    "Web: laboratório, biblioteca e avisos",
+    "Web : laboratoire, bibliothèque et alertes",
+    "Web: Labor, Bibliothek und Alarme",
+    "Web: laboratorio, libreria e avvisi",
   ],
   [
     "Laboratorio y biblioteca web (sin app)",

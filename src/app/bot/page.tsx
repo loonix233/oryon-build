@@ -8,7 +8,7 @@ import {
   type BotStrategyOption,
 } from "@/components/BotPanel";
 import { Nav } from "@/components/Nav";
-import { WebOnlySection } from "@/components/WebOnlySection";
+import { AppOnlySection } from "@/components/AppOnlySection";
 import { PairDevicePanel } from "@/components/PairDevicePanel";
 import { RunnerPanel } from "@/components/RunnerPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -34,8 +34,8 @@ const HOSTED = !DESKTOP;
 
 export default async function BotPage() {
   const t = await getT();
-  if (process.env.ORYON_DESKTOP_AUTOLOGIN === "true") {
-    return <WebOnlySection title={t("Piloto")} />;
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
+    return <AppOnlySection title={t("Piloto")} />;
   }
   await requireUser();
   return (

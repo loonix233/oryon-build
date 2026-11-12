@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Prisma } from "@prisma/client";
 import { Nav } from "@/components/Nav";
-import { WebOnlySection } from "@/components/WebOnlySection";
+import { AppOnlySection } from "@/components/AppOnlySection";
 import { CopyRiskPanel } from "@/components/CopyRiskPanel";
 import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
@@ -72,8 +72,8 @@ export default async function CopyPage({
   searchParams: CopySearchParams;
 }) {
   const t = await getT();
-  if (process.env.ORYON_DESKTOP_AUTOLOGIN === "true") {
-    return <WebOnlySection title={t("Copy trading")} />;
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
+    return <AppOnlySection title={t("Copy trading")} />;
   }
   return (
     <>

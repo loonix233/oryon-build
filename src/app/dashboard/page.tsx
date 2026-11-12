@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
-import { WebOnlySection } from "@/components/WebOnlySection";
+import { AppOnlySection } from "@/components/AppOnlySection";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
 import { getSessionUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -21,8 +21,8 @@ async function getDashboardData() {
 
 export default async function DashboardPage() {
   const t = await getT();
-  if (process.env.ORYON_DESKTOP_AUTOLOGIN === "true") {
-    return <WebOnlySection title={t("Dashboard de Trading")} />;
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
+    return <AppOnlySection title={t("Dashboard de Trading")} />;
   }
   return (
     <>

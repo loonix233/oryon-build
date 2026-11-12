@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description:
       "Constructor de estrategias, backtesting determinista y monitor de trading. Forex y cripto.",
     lang: "es",
-    start_url: "/dashboard",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "any",
@@ -37,16 +37,16 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
-        name: "Dashboard",
-        short_name: "Dashboard",
-        url: "/dashboard",
-        description: "Posiciones, P&L y alertas",
-      },
-      {
         name: "Laboratorio",
         short_name: "Lab",
         url: "/lab",
         description: "Constructor y backtest",
+      },
+      {
+        name: "Biblioteca",
+        short_name: "Biblioteca",
+        url: "/biblioteca",
+        description: "Estrategias públicas",
       },
       {
         name: "Empezar en 5 pasos",

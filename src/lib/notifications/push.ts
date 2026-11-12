@@ -122,7 +122,7 @@ export async function sendPushToUser(
   const payload = JSON.stringify({
     title: event.title,
     body: event.body,
-    url: event.url || "/dashboard",
+    url: event.url || "/",
     tag: event.type,
     severity: event.severity,
     timestamp: Date.now(),

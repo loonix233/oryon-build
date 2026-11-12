@@ -27,8 +27,8 @@ export async function Nav() {
   const t = await getT();
   const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
   const links = desktop
-    ? LINKS.filter((link) => !WEB_ONLY.has(link.href))
-    : LINKS;
+    ? LINKS
+    : LINKS.filter((link) => !WEB_ONLY.has(link.href));
 
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-paper/85 backdrop-blur-xl">
