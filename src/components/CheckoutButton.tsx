@@ -6,11 +6,9 @@ import { useT } from "@/components/I18nProvider";
 
 export function CheckoutButton({
   plan,
-  founder = false,
   label,
 }: {
   plan: "pro" | "team";
-  founder?: boolean;
   label: string;
 }) {
   const t = useT();
@@ -26,7 +24,7 @@ export function CheckoutButton({
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan, founder, acceptTerms: true }),
+        body: JSON.stringify({ plan, acceptTerms: true }),
       });
       const payload = (await response.json().catch(() => null)) as
         | { ok?: boolean; url?: string; error?: string; waitlist?: boolean }

@@ -25,14 +25,11 @@ export interface Plan {
   name: string;
   tagline: string;
   priceMonthly: number;
-  founderPriceMonthly: number | null;
   limits: PlanLimits;
   features: string[];
   entitlements: PlanFeature[];
   highlighted?: boolean;
 }
-
-export const FOUNDER_SLOTS = 100;
 
 export const PLANS: Plan[] = [
   {
@@ -40,7 +37,6 @@ export const PLANS: Plan[] = [
     name: "Gratis",
     tagline: "Para probar el motor y construir tus primeras estrategias.",
     priceMonthly: 0,
-    founderPriceMonthly: null,
     limits: {
       strategies: 3,
       deployments: 2,
@@ -64,7 +60,6 @@ export const PLANS: Plan[] = [
     name: "Pro",
     tagline: "Para operar en real, automatizar y escalar.",
     priceMonthly: 10,
-    founderPriceMonthly: 7,
     limits: {
       strategies: 25,
       deployments: 10,
@@ -100,7 +95,6 @@ export const PLANS: Plan[] = [
     name: "Equipo",
     tagline: "Para mesas pequeñas que comparten método y capital.",
     priceMonthly: 20,
-    founderPriceMonthly: 14,
     limits: {
       strategies: 100,
       deployments: 50,
@@ -139,11 +133,8 @@ export function isPaidPlan(id: string): id is "pro" | "team" {
   return id === "pro" || id === "team";
 }
 
-export function stripePriceId(
-  plan: Exclude<PlanId, "free">,
-  founder = false,
-): string | null {
-  const key = `STRIPE_PRICE_${plan.toUpperCase()}_${founder ? "FOUNDER" : "MONTHLY"}`;
+export function stripePriceId(plan: Exclude<PlanId, "free">): string | null {
+  const key = `STRIPE_PRICE_${plan.toUpperCase()}_MONTHLY`;
   return process.env[key]?.trim() || null;
 }
 

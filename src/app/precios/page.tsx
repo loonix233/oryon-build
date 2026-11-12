@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/precios",
     title: t("Precios"),
     description: t(
-      "Planes de Oryon: gratis para probar, Pro para operar y Equipo para mesas pequeñas. Precio fundador para las primeras 100 cuentas.",
+      "Planes de Oryon: gratis para probar, Pro para operar y Equipo para mesas pequeñas.",
     ),
     eyebrow: "precios",
   });
@@ -68,16 +68,13 @@ function PlanCard({
   t,
   loggedIn,
   configured,
-  founderAvailable,
 }: {
   plan: Plan;
   t: (key: string) => string;
   loggedIn: boolean;
   configured: boolean;
-  founderAvailable: boolean;
 }) {
   const paid = plan.id !== "free";
-  const founderPrice = founderAvailable ? plan.founderPriceMonthly : null;
 
   return (
     <article
@@ -106,12 +103,6 @@ function PlanCard({
         )}
       </div>
 
-      {founderPrice !== null && (
-        <p className="mt-2 inline-flex w-fit rounded-full border border-accent-2/30 bg-accent-2/[0.06] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-accent-2">
-          {t("fundador")} {formatNumber(founderPrice, 0)} €/mes
-        </p>
-      )}
-
       <p className="mt-3 text-[12px] leading-relaxed text-muted">
         {t(plan.tagline)}
       </p>
@@ -137,12 +128,7 @@ function PlanCard({
           loggedIn ? (
             <CheckoutButton
               plan={plan.id as "pro" | "team"}
-              founder={Boolean(founderPrice)}
-              label={
-                founderPrice
-                  ? `${t("Reservar fundador")} · ${formatNumber(founderPrice, 0)} €/mes`
-                  : t("Pasar a este plan")
-              }
+              label={t("Pasar a este plan")}
             />
           ) : (
             <Link
@@ -157,7 +143,7 @@ function PlanCard({
             href="#waitlist"
             className="inline-flex rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
-            {t("Reservar precio fundador")}
+            {t("Apuntarme a la lista")}
           </a>
         )}
       </div>
@@ -195,13 +181,6 @@ export default async function PricingPage({
               "Empieza gratis. Cuando el laboratorio y la ejecución formen parte de tu rutina, pasa a Pro o Equipo. Las cuotas son claras y no hay permanencia.",
             )}
           </p>
-          <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-accent-2/30 bg-accent-2/[0.06] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-accent-2">
-            <span>{t("precio fundador")}</span>
-            <span className="text-muted/50">·</span>
-            <span>{t("primeras 100 cuentas")}</span>
-            <span className="text-muted/50">·</span>
-            <span>{t("se mantiene mientras sigas suscrito")}</span>
-          </div>
         </header>
 
         {beta && (
@@ -227,12 +206,10 @@ export default async function PricingPage({
 
         <section className="mt-8 grid gap-4 lg:grid-cols-3">
           {PLANS.map((plan) => {
-            const founderAvailable =
-              plan.id !== "free" && Boolean(stripePriceId(plan.id, true));
             const canCheckout =
               plan.id !== "free" &&
               configured &&
-              Boolean(stripePriceId(plan.id, founderAvailable));
+              Boolean(stripePriceId(plan.id));
             return (
               <PlanCard
                 key={plan.id}
@@ -240,7 +217,6 @@ export default async function PricingPage({
                 t={t}
                 loggedIn={Boolean(user)}
                 configured={canCheckout}
-                founderAvailable={founderAvailable}
               />
             );
           })}
@@ -377,7 +353,7 @@ export default async function PricingPage({
             {
               q: t("¿El plan gratis caduca?"),
               a: t(
-                "No. Puedes quedarte en Gratis indefinidamente con sus límites. El precio fundador solo aplica a las primeras 100 cuentas de pago.",
+                "No. Puedes quedarte en Gratis indefinidamente con sus límites.",
               ),
             },
             {

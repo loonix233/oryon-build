@@ -98,11 +98,6 @@ export default function TermsPage() {
             antes de pagar.
           </li>
           <li>
-            El precio fundador se aplica a las primeras 100 cuentas de pago y se
-            mantiene mientras la suscripción siga activa y sin interrupciones.
-            No es un descuento retroactivo ni transferible.
-          </li>
-          <li>
             El cobro lo procesa Stripe. No almacenamos números de tarjeta. Si
             un pago falla, podemos suspender el plan hasta regularizarlo.
           </li>

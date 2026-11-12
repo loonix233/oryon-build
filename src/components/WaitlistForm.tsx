@@ -81,11 +81,11 @@ export function WaitlistForm({
         {t("lista de espera")}
       </p>
       <h2 className="mt-2 font-display text-[26px] text-ink">
-        {t("Reserva el precio fundador")}
+        {t("Apúntate a la lista")}
       </h2>
       <p className="mt-2 text-[12px] leading-relaxed text-muted">
         {t(
-          "Las primeras 100 cuentas mantienen el precio fundador mientras sigan suscritas. Sin pago ahora: te avisamos antes de abrir Stripe.",
+          "Sin pago ahora: te avisamos antes de abrir Stripe y decides entonces.",
         )}
       </p>
 
@@ -128,8 +128,7 @@ export function WaitlistForm({
           >
             {PLANS.filter((item) => item.id !== "free").map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name} ·{" "}
-                {item.founderPriceMonthly ?? item.priceMonthly} €/mes fundador
+                {item.name} · {item.priceMonthly} €/mes
               </option>
             ))}
           </select>

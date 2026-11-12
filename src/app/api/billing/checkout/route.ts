@@ -4,7 +4,7 @@ import {
   createCheckoutSession,
   stripeCheckoutAvailable,
 } from "@/lib/billing/stripe";
-import { betaMode, stripePriceId } from "@/lib/billing/plans";
+import { betaMode } from "@/lib/billing/plans";
 import {
   getEffectivePlan,
   recordCheckoutConsent,
@@ -33,14 +33,9 @@ export async function POST(request: Request) {
   }
   const payload = body as {
     plan?: unknown;
-    founder?: unknown;
     acceptTerms?: unknown;
   };
   const plan = payload.plan === "team" ? "team" : payload.plan === "pro" ? "pro" : null;
-  const founderRequested = payload.founder === true;
-  const founder =
-    founderRequested && Boolean(stripePriceId(plan ?? "pro", true));
-
   if (!plan) {
     return Response.json(
       { ok: false, error: "Elige el plan Pro o Equipo." },
@@ -71,7 +66,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!stripeCheckoutAvailable(plan, founder)) {
+  if (!stripeCheckoutAvailable(plan)) {
     return Response.json(
       {
         ok: false,
@@ -102,8 +97,7 @@ export async function POST(request: Request) {
     });
     const url = await createCheckoutSession({
       plan,
-      founder,
-      userId: user.id,
+        userId: user.id,
       email: user.email,
       customerId: effective.stripeCustomerId || undefined,
       origin: appOrigin(request),

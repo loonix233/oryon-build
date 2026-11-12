@@ -39,21 +39,20 @@ async function stripeRequest(
   return body ?? {};
 }
 
-export function stripeCheckoutAvailable(plan: PlanId, founder = false): boolean {
+export function stripeCheckoutAvailable(plan: PlanId): boolean {
   if (!billingConfigured() || !isPaidPlan(plan)) return false;
-  return Boolean(stripePriceId(plan, founder));
+  return Boolean(stripePriceId(plan));
 }
 
 export async function createCheckoutSession(input: {
   plan: "pro" | "team";
-  founder?: boolean;
   userId: string;
   email: string;
   customerId?: string;
   origin: string;
   termsVersion?: string;
 }): Promise<string> {
-  const priceId = stripePriceId(input.plan, input.founder === true);
+  const priceId = stripePriceId(input.plan);
   if (!priceId) {
     throw new Error("Falta el precio de Stripe para este plan.");
   }
@@ -65,7 +64,6 @@ export async function createCheckoutSession(input: {
   params.set("client_reference_id", input.userId);
   params.set("metadata[userId]", input.userId);
   params.set("metadata[plan]", input.plan);
-  params.set("metadata[founder]", input.founder ? "1" : "0");
   params.set("subscription_data[metadata][userId]", input.userId);
   params.set("subscription_data[metadata][plan]", input.plan);
   if (input.termsVersion) {

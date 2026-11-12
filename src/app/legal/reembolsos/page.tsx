@@ -45,8 +45,7 @@ export default function RefundsPage() {
           </li>
           <li>
             No se cobra ninguna penalización. Puedes volver a contratar cuando
-            quieras, aunque el precio fundador solo se conserva si no
-            interrumpes la suscripción.
+            quieras, sin condiciones adicionales.
           </li>
         </ul>
       </LegalSection>

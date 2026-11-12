@@ -26,8 +26,6 @@ describe("legal y checkout", () => {
 
   it("lee el precio de Stripe desde el entorno", () => {
     vi.stubEnv("STRIPE_PRICE_PRO_MONTHLY", "price_test_pro");
-    vi.stubEnv("STRIPE_PRICE_PRO_FOUNDER", "price_test_founder");
     expect(stripePriceId("pro")).toBe("price_test_pro");
-    expect(stripePriceId("pro", true)).toBe("price_test_founder");
   });
 });

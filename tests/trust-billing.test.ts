@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { FOUNDER_SLOTS, PLANS, planById, quotaLabel } from "@/lib/billing/plans";
+import { PLANS, planById, quotaLabel } from "@/lib/billing/plans";
 import { verifyStripeSignature } from "@/lib/billing/stripe";
 import { CHANGELOG } from "@/lib/trust/changelog";
 
@@ -14,10 +14,7 @@ describe("billing", () => {
     expect(planById("team").limits.deployments).toBeGreaterThan(
       planById("pro").limits.deployments,
     );
-    expect(planById("pro").founderPriceMonthly).toBeLessThan(
-      planById("pro").priceMonthly,
-    );
-    expect(FOUNDER_SLOTS).toBeGreaterThan(0);
+    expect(planById("pro").priceMonthly).toBeGreaterThan(0);
   });
 
   it("etiqueta las cuotas de forma legible", () => {

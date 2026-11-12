@@ -8,6 +8,38 @@ type PlanRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly PlanRow[] = [
   [
+    "Planes de Oryon: gratis para probar, Pro para operar y Equipo para mesas pequeñas.",
+    "Oryon plans: free to try, Pro to trade and Team for small desks.",
+    "Planos do Oryon: gratis para experimentar, Pro para operar e Equipa para mesas pequenas.",
+    "Plans Oryon : gratuit pour essayer, Pro pour trader et Équipe pour les petites tables.",
+    "Oryon-Pläne: kostenlos zum Testen, Pro zum Handeln und Team für kleine Desks.",
+    "Piani Oryon: gratuito per provare, Pro per operare e Team per piccoli desk.",
+  ],
+  [
+    "No. Puedes quedarte en Gratis indefinidamente con sus límites.",
+    "No. You can stay on Free indefinitely with its limits.",
+    "Não. Podes ficar no Gratis indefinidamente com os seus limites.",
+    "Non. Tu peux rester sur Gratuit indéfiniment avec ses limites.",
+    "Nein. Du kannst mit den entsprechenden Limits unbegrenzt im Gratis-Plan bleiben.",
+    "No. Puoi restare su Gratis a tempo indeterminato con i suoi limiti.",
+  ],
+  [
+    "Apúntate a la lista",
+    "Join the waitlist",
+    "Inscreve-te na lista",
+    "Inscris-toi sur la liste",
+    "Trag dich in die Liste ein",
+    "Iscriviti alla lista",
+  ],
+  [
+    "Sin pago ahora: te avisamos antes de abrir Stripe y decides entonces.",
+    "No payment now: we'll let you know before Stripe opens and you decide then.",
+    "Sem pagamento agora: avisamos-te antes de abrir a Stripe e decides então.",
+    "Pas de paiement maintenant : nous te préviendrons avant l'ouverture de Stripe et tu décideras.",
+    "Jetzt keine Zahlung: Wir benachrichtigen dich, bevor Stripe öffnet, und du entscheidest dann.",
+    "Nessun pagamento ora: ti avviseremo prima di aprire Stripe e deciderai allora.",
+  ],
+  [
     "Solo en la app",
     "App only",
     "Apenas na app",

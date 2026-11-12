@@ -1,7 +1,6 @@
 import { getApiUser } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { ensureBillingSchema } from "@/lib/billing/schema";
-import { FOUNDER_SLOTS } from "@/lib/billing/plans";
 import { isEmail } from "@/lib/email/settings";
 import { limitIpAction } from "@/lib/rate-limit";
 
@@ -87,10 +86,6 @@ export async function POST(request: Request) {
     ok: true,
     plan,
     position,
-    founder: position <= FOUNDER_SLOTS,
-    message:
-      position <= FOUNDER_SLOTS
-        ? "Plaza reservada para el precio fundador. Te avisaremos cuando abramos el pago."
-        : "Estás en la lista. Te avisaremos cuando abramos nuevas plazas.",
+    message: "Estás en la lista. Te avisaremos cuando abramos nuevas plazas.",
   });
 }
