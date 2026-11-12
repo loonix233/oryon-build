@@ -8,6 +8,46 @@ type PlanRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly PlanRow[] = [
   [
+    "Así se verá la factura que emite Oryon. Imprímela o guárdala como PDF.",
+    "This is how the invoice issued by Oryon looks. Print it or save it as PDF.",
+    "Assim será a fatura emitida pelo Oryon. Imprime-a ou guarda-a como PDF.",
+    "Voici à quoi ressemblera la facture émise par Oryon. Imprime-la ou enregistre-la en PDF.",
+    "So sieht die von Oryon ausgestellte Rechnung aus. Drucke sie oder speichere sie als PDF.",
+    "Ecco come apparirà la fattura emessa da Oryon. Stampala o salvala come PDF.",
+  ],
+  [
+    "Faltan datos fiscales del emisor. Configura ORYON_LEGAL_NAME, ORYON_LEGAL_ADDRESS y ORYON_LEGAL_VAT_ID antes de emitir facturas reales.",
+    "The issuer's tax details are missing. Set ORYON_LEGAL_NAME, ORYON_LEGAL_ADDRESS and ORYON_LEGAL_VAT_ID before issuing real invoices.",
+    "Faltam dados fiscais do emitente. Configura ORYON_LEGAL_NAME, ORYON_LEGAL_ADDRESS e ORYON_LEGAL_VAT_ID antes de emitir faturas reais.",
+    "Les données fiscales de l'émetteur manquent. Configure ORYON_LEGAL_NAME, ORYON_LEGAL_ADDRESS et ORYON_LEGAL_VAT_ID avant d'émettre de vraies factures.",
+    "Die Steuerdaten des Ausstellers fehlen. Setze ORYON_LEGAL_NAME, ORYON_LEGAL_ADDRESS und ORYON_LEGAL_VAT_ID, bevor du echte Rechnungen ausstellst.",
+    "Mancano i dati fiscali dell'emittente. Configura ORYON_LEGAL_NAME, ORYON_LEGAL_ADDRESS e ORYON_LEGAL_VAT_ID prima di emettere fatture reali.",
+  ],
+  [
+    "Volver a mi cuenta",
+    "Back to my account",
+    "Voltar à minha conta",
+    "Retour à mon compte",
+    "Zurück zu meinem Konto",
+    "Torna al mio account",
+  ],
+  [
+    "Imprimir o guardar PDF",
+    "Print or save as PDF",
+    "Imprimir ou guardar PDF",
+    "Imprimer ou enregistrer en PDF",
+    "Drucken oder als PDF speichern",
+    "Stampa o salva in PDF",
+  ],
+  [
+    "Plantilla de factura",
+    "Invoice template",
+    "Modelo de fatura",
+    "Modèle de facture",
+    "Rechnungsvorlage",
+    "Modello di fattura",
+  ],
+  [
     "Planes de Oryon: gratis para probar, Pro para operar y Equipo para mesas pequeñas.",
     "Oryon plans: free to try, Pro to trade and Team for small desks.",
     "Planos do Oryon: gratis para experimentar, Pro para operar e Equipa para mesas pequenas.",

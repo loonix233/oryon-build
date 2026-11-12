@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { LogoutButton } from "@/components/LogoutButton";
 import { PageHelp } from "@/components/PageHelp";
@@ -116,8 +117,14 @@ export default async function CuentaPage({
                 "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.",
               )}
             </p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-4">
               <LogoutButton />
+              <Link
+                href="/facturas/plantilla"
+                className="text-[12px] text-accent transition hover:underline"
+              >
+                {t("Plantilla de factura")}
+              </Link>
             </div>
           </section>
         )}
