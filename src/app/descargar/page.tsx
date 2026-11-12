@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { Nav } from "@/components/Nav";
+import { planGate } from "@/components/PlanGate";
 import { SiteFooter } from "@/components/SiteFooter";
+import { getSessionUser } from "@/lib/auth/session";
 import {
   formatSize,
   getDesktopReleaseHistory,
@@ -39,6 +41,12 @@ export default async function DownloadPage() {
   // La versión publicada se consulta en cada petición: nada de congelarla en
   // el prerender.
   await connection();
+
+  //La app es del plan de pago: sin sesión o sin plan, no hay descarga.
+  const user = await getSessionUser();
+  const gate = await planGate(user?.id, "app");
+  if (gate) return gate;
+
   const t = await getT();
   const [latest, history] = await Promise.all([
     getLatestDesktopRelease(),

@@ -11,11 +11,11 @@ import { getT } from "@/lib/i18n/server";
  * mejora de plan. Se usa al principio de las páginas de pago.
  */
 export async function planGate(
-  userId: string,
+  userId: string | null | undefined,
   feature: PlanFeature,
 ): Promise<ReactNode | null> {
-  const access = await getPlanAccess(userId);
-  if (access.has(feature)) return null;
+  const access = userId ? await getPlanAccess(userId) : null;
+  if (access?.has(feature)) return null;
 
   const t = await getT();
 
@@ -32,7 +32,7 @@ export async function planGate(
           </h1>
           <p className="mx-auto mt-4 max-w-md text-[13px] leading-[1.8] text-muted">
             {t(
-              "Incluye ejecución en cuenta real, copy trading, Telegram con ejecución automática, monitor de estrategias y límites mucho más altos.",
+              "Incluye la app de escritorio, ejecución en cuenta real, copy trading, Telegram con ejecución automática, monitor de estrategias y límites mucho más altos.",
             )}
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">

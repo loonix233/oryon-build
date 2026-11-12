@@ -144,12 +144,12 @@ const ROWS: readonly PlanRow[] = [
     "Questa sezione fa parte del piano Pro",
   ],
   [
-    "Incluye ejecución en cuenta real, copy trading, Telegram con ejecución automática, monitor de estrategias y límites mucho más altos.",
-    "It includes real-account execution, copy trading, Telegram auto-execution, strategy monitoring and much higher limits.",
-    "Inclui execução em conta real, copy trading, Telegram com execução automática, monitor de estratégias e limites muito mais altos.",
-    "Il inclut l'exécution sur compte réel, le copy trading, Telegram avec exécution automatique, le suivi de stratégies et des limites bien plus élevées.",
-    "Enthält Ausführung auf Realkonten, Copy-Trading, Telegram mit automatischer Ausführung, Strategie-Monitoring und deutlich höhere Limits.",
-    "Include esecuzione su conto reale, copy trading, Telegram con esecuzione automatica, monitor delle strategie e limiti molto più alti.",
+    "Incluye la app de escritorio, ejecución en cuenta real, copy trading, Telegram con ejecución automática, monitor de estrategias y límites mucho más altos.",
+    "It includes the desktop app, real-account execution, copy trading, Telegram auto-execution, strategy monitoring and much higher limits.",
+    "Inclui a app de ambiente de trabalho, execução em conta real, copy trading, Telegram com execução automática, monitor de estratégias e limites muito mais altos.",
+    "Il inclut l'application de bureau, l'exécution sur compte réel, le copy trading, Telegram avec exécution automatique, le suivi de stratégies et des limites bien plus élevées.",
+    "Enthält die Desktop-App, Ausführung auf Realkonten, Copy-Trading, Telegram mit automatischer Ausführung, Strategie-Monitoring und deutlich höhere Limits.",
+    "Include l'app desktop, esecuzione su conto reale, copy trading, Telegram con esecuzione automatica, monitor delle strategie e limiti molto più alti.",
   ],
   [
     "Ver planes y precios",

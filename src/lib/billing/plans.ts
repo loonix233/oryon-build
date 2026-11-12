@@ -2,6 +2,7 @@ export type PlanId = "free" | "pro" | "team";
 
 /** Secciones que desbloquea un plan de pago. */
 export type PlanFeature =
+  | "app"
   | "real-execution"
   | "copy"
   | "telegram"
@@ -48,7 +49,7 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 20,
     },
     features: [
-      "App de escritorio (modo demo)",
+      "Laboratorio y biblioteca web (sin app)",
       "3 estrategias guardadas",
       "2 despliegues en demo",
       "30 backtests al mes",
@@ -73,6 +74,7 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 500,
     },
     features: [
+      "Descargar la app de escritorio",
       "Ejecución en cuenta real",
       "Copy trading y piloto automático",
       "Telegram con ejecución automática",
@@ -84,6 +86,7 @@ export const PLANS: Plan[] = [
       "Soporte por correo",
     ],
     entitlements: [
+      "app",
       "real-execution",
       "copy",
       "telegram",
@@ -117,6 +120,7 @@ export const PLANS: Plan[] = [
       "Soporte prioritario",
     ],
     entitlements: [
+      "app",
       "real-execution",
       "copy",
       "telegram",
