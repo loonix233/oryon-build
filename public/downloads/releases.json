@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-12T21:30:11.186Z",
+  "updatedAt": "2026-11-12T21:46:34.188Z",
   "releases": [
+    {
+      "version": "0.1.14",
+      "releasedAt": "2026-11-12T21:46:34.188Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.14.exe",
+      "sizeBytes": 211593483,
+      "sha512": "WZI0qAb9o4zyY5IOR4KOcGuBxor3LiY6GvCgpC4Y9LKZkmgpN+Dql40Z8/+DlYLhb7hEWZrnOLuOENK3tTjO/w==",
+      "notes": [
+        "Sin precio fundador: Pro 10 € y Equipo 20 €.",
+        "Textos legales, lista de espera y checkout ajustados."
+      ]
+    },
     {
       "version": "0.1.13",
       "releasedAt": "2026-11-12T21:30:11.186Z",
@@ -9,17 +20,6 @@
       "sha512": "PKvh9wjpGNxNtMqupfEexmXWTxyGtKLamLTyl7jt0/XaKFIfz9eQaKWgjFw6EAGcKMEvTcB9By8iyWpTNqvbGA==",
       "notes": [
         "Icono limpio en el botón «Proponer con IA» del laboratorio."
-      ]
-    },
-    {
-      "version": "0.1.12",
-      "releasedAt": "2026-11-12T18:01:19.399Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.12.exe",
-      "sizeBytes": 210594149,
-      "sha512": "brmt2fmr7vIPtvY9ScXK4TKXEa+SRnx8PDL4G16jpDMjWt5ZBs4E1SaszooefY+VpWEQbiirfDgJbyqh5S2lXw==",
-      "notes": [
-        "El dashboard, el riesgo, el copy y el piloto vuelven a la app de escritorio.",
-        "La web se queda con laboratorio, biblioteca, avisos y cuenta."
       ]
     }
   ]

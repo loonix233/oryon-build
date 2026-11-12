@@ -1,36 +1,46 @@
 /**
- * Crea en Stripe los productos y precios mensuales de Oryon con IVA incluido.
+ * Configura Stripe para Oryon: productos, precios mensuales y webhook.
  *
  * Uso:
  *   STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup
  *
- * Es idempotente por `lookup_key`: si el precio ya existe, no lo duplica.
- * No crea el webhook ni el portal; eso se configura en el dashboard.
+ * Es idempotente: si el producto, el precio o el webhook ya existen, no los
+ * duplica. Al terminar imprime las variables que hay que copiar a Vercel.
  */
 const key = process.env.STRIPE_SECRET_KEY?.trim();
 if (!key) {
-  console.error("Falta STRIPE_SECRET_KEY.");
+  console.error("Falta STRIPE_SECRET_KEY (sk_test_... o sk_live_...).");
   process.exit(1);
 }
+
+const APP_URL = (
+  process.env.ORYON_APP_URL?.trim() ||
+  process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+  "https://oryon-six.vercel.app"
+).replace(/\/+$/, "");
 
 const API = "https://api.stripe.com/v1";
 const PLANS = [
   {
     id: "pro",
     product: "Oryon Pro",
-    monthly: 2900,
-    founder: 1900,
+    monthly: 1000,
     lookupMonthly: "oryon_pro_monthly",
-    lookupFounder: "oryon_pro_founder",
   },
   {
     id: "team",
     product: "Oryon Equipo",
-    monthly: 7900,
-    founder: 5900,
+    monthly: 2000,
     lookupMonthly: "oryon_team_monthly",
-    lookupFounder: "oryon_team_founder",
   },
+];
+
+const EVENTS = [
+  "checkout.session.completed",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "invoice.paid",
+  "invoice.payment_failed",
 ];
 
 async function stripe(path, init = {}) {
@@ -51,11 +61,20 @@ async function stripe(path, init = {}) {
 }
 
 async function findOrCreateProduct(plan) {
-  const list = await stripe("products?limit=100&active=true");
-  const existing = list.data?.find(
-    (item) => item.metadata?.oryon_plan === plan.id,
-  );
-  if (existing) return existing;
+  // Stripe no filtra por metadata en la API: se pagina y se compara.
+  let startingAfter = "";
+  for (let page = 0; page < 5; page += 1) {
+    const query = new URLSearchParams({ limit: "100", active: "true" });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const list = await stripe(`products?${query.toString()}`);
+    const existing = list.data?.find(
+      (item) => item.metadata?.oryon_plan === plan.id,
+    );
+    if (existing) return existing;
+    if (!list.has_more) break;
+    startingAfter = list.data?.[list.data.length - 1]?.id ?? "";
+    if (!startingAfter) break;
+  }
 
   const params = new URLSearchParams();
   params.set("name", plan.product);
@@ -74,6 +93,11 @@ async function findOrCreatePrice(productId, amount, lookupKey, nickname) {
   );
   const found = existing.data?.find((price) => price.lookup_key === lookupKey);
   if (found) {
+    if (found.unit_amount !== amount) {
+      console.warn(
+        `AVISO: ${lookupKey} existe con ${found.unit_amount} céntimos, no ${amount}. Se usa el existente.`,
+      );
+    }
     if (found.tax_behavior && found.tax_behavior !== "inclusive") {
       console.warn(
         `AVISO: ${lookupKey} existe pero su tax_behavior es ${found.tax_behavior}, no inclusive.`,
@@ -98,6 +122,24 @@ async function findOrCreatePrice(productId, amount, lookupKey, nickname) {
   });
 }
 
+async function findOrCreateWebhook() {
+  const url = `${APP_URL}/api/billing/webhook`;
+  const list = await stripe("webhook_endpoints?limit=100");
+  const existing = list.data?.find((item) => item.url === url);
+  if (existing) return { webhook: existing, created: false };
+
+  const params = new URLSearchParams();
+  params.set("url", url);
+  params.set("description", "Oryon billing");
+  for (const event of EVENTS) params.append("enabled_events[]", event);
+  const webhook = await stripe("webhook_endpoints", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
+  return { webhook, created: true };
+}
+
 const out = [];
 for (const plan of PLANS) {
   const product = await findOrCreateProduct(plan);
@@ -107,23 +149,23 @@ for (const plan of PLANS) {
     plan.lookupMonthly,
     `${plan.product} mensual`,
   );
-  const founder = await findOrCreatePrice(
-    product.id,
-    plan.founder,
-    plan.lookupFounder,
-    `${plan.product} fundador`,
-  );
   out.push(
-    `${plan.id.toUpperCase()}_MONTHLY=${monthly.id}`,
-    `${plan.id.toUpperCase()}_FOUNDER=${founder.id}`,
+    `STRIPE_PRICE_${plan.id.toUpperCase()}_MONTHLY=${monthly.id}`,
   );
 }
 
-console.log("\nPrecios listos. Añade esto a tu entorno:\n");
-for (const line of out) {
-  const [name, value] = line.split("=");
-  console.log(`STRIPE_PRICE_${name}=${value}`);
-}
+const { webhook, created } = await findOrCreateWebhook();
+const secret =
+  webhook.secret ??
+  "(el secreto solo se muestra al crear el webhook; bórralo y vuelve a crearlo si lo perdiste)";
+
+console.log("\nConfiguración lista. Copia esto al entorno:\n");
+for (const line of out) console.log(line);
+console.log(`STRIPE_WEBHOOK_SECRET=${secret}`);
+console.log(`\nWebhook: ${APP_URL}/api/billing/webhook (${created ? "creado" : "ya existía"})`);
 console.log(
-  "\nRecuerda configurar el webhook, el portal de cliente y Stripe Tax en el dashboard.",
+  "Eventos: " + EVENTS.join(", "),
+);
+console.log(
+  "\nFalta activar el portal de cliente y Stripe Tax en el dashboard de Stripe.",
 );
