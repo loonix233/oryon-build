@@ -10,6 +10,8 @@ export interface EffectivePlan {
   stripeSubscriptionId: string;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  /** true si el plan viene de una plaza de Equipo, no de una suscripción propia. */
+  managedByTeam: boolean;
 }
 
 const ACTIVE_STATUSES = new Set(["active", "trialing"]);
@@ -21,6 +23,34 @@ export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
   });
 
   if (!subscription || !ACTIVE_STATUSES.has(subscription.status)) {
+    // ¿Es miembro de un equipo con el plan activo?
+    const membership = await prisma.teamMember.findFirst({
+      where: {
+        userId,
+        acceptedAt: { not: null },
+        owner: {
+          subscription: {
+            plan: "team",
+            status: { in: ["active", "trialing"] },
+          },
+        },
+      },
+      select: { id: true },
+    });
+
+    if (membership) {
+      return {
+        planId: "team",
+        plan: planById("team"),
+        status: "team-member",
+        stripeCustomerId: "",
+        stripeSubscriptionId: "",
+        currentPeriodEnd: null,
+        cancelAtPeriodEnd: false,
+        managedByTeam: true,
+      };
+    }
+
     const plan = planById("free");
     return {
       planId: "free",
@@ -30,6 +60,7 @@ export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
       stripeSubscriptionId: subscription?.stripeSubscriptionId ?? "",
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
       cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
+      managedByTeam: false,
     };
   }
 
@@ -45,6 +76,7 @@ export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
     stripeSubscriptionId: subscription.stripeSubscriptionId,
     currentPeriodEnd: subscription.currentPeriodEnd,
     cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+    managedByTeam: false,
   };
 }
 

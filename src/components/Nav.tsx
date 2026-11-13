@@ -76,6 +76,7 @@ export async function Nav() {
               {[
                 { href: "/alertas", label: "Avisos" },
                 { href: "/diario", label: "Diario" },
+                { href: "/equipo", label: "Equipo" },
                 { href: "/integraciones", label: "Integraciones" },
                 { href: "/legal", label: "Legal" },
                 { href: "/contacto", label: "Contacto" },

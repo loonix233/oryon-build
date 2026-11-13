@@ -104,11 +104,10 @@ export const PLANS: Plan[] = [
     },
     features: [
       "Todo lo de Pro",
+      "3 cuentas: tú y 2 invitados",
       "100 estrategias y 50 despliegues",
       "5.000 backtests al mes",
       "2.000 llamadas de IA al mes",
-      "Biblioteca compartida del equipo",
-      "Perfil público de equipo",
       "Soporte prioritario",
     ],
     entitlements: [

@@ -58,6 +58,8 @@ model User {
   pushSubscriptions   PushSubscription[]
   executionSamples    ExecutionSample[]
   subscription        Subscription?
+  teamOwned           TeamMember[]         @relation("TeamOwner")
+  teamMemberships     TeamMember[]         @relation("TeamMemberUser")
   usageEvents         UsageEvent[]
   strategyMonitors    StrategyMonitor[]
   journalEntries      TradeJournalEntry[]
@@ -1017,7 +1019,7 @@ model ExecutionSample {
 model PriceAlert {
   id            String    @id @default(cuid())
   userId        String
-  /// Correo al que se env�a el aviso. Puede ser distinto del correo de la cuenta.
+  /// Correo al que se env�a el aviso. Puede ser distinto del correo de la cuenta.
   email         String
   symbol        String
   /// crypto | forex
@@ -1041,4 +1043,22 @@ model PriceAlert {
 
   @@index([userId, status])
   @@index([status, updatedAt])
+}
+
+/// Plaza de un miembro invitado al plan Equipo (máximo 2 por titular).
+model TeamMember {
+  id         String    @id @default(cuid())
+  ownerId    String
+  /// Correo invitado; debe coincidir con la cuenta que acepte.
+  email      String
+  /// Cuenta que aceptó la invitación.
+  userId     String?
+  token      String    @unique
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+  owner      User      @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  user       User?     @relation("TeamMemberUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([ownerId, email])
+  @@index([userId])
 }
