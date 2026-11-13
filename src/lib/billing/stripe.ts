@@ -109,6 +109,42 @@ export async function createCheckoutSession(input: {
   return url;
 }
 
+/**
+ * Cambia el precio de una suscripción existente (Pro → Equipo) sin crear otra.
+ * Stripe factura la diferencia prorrateada en el momento.
+ */
+export async function changeSubscriptionPlan(
+  subscriptionId: string,
+  plan: "pro" | "team",
+): Promise<void> {
+  const priceId = stripePriceId(plan);
+  if (!priceId) {
+    throw new Error("Falta el precio de Stripe para este plan.");
+  }
+
+  const subscription = await stripeRequest(`subscriptions/${subscriptionId}`);
+  const items = (
+    subscription.items as { data?: Array<{ id?: string }> } | undefined
+  )?.data;
+  const itemId = items?.[0]?.id;
+  if (!itemId) {
+    throw new Error("La suscripción no tiene ninguna línea de precio.");
+  }
+
+  const params = new URLSearchParams();
+  params.set("items[0][id]", itemId);
+  params.set("items[0][price]", priceId);
+  params.set("proration_behavior", "always_invoice");
+  params.set("cancel_at_period_end", "false");
+  params.set("metadata[plan]", plan);
+
+  await stripeRequest(`subscriptions/${subscriptionId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+  });
+}
+
 export function verifyStripeSignature(
   payload: string,
   signatureHeader: string | null,

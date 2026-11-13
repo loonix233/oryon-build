@@ -61,7 +61,7 @@ export default async function TrustPage() {
               href="/precios"
               className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-[11px] text-accent transition hover:bg-accent/15"
             >
-              {t("Precios y waitlist")}
+              {t("Precios")}
             </Link>
           </div>
         </header>

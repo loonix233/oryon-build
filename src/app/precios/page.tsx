@@ -4,7 +4,6 @@ import { BillingPortalButton } from "@/components/BillingPortalButton";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { WaitlistForm } from "@/components/WaitlistForm";
 import { getSessionUser } from "@/lib/auth/session";
 import { getUsageSummary } from "@/lib/billing/quota";
 import {
@@ -68,11 +67,13 @@ function PlanCard({
   t,
   loggedIn,
   configured,
+  state,
 }: {
   plan: Plan;
   t: (key: string) => string;
   loggedIn: boolean;
   configured: boolean;
+  state: "available" | "current" | "included";
 }) {
   const paid = plan.id !== "free";
 
@@ -117,7 +118,15 @@ function PlanCard({
       </ul>
 
       <div className="mt-5 border-t border-line/70 pt-4">
-        {!paid ? (
+        {state === "current" ? (
+          <span className="inline-flex rounded-full border border-accent/40 bg-accent/[0.06] px-5 py-2 text-[12px] font-medium text-accent">
+            {t("Tu plan actual")}
+          </span>
+        ) : state === "included" ? (
+          <span className="inline-flex rounded-full border border-line bg-surface-2/50 px-5 py-2 text-[12px] text-muted">
+            {t("Incluido en tu plan")}
+          </span>
+        ) : !paid ? (
           <Link
             href={loggedIn ? "/lab" : "/register"}
             className="inline-flex rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
@@ -139,12 +148,9 @@ function PlanCard({
             </Link>
           )
         ) : (
-          <a
-            href="#waitlist"
-            className="inline-flex rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
-          >
-            {t("Apuntarme a la lista")}
-          </a>
+          <span className="inline-flex rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-muted">
+            {t("Pago no disponible")}
+          </span>
         )}
       </div>
     </article>
@@ -186,9 +192,17 @@ export default async function PricingPage({
         {beta && (
           <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-accent-2/30 bg-accent-2/[0.06] px-4 py-3 text-center text-[12px] leading-relaxed text-accent-2">
             {t(
-              "Beta gratuita: ahora mismo no se cobra nada. Los planes son orientativos y la lista de espera solo sirve para avisarte cuando abramos plazas.",
+              "Beta gratuita: ahora mismo no se cobra nada. Los planes son orientativos.",
             )}
           </div>
+        )}
+
+        {checkout === "upgraded" && (
+          <p className="mx-auto mt-5 max-w-2xl rounded-xl border border-up/30 bg-up/[0.05] px-4 py-3 text-center text-[12px] text-up">
+            {t(
+              "Plan actualizado. Stripe cobrará la diferencia prorrateada en la próxima factura.",
+            )}
+          </p>
         )}
 
         {checkout === "success" && (
@@ -210,6 +224,12 @@ export default async function PricingPage({
               plan.id !== "free" &&
               configured &&
               Boolean(stripePriceId(plan.id));
+            const state =
+              effective?.planId === plan.id
+                ? "current"
+                : effective?.planId === "team" && plan.id === "pro"
+                  ? "included"
+                  : "available";
             return (
               <PlanCard
                 key={plan.id}
@@ -217,6 +237,7 @@ export default async function PricingPage({
                 t={t}
                 loggedIn={Boolean(user)}
                 configured={canCheckout}
+                state={state}
               />
             );
           })}
@@ -327,14 +348,6 @@ export default async function PricingPage({
             </div>
           </section>
         )}
-
-        <section id="waitlist" className="mt-8 scroll-mt-24">
-          <WaitlistForm
-            defaultEmail={user?.email ?? ""}
-            defaultPlan="pro"
-            source="precios"
-          />
-        </section>
 
         <section className="mt-8 grid gap-3 md:grid-cols-2">
           {[

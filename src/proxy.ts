@@ -85,7 +85,6 @@ const PUBLIC_API = new Set([
   "/api/monitors/run",
   "/api/alerts/run",
   "/api/status",
-  "/api/waitlist",
   "/api/billing/webhook",
   "/api/walkforward",
   "/api/optimize",

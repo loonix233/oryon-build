@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
 
@@ -12,6 +13,7 @@ export function CheckoutButton({
   label: string;
 }) {
   const t = useT();
+  const router = useRouter();
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +29,14 @@ export function CheckoutButton({
         body: JSON.stringify({ plan, acceptTerms: true }),
       });
       const payload = (await response.json().catch(() => null)) as
-        | { ok?: boolean; url?: string; error?: string; waitlist?: boolean }
+        | { ok?: boolean; url?: string; error?: string; upgraded?: boolean }
         | null;
+
+      if (response.ok && payload?.ok && payload.upgraded) {
+        router.push("/precios?checkout=upgraded");
+        router.refresh();
+        return;
+      }
 
       if (response.ok && payload?.ok && payload.url) {
         window.location.href = payload.url;
@@ -37,13 +45,8 @@ export function CheckoutButton({
 
       setError(
         payload?.error ??
-          t("No se pudo iniciar el pago. Prueba la lista de espera."),
+          t("No se pudo iniciar el pago."),
       );
-      if (payload?.waitlist) {
-        document.getElementById("waitlist")?.scrollIntoView({
-          behavior: "smooth",
-        });
-      }
     } catch {
       setError(t("Fallo de red al iniciar el pago."));
     } finally {

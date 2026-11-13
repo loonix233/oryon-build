@@ -1,6 +1,7 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { appOrigin } from "@/lib/email/mailer";
 import {
+  changeSubscriptionPlan,
   createCheckoutSession,
   stripeCheckoutAvailable,
 } from "@/lib/billing/stripe";
@@ -8,6 +9,7 @@ import { betaMode } from "@/lib/billing/plans";
 import {
   getEffectivePlan,
   recordCheckoutConsent,
+  upsertSubscription,
 } from "@/lib/billing/subscription";
 import { LEGAL_VERSION } from "@/lib/legal/config";
 import { limitUserAction } from "@/lib/rate-limit";
@@ -35,7 +37,8 @@ export async function POST(request: Request) {
     plan?: unknown;
     acceptTerms?: unknown;
   };
-  const plan = payload.plan === "team" ? "team" : payload.plan === "pro" ? "pro" : null;
+  const plan =
+    payload.plan === "team" ? "team" : payload.plan === "pro" ? "pro" : null;
   if (!plan) {
     return Response.json(
       { ok: false, error: "Elige el plan Pro o Equipo." },
@@ -47,9 +50,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         ok: false,
-        waitlist: true,
-        error:
-          "Oryon está en beta gratuita. Todavía no se cobra; apúntate a la lista y te avisaremos cuando abramos plazas.",
+        error: "Oryon está en beta gratuita. Todavía no se cobra.",
       },
       { status: 409 },
     );
@@ -70,9 +71,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         ok: false,
-        waitlist: true,
-        error:
-          "El pago todavía no está activo. Apúntate a la lista y te avisamos cuando abramos plazas.",
+        error: "El pago todavía no está activo.",
       },
       { status: 409 },
     );
@@ -80,16 +79,50 @@ export async function POST(request: Request) {
 
   try {
     const effective = await getEffectivePlan(user.id);
-    if (effective.planId !== "free") {
+
+    if (effective.planId === plan) {
       return Response.json(
-        {
-          ok: false,
-          error:
-            "Ya tienes un plan activo. Gestiona el cambio o la cancelación desde el portal de suscripción.",
-        },
+        { ok: false, error: "Ya tienes ese plan activo." },
         { status: 409 },
       );
     }
+    if (effective.planId === "team") {
+      return Response.json(
+        { ok: false, error: "Ya tienes el plan más alto." },
+        { status: 409 },
+      );
+    }
+
+    // Pro → Equipo: se cambia la suscripción existente, sin crear otra.
+    if (effective.planId === "pro" && plan === "team") {
+      if (!effective.stripeSubscriptionId) {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              "No encontramos tu suscripción. Escríbenos y lo cambiamos a mano.",
+          },
+          { status: 409 },
+        );
+      }
+      await recordCheckoutConsent({
+        userId: user.id,
+        plan,
+        version: LEGAL_VERSION,
+      });
+      await changeSubscriptionPlan(effective.stripeSubscriptionId, "team");
+      await upsertSubscription({
+        userId: user.id,
+        plan: "team",
+        status: effective.status,
+        stripeCustomerId: effective.stripeCustomerId,
+        stripeSubscriptionId: effective.stripeSubscriptionId,
+        currentPeriodEnd: effective.currentPeriodEnd,
+        cancelAtPeriodEnd: effective.cancelAtPeriodEnd,
+      });
+      return Response.json({ ok: true, upgraded: true });
+    }
+
     await recordCheckoutConsent({
       userId: user.id,
       plan,
@@ -97,7 +130,7 @@ export async function POST(request: Request) {
     });
     const url = await createCheckoutSession({
       plan,
-        userId: user.id,
+      userId: user.id,
       email: user.email,
       customerId: effective.stripeCustomerId || undefined,
       origin: appOrigin(request),
@@ -108,11 +141,8 @@ export async function POST(request: Request) {
     return Response.json(
       {
         ok: false,
-        waitlist: true,
         error:
-          error instanceof Error
-            ? error.message
-            : "No se pudo iniciar el pago.",
+          error instanceof Error ? error.message : "No se pudo iniciar el pago.",
       },
       { status: 502 },
     );
