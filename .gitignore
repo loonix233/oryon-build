@@ -99,3 +99,5 @@ bridge.log
 /prisma/e2e.db-shm
 /.e2e-mail.jsonl
 /.e2e-data/
+
+apagar.bat
