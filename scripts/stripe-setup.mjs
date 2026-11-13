@@ -1,11 +1,12 @@
 /**
- * Configura Stripe para Oryon: productos, precios mensuales y webhook.
+ * Configura Stripe para Oryon: localiza (o crea) los precios mensuales y el
+ * webhook, y deja listas las variables para Vercel.
  *
  * Uso:
  *   STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup
  *
- * Es idempotente: si el producto, el precio o el webhook ya existen, no los
- * duplica. Al terminar imprime las variables que hay que copiar a Vercel.
+ * Idempotente: primero busca por `lookup_key`, luego por importe (10 € y 20 €)
+ * y solo crea si no existe nada válido.
  */
 const key = process.env.STRIPE_SECRET_KEY?.trim();
 if (!key) {
@@ -21,18 +22,8 @@ const APP_URL = (
 
 const API = "https://api.stripe.com/v1";
 const PLANS = [
-  {
-    id: "pro",
-    product: "Oryon Pro",
-    monthly: 1000,
-    lookupMonthly: "oryon_pro_monthly",
-  },
-  {
-    id: "team",
-    product: "Oryon Equipo",
-    monthly: 2000,
-    lookupMonthly: "oryon_team_monthly",
-  },
+  { id: "pro", product: "Oryon Pro", amount: 1000, lookup: "oryon_pro_monthly" },
+  { id: "team", product: "Oryon Equipo", amount: 2000, lookup: "oryon_team_monthly" },
 ];
 
 const EVENTS = [
@@ -46,10 +37,7 @@ const EVENTS = [
 async function stripe(path, init = {}) {
   const response = await fetch(`${API}/${path}`, {
     ...init,
-    headers: {
-      Authorization: `Bearer ${key}`,
-      ...(init.headers ?? {}),
-    },
+    headers: { Authorization: `Bearer ${key}`, ...(init.headers ?? {}) },
   });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
@@ -60,21 +48,47 @@ async function stripe(path, init = {}) {
   return body;
 }
 
-async function findOrCreateProduct(plan) {
-  // Stripe no filtra por metadata en la API: se pagina y se compara.
+async function allProducts() {
+  const out = [];
   let startingAfter = "";
   for (let page = 0; page < 5; page += 1) {
     const query = new URLSearchParams({ limit: "100", active: "true" });
     if (startingAfter) query.set("starting_after", startingAfter);
-    const list = await stripe(`products?${query.toString()}`);
-    const existing = list.data?.find(
-      (item) => item.metadata?.oryon_plan === plan.id,
-    );
-    if (existing) return existing;
+    const list = await stripe(`products?${query}`);
+    out.push(...(list.data ?? []));
     if (!list.has_more) break;
-    startingAfter = list.data?.[list.data.length - 1]?.id ?? "";
+    startingAfter = list.data?.at(-1)?.id ?? "";
     if (!startingAfter) break;
   }
+  return out;
+}
+
+async function allPrices(productId) {
+  const out = [];
+  let startingAfter = "";
+  for (let page = 0; page < 5; page += 1) {
+    const query = new URLSearchParams({
+      limit: "100",
+      active: "true",
+      product: productId,
+    });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const list = await stripe(`prices?${query}`);
+    out.push(...(list.data ?? []));
+    if (!list.has_more) break;
+    startingAfter = list.data?.at(-1)?.id ?? "";
+    if (!startingAfter) break;
+  }
+  return out;
+}
+
+async function findOrCreateProduct(plan, products) {
+  const byMeta = products.find((item) => item.metadata?.oryon_plan === plan.id);
+  if (byMeta) return byMeta;
+  const byName = products.find(
+    (item) => item.name?.toLowerCase() === plan.product.toLowerCase(),
+  );
+  if (byName) return byName;
 
   const params = new URLSearchParams();
   params.set("name", plan.product);
@@ -87,45 +101,63 @@ async function findOrCreateProduct(plan) {
   });
 }
 
-async function findOrCreatePrice(productId, amount, lookupKey, nickname) {
-  const existing = await stripe(
-    `prices?active=true&limit=100&product=${encodeURIComponent(productId)}`,
+function isMonthlyEuro(price, amount) {
+  return (
+    price.currency === "eur" &&
+    price.unit_amount === amount &&
+    price.recurring?.interval === "month"
   );
-  const found = existing.data?.find((price) => price.lookup_key === lookupKey);
-  if (found) {
-    if (found.unit_amount !== amount) {
+}
+
+async function findOrCreatePrice(productId, plan) {
+  const prices = await allPrices(productId);
+
+  const byLookup = prices.find((price) => price.lookup_key === plan.lookup);
+  if (byLookup) {
+    if (byLookup.unit_amount !== plan.amount) {
       console.warn(
-        `AVISO: ${lookupKey} existe con ${found.unit_amount} céntimos, no ${amount}. Se usa el existente.`,
+        `AVISO: ${plan.lookup} existe a ${byLookup.unit_amount / 100} €, no ${plan.amount / 100} €.`,
       );
     }
-    if (found.tax_behavior && found.tax_behavior !== "inclusive") {
-      console.warn(
-        `AVISO: ${lookupKey} existe pero su tax_behavior es ${found.tax_behavior}, no inclusive.`,
-      );
+    return { price: byLookup, created: false };
+  }
+
+  const byAmount = prices.find((price) => isMonthlyEuro(price, plan.amount));
+  if (byAmount) {
+    // Se le pone el lookup_key para que el siguiente arranque sea estable.
+    try {
+      const updated = await stripe(`prices/${byAmount.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ lookup_key: plan.lookup }).toString(),
+      });
+      return { price: updated, created: false };
+    } catch {
+      return { price: byAmount, created: false };
     }
-    return found;
   }
 
   const params = new URLSearchParams();
   params.set("product", productId);
   params.set("currency", "eur");
-  params.set("unit_amount", String(amount));
-  params.set("nickname", nickname);
-  params.set("lookup_key", lookupKey);
+  params.set("unit_amount", String(plan.amount));
+  params.set("nickname", `${plan.product} mensual`);
+  params.set("lookup_key", plan.lookup);
   params.set("tax_behavior", "inclusive");
   params.set("recurring[interval]", "month");
-  params.set("metadata[oryon_plan]", lookupKey);
-  return stripe("prices", {
+  params.set("metadata[oryon_plan]", plan.lookup);
+  const created = await stripe("prices", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: params.toString(),
   });
+  return { price: created, created: true };
 }
 
 async function findOrCreateWebhook() {
   const url = `${APP_URL}/api/billing/webhook`;
   const list = await stripe("webhook_endpoints?limit=100");
-  const existing = list.data?.find((item) => item.url === url);
+  const existing = (list.data ?? []).find((item) => item.url === url);
   if (existing) return { webhook: existing, created: false };
 
   const params = new URLSearchParams();
@@ -140,32 +172,35 @@ async function findOrCreateWebhook() {
   return { webhook, created: true };
 }
 
+const account = await stripe("account");
+console.log(
+  `Cuenta Stripe: ${account.id} · ${account.business_profile?.name ?? account.email ?? ""} · modo ${key.startsWith("sk_live_") ? "LIVE" : "TEST"}`,
+);
+
+const products = await allProducts();
 const out = [];
 for (const plan of PLANS) {
-  const product = await findOrCreateProduct(plan);
-  const monthly = await findOrCreatePrice(
-    product.id,
-    plan.monthly,
-    plan.lookupMonthly,
-    `${plan.product} mensual`,
+  const product = await findOrCreateProduct(plan, products);
+  const { price, created } = await findOrCreatePrice(product.id, plan);
+  console.log(
+    `${plan.product}: ${price.id} · ${(price.unit_amount ?? 0) / 100} €/mes${created ? " (creado)" : ""}`,
   );
-  out.push(
-    `STRIPE_PRICE_${plan.id.toUpperCase()}_MONTHLY=${monthly.id}`,
-  );
+  out.push(`STRIPE_PRICE_${plan.id.toUpperCase()}_MONTHLY=${price.id}`);
 }
 
 const { webhook, created } = await findOrCreateWebhook();
-const secret =
-  webhook.secret ??
-  "(el secreto solo se muestra al crear el webhook; bórralo y vuelve a crearlo si lo perdiste)";
+console.log(
+  `Webhook: ${webhook.url} (${created ? "creado" : "ya existía"})`,
+);
 
-console.log("\nConfiguración lista. Copia esto al entorno:\n");
+console.log("\nVariables para Vercel:\n");
+console.log(`STRIPE_SECRET_KEY=${key}`);
 for (const line of out) console.log(line);
-console.log(`STRIPE_WEBHOOK_SECRET=${secret}`);
-console.log(`\nWebhook: ${APP_URL}/api/billing/webhook (${created ? "creado" : "ya existía"})`);
-console.log(
-  "Eventos: " + EVENTS.join(", "),
-);
-console.log(
-  "\nFalta activar el portal de cliente y Stripe Tax en el dashboard de Stripe.",
-);
+if (webhook.secret) {
+  console.log(`STRIPE_WEBHOOK_SECRET=${webhook.secret}`);
+} else {
+  console.log(
+    "STRIPE_WEBHOOK_SECRET=(no disponible: el webhook ya existía; copia el secreto desde el dashboard de Stripe)",
+  );
+}
+console.log("\nRecuerda: ORYON_BETA_MODE=0 para que el checkout deje de estar bloqueado.");
