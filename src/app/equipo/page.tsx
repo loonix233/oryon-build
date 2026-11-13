@@ -109,6 +109,57 @@ export default async function TeamPage() {
           </p>
         </header>
 
+        <section className="mt-6 rounded-xl border border-accent/25 bg-accent/[0.04] p-5">
+          <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-accent">
+            {t("Guía rápida")}
+          </p>
+          <h2 className="mt-2 font-display text-[20px] leading-tight text-ink">
+            {t("Cómo invitar y administrar tu equipo")}
+          </h2>
+          <ol className="mt-4 flex flex-col gap-3 text-[12px] leading-relaxed text-muted">
+            <li className="flex gap-3">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
+                1
+              </span>
+              <span>
+                {t(
+                  "Escribe el correo del invitado y pulsa «Invitar».",
+                )}
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
+                2
+              </span>
+              <span>
+                {t(
+                  "Copia el enlace y mándaselo. La invitación solo vale para ese correo.",
+                )}
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
+                3
+              </span>
+              <span>
+                {t(
+                  "El invitado entra con su cuenta, pulsa «Unirme al equipo» y su plaza queda activa.",
+                )}
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
+                4
+              </span>
+              <span>
+                {t(
+                  "Para retirarle el acceso, pulsa «Quitar» en su fila. Volverá a su plan anterior.",
+                )}
+              </span>
+            </li>
+          </ol>
+        </section>
+
         <TeamPanel
           seats={seats}
           seatsUsed={seatsUsed(members)}

@@ -198,11 +198,19 @@ export default async function PricingPage({
         )}
 
         {checkout === "upgraded" && (
-          <p className="mx-auto mt-5 max-w-2xl rounded-xl border border-up/30 bg-up/[0.05] px-4 py-3 text-center text-[12px] text-up">
-            {t(
-              "Plan actualizado. Stripe cobrará la diferencia prorrateada en la próxima factura.",
-            )}
-          </p>
+          <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-up/30 bg-up/[0.05] px-4 py-3 text-center text-[12px] text-up">
+            <p>
+              {t(
+                "Plan actualizado. Stripe cobrará la diferencia prorrateada en la próxima factura.",
+              )}
+            </p>
+            <Link
+              href="/equipo"
+              className="mt-2 inline-block font-medium text-accent hover:underline"
+            >
+              {t("Invita a tu equipo")} →
+            </Link>
+          </div>
         )}
 
         {checkout === "success" && (
