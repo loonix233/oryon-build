@@ -8,6 +8,46 @@ type PlanRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly PlanRow[] = [
   [
+    "Plaza activa",
+    "Seat active",
+    "Lugar ativo",
+    "Place active",
+    "Platz aktiv",
+    "Posto attivo",
+  ],
+  [
+    "Beneficios de tu plaza",
+    "Your seat benefits",
+    "Benefícios do teu lugar",
+    "Avantages de ta place",
+    "Vorteile deines Platzes",
+    "Vantaggi del tuo posto",
+  ],
+  [
+    "Libre",
+    "Free",
+    "Livre",
+    "Libre",
+    "Frei",
+    "Libero",
+  ],
+  [
+    "Plan Equipo",
+    "Team plan",
+    "Plano Equipa",
+    "Offre Équipe",
+    "Team-Plan",
+    "Piano Team",
+  ],
+  [
+    "La plaza queda reservada en cuanto generas el enlace. El invitado la activa al entrar con su cuenta.",
+    "The seat is reserved as soon as you generate the link. The invitee activates it by signing in with their account.",
+    "O lugar fica reservado assim que geras a ligação. O convidado ativa-o ao entrar com a sua conta.",
+    "La place est réservée dès que tu génères le lien. L'invité l'active en se connectant avec son compte.",
+    "Der Platz wird reserviert, sobald du den Link erzeugst. Der Eingeladene aktiviert ihn, indem er sich mit seinem Konto anmeldet.",
+    "Il posto viene riservato appena generi il link. L'invitato lo attiva accedendo con il suo account.",
+  ],
+  [
     "Guía rápida",
     "Quick guide",
     "Guia rápida",

@@ -20,10 +20,16 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
+const STEPS = [
+  "Escribe el correo del invitado y pulsa «Invitar».",
+  "Copia el enlace y mándaselo. La invitación solo vale para ese correo.",
+  "El invitado entra con su cuenta, pulsa «Unirme al equipo» y su plaza queda activa.",
+  "Para retirarle el acceso, pulsa «Quitar» en su fila. Volverá a su plan anterior.",
+];
+
 export default async function TeamPage() {
   const t = await getT();
   const user = await requireUser();
-
   const effective = await getEffectivePlan(user.id);
 
   if (effective.planId !== "team") {
@@ -61,24 +67,70 @@ export default async function TeamPage() {
       select: { owner: { select: { name: true, email: true } } },
     });
     const ownerLabel = membership?.owner.name ?? membership?.owner.email ?? "—";
+
     return (
       <>
         <Nav />
         <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
-          <header className="border-b border-line pb-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
-              {t("Equipo")}
-            </p>
-            <h1 className="mt-3 font-display text-[36px] leading-none tracking-tight text-ink">
+          <section className="hero-glow card-shadow rounded-2xl border border-line bg-surface p-8 sm:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
+                {t("Equipo")}
+              </p>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-up/30 bg-up/[0.07] px-3 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-up">
+                <span className="h-1.5 w-1.5 rounded-full bg-up" />
+                {t("Plaza activa")}
+              </span>
+            </div>
+
+            <h1 className="mt-4 font-display text-[clamp(30px,5vw,42px)] leading-tight tracking-tight text-ink">
               {t("Formas parte de un equipo")}
             </h1>
-            <p className="mt-3 max-w-xl text-[13px] leading-[1.8] text-muted">
-              {t("Tu plaza la gestiona")} {ownerLabel}.{" "}
+            <p className="mt-3 max-w-lg text-[13px] leading-[1.8] text-muted">
+              {t("Tu plaza la gestiona")}{" "}
+              <span className="text-ink">{ownerLabel}</span>.{" "}
               {t(
                 "Disfrutas del plan Equipo, pero las invitaciones y la suscripción las controla el titular.",
               )}
             </p>
-          </header>
+
+            <div className="mt-7 border-t border-line/70 pt-6">
+              <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted/70">
+                {t("Beneficios de tu plaza")}
+              </p>
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {[
+                  "3 cuentas: tú y 2 invitados",
+                  "100 estrategias y 50 despliegues",
+                  "5.000 backtests al mes",
+                  "2.000 llamadas de IA al mes",
+                ].map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2 rounded-lg border border-line/70 bg-surface-2/30 px-3 py-2 text-[11.5px] leading-relaxed text-ink/80"
+                  >
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
+                    {t(feature)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/lab"
+                className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+              >
+                {t("Laboratorio")}
+              </Link>
+              <Link
+                href="/cuenta"
+                className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Cuenta")}
+              </Link>
+            </div>
+          </section>
         </main>
       </>
     );
@@ -94,69 +146,49 @@ export default async function TeamPage() {
   return (
     <>
       <Nav />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
-        <header className="border-b border-line pb-6">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
-            {t("Equipo")}
-          </p>
-          <h1 className="mt-3 font-display text-[36px] leading-none tracking-tight text-ink">
-            {t("Las 3 cuentas de tu plan Equipo")}
-          </h1>
-          <p className="mt-3 max-w-xl text-[13px] leading-[1.8] text-muted">
-            {t(
-              "Tu cuenta es la titular. Invita a dos personas por correo: cada una entra con su propia cuenta y su propio acceso a Oryon.",
-            )}
-          </p>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
+        <header className="flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
+              {t("Equipo")}
+            </p>
+            <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
+              {t("Las 3 cuentas de tu plan Equipo")}
+            </h1>
+            <p className="mt-3 max-w-xl text-[13px] leading-[1.8] text-muted">
+              {t(
+                "Tu cuenta es la titular. Invita a dos personas por correo: cada una entra con su propia cuenta y su propio acceso a Oryon.",
+              )}
+            </p>
+          </div>
+          <span className="inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/[0.06] px-4 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-accent">
+            {t("Plan Equipo")}
+          </span>
         </header>
 
-        <section className="mt-6 rounded-xl border border-accent/25 bg-accent/[0.04] p-5">
-          <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-accent">
-            {t("Guía rápida")}
-          </p>
-          <h2 className="mt-2 font-display text-[20px] leading-tight text-ink">
-            {t("Cómo invitar y administrar tu equipo")}
-          </h2>
-          <ol className="mt-4 flex flex-col gap-3 text-[12px] leading-relaxed text-muted">
-            <li className="flex gap-3">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
-                1
-              </span>
-              <span>
-                {t(
-                  "Escribe el correo del invitado y pulsa «Invitar».",
-                )}
-              </span>
-            </li>
-            <li className="flex gap-3">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
-                2
-              </span>
-              <span>
-                {t(
-                  "Copia el enlace y mándaselo. La invitación solo vale para ese correo.",
-                )}
-              </span>
-            </li>
-            <li className="flex gap-3">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
-                3
-              </span>
-              <span>
-                {t(
-                  "El invitado entra con su cuenta, pulsa «Unirme al equipo» y su plaza queda activa.",
-                )}
-              </span>
-            </li>
-            <li className="flex gap-3">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[9px] text-accent">
-                4
-              </span>
-              <span>
-                {t(
-                  "Para retirarle el acceso, pulsa «Quitar» en su fila. Volverá a su plan anterior.",
-                )}
-              </span>
-            </li>
+        <section className="mt-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-accent">
+              {t("Guía rápida")}
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
+              {t("Cómo invitar y administrar tu equipo")}
+            </p>
+          </div>
+          <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+            {STEPS.map((step, index) => (
+              <li
+                key={step}
+                className="flex gap-3 rounded-xl border border-line bg-surface p-4"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-[10px] text-accent">
+                  {index + 1}
+                </span>
+                <span className="text-[11.5px] leading-relaxed text-muted">
+                  {t(step)}
+                </span>
+              </li>
+            ))}
           </ol>
         </section>
 
@@ -165,6 +197,7 @@ export default async function TeamPage() {
           seatsUsed={seatsUsed(members)}
           seatsTotal={TEAM_SEATS}
           canInvite={members.length < TEAM_INVITES}
+          ownerEmail={user.email}
         />
       </main>
     </>
