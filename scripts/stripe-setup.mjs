@@ -194,8 +194,8 @@ console.log(
 );
 
 console.log("\nVariables para Vercel:\n");
-console.log(`STRIPE_SECRET_KEY=${key}`);
 for (const line of out) console.log(line);
+console.log("STRIPE_SECRET_KEY=(la clave que has usado; añádela a Vercel)");
 if (webhook.secret) {
   console.log(`STRIPE_WEBHOOK_SECRET=${webhook.secret}`);
 } else {
