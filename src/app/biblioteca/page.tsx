@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { PublicStrategyCard } from "@/components/PublicStrategyCard";
+import { PublishStrategyList } from "@/components/PublishStrategyList";
 import { getSessionUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
+import { getPublicationState } from "@/lib/library/publish";
 import {
   listPublicStrategies,
   type LibrarySort,
@@ -67,9 +69,32 @@ export default async function LibraryPage({
   });
 
   const user = await getSessionUser();
-  const myStrategies = user
-    ? await getStrategySummaries(user.id)
-    : [];
+  const myStrategies = user ? await getStrategySummaries(user.id) : [];
+
+  let myStrategyItems: Array<{
+    id: string;
+    name: string;
+    versionId: string | null;
+    isPublic: boolean;
+  }> = [];
+
+  if (user) {
+    const userId = user.id;
+    myStrategyItems = await Promise.all(
+      myStrategies.map(async (strategy) => {
+        const versionId = strategy.latestVersion?.id ?? null;
+        const publication = versionId
+          ? await getPublicationState(userId, strategy.id, versionId)
+          : null;
+        return {
+          id: strategy.id,
+          name: strategy.name,
+          versionId,
+          isPublic: publication?.isPublic ?? false,
+        };
+      }),
+    );
+  }
 
   const tagCounts = new Map<string, number>();
   for (const strategy of strategies) {
@@ -111,10 +136,7 @@ export default async function LibraryPage({
 
         <PublicarSection
           loggedIn={Boolean(user)}
-          strategies={myStrategies.map((strategy) => ({
-            id: strategy.id,
-            name: strategy.name,
-          }))}
+          strategies={myStrategyItems}
         />
 
         <PageHelp
@@ -313,7 +335,12 @@ async function PublicarSection({
   strategies,
 }: {
   loggedIn: boolean;
-  strategies: Array<{ id: string; name: string }>;
+  strategies: Array<{
+    id: string;
+    name: string;
+    versionId: string | null;
+    isPublic: boolean;
+  }>;
 }) {
   const t = await getT();
 
@@ -365,35 +392,7 @@ async function PublicarSection({
 
       {loggedIn ? (
         strategies.length > 0 ? (
-          <div className="mt-4">
-            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-              {t("Tus estrategias guardadas")}
-            </p>
-            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-              {strategies.slice(0, 6).map((strategy) => (
-                <li
-                  key={strategy.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2 text-[12px]"
-                >
-                  <span className="truncate text-ink/85">{strategy.name}</span>
-                  <Link
-                    href={`/strategies/${strategy.id}#publicar`}
-                    className="shrink-0 text-[11px] text-accent hover:underline"
-                  >
-                    {t("Publicar")}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {strategies.length > 6 ? (
-              <Link
-                href="/strategies"
-                className="mt-2 inline-block text-[11px] text-accent hover:underline"
-              >
-                {t("Ver todas")}
-              </Link>
-            ) : null}
-          </div>
+          <PublishStrategyList strategies={strategies} />
         ) : (
           <p className="mt-4 text-[12px] text-muted">
             {t("Todavía no hay estrategias guardadas")}.{" "}
