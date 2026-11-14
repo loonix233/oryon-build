@@ -23,6 +23,9 @@ describe("conexión rápida con solo la clave", () => {
       "sk-proj-abc123",
     );
     expect(normalizeApiKey(" gsk_abc123 ")).toBe("gsk_abc123");
+    expect(normalizeApiKey("mi clave es sk-proj-abc123, gracias")).toBe(
+      "sk-proj-abc123",
+    );
   });
 
   it("reconoce los prefijos inequívocos", () => {

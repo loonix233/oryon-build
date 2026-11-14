@@ -189,7 +189,14 @@ export function normalizeApiKey(value: string): string {
     "",
   );
   key = key.replace(/^["'`]+|["'`]+$/g, "").trim();
-  return key.replace(/\s+/g, "");
+  key = key.replace(/\s+/g, "");
+
+  // Si el usuario pegó una frase ("mi clave es sk-..."), se queda con la parte
+  // que tiene forma de clave.
+  const embedded = key.match(
+    /(?:sk[-_]|gsk_|AIza|xai-|pplx-|fw_|csk-|github_pat_|hf_|nvapi-)[A-Za-z0-9._=-]+/,
+  );
+  return embedded ? embedded[0] : key;
 }
 
 export function providerById(id: string): AutoProvider | null {

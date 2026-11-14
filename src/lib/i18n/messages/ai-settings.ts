@@ -104,6 +104,7 @@ export const AI_SETTINGS_MESSAGES = {
     "Otro o servidor propio": "Other or own server",
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "It must be an API key, not your account password.",
+    "Si es de OpenAI, se crea en": "If it is from OpenAI, create it at",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -212,6 +213,7 @@ export const AI_SETTINGS_MESSAGES = {
     "Otro o servidor propio": "Outro ou servidor próprio",
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Deve ser uma chave API, não a palavra-passe da tua conta.",
+    "Si es de OpenAI, se crea en": "Se for da OpenAI, cria-a em",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -320,6 +322,7 @@ export const AI_SETTINGS_MESSAGES = {
     "Otro o servidor propio": "Autre ou serveur personnel",
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Il s'agit de la clé API, pas du mot de passe de votre compte.",
+    "Si es de OpenAI, se crea en": "S'il s'agit d'OpenAI, créez-la sur",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -428,6 +431,7 @@ export const AI_SETTINGS_MESSAGES = {
     "Otro o servidor propio": "Anderer Anbieter oder eigener Server",
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Es muss ein API-Schlüssel sein, nicht dein Kontopasswort.",
+    "Si es de OpenAI, se crea en": "Wenn er von OpenAI ist, erstelle ihn unter",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -536,5 +540,6 @@ export const AI_SETTINGS_MESSAGES = {
     "Otro o servidor propio": "Altro o server personale",
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Deve essere una chiave API, non la password del tuo account.",
+    "Si es de OpenAI, se crea en": "Se è di OpenAI, crealo su",
   },
 } as const;

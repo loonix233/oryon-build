@@ -551,7 +551,17 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
               <option value="manual">{t("Otro o servidor propio")}</option>
             </select>
             <span className="text-[10.5px] leading-relaxed text-muted">
-              {t("Debe ser una clave API, no la contraseña de tu cuenta.")}
+              {t("Debe ser una clave API, no la contraseña de tu cuenta.")}{" "}
+              {t("Si es de OpenAI, se crea en")}{" "}
+              <a
+                href="https://platform.openai.com/api-keys"
+                target="_blank"
+                rel="noreferrer"
+                className="text-accent underline decoration-accent/30 underline-offset-2"
+              >
+                platform.openai.com/api-keys
+              </a>
+              .
             </span>
           </label>
         ) : null}
