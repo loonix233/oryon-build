@@ -101,7 +101,7 @@ const ES: ConsentPolicyDoc[] = [
       {
         title: "1. Responsable del tratamiento",
         paragraphs: [
-          "Responsable: Hugo Losilla (Oryon, España). Contacto de privacidad: oryon.help@outlook.com.",
+          "Responsable: Oryon (España). Contacto de privacidad: oryon.help@outlook.com.",
         ],
       },
       {
@@ -248,7 +248,7 @@ const EN: ConsentPolicyDoc[] = [
       {
         title: "1. Data controller",
         paragraphs: [
-          "Controller: Hugo Losilla (Oryon, Spain). Privacy contact: oryon.help@outlook.com.",
+          "Controller: Oryon (Spain). Privacy contact: oryon.help@outlook.com.",
         ],
       },
       {
@@ -395,7 +395,7 @@ const PT: ConsentPolicyDoc[] = [
       {
         title: "1. Responsável do tratamento",
         paragraphs: [
-          "Responsável: Hugo Losilla (Oryon, Espanha). Contacto de privacidade: oryon.help@outlook.com.",
+          "Responsável: Oryon (Espanha). Contacto de privacidade: oryon.help@outlook.com.",
         ],
       },
       {
@@ -542,7 +542,7 @@ const FR: ConsentPolicyDoc[] = [
       {
         title: "1. Responsable du traitement",
         paragraphs: [
-          "Responsable : Hugo Losilla (Oryon, Espagne). Contact confidentialité : oryon.help@outlook.com.",
+          "Responsable : Oryon (Espagne). Contact confidentialité : oryon.help@outlook.com.",
         ],
       },
       {
@@ -689,7 +689,7 @@ const DE: ConsentPolicyDoc[] = [
       {
         title: "1. Verantwortlicher",
         paragraphs: [
-          "Verantwortlich: Hugo Losilla (Oryon, Spanien). Datenschutzkontakt: oryon.help@outlook.com.",
+          "Verantwortlich: Oryon (Spanien). Datenschutzkontakt: oryon.help@outlook.com.",
         ],
       },
       {
@@ -836,7 +836,7 @@ const IT: ConsentPolicyDoc[] = [
       {
         title: "1. Titolare del trattamento",
         paragraphs: [
-          "Titolare: Hugo Losilla (Oryon, Spagna). Contatto privacy: oryon.help@outlook.com.",
+          "Titolare: Oryon (Spagna). Contatto privacy: oryon.help@outlook.com.",
         ],
       },
       {

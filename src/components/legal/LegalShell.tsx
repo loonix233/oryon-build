@@ -121,7 +121,7 @@ export async function LegalShell({
         )}
 
         <p className="mt-9 rounded-xl border border-line bg-surface px-4 py-3 text-[11px] leading-relaxed text-muted">
-          {t("Titular")}: {LEGAL.operator}
+          {t("Titular")}: {LEGAL.operator || LEGAL.tradeName}
           {LEGAL.address ? ` · ${LEGAL.address}` : ""}
           {" · "}
           <a href={`mailto:${LEGAL.email}`} className="text-accent hover:underline">

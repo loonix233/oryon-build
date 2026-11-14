@@ -252,7 +252,7 @@ export function CookieNotice() {
               <div ref={textRef}>
                 <p className="text-[11px] leading-relaxed text-muted">
                   {t(
-                    "Responsable: Hugo Losilla (Oryon, España). Contacto: oryon.help@outlook.com",
+                    "Responsable: Oryon (España). Contacto: oryon.help@outlook.com",
                   )}
                 </p>
 

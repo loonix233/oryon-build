@@ -79,7 +79,7 @@ export default function LegalHub() {
         <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
           Titular
         </p>
-        <p className="mt-2 text-ink/85">{LEGAL.operator}</p>
+        <p className="mt-2 text-ink/85">{LEGAL.operator || LEGAL.tradeName}</p>
         <p>{LEGAL.address || LEGAL.country}</p>
         <p>
           {LEGAL.email}

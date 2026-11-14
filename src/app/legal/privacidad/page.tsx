@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       eyebrow="privacidad"
       intro="Oryon trata los datos mínimos para que la cuenta, el laboratorio, los avisos y los pagos funcionen. Puedes exportar o borrar tu cuenta sin pedir permiso."
       englishSummary={[
-        `Data controller: Hugo Losilla, contact ${LEGAL.email}.`,
+        `Data controller: Oryon, contact ${LEGAL.email}.`,
         "We process account data, strategies, backtests, deployments, journal entries, integrations, billing identifiers and technical logs to provide the service, secure it and comply with the law.",
         "We do not sell personal data. Providers include Stripe for payments, hosting/infrastructure providers, market-data providers and Google AdSense only if you accept advertising cookies.",
         "If the operator configures Sentry/GlitchTip, the desktop app may send crash minidumps automatically; you can disable this in Account → Desktop app.",
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
     >
       <LegalSection title="1. Responsable del tratamiento">
         <p>
-          Responsable: {LEGAL.operator}
+          Responsable: {LEGAL.operator || LEGAL.tradeName}
           {LEGAL.address ? `, ${LEGAL.address}` : ""}. Contacto de privacidad:{" "}
           {LEGAL.email}
           {LEGAL.dpoEmail ? ` · DPO: ${LEGAL.dpoEmail}` : ""}.

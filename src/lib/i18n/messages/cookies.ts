@@ -65,12 +65,12 @@ const ROWS: readonly CookieRow[] = [
     "Privacy e cookie",
   ],
   [
-    "Responsable: Hugo Losilla (Oryon, España). Contacto: oryon.help@outlook.com",
-    "Controller: Hugo Losilla (Oryon, Spain). Contact: oryon.help@outlook.com",
-    "Responsável: Hugo Losilla (Oryon, Espanha). Contacto: oryon.help@outlook.com",
-    "Responsable : Hugo Losilla (Oryon, Espagne). Contact : oryon.help@outlook.com",
-    "Verantwortlich: Hugo Losilla (Oryon, Spanien). Kontakt: oryon.help@outlook.com",
-    "Titolare: Hugo Losilla (Oryon, Spagna). Contatto: oryon.help@outlook.com",
+    "Responsable: Oryon (España). Contacto: oryon.help@outlook.com",
+    "Controller: Oryon (Spain). Contact: oryon.help@outlook.com",
+    "Responsável: Oryon (Espanha). Contacto: oryon.help@outlook.com",
+    "Responsable : Oryon (Espagne). Contact : oryon.help@outlook.com",
+    "Verantwortlich: Oryon (Spanien). Kontakt: oryon.help@outlook.com",
+    "Titolare: Oryon (Spagna). Contatto: oryon.help@outlook.com",
   ],
   [
     "Qué datos tratamos",

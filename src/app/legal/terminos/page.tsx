@@ -33,8 +33,8 @@ export default function TermsPage() {
     >
       <LegalSection title="1. Quién presta el servicio">
         <p>
-          El servicio lo presta {LEGAL.operator}, con domicilio en{" "}
-          {LEGAL.address || LEGAL.country} y contacto en {LEGAL.email}
+          El servicio lo presta {LEGAL.operator || LEGAL.tradeName}, con domicilio
+          en {LEGAL.address || LEGAL.country} y contacto en {LEGAL.email}
           {LEGAL.vatId ? `, NIF/VAT ${LEGAL.vatId}` : ""}. Oryon es el nombre
           comercial de la herramienta.
         </p>
@@ -272,7 +272,7 @@ export default function TermsPage() {
 
       <LegalSection title="12. Contacto">
         <p>
-          {LEGAL.operator}
+          {LEGAL.operator || LEGAL.tradeName}
           {LEGAL.address ? ` · ${LEGAL.address}` : ""} ·{" "}
           <a href={`mailto:${LEGAL.email}`} className="text-accent hover:underline">
             {LEGAL.email}

@@ -14,7 +14,7 @@ function value(name: string, fallback: string): string {
 export const LEGAL = {
   brand: "Oryon",
   version: LEGAL_VERSION,
-  operator: value("ORYON_LEGAL_NAME", "Titular de Oryon"),
+  operator: value("ORYON_LEGAL_NAME", ""),
   tradeName: value("ORYON_LEGAL_TRADE_NAME", "Oryon"),
   address: value("ORYON_LEGAL_ADDRESS", ""),
   country: value("ORYON_LEGAL_COUNTRY", "España"),
@@ -31,8 +31,5 @@ export const LEGAL = {
 } as const;
 
 export function legalIdentityComplete(): boolean {
-  return (
-    Boolean(LEGAL.operator) &&
-    !LEGAL.operator.toLowerCase().includes("titular de oryon")
-  );
+  return Boolean(LEGAL.operator);
 }
