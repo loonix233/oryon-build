@@ -91,14 +91,22 @@ export function PublishStrategyList({
             </div>
 
             {item.isPublic ? (
-              <button
-                type="button"
-                onClick={() => void unpublish(item)}
-                disabled={busyId === item.id}
-                className="shrink-0 rounded-full border border-down/30 px-3 py-1 text-[10.5px] text-down transition hover:bg-down/5 disabled:opacity-50"
-              >
-                {busyId === item.id ? t("Quitando…") : t("Despublicar")}
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href={`/strategies/${item.id}#publicar`}
+                  className="text-[10.5px] text-accent hover:underline"
+                >
+                  {t("Editar")}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void unpublish(item)}
+                  disabled={busyId === item.id}
+                  className="rounded-full border border-down/30 px-3 py-1 text-[10.5px] text-down transition hover:bg-down/5 disabled:opacity-50"
+                >
+                  {busyId === item.id ? t("Quitando…") : t("Despublicar")}
+                </button>
+              </div>
             ) : (
               <Link
                 href={`/strategies/${item.id}#publicar`}
