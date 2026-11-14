@@ -51,4 +51,34 @@ describe("configuración de IA", () => {
     expect(config.configured).toBe(true);
     expect(config.apiKey).toBe("local");
   });
+
+  it("usa el protocolo, la URL y el modelo por defecto de cada dialecto", () => {
+    vi.stubEnv("ORYON_AI_API_KEY", "sk-entorno");
+    vi.stubEnv("ORYON_AI_PROTOCOL", "anthropic");
+    vi.stubEnv("ORYON_AI_BASE_URL", "");
+    vi.stubEnv("ORYON_AI_MODEL", "");
+
+    const anthropic = envAiConfig();
+    expect(anthropic.protocol).toBe("anthropic");
+    expect(anthropic.baseUrl).toBe("https://api.anthropic.com/v1");
+    expect(anthropic.model).toBe("claude-sonnet-4-5");
+
+    vi.stubEnv("ORYON_AI_PROTOCOL", "gemini");
+    const gemini = envAiConfig();
+    expect(gemini.baseUrl).toBe(
+      "https://generativelanguage.googleapis.com/v1beta",
+    );
+    expect(gemini.model).toBe("gemini-2.5-flash");
+  });
+
+  it("deduce el protocolo por la URL cuando no se indica", () => {
+    vi.stubEnv("ORYON_AI_API_KEY", "sk-entorno");
+    vi.stubEnv("ORYON_AI_PROTOCOL", "");
+    vi.stubEnv("ORYON_AI_BASE_URL", "https://api.anthropic.com/v1");
+    vi.stubEnv("ORYON_AI_MODEL", "");
+
+    const config = envAiConfig();
+    expect(config.protocol).toBe("anthropic");
+    expect(config.baseUrl).toBe("https://api.anthropic.com/v1");
+  });
 });

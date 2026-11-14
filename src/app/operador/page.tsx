@@ -180,7 +180,7 @@ async function AiStatus({
           <p className="font-medium">{t("Operador IA sin configurar")}</p>
           <p className="mt-1">
             {t(
-              "Conecta tu propio proveedor de IA abajo. Puedes usar una clave de OpenAI, OpenRouter o Groq, o un modelo local con Ollama o LM Studio.",
+              "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.",
             )}
           </p>
         </section>

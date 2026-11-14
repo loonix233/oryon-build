@@ -1,5 +1,6 @@
 import { getSessionUser } from "@/lib/auth/session";
 import { aiSettingsView, normalizeBaseUrl } from "@/lib/ai/config";
+import { normalizeProtocol } from "@/lib/ai/providers";
 import { encryptSecret } from "@/lib/ai/secrets";
 import { prisma } from "@/lib/db";
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   if (payload.clear === true) {
     await prisma.user.update({
       where: { id: user.id },
-      data: { aiBaseUrl: "", aiApiKey: "", aiModel: "" },
+      data: { aiBaseUrl: "", aiApiKey: "", aiModel: "", aiProtocol: "openai" },
     });
     return Response.json({
       ok: true,
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
     typeof payload.model === "string" ? payload.model.trim().slice(0, 120) : "";
   const apiKey =
     typeof payload.apiKey === "string" ? payload.apiKey.trim() : "";
+  const protocol = normalizeProtocol(payload.protocol);
   const clearKey = payload.clearKey === true;
 
   if (baseUrl) {
@@ -75,10 +77,12 @@ export async function POST(request: Request) {
   const data: {
     aiBaseUrl: string;
     aiModel: string;
+    aiProtocol: string;
     aiApiKey?: string;
   } = {
     aiBaseUrl: baseUrl,
     aiModel: model,
+    aiProtocol: protocol,
   };
 
   if (clearKey) {

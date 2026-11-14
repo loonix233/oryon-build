@@ -1,4 +1,12 @@
 import { envAiConfig, type AiConfig } from "@/lib/ai/config";
+import {
+  buildChatBody,
+  chatHeaders,
+  configChatEndpoint,
+  extractResponseText,
+  modelsEndpoint,
+  authHeaders,
+} from "@/lib/ai/providers";
 
 /**
  * Cliente compartido para los proveedores compatibles con Chat Completions.
@@ -24,6 +32,7 @@ export function aiConfiguration(config?: AiConfig) {
     configured: resolved.configured,
     baseUrl: resolved.baseUrl,
     model: resolved.model,
+    protocol: resolved.protocol,
     local: resolved.local,
     source: resolved.source,
   };
@@ -35,13 +44,79 @@ export async function checkAiConnection(config?: AiConfig): Promise<boolean> {
   if (!resolved.configured) return false;
 
   try {
-    const response = await fetch(`${resolved.baseUrl}/models`, {
-      headers: { Authorization: `Bearer ${resolved.apiKey}` },
-      signal: AbortSignal.timeout(1_500),
-    });
+    const response = await fetch(
+      modelsEndpoint(resolved.protocol, resolved.baseUrl),
+      {
+        headers: authHeaders(resolved.protocol, resolved.apiKey),
+        signal: AbortSignal.timeout(4_000),
+      },
+    );
     return response.ok;
   } catch {
     return false;
+  }
+}
+
+export interface AiConnectionTest {
+  ok: boolean;
+  latencyMs?: number;
+  status?: number;
+  detail?: string;
+  code?: "missing_key" | "http_error" | "network_error" | "empty_response";
+}
+
+/**
+ * Prueba real: pide al modelo una respuesta mínima. Valida a la vez la URL, la
+ * clave y el nombre del modelo, que es donde suelen fallar las integraciones.
+ */
+export async function testAiConnection(
+  config: AiConfig,
+): Promise<AiConnectionTest> {
+  if (!config.apiKey && !config.local) {
+    return { ok: false, code: "missing_key" };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  const started = Date.now();
+
+  try {
+    const response = await fetch(configChatEndpoint(config), {
+      method: "POST",
+      headers: chatHeaders(config.protocol, config.apiKey || "local"),
+      body: JSON.stringify(
+        buildChatBody({
+          protocol: config.protocol,
+          model: config.model,
+          system: "You are a connection test. Answer with the single word OK.",
+          user: "Reply with OK.",
+          temperature: 0,
+          maxTokens: 16,
+        }),
+      ),
+      signal: controller.signal,
+    });
+    const latencyMs = Date.now() - started;
+
+    if (!response.ok) {
+      const detail = (await response.text().catch(() => "")).slice(0, 400);
+      return { ok: false, status: response.status, detail, latencyMs };
+    }
+
+    const payload = await response.json().catch(() => null);
+    if (!extractResponseText(config.protocol, payload)) {
+      return { ok: false, code: "empty_response", latencyMs };
+    }
+
+    return { ok: true, latencyMs };
+  } catch {
+    return {
+      ok: false,
+      code: "network_error",
+      latencyMs: Date.now() - started,
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -49,7 +124,7 @@ export function aiNotConfiguredResponse(): Response {
   return Response.json(
     {
       error:
-        "La IA no está configurada. Entra en Operador → IA y conecta tu proveedor (OpenAI, OpenRouter, Groq, Ollama o LM Studio). También puedes definir ORYON_AI_API_KEY en el servidor.",
+        "La IA no está configurada. Entra en Operador → IA y conecta tu proveedor: OpenAI, Anthropic, Google Gemini o cualquier API compatible. También puedes definir ORYON_AI_API_KEY en el servidor.",
       code: "not_configured",
     },
     { status: 503 },
@@ -98,21 +173,18 @@ export async function requestAiJson(
   }, TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${resolved.baseUrl}/chat/completions`, {
+    const response = await fetch(configChatEndpoint(resolved), {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${resolved.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: resolved.model,
-        temperature,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-      }),
+      headers: chatHeaders(resolved.protocol, resolved.apiKey),
+      body: JSON.stringify(
+        buildChatBody({
+          protocol: resolved.protocol,
+          model: resolved.model,
+          system,
+          user,
+          temperature,
+        }),
+      ),
       signal: controller.signal,
     });
 
@@ -128,13 +200,10 @@ export async function requestAiJson(
       };
     }
 
-    const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: unknown } }>;
-    };
+    const payload = await response.json().catch(() => null);
+    const content = extractResponseText(resolved.protocol, payload);
 
-    const content = payload.choices?.[0]?.message?.content;
-
-    if (typeof content !== "string" || content.trim().length === 0) {
+    if (!content) {
       return {
         ok: false,
         status: 502,
@@ -207,27 +276,19 @@ export async function requestAiVisionJson(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${resolved.baseUrl}/chat/completions`, {
+    const response = await fetch(configChatEndpoint(resolved), {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        Authorization: `Bearer ${resolved.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: resolved.model,
-        temperature,
-        messages: [
-          { role: "system", content: system },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: user },
-              { type: "image_url", image_url: { url: imageDataUrl } },
-            ],
-          },
-        ],
-      }),
+      headers: chatHeaders(resolved.protocol, resolved.apiKey),
+      body: JSON.stringify(
+        buildChatBody({
+          protocol: resolved.protocol,
+          model: resolved.model,
+          system,
+          user,
+          temperature,
+          imageDataUrl,
+        }),
+      ),
       signal: controller.signal,
     });
 
@@ -242,12 +303,10 @@ export async function requestAiVisionJson(
       };
     }
 
-    const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: unknown } }>;
-    };
-    const content = payload.choices?.[0]?.message?.content;
+    const payload = await response.json().catch(() => null);
+    const content = extractResponseText(resolved.protocol, payload);
 
-    if (typeof content !== "string" || content.trim().length === 0) {
+    if (!content) {
       return {
         ok: false,
         status: 502,

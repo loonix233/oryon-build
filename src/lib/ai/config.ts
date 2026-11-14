@@ -1,4 +1,11 @@
 import { decryptSecret } from "@/lib/ai/secrets";
+import {
+  DEFAULT_BASE_URLS,
+  DEFAULT_MODELS,
+  inferProtocolFromUrl,
+  normalizeProtocol,
+  type AiProtocol,
+} from "@/lib/ai/providers";
 import { prisma } from "@/lib/db";
 
 /**
@@ -15,6 +22,7 @@ export interface AiConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
+  protocol: AiProtocol;
   local: boolean;
   configured: boolean;
   source: AiSource;
@@ -114,6 +122,7 @@ export interface AiSettingsView {
   configured: boolean;
   baseUrl: string;
   model: string;
+  protocol: AiProtocol;
   local: boolean;
   source: AiSource;
   hasKey: boolean;
@@ -122,11 +131,12 @@ export interface AiSettingsView {
   envModel: string;
   userBaseUrl: string;
   userModel: string;
+  userProtocol: AiProtocol | "";
   userHasKey: boolean;
 }
 
-export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
-export const DEFAULT_AI_MODEL = "gpt-4o-mini";
+export const DEFAULT_AI_BASE_URL = DEFAULT_BASE_URLS.openai;
+export const DEFAULT_AI_MODEL = DEFAULT_MODELS.openai;
 
 export function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "");
@@ -148,8 +158,13 @@ export function envAiConfig(): AiConfig {
   const rawBase =
     process.env.ORYON_AI_BASE_URL?.trim() ||
     process.env.OPENAI_BASE_URL?.trim() ||
-    DEFAULT_AI_BASE_URL;
-  const baseUrl = normalizeBaseUrl(rawBase) || DEFAULT_AI_BASE_URL;
+    "";
+  const protocol = normalizeProtocol(
+    process.env.ORYON_AI_PROTOCOL?.trim() ||
+      (rawBase ? inferProtocolFromUrl(rawBase) : "openai"),
+  );
+  const defaultBase = DEFAULT_BASE_URLS[protocol];
+  const baseUrl = normalizeBaseUrl(rawBase) || defaultBase;
   const local = isLocalAiUrl(baseUrl);
   const envKey =
     process.env.ORYON_AI_API_KEY?.trim() ||
@@ -159,12 +174,13 @@ export function envAiConfig(): AiConfig {
   const model =
     process.env.ORYON_AI_MODEL?.trim() ||
     process.env.OPENAI_MODEL?.trim() ||
-    DEFAULT_AI_MODEL;
+    DEFAULT_MODELS[protocol];
 
   return {
     baseUrl,
     apiKey,
     model,
+    protocol,
     local,
     configured: apiKey.length > 0,
     source: apiKey.length > 0 ? "env" : "none",
@@ -181,12 +197,18 @@ export async function resolveAiConfig(
     aiBaseUrl: string;
     aiApiKey: string;
     aiModel: string;
+    aiProtocol: string;
   } | null = null;
 
   try {
     user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { aiBaseUrl: true, aiApiKey: true, aiModel: true },
+      select: {
+        aiBaseUrl: true,
+        aiApiKey: true,
+        aiModel: true,
+        aiProtocol: true,
+      },
     });
   } catch {
     return env;
@@ -197,21 +219,37 @@ export async function resolveAiConfig(
   const userBase = normalizeBaseUrl(user.aiBaseUrl);
   const userModel = user.aiModel.trim();
   const userKey = user.aiApiKey ? decryptSecret(user.aiApiKey) : "";
-  const baseUrl = userBase || env.baseUrl;
+  const storedProtocol = normalizeProtocol(user.aiProtocol);
+  const protocol =
+    storedProtocol === "openai"
+      ? inferProtocolFromUrl(userBase || env.baseUrl)
+      : storedProtocol;
+  const baseUrl =
+    userBase ||
+    (protocol === env.protocol ? env.baseUrl : DEFAULT_BASE_URLS[protocol]);
   const local = isLocalAiUrl(baseUrl);
-  const model = userModel || env.model;
+  const model =
+    userModel ||
+    (protocol === env.protocol ? env.model : DEFAULT_MODELS[protocol]);
 
   let apiKey = userKey;
+  const hasUserConfig = Boolean(
+    userBase || userKey || userModel || storedProtocol !== "openai",
+  );
+  const sameEndpoint = protocol === env.protocol && baseUrl === env.baseUrl;
+
   if (!apiKey) {
-    if (userBase) {
-      // Si el usuario apunta a otro endpoint, la clave del servidor no sirve.
-      apiKey = local ? "local" : baseUrl === env.baseUrl ? env.apiKey : "";
+    if (local) {
+      apiKey = "local";
+    } else if (hasUserConfig) {
+      // Si el usuario apunta a otro endpoint o protocolo, la clave del
+      // servidor no sirve.
+      apiKey = sameEndpoint ? env.apiKey : "";
     } else {
       apiKey = env.apiKey;
     }
   }
 
-  const hasUserConfig = Boolean(userBase || userKey || userModel);
   const configured = apiKey.length > 0;
 
   if (!configured && !hasUserConfig && !env.configured) {
@@ -221,6 +259,7 @@ export async function resolveAiConfig(
         baseUrl: detected.baseUrl,
         apiKey: "local",
         model: detected.model,
+        protocol: "openai",
         local: true,
         configured: true,
         source: "auto",
@@ -232,6 +271,7 @@ export async function resolveAiConfig(
     baseUrl,
     apiKey,
     model,
+    protocol,
     local,
     configured,
     source: configured ? (hasUserConfig ? "user" : "env") : "none",
@@ -246,12 +286,18 @@ export async function aiSettingsView(userId: string): Promise<AiSettingsView> {
     aiBaseUrl: string;
     aiApiKey: string;
     aiModel: string;
+    aiProtocol: string;
   } | null = null;
 
   try {
     user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { aiBaseUrl: true, aiApiKey: true, aiModel: true },
+      select: {
+        aiBaseUrl: true,
+        aiApiKey: true,
+        aiModel: true,
+        aiProtocol: true,
+      },
     });
   } catch {
     user = null;
@@ -261,6 +307,7 @@ export async function aiSettingsView(userId: string): Promise<AiSettingsView> {
     configured: config.configured,
     baseUrl: config.baseUrl,
     model: config.model,
+    protocol: config.protocol,
     local: config.local,
     source: config.source,
     hasKey: Boolean(user?.aiApiKey) || Boolean(env.apiKey && !env.local),
@@ -269,6 +316,7 @@ export async function aiSettingsView(userId: string): Promise<AiSettingsView> {
     envModel: env.model,
     userBaseUrl: user?.aiBaseUrl ?? "",
     userModel: user?.aiModel ?? "",
+    userProtocol: user?.aiBaseUrl ? normalizeProtocol(user.aiProtocol) : "",
     userHasKey: Boolean(user?.aiApiKey),
   };
 }

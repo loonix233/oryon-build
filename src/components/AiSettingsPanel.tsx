@@ -4,18 +4,46 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import type { AiSettingsView } from "@/lib/ai/config";
+import type { AiProtocol } from "@/lib/ai/providers";
 
-const PROVIDERS = [
+interface ProviderPreset {
+  id: string;
+  label: string;
+  protocol: AiProtocol;
+  baseUrl: string;
+  model: string;
+  keyUrl: string | null;
+}
+
+const PROVIDERS: readonly ProviderPreset[] = [
   {
     id: "openai",
     label: "OpenAI",
+    protocol: "openai",
     baseUrl: "https://api.openai.com/v1",
     model: "gpt-4o-mini",
     keyUrl: "https://platform.openai.com/api-keys",
   },
   {
+    id: "anthropic",
+    label: "Anthropic (Claude)",
+    protocol: "anthropic",
+    baseUrl: "https://api.anthropic.com/v1",
+    model: "claude-sonnet-4-5",
+    keyUrl: "https://console.anthropic.com/settings/keys",
+  },
+  {
+    id: "gemini",
+    label: "Google Gemini",
+    protocol: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    model: "gemini-2.5-flash",
+    keyUrl: "https://aistudio.google.com/app/apikey",
+  },
+  {
     id: "openrouter",
     label: "OpenRouter",
+    protocol: "openai",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "openai/gpt-4o-mini",
     keyUrl: "https://openrouter.ai/keys",
@@ -23,13 +51,47 @@ const PROVIDERS = [
   {
     id: "groq",
     label: "Groq",
+    protocol: "openai",
     baseUrl: "https://api.groq.com/openai/v1",
     model: "llama-3.3-70b-versatile",
     keyUrl: "https://console.groq.com/keys",
   },
   {
+    id: "deepseek",
+    label: "DeepSeek",
+    protocol: "openai",
+    baseUrl: "https://api.deepseek.com/v1",
+    model: "deepseek-chat",
+    keyUrl: "https://platform.deepseek.com/api_keys",
+  },
+  {
+    id: "mistral",
+    label: "Mistral",
+    protocol: "openai",
+    baseUrl: "https://api.mistral.ai/v1",
+    model: "mistral-small-latest",
+    keyUrl: "https://console.mistral.ai/api-keys",
+  },
+  {
+    id: "xai",
+    label: "xAI (Grok)",
+    protocol: "openai",
+    baseUrl: "https://api.x.ai/v1",
+    model: "grok-4",
+    keyUrl: "https://console.x.ai",
+  },
+  {
+    id: "together",
+    label: "Together AI",
+    protocol: "openai",
+    baseUrl: "https://api.together.xyz/v1",
+    model: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    keyUrl: "https://api.together.ai/settings/api-keys",
+  },
+  {
     id: "ollama",
     label: "Ollama (local)",
+    protocol: "openai",
     baseUrl: "http://127.0.0.1:11434/v1",
     model: "llama3.2",
     keyUrl: null,
@@ -37,6 +99,7 @@ const PROVIDERS = [
   {
     id: "lmstudio",
     label: "LM Studio (local)",
+    protocol: "openai",
     baseUrl: "http://127.0.0.1:1234/v1",
     model: "local-model",
     keyUrl: null,
@@ -44,59 +107,93 @@ const PROVIDERS = [
   {
     id: "copilot",
     label: "Copilot proxy (local)",
+    protocol: "openai",
     baseUrl: "http://127.0.0.1:4141/v1",
     model: "gpt-4.1",
     keyUrl: null,
   },
   {
     id: "custom",
-    label: "Otro compatible con OpenAI",
+    label: "Otro proveedor o servidor propio",
+    protocol: "openai",
     baseUrl: "",
     model: "",
     keyUrl: null,
   },
 ] as const;
 
-function providerFor(baseUrl: string): (typeof PROVIDERS)[number]["id"] {
-  return (
-    PROVIDERS.find((provider) => provider.baseUrl && provider.baseUrl === baseUrl)
-      ?.id ?? "custom"
+function providerFor(baseUrl: string, protocol: AiProtocol): string {
+  const match = PROVIDERS.find(
+    (provider) =>
+      provider.baseUrl &&
+      provider.baseUrl === baseUrl.replace(/\/+$/, "") &&
+      provider.protocol === protocol,
   );
+  return match?.id ?? "custom";
 }
 
-export function AiSettingsPanel({
-  initial,
-}: {
-  initial: AiSettingsView;
-}) {
+interface TestResponse {
+  ok?: boolean;
+  code?: string;
+  status?: number;
+  detail?: string;
+  latencyMs?: number;
+  model?: string;
+}
+
+export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const t = useT();
   const router = useRouter();
-  const [provider, setProvider] = useState(providerFor(initial.baseUrl));
+  const initialProtocol = initial.userProtocol || initial.protocol;
+  const [provider, setProvider] = useState(
+    providerFor(initial.baseUrl, initialProtocol),
+  );
+  const [protocol, setProtocol] = useState<AiProtocol>(initialProtocol);
   const [baseUrl, setBaseUrl] = useState(initial.baseUrl);
   const [model, setModel] = useState(initial.model);
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [detecting, setDetecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   const selected = PROVIDERS.find((item) => item.id === provider);
 
+  const resetFeedback = () => {
+    setError(null);
+    setMessage(null);
+    setDetail(null);
+  };
+
   const chooseProvider = (id: string) => {
-    setProvider(id as (typeof PROVIDERS)[number]["id"]);
+    setProvider(id);
     const next = PROVIDERS.find((item) => item.id === id);
     if (next && next.id !== "custom") {
+      setProtocol(next.protocol);
       setBaseUrl(next.baseUrl);
       setModel(next.model);
     }
-    setError(null);
-    setMessage(null);
+    resetFeedback();
+  };
+
+  const chooseProtocol = (value: string) => {
+    const next = value as AiProtocol;
+    setProtocol(next);
+    const match = PROVIDERS.find(
+      (item) =>
+        item.id !== "custom" &&
+        item.protocol === next &&
+        item.baseUrl === baseUrl.replace(/\/+$/, ""),
+    );
+    setProvider(match?.id ?? "custom");
+    resetFeedback();
   };
 
   const detectLocal = async () => {
     setDetecting(true);
-    setError(null);
-    setMessage(null);
+    resetFeedback();
 
     try {
       const response = await fetch("/api/ai/settings/detect");
@@ -123,14 +220,14 @@ export function AiSettingsPanel({
         return;
       }
 
-      setProvider(providerFor(data.baseUrl));
+      setProvider(providerFor(data.baseUrl, "openai"));
+      setProtocol("openai");
       setBaseUrl(data.baseUrl);
       if (data.model) setModel(data.model);
       setMessage(
-        t("Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.").replace(
-          "{provider}",
-          data.label ?? data.baseUrl,
-        ),
+        t(
+          "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.",
+        ).replace("{provider}", data.label ?? data.baseUrl),
       );
     } catch {
       setError(t("No se pudo buscar un proveedor local."));
@@ -139,16 +236,83 @@ export function AiSettingsPanel({
     }
   };
 
+  const test = async () => {
+    if (!baseUrl.trim() || !model.trim()) {
+      setError(t("Rellena la URL base y el modelo antes de probar."));
+      return;
+    }
+
+    setTesting(true);
+    resetFeedback();
+
+    try {
+      const response = await fetch("/api/ai/settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseUrl, model, apiKey, protocol }),
+      });
+      const data = (await response.json()) as TestResponse;
+
+      if (response.ok && data.ok) {
+        setMessage(
+          t("Conexión correcta: el modelo {model} respondió en {ms} ms.")
+            .replace("{model}", data.model ?? model)
+            .replace("{ms}", String(data.latencyMs ?? 0)),
+        );
+        return;
+      }
+
+      if (data.code === "missing_key") {
+        setError(
+          t(
+            "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.",
+          ),
+        );
+      } else if (data.code === "empty_response") {
+        setError(
+          t(
+            "El modelo respondió sin texto. Revisa que el nombre del modelo exista en tu proveedor.",
+          ),
+        );
+      } else if (data.code === "invalid_url") {
+        setError(t("La URL debe empezar por http:// o https://."));
+      } else if (data.code === "missing_fields") {
+        setError(t("Rellena la URL base y el modelo antes de probar."));
+      } else if (data.status) {
+        setError(
+          t(
+            "El proveedor respondió con error {status}. Revisa la URL, la clave y el modelo.",
+          ).replace("{status}", String(data.status)),
+        );
+      } else {
+        setError(
+          t(
+            "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.",
+          ),
+        );
+      }
+
+      if (data.detail) setDetail(data.detail.slice(0, 400));
+    } catch {
+      setError(
+        t(
+          "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.",
+        ),
+      );
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const save = async () => {
     setBusy(true);
-    setError(null);
-    setMessage(null);
+    resetFeedback();
 
     try {
       const response = await fetch("/api/ai/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ baseUrl, model, apiKey }),
+        body: JSON.stringify({ baseUrl, model, apiKey, protocol }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
@@ -173,7 +337,7 @@ export function AiSettingsPanel({
         return;
       }
 
-      setMessage(t("Configuración guardada. Probando la conexión…"));
+      setMessage(t("Configuración guardada."));
       router.refresh();
     } catch {
       setError(t("No se pudo guardar la configuración."));
@@ -188,8 +352,7 @@ export function AiSettingsPanel({
     }
 
     setBusy(true);
-    setError(null);
-    setMessage(null);
+    resetFeedback();
 
     try {
       const response = await fetch("/api/ai/settings", {
@@ -210,6 +373,7 @@ export function AiSettingsPanel({
       setBaseUrl("");
       setModel("");
       setApiKey("");
+      setProtocol("openai");
       setProvider("custom");
       setMessage(t("Configuración borrada."));
       router.refresh();
@@ -220,6 +384,8 @@ export function AiSettingsPanel({
     }
   };
 
+  const disabled = busy || testing;
+
   return (
     <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -227,9 +393,9 @@ export function AiSettingsPanel({
           <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
             {t("Configuración de IA")}
           </h3>
-          <p className="mt-1.5 max-w-xl text-[12px] leading-[1.7] text-muted">
+          <p className="mt-1.5 max-w-2xl text-[12px] leading-[1.7] text-muted">
             {t(
-              "Cada usuario conecta su propio proveedor. La clave se guarda cifrada en la base local y solo se usa para tus llamadas.",
+              "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.",
             )}
           </p>
         </div>
@@ -260,7 +426,7 @@ export function AiSettingsPanel({
         </p>
       ) : null}
 
-      {initial.userBaseUrl || initial.userHasKey ? (
+      {initial.userBaseUrl || initial.userHasKey || initial.userProtocol ? (
         <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
           {t("Tienes una configuración personal guardada.")}
         </p>
@@ -269,7 +435,7 @@ export function AiSettingsPanel({
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-            {t("Proveedor")}
+            {t("Proveedor conocido")}
           </span>
           <select
             className="field"
@@ -286,15 +452,17 @@ export function AiSettingsPanel({
 
         <label className="flex flex-col gap-1">
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-            {t("Modelo")}
+            {t("Protocolo")}
           </span>
-          <input
+          <select
             className="field"
-            value={model}
-            onChange={(event) => setModel(event.target.value)}
-            placeholder="gpt-4o-mini"
-            autoComplete="off"
-          />
+            value={protocol}
+            onChange={(event) => chooseProtocol(event.target.value)}
+          >
+            <option value="openai">{t("Compatible con OpenAI")}</option>
+            <option value="anthropic">{t("Anthropic (Claude)")}</option>
+            <option value="gemini">{t("Google Gemini")}</option>
+          </select>
         </label>
 
         <label className="flex flex-col gap-1 sm:col-span-2">
@@ -304,14 +472,33 @@ export function AiSettingsPanel({
           <input
             className="field"
             value={baseUrl}
-            onChange={(event) => setBaseUrl(event.target.value)}
+            onChange={(event) => {
+              setBaseUrl(event.target.value);
+              resetFeedback();
+            }}
             placeholder="https://api.openai.com/v1"
             autoComplete="off"
             spellCheck={false}
           />
         </label>
 
-        <label className="flex flex-col gap-1 sm:col-span-2">
+        <label className="flex flex-col gap-1">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            {t("Modelo")}
+          </span>
+          <input
+            className="field"
+            value={model}
+            onChange={(event) => {
+              setModel(event.target.value);
+              resetFeedback();
+            }}
+            placeholder="gpt-4o-mini"
+            autoComplete="off"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1">
           <span className="flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
             {t("Clave de API")}
             {initial.userHasKey ? (
@@ -324,12 +511,23 @@ export function AiSettingsPanel({
             type="password"
             className="field"
             value={apiKey}
-            onChange={(event) => setApiKey(event.target.value)}
-            placeholder={t("Pega aquí tu clave; déjalo vacío para proveedores locales")}
+            onChange={(event) => {
+              setApiKey(event.target.value);
+              resetFeedback();
+            }}
+            placeholder={t(
+              "Pega aquí tu clave; déjalo vacío para proveedores locales",
+            )}
             autoComplete="new-password"
           />
         </label>
       </div>
+
+      <p className="mt-2 text-[11px] leading-relaxed text-muted">
+        {t(
+          "La clave se guarda cifrada y solo se usa para las llamadas de tu cuenta.",
+        )}
+      </p>
 
       {selected?.keyUrl ? (
         <p className="mt-2 text-[11px] leading-relaxed text-muted">
@@ -369,9 +567,19 @@ export function AiSettingsPanel({
       </p>
 
       {error ? (
-        <p className="mt-3 rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down">
-          {error}
-        </p>
+        <div className="mt-3 rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down">
+          <p>{error}</p>
+          {detail ? (
+            <details className="mt-1">
+              <summary className="cursor-pointer text-[10px] uppercase tracking-[0.12em] opacity-70">
+                {t("Detalle del proveedor")}
+              </summary>
+              <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words font-mono text-[10px] leading-relaxed opacity-80">
+                {detail}
+              </pre>
+            </details>
+          ) : null}
+        </div>
       ) : null}
       {message ? (
         <p className="mt-3 rounded-lg border border-up/30 bg-up/5 px-3 py-2 text-[11.5px] leading-relaxed text-up">
@@ -383,24 +591,32 @@ export function AiSettingsPanel({
         <button
           type="button"
           onClick={save}
-          disabled={busy}
+          disabled={disabled}
           className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
         >
           {busy ? t("Guardando…") : t("Guardar configuración")}
         </button>
         <button
           type="button"
+          onClick={test}
+          disabled={disabled}
+          className="rounded-full border border-accent/40 bg-accent/5 px-4 py-1.5 text-[12px] font-medium text-accent transition hover:bg-accent/10 disabled:opacity-50"
+        >
+          {testing ? t("Probando conexión…") : t("Probar conexión")}
+        </button>
+        <button
+          type="button"
           onClick={detectLocal}
-          disabled={detecting || busy}
+          disabled={disabled || detecting}
           className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
         >
           {detecting ? t("Buscando…") : t("Detectar IA local")}
         </button>
-        {initial.userBaseUrl || initial.userHasKey ? (
+        {initial.userBaseUrl || initial.userHasKey || initial.userProtocol ? (
           <button
             type="button"
             onClick={clear}
-            disabled={busy}
+            disabled={disabled}
             className="rounded-full px-3 py-1.5 text-[11px] text-muted transition hover:text-down disabled:opacity-50"
           >
             {t("Borrar configuración")}

@@ -58,6 +58,31 @@ export const AI_SETTINGS_MESSAGES = {
     "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
       "A local provider has been detected and is being used automatically. Press Save to keep it.",
     "detectado automáticamente": "detected automatically",
+    "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.":
+      "Connect the API you already have. Oryon speaks OpenAI, Anthropic and Google Gemini protocols, so enter the URL, model and key for whichever provider you use.",
+    "La clave se guarda cifrada y solo se usa para las llamadas de tu cuenta.":
+      "The key is stored encrypted and only used for your account's calls.",
+    "Proveedor conocido": "Known provider",
+    Protocolo: "Protocol",
+    "Compatible con OpenAI": "OpenAI compatible",
+    "Anthropic (Claude)": "Anthropic (Claude)",
+    "Google Gemini": "Google Gemini",
+    "Detalle del proveedor": "Provider detail",
+    "Probando conexión…": "Testing connection…",
+    "Probar conexión": "Test connection",
+    "Configuración guardada.": "Settings saved.",
+    "Conexión correcta: el modelo {model} respondió en {ms} ms.":
+      "Connection successful: model {model} replied in {ms} ms.",
+    "Rellena la URL base y el modelo antes de probar.":
+      "Fill in the base URL and model before testing.",
+    "La URL debe empezar por http:// o https://.":
+      "The URL must start with http:// or https://.",
+    "El modelo respondió sin texto. Revisa que el nombre del modelo exista en tu proveedor.":
+      "The model replied without text. Check that the model name exists at your provider.",
+    "El proveedor respondió con error {status}. Revisa la URL, la clave y el modelo.":
+      "The provider returned error {status}. Check the URL, key and model.",
+    "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
+      "Could not reach the provider. Check the URL and your connection.",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -120,6 +145,31 @@ export const AI_SETTINGS_MESSAGES = {
     "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
       "Foi detetado um fornecedor local e está a ser usado automaticamente. Primeiro Guardar para o conservar.",
     "detectado automáticamente": "detetado automaticamente",
+    "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.":
+      "Liga a API que já tens. O Oryon fala o protocolo da OpenAI, Anthropic e Google Gemini: indica o URL, o modelo e a chave, seja qual for o teu fornecedor.",
+    "La clave se guarda cifrada y solo se usa para las llamadas de tu cuenta.":
+      "A chave é guardada encriptada e só é usada para as chamadas da tua conta.",
+    "Proveedor conocido": "Fornecedor conhecido",
+    Protocolo: "Protocolo",
+    "Compatible con OpenAI": "Compatível com OpenAI",
+    "Anthropic (Claude)": "Anthropic (Claude)",
+    "Google Gemini": "Google Gemini",
+    "Detalle del proveedor": "Detalhe do fornecedor",
+    "Probando conexión…": "A testar a ligação…",
+    "Probar conexión": "Testar ligação",
+    "Configuración guardada.": "Configuração guardada.",
+    "Conexión correcta: el modelo {model} respondió en {ms} ms.":
+      "Ligação correta: o modelo {model} respondeu em {ms} ms.",
+    "Rellena la URL base y el modelo antes de probar.":
+      "Preenche o URL base e o modelo antes de testar.",
+    "La URL debe empezar por http:// o https://.":
+      "O URL deve começar por http:// ou https://.",
+    "El modelo respondió sin texto. Revisa que el nombre del modelo exista en tu proveedor.":
+      "O modelo respondeu sem texto. Verifica se o nome do modelo existe no teu fornecedor.",
+    "El proveedor respondió con error {status}. Revisa la URL, la clave y el modelo.":
+      "O fornecedor respondeu com erro {status}. Verifica o URL, a chave e o modelo.",
+    "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
+      "Não foi possível contactar o fornecedor. Verifica o URL e a tua ligação.",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -182,6 +232,31 @@ export const AI_SETTINGS_MESSAGES = {
     "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
       "Un fournisseur local a été détecté et est utilisé automatiquement. Appuyez sur Enregistrer pour le conserver.",
     "detectado automáticamente": "détecté automatiquement",
+    "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.":
+      "Connectez l'API que vous avez déjà. Oryon parle le protocole d'OpenAI, d'Anthropic et de Google Gemini : indiquez l'URL, le modèle et la clé, quel que soit votre fournisseur.",
+    "La clave se guarda cifrada y solo se usa para las llamadas de tu cuenta.":
+      "La clé est stockée chiffrée et n'est utilisée que pour les appels de votre compte.",
+    "Proveedor conocido": "Fournisseur connu",
+    Protocolo: "Protocole",
+    "Compatible con OpenAI": "Compatible OpenAI",
+    "Anthropic (Claude)": "Anthropic (Claude)",
+    "Google Gemini": "Google Gemini",
+    "Detalle del proveedor": "Détail du fournisseur",
+    "Probando conexión…": "Test de la connexion…",
+    "Probar conexión": "Tester la connexion",
+    "Configuración guardada.": "Configuration enregistrée.",
+    "Conexión correcta: el modelo {model} respondió en {ms} ms.":
+      "Connexion réussie : le modèle {model} a répondu en {ms} ms.",
+    "Rellena la URL base y el modelo antes de probar.":
+      "Renseignez l'URL de base et le modèle avant de tester.",
+    "La URL debe empezar por http:// o https://.":
+      "L'URL doit commencer par http:// ou https://.",
+    "El modelo respondió sin texto. Revisa que el nombre del modelo exista en tu proveedor.":
+      "Le modèle a répondu sans texte. Vérifiez que le nom du modèle existe chez votre fournisseur.",
+    "El proveedor respondió con error {status}. Revisa la URL, la clave y el modelo.":
+      "Le fournisseur a renvoyé l'erreur {status}. Vérifiez l'URL, la clé et le modèle.",
+    "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
+      "Impossible de joindre le fournisseur. Vérifiez l'URL et votre connexion.",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -244,6 +319,31 @@ export const AI_SETTINGS_MESSAGES = {
     "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
       "Ein lokaler Anbieter wurde erkannt und wird automatisch verwendet. Klicke auf Speichern, um ihn zu behalten.",
     "detectado automáticamente": "automatisch erkannt",
+    "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.":
+      "Verbinde die API, die du bereits hast. Oryon spricht das Protokoll von OpenAI, Anthropic und Google Gemini: Gib URL, Modell und Schlüssel ein, egal welchen Anbieter du nutzt.",
+    "La clave se guarda cifrada y solo se usa para las llamadas de tu cuenta.":
+      "Der Schlüssel wird verschlüsselt gespeichert und nur für die Aufrufe deines Kontos verwendet.",
+    "Proveedor conocido": "Bekannter Anbieter",
+    Protocolo: "Protokoll",
+    "Compatible con OpenAI": "OpenAI-kompatibel",
+    "Anthropic (Claude)": "Anthropic (Claude)",
+    "Google Gemini": "Google Gemini",
+    "Detalle del proveedor": "Anbieterdetails",
+    "Probando conexión…": "Verbindung wird getestet…",
+    "Probar conexión": "Verbindung testen",
+    "Configuración guardada.": "Einstellungen gespeichert.",
+    "Conexión correcta: el modelo {model} respondió en {ms} ms.":
+      "Verbindung erfolgreich: Modell {model} antwortete in {ms} ms.",
+    "Rellena la URL base y el modelo antes de probar.":
+      "Fülle Basis-URL und Modell aus, bevor du testest.",
+    "La URL debe empezar por http:// o https://.":
+      "Die URL muss mit http:// oder https:// beginnen.",
+    "El modelo respondió sin texto. Revisa que el nombre del modelo exista en tu proveedor.":
+      "Das Modell antwortete ohne Text. Prüfe, ob der Modellname bei deinem Anbieter existiert.",
+    "El proveedor respondió con error {status}. Revisa la URL, la clave y el modelo.":
+      "Der Anbieter meldete Fehler {status}. Prüfe URL, Schlüssel und Modell.",
+    "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
+      "Der Anbieter war nicht erreichbar. Prüfe die URL und deine Verbindung.",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -306,5 +406,30 @@ export const AI_SETTINGS_MESSAGES = {
     "Se ha detectado un proveedor local y se está usando automáticamente. Pulsa Guardar para conservarlo.":
       "È stato rilevato un provider locale e viene usato automaticamente. Premi Salva per conservarlo.",
     "detectado automáticamente": "rilevato automaticamente",
+    "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.":
+      "Collega l'API che hai già. Oryon parla il protocollo di OpenAI, Anthropic e Google Gemini: inserisci URL, modello e chiave, qualunque sia il tuo fornitore.",
+    "La clave se guarda cifrada y solo se usa para las llamadas de tu cuenta.":
+      "La chiave viene salvata cifrata e usata solo per le chiamate del tuo account.",
+    "Proveedor conocido": "Fornitore noto",
+    Protocolo: "Protocollo",
+    "Compatible con OpenAI": "Compatibile con OpenAI",
+    "Anthropic (Claude)": "Anthropic (Claude)",
+    "Google Gemini": "Google Gemini",
+    "Detalle del proveedor": "Dettaglio del fornitore",
+    "Probando conexión…": "Verifica della connessione…",
+    "Probar conexión": "Verifica connessione",
+    "Configuración guardada.": "Configurazione salvata.",
+    "Conexión correcta: el modelo {model} respondió en {ms} ms.":
+      "Connessione riuscita: il modello {model} ha risposto in {ms} ms.",
+    "Rellena la URL base y el modelo antes de probar.":
+      "Compila l'URL di base e il modello prima di verificare.",
+    "La URL debe empezar por http:// o https://.":
+      "L'URL deve iniziare con http:// o https://.",
+    "El modelo respondió sin texto. Revisa que el nombre del modelo exista en tu proveedor.":
+      "Il modello ha risposto senza testo. Controlla che il nome del modello esista presso il tuo fornitore.",
+    "El proveedor respondió con error {status}. Revisa la URL, la clave y el modelo.":
+      "Il fornitore ha risposto con errore {status}. Controlla URL, chiave e modello.",
+    "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
+      "Impossibile contattare il fornitore. Controlla l'URL e la tua connessione.",
   },
 } as const;

@@ -28,9 +28,11 @@ model User {
   /// Fecha en que se confirmó el correo; null si aún no se ha verificado.
   emailVerifiedAt     DateTime?
   /// Proveedor de IA propio del usuario. La clave se guarda cifrada.
+  /// `aiProtocol` indica el dialecto: openai, anthropic o gemini.
   aiBaseUrl           String               @default("")
   aiApiKey            String               @default("")
   aiModel             String               @default("")
+  aiProtocol          String               @default("openai")
   createdAt           DateTime             @default(now())
   strategies          Strategy[]
   deployments         Deployment[]

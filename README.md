@@ -943,15 +943,19 @@ Cada cuenta conecta su propio proveedor desde **Operador → IA**. Es la vía
 recomendada para una instalación recién descargada: no hace falta tocar `.env`
 ni reiniciar el servidor.
 
-- Presets para OpenAI, OpenRouter, Groq, Ollama, LM Studio y el proxy local de
-  Copilot, más una opción para cualquier endpoint compatible con OpenAI.
+- Presets para OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek,
+  Mistral, xAI, Together, Ollama, LM Studio y el proxy local de Copilot. También
+  puedes escribir a mano la URL, el modelo y el protocolo de cualquier API.
+- Oryon habla tres dialectos: **OpenAI compatible**, **Anthropic** y **Google
+  Gemini**. Con eso cubre prácticamente cualquier proveedor o pasarela propia.
+- Botón **Probar conexión**: hace una llamada mínima al modelo antes de guardar
+  y avisa si fallan la URL, la clave o el nombre del modelo.
 - Botón **Detectar IA local** para encontrar Ollama, LM Studio o el proxy en sus
   puertos habituales. Si no hay ninguna configuración, Oryon también los detecta
   automáticamente al vuelo (con caché de un minuto), así que una instalación con
   Ollama o el proxy de Copilot arrancado funciona sin tocar nada.
 - En la app de escritorio el proveedor corre en tu PC; en una web alojada,
-  `localhost` es el servidor, así que ahí conviene usar una clave de OpenAI,
-  OpenRouter o Groq.
+  `localhost` es el servidor, así que ahí conviene usar una API externa.
 - La clave se guarda cifrada en la base local. En producción se recomienda
   definir `ORYON_SECRET` para derivar la clave de cifrado; en local se genera un
   secreto por instalación en `.oryon/ai-secret`.
@@ -963,12 +967,14 @@ servidor (por ejemplo, para el propietario de una instalación compartida):
 | Variable | Alternativa | Por defecto |
 | --- | --- | --- |
 | `ORYON_AI_API_KEY` | `OPENAI_API_KEY` | — (salvo proveedor local) |
+| `ORYON_AI_PROTOCOL` | — | `openai` (`openai`, `anthropic` o `gemini`) |
 | `ORYON_AI_BASE_URL` | `OPENAI_BASE_URL` | `https://api.openai.com/v1` |
 | `ORYON_AI_MODEL` | `OPENAI_MODEL` | `gpt-4o-mini` |
 
 ```bash
 # .env
 ORYON_AI_API_KEY=sk-...
+# ORYON_AI_PROTOCOL=openai
 # ORYON_AI_BASE_URL=https://api.openai.com/v1
 # ORYON_AI_MODEL=gpt-4o-mini
 ```
