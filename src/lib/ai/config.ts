@@ -138,6 +138,26 @@ export interface AiSettingsView {
 export const DEFAULT_AI_BASE_URL = DEFAULT_BASE_URLS.openai;
 export const DEFAULT_AI_MODEL = DEFAULT_MODELS.openai;
 
+/**
+ * Modelos que Google ha retirado para cuentas nuevas aunque sigan apareciendo
+ * en /models. Se sustituyen por el vigente para no fallar en cada llamada.
+ */
+const RETIRED_GEMINI_MODELS = new Set([
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+  "gemini-1.5-flash",
+]);
+
+/** Sustituye un modelo retirado de Gemini por el vigente. */
+export function upgradeGeminiModel(
+  protocol: AiProtocol,
+  model: string,
+): string {
+  return protocol === "gemini" && RETIRED_GEMINI_MODELS.has(model)
+    ? DEFAULT_MODELS.gemini
+    : model;
+}
+
 export function normalizeBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "");
 }
@@ -228,9 +248,11 @@ export async function resolveAiConfig(
     userBase ||
     (protocol === env.protocol ? env.baseUrl : DEFAULT_BASE_URLS[protocol]);
   const local = isLocalAiUrl(baseUrl);
-  const model =
+  const model = upgradeGeminiModel(
+    protocol,
     userModel ||
-    (protocol === env.protocol ? env.model : DEFAULT_MODELS[protocol]);
+      (protocol === env.protocol ? env.model : DEFAULT_MODELS[protocol]),
+  );
 
   let apiKey = userKey;
   const hasUserConfig = Boolean(

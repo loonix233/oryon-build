@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { envAiConfig, isLocalAiUrl, normalizeBaseUrl } from "@/lib/ai/config";
+import {
+  envAiConfig,
+  isLocalAiUrl,
+  normalizeBaseUrl,
+  upgradeGeminiModel,
+} from "@/lib/ai/config";
 import { decryptSecret, encryptSecret } from "@/lib/ai/secrets";
 
 afterEach(() => {
@@ -80,5 +85,17 @@ describe("configuración de IA", () => {
     const config = envAiConfig();
     expect(config.protocol).toBe("anthropic");
     expect(config.baseUrl).toBe("https://api.anthropic.com/v1");
+  });
+
+  it("sustituye modelos retirados de Gemini", () => {
+    expect(upgradeGeminiModel("gemini", "gemini-2.5-flash")).toBe(
+      "gemini-3.8-flash",
+    );
+    expect(upgradeGeminiModel("gemini", "gemini-3.8-flash")).toBe(
+      "gemini-3.8-flash",
+    );
+    expect(upgradeGeminiModel("openai", "gemini-2.5-flash")).toBe(
+      "gemini-2.5-flash",
+    );
   });
 });
