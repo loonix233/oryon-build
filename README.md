@@ -944,7 +944,7 @@ recomendada para una instalación recién descargada: no hace falta tocar `.env`
 ni reiniciar el servidor.
 
 - **Conexión rápida:** pega solo la clave y pulsa **Conectar**. Oryon reconoce
-  el proveedor por el prefijo (`sk-`, `sk-ant-`, `gsk_`, `AIza`, `xai-`,
+  el proveedor por el prefijo (`sk-`, `sk-ant-`, `gsk_`, `AIza`, `AQ.`, `xai-`,
   `pplx-`, `fw_`, `csk-`, `hf_`…), comprueba la clave y guarda URL, modelo y
   protocolo. Si el prefijo no se reconoce, puedes indicar el proveedor en un
   desplegable, sin escribir la URL ni el modelo.

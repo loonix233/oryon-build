@@ -41,6 +41,9 @@ describe("conexión rápida con solo la clave", () => {
     expect(candidateProvidersForKey("AIzaSyABC").map((p) => p.id)).toEqual([
       "gemini",
     ]);
+    expect(candidateProvidersForKey("AQ.Ab8RN6L-eQ9I-test").map((p) => p.id)).toEqual([
+      "gemini",
+    ]);
     expect(candidateProvidersForKey("xai-abc").map((p) => p.id)).toEqual([
       "xai",
     ]);

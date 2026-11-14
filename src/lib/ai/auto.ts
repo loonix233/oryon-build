@@ -157,6 +157,8 @@ export const AUTO_PROVIDER_OPTIONS = AUTO_PROVIDERS.map(({ id, label }) => ({
 const PROVIDER_BY_ID = new Map(AUTO_PROVIDERS.map((item) => [item.id, item]));
 
 const PREFIX_RULES: ReadonlyArray<{ pattern: RegExp; ids: string[] }> = [
+  { pattern: /^AQ\./i, ids: ["gemini"] },
+  { pattern: /^AIza/, ids: ["gemini"] },
   { pattern: /^sk-ant-/, ids: ["anthropic"] },
   { pattern: /^sk-or-/, ids: ["openrouter"] },
   { pattern: /^gsk_/, ids: ["groq"] },
@@ -194,7 +196,7 @@ export function normalizeApiKey(value: string): string {
   // Si el usuario pegó una frase ("mi clave es sk-..."), se queda con la parte
   // que tiene forma de clave.
   const embedded = key.match(
-    /(?:sk[-_]|gsk_|AIza|xai-|pplx-|fw_|csk-|github_pat_|hf_|nvapi-)[A-Za-z0-9._=-]+/,
+    /(?:AQ\.|sk[-_]|gsk_|AIza|xai-|pplx-|fw_|csk-|github_pat_|hf_|nvapi-)[A-Za-z0-9._=-]+/,
   );
   return embedded ? embedded[0] : key;
 }
