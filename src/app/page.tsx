@@ -217,10 +217,10 @@ async function HomeContent() {
               </div>
 
               <Link
-                href="#demo"
+                href="/lab"
                 className="self-start rounded-full bg-paper px-7 py-3 text-[13px] font-medium text-accent transition hover:bg-white"
               >
-                {t("Probar la demo")}
+                {t("Abrir el laboratorio")}
               </Link>
             </div>
           </div>
