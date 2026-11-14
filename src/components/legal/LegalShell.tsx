@@ -62,7 +62,8 @@ export async function LegalShell({
           </p>
         </header>
 
-        {!legalIdentityComplete() && (
+        {process.env.NODE_ENV !== "production" &&
+          !legalIdentityComplete() && (
           <div className="mt-5 rounded-xl border border-accent-2/30 bg-accent-2/[0.05] px-4 py-3 text-[11.5px] leading-relaxed text-accent-2">
             <strong>{t("Antes de publicar")}:</strong>{" "}
             {t(
@@ -120,7 +121,9 @@ export async function LegalShell({
         )}
 
         <p className="mt-9 rounded-xl border border-line bg-surface px-4 py-3 text-[11px] leading-relaxed text-muted">
-          {t("Titular")}: {LEGAL.operator} · {LEGAL.address} ·{" "}
+          {t("Titular")}: {LEGAL.operator}
+          {LEGAL.address ? ` · ${LEGAL.address}` : ""}
+          {" · "}
           <a href={`mailto:${LEGAL.email}`} className="text-accent hover:underline">
             {LEGAL.email}
           </a>

@@ -33,8 +33,9 @@ export default function PrivacyPage() {
     >
       <LegalSection title="1. Responsable del tratamiento">
         <p>
-          Responsable: {LEGAL.operator}, {LEGAL.address}. Contacto de
-          privacidad: {LEGAL.email}
+          Responsable: {LEGAL.operator}
+          {LEGAL.address ? `, ${LEGAL.address}` : ""}. Contacto de privacidad:{" "}
+          {LEGAL.email}
           {LEGAL.dpoEmail ? ` · DPO: ${LEGAL.dpoEmail}` : ""}.
         </p>
       </LegalSection>

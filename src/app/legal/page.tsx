@@ -80,7 +80,7 @@ export default function LegalHub() {
           Titular
         </p>
         <p className="mt-2 text-ink/85">{LEGAL.operator}</p>
-        <p>{LEGAL.address}</p>
+        <p>{LEGAL.address || LEGAL.country}</p>
         <p>
           {LEGAL.email}
           {LEGAL.vatId ? ` · NIF/VAT ${LEGAL.vatId}` : ""}

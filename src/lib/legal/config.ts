@@ -16,10 +16,7 @@ export const LEGAL = {
   version: LEGAL_VERSION,
   operator: value("ORYON_LEGAL_NAME", "Titular de Oryon"),
   tradeName: value("ORYON_LEGAL_TRADE_NAME", "Oryon"),
-  address: value(
-    "ORYON_LEGAL_ADDRESS",
-    "Dirección pendiente de configurar (ORYON_LEGAL_ADDRESS)",
-  ),
+  address: value("ORYON_LEGAL_ADDRESS", ""),
   country: value("ORYON_LEGAL_COUNTRY", "España"),
   email: value("ORYON_LEGAL_EMAIL", "oryon.help@outlook.com"),
   vatId: value("ORYON_LEGAL_VAT_ID", ""),
@@ -36,7 +33,6 @@ export const LEGAL = {
 export function legalIdentityComplete(): boolean {
   return (
     Boolean(LEGAL.operator) &&
-    !LEGAL.operator.toLowerCase().includes("titular de oryon") &&
-    !LEGAL.address.includes("pendiente")
+    !LEGAL.operator.toLowerCase().includes("titular de oryon")
   );
 }

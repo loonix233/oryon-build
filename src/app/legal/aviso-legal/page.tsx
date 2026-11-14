@@ -38,9 +38,15 @@ export default function LegalNoticePage() {
           <li>
             <strong>Nombre comercial:</strong> {LEGAL.tradeName}
           </li>
-          <li>
-            <strong>Domicilio:</strong> {LEGAL.address}, {LEGAL.country}
-          </li>
+          {LEGAL.address ? (
+            <li>
+              <strong>Domicilio:</strong> {LEGAL.address}, {LEGAL.country}
+            </li>
+          ) : (
+            <li>
+              <strong>País:</strong> {LEGAL.country}
+            </li>
+          )}
           <li>
             <strong>Correo:</strong>{" "}
             <a href={`mailto:${LEGAL.email}`} className="text-accent hover:underline">
