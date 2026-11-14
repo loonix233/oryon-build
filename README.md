@@ -943,9 +943,16 @@ Cada cuenta conecta su propio proveedor desde **Operador → IA**. Es la vía
 recomendada para una instalación recién descargada: no hace falta tocar `.env`
 ni reiniciar el servidor.
 
+- **Conexión rápida:** pega solo la clave y pulsa **Conectar**. Oryon reconoce
+  el proveedor por el prefijo (`sk-`, `sk-ant-`, `gsk_`, `AIza`, `xai-`,
+  `pplx-`, `fw_`, `csk-`, `hf_`…), comprueba la clave y guarda URL, modelo y
+  protocolo. Si el prefijo no se reconoce, puedes indicar el proveedor en un
+  desplegable, sin escribir la URL ni el modelo.
 - Presets para OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek,
-  Mistral, xAI, Together, Ollama, LM Studio y el proxy local de Copilot. También
-  puedes escribir a mano la URL, el modelo y el protocolo de cualquier API.
+  Mistral, xAI, Together, Perplexity, Fireworks, Cerebras, GitHub Models,
+  Hugging Face, NVIDIA NIM, Moonshot, Ollama, LM Studio y el proxy local de
+  Copilot. También puedes escribir a mano la URL, el modelo y el protocolo de
+  cualquier API.
 - Oryon habla tres dialectos: **OpenAI compatible**, **Anthropic** y **Google
   Gemini**. Con eso cubre prácticamente cualquier proveedor o pasarela propia.
 - Botón **Probar conexión**: hace una llamada mínima al modelo antes de guardar

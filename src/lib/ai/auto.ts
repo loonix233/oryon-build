@@ -8,9 +8,10 @@ import {
  * Conexión rápida con solo la clave.
  *
  * Los proveedores conocidos tienen prefijos de clave distintivos. Cuando el
- * prefijo no basta (por ejemplo `sk-`, que comparten OpenAI y DeepSeek) se
- * prueban en orden y se para en el primero que acepta la clave. Nunca se envía
- * una clave a un proveedor que no corresponda a su prefijo.
+ * prefijo no basta (por ejemplo `sk-`, que comparten OpenAI, DeepSeek y
+ * Moonshot) se prueban en orden y se para en el primero que acepta la clave.
+ * Nunca se envía una clave a un proveedor que no corresponda a su prefijo; si
+ * el prefijo es desconocido, la interfaz pide elegir el proveedor.
  */
 
 export interface AutoProvider {
@@ -21,7 +22,15 @@ export interface AutoProvider {
   models: string[];
 }
 
-const AUTO_PROVIDERS: readonly AutoProvider[] = [
+/** Proveedores que se pueden elegir a mano si el prefijo no se reconoce. */
+export const AUTO_PROVIDERS: readonly AutoProvider[] = [
+  {
+    id: "openai",
+    label: "OpenAI",
+    protocol: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    models: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o", "gpt-4.1"],
+  },
   {
     id: "anthropic",
     label: "Anthropic (Claude)",
@@ -32,6 +41,13 @@ const AUTO_PROVIDERS: readonly AutoProvider[] = [
       "claude-3-7-sonnet-latest",
       "claude-3-5-haiku-latest",
     ],
+  },
+  {
+    id: "gemini",
+    label: "Google Gemini",
+    protocol: "gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    models: ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"],
   },
   {
     id: "openrouter",
@@ -52,27 +68,6 @@ const AUTO_PROVIDERS: readonly AutoProvider[] = [
     models: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"],
   },
   {
-    id: "gemini",
-    label: "Google Gemini",
-    protocol: "gemini",
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    models: ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"],
-  },
-  {
-    id: "xai",
-    label: "xAI (Grok)",
-    protocol: "openai",
-    baseUrl: "https://api.x.ai/v1",
-    models: ["grok-4", "grok-3-mini", "grok-3"],
-  },
-  {
-    id: "openai",
-    label: "OpenAI",
-    protocol: "openai",
-    baseUrl: "https://api.openai.com/v1",
-    models: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o", "gpt-4.1"],
-  },
-  {
     id: "deepseek",
     label: "DeepSeek",
     protocol: "openai",
@@ -86,24 +81,124 @@ const AUTO_PROVIDERS: readonly AutoProvider[] = [
     baseUrl: "https://api.mistral.ai/v1",
     models: ["mistral-small-latest", "mistral-large-latest"],
   },
+  {
+    id: "xai",
+    label: "xAI (Grok)",
+    protocol: "openai",
+    baseUrl: "https://api.x.ai/v1",
+    models: ["grok-4", "grok-3-mini", "grok-3"],
+  },
+  {
+    id: "together",
+    label: "Together AI",
+    protocol: "openai",
+    baseUrl: "https://api.together.xyz/v1",
+    models: [
+      "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+      "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
+    ],
+  },
+  {
+    id: "perplexity",
+    label: "Perplexity",
+    protocol: "openai",
+    baseUrl: "https://api.perplexity.ai",
+    models: ["sonar", "sonar-pro"],
+  },
+  {
+    id: "fireworks",
+    label: "Fireworks AI",
+    protocol: "openai",
+    baseUrl: "https://api.fireworks.ai/inference/v1",
+    models: ["accounts/fireworks/models/llama-v3p3-70b-instruct"],
+  },
+  {
+    id: "cerebras",
+    label: "Cerebras",
+    protocol: "openai",
+    baseUrl: "https://api.cerebras.ai/v1",
+    models: ["llama-3.3-70b", "llama3.1-8b"],
+  },
+  {
+    id: "github",
+    label: "GitHub Models",
+    protocol: "openai",
+    baseUrl: "https://models.inference.ai.azure.com",
+    models: ["gpt-4o-mini", "gpt-4o"],
+  },
+  {
+    id: "huggingface",
+    label: "Hugging Face",
+    protocol: "openai",
+    baseUrl: "https://router.huggingface.co/v1",
+    models: ["meta-llama/Llama-3.3-70B-Instruct"],
+  },
+  {
+    id: "nvidia",
+    label: "NVIDIA NIM",
+    protocol: "openai",
+    baseUrl: "https://integrate.api.nvidia.com/v1",
+    models: ["meta/llama-3.3-70b-instruct"],
+  },
+  {
+    id: "moonshot",
+    label: "Moonshot (Kimi)",
+    protocol: "openai",
+    baseUrl: "https://api.moonshot.cn/v1",
+    models: ["moonshot-v1-8k", "moonshot-v1-32k"],
+  },
 ] as const;
+
+export const AUTO_PROVIDER_OPTIONS = AUTO_PROVIDERS.map(({ id, label }) => ({
+  id,
+  label,
+}));
 
 const PROVIDER_BY_ID = new Map(AUTO_PROVIDERS.map((item) => [item.id, item]));
 
 const PREFIX_RULES: ReadonlyArray<{ pattern: RegExp; ids: string[] }> = [
   { pattern: /^sk-ant-/, ids: ["anthropic"] },
-  { pattern: /^sk-or-v1-/, ids: ["openrouter"] },
+  { pattern: /^sk-or-/, ids: ["openrouter"] },
   { pattern: /^gsk_/, ids: ["groq"] },
   { pattern: /^AIza/, ids: ["gemini"] },
   { pattern: /^xai-/, ids: ["xai"] },
-  { pattern: /^sk-(proj-|svcacct-)/, ids: ["openai"] },
-  { pattern: /^sk-/, ids: ["openai", "deepseek"] },
+  { pattern: /^pplx-/, ids: ["perplexity"] },
+  { pattern: /^fw_/, ids: ["fireworks"] },
+  { pattern: /^csk-/, ids: ["cerebras"] },
+  { pattern: /^github_pat_/, ids: ["github"] },
+  { pattern: /^hf_/, ids: ["huggingface"] },
+  { pattern: /^nvapi-/, ids: ["nvidia"] },
+  { pattern: /^sk-(proj-|svcacct-|admin-)/, ids: ["openai"] },
+  // `sk-` es genérico: se prueba primero OpenAI y luego los proveedores que
+  // usan el mismo formato. Se para en el primero que acepta la clave.
+  { pattern: /^sk[-_]/, ids: ["openai", "deepseek", "moonshot"] },
   { pattern: /^[A-Za-z0-9]{32}$/, ids: ["mistral"] },
 ];
 
+/**
+ * Limpia lo que suele venir al copiar una clave: comillas, `Bearer`,
+ * `OPENAI_API_KEY=` o saltos de línea. Si el usuario pega la línea entera del
+ * `.env`, se queda solo con la clave.
+ */
+export function normalizeApiKey(value: string): string {
+  let key = value.trim();
+  key = key.replace(/^["'`]+|["'`]+$/g, "").trim();
+  key = key.replace(/^bearer\s+/i, "").trim();
+  key = key.replace(
+    /^(?:export\s+)?[A-Za-z0-9_]*(?:api[_-]?key|apikey|token)\s*=\s*/i,
+    "",
+  );
+  key = key.replace(/^["'`]+|["'`]+$/g, "").trim();
+  return key.replace(/\s+/g, "");
+}
+
+export function providerById(id: string): AutoProvider | null {
+  return PROVIDER_BY_ID.get(id) ?? null;
+}
+
 /** Proveedores compatibles con el prefijo de la clave, en orden de intento. */
 export function candidateProvidersForKey(apiKey: string): AutoProvider[] {
-  const key = apiKey.trim();
+  const key = normalizeApiKey(apiKey);
   const rule = PREFIX_RULES.find((item) => item.pattern.test(key));
   if (!rule) return [];
   return rule.ids

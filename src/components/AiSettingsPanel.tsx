@@ -3,6 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
+import {
+  AUTO_PROVIDER_OPTIONS,
+  normalizeApiKey,
+} from "@/lib/ai/auto";
 import type { AiSettingsView } from "@/lib/ai/config";
 import type { AiProtocol } from "@/lib/ai/providers";
 
@@ -153,6 +157,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const [model, setModel] = useState(initial.model);
   const [apiKey, setApiKey] = useState("");
   const [quickKey, setQuickKey] = useState("");
+  const [quickProvider, setQuickProvider] = useState("");
+  const [needsProvider, setNeedsProvider] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
   const [quickMessage, setQuickMessage] = useState<string | null>(null);
@@ -196,9 +202,15 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   };
 
   const connect = async () => {
-    const key = quickKey.trim();
-    if (key.length < 10) {
+    const key = normalizeApiKey(quickKey);
+    if (key.length < 8) {
       setQuickError(t("Pega una clave válida."));
+      return;
+    }
+
+    if (quickProvider === "manual") {
+      setManualOpen(true);
+      setQuickError(null);
       return;
     }
 
@@ -210,11 +222,15 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
       const response = await fetch("/api/ai/settings/auto", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ apiKey: key }),
+        body: JSON.stringify({
+          apiKey: key,
+          provider: quickProvider || undefined,
+        }),
       });
       const data = (await response.json()) as {
         ok?: boolean;
         code?: string;
+        needsProvider?: boolean;
         provider?: string;
         protocol?: string;
         baseUrl?: string;
@@ -235,14 +251,21 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
           setProvider(providerFor(data.suggested.baseUrl, suggestedProtocol));
           if (data.suggested.model) setModel(data.suggested.model);
         }
+
+        if (data.code === "unrecognized") {
+          setNeedsProvider(true);
+          setQuickError(
+            t(
+              "No reconozco esta clave. Elige tu proveedor abajo y vuelve a pulsar Conectar.",
+            ),
+          );
+          return;
+        }
+
         setQuickError(
-          data.code === "unrecognized"
-            ? t(
-                "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.",
-              )
-            : t(
-                "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.",
-              ),
+          t(
+            "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.",
+          ),
         );
         setManualOpen(true);
         return;
@@ -251,6 +274,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
       const nextProtocol = (data.protocol as AiProtocol | undefined) ?? protocol;
       setQuickKey("");
       setApiKey("");
+      setNeedsProvider(false);
+      setQuickProvider("");
       setBaseUrl(data.baseUrl ?? baseUrl);
       setModel(data.model ?? model);
       setProtocol(nextProtocol);
@@ -481,6 +506,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
               value={quickKey}
               onChange={(event) => {
                 setQuickKey(event.target.value);
+                setNeedsProvider(false);
+                setQuickProvider("");
                 setQuickError(null);
                 setQuickMessage(null);
               }}
@@ -502,6 +529,32 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
             "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.",
           )}
         </p>
+        {needsProvider ? (
+          <label className="mt-3 flex flex-col gap-1">
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+              {t("¿De qué proveedor es la clave?")}
+            </span>
+            <select
+              className="field"
+              value={quickProvider}
+              onChange={(event) => {
+                setQuickProvider(event.target.value);
+                setQuickError(null);
+              }}
+            >
+              <option value="">{t("Selecciona tu proveedor")}</option>
+              {AUTO_PROVIDER_OPTIONS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+              <option value="manual">{t("Otro o servidor propio")}</option>
+            </select>
+            <span className="text-[10.5px] leading-relaxed text-muted">
+              {t("Debe ser una clave API, no la contraseña de tu cuenta.")}
+            </span>
+          </label>
+        ) : null}
         {quickError ? (
           <p className="mt-2 rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down">
             {quickError}

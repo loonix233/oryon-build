@@ -97,6 +97,13 @@ export const AI_SETTINGS_MESSAGES = {
     "Conectado a {provider} con el modelo {model}.":
       "Connected to {provider} with model {model}.",
     "Configuración manual": "Manual settings",
+    "No reconozco esta clave. Elige tu proveedor abajo y vuelve a pulsar Conectar.":
+      "I don't recognise this key. Choose your provider below and press Connect again.",
+    "¿De qué proveedor es la clave?": "Which provider is the key from?",
+    "Selecciona tu proveedor": "Select your provider",
+    "Otro o servidor propio": "Other or own server",
+    "Debe ser una clave API, no la contraseña de tu cuenta.":
+      "It must be an API key, not your account password.",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -198,6 +205,13 @@ export const AI_SETTINGS_MESSAGES = {
     "Conectado a {provider} con el modelo {model}.":
       "Conectado a {provider} com o modelo {model}.",
     "Configuración manual": "Configuração manual",
+    "No reconozco esta clave. Elige tu proveedor abajo y vuelve a pulsar Conectar.":
+      "Não reconheço esta chave. Escolhe o teu fornecedor abaixo e volta a premir Conectar.",
+    "¿De qué proveedor es la clave?": "De que fornecedor é a chave?",
+    "Selecciona tu proveedor": "Seleciona o teu fornecedor",
+    "Otro o servidor propio": "Outro ou servidor próprio",
+    "Debe ser una clave API, no la contraseña de tu cuenta.":
+      "Deve ser uma chave API, não a palavra-passe da tua conta.",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -299,6 +313,13 @@ export const AI_SETTINGS_MESSAGES = {
     "Conectado a {provider} con el modelo {model}.":
       "Connecté à {provider} avec le modèle {model}.",
     "Configuración manual": "Configuration manuelle",
+    "No reconozco esta clave. Elige tu proveedor abajo y vuelve a pulsar Conectar.":
+      "Je ne reconnais pas cette clé. Choisissez votre fournisseur ci-dessous et cliquez à nouveau sur Connecter.",
+    "¿De qué proveedor es la clave?": "De quel fournisseur vient la clé ?",
+    "Selecciona tu proveedor": "Sélectionnez votre fournisseur",
+    "Otro o servidor propio": "Autre ou serveur personnel",
+    "Debe ser una clave API, no la contraseña de tu cuenta.":
+      "Il s'agit de la clé API, pas du mot de passe de votre compte.",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -400,6 +421,13 @@ export const AI_SETTINGS_MESSAGES = {
     "Conectado a {provider} con el modelo {model}.":
       "Verbunden mit {provider} und Modell {model}.",
     "Configuración manual": "Manuelle Konfiguration",
+    "No reconozco esta clave. Elige tu proveedor abajo y vuelve a pulsar Conectar.":
+      "Ich erkenne diesen Schlüssel nicht. Wähle unten deinen Anbieter und drücke erneut Verbinden.",
+    "¿De qué proveedor es la clave?": "Von welchem Anbieter stammt der Schlüssel?",
+    "Selecciona tu proveedor": "Wähle deinen Anbieter",
+    "Otro o servidor propio": "Anderer Anbieter oder eigener Server",
+    "Debe ser una clave API, no la contraseña de tu cuenta.":
+      "Es muss ein API-Schlüssel sein, nicht dein Kontopasswort.",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -501,5 +529,12 @@ export const AI_SETTINGS_MESSAGES = {
     "Conectado a {provider} con el modelo {model}.":
       "Connesso a {provider} con il modello {model}.",
     "Configuración manual": "Configurazione manuale",
+    "No reconozco esta clave. Elige tu proveedor abajo y vuelve a pulsar Conectar.":
+      "Non riconosco questa chiave. Scegli il fornitore qui sotto e premi di nuovo Connetti.",
+    "¿De qué proveedor es la clave?": "Di quale fornitore è la chiave?",
+    "Selecciona tu proveedor": "Seleziona il tuo fornitore",
+    "Otro o servidor propio": "Altro o server personale",
+    "Debe ser una clave API, no la contraseña de tu cuenta.":
+      "Deve essere una chiave API, non la password del tuo account.",
   },
 } as const;

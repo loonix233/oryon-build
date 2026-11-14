@@ -1,7 +1,9 @@
 import {
   candidateProvidersForKey,
   listProviderModels,
+  normalizeApiKey,
   pickModel,
+  providerById,
 } from "@/lib/ai/auto";
 import { encryptSecret } from "@/lib/ai/secrets";
 import { getSessionUser } from "@/lib/auth/session";
@@ -10,8 +12,9 @@ import { limitUserAction } from "@/lib/rate-limit";
 
 /**
  * Conecta la IA con solo la clave: deduce el proveedor, comprueba la clave y
- * guarda URL, modelo y protocolo. Si la clave no encaja con ningún proveedor
- * conocido, la interfaz ofrece la configuración manual.
+ * guarda URL, modelo y protocolo. Si el prefijo no se reconoce, la interfaz
+ * pide elegir el proveedor y lo envía en `provider`; nunca se prueba a ciegas
+ * contra todos los proveedores.
  */
 export async function POST(request: Request) {
   const user = await getSessionUser();
@@ -37,16 +40,34 @@ export async function POST(request: Request) {
 
   const payload =
     body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const apiKey =
-    typeof payload.apiKey === "string" ? payload.apiKey.trim() : "";
+  const apiKey = normalizeApiKey(
+    typeof payload.apiKey === "string" ? payload.apiKey : "",
+  );
+  const requestedProvider =
+    typeof payload.provider === "string" ? payload.provider.trim() : "";
 
-  if (apiKey.length < 10 || apiKey.length > 500) {
+  if (apiKey.length < 8 || apiKey.length > 500) {
     return Response.json({ ok: false, code: "invalid_key" }, { status: 422 });
   }
 
-  const candidates = candidateProvidersForKey(apiKey);
+  const explicit = requestedProvider ? providerById(requestedProvider) : null;
+  if (requestedProvider && !explicit) {
+    return Response.json(
+      { ok: false, code: "unknown_provider" },
+      { status: 422 },
+    );
+  }
+
+  const candidates = explicit ? [explicit] : candidateProvidersForKey(apiKey);
   if (candidates.length === 0) {
-    return Response.json({ ok: false, code: "unrecognized" }, { status: 422 });
+    return Response.json(
+      {
+        ok: false,
+        code: "unrecognized",
+        needsProvider: true,
+      },
+      { status: 422 },
+    );
   }
 
   for (const candidate of candidates) {
