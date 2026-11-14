@@ -2,11 +2,13 @@ import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { PublicStrategyCard } from "@/components/PublicStrategyCard";
+import { getSessionUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
 import {
   listPublicStrategies,
   type LibrarySort,
 } from "@/lib/library/strategies";
+import { getStrategySummaries } from "@/lib/persistence/queries";
 import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
@@ -64,6 +66,11 @@ export default async function LibraryPage({
     sort,
   });
 
+  const user = await getSessionUser();
+  const myStrategies = user
+    ? await getStrategySummaries(user.id)
+    : [];
+
   const tagCounts = new Map<string, number>();
   for (const strategy of strategies) {
     for (const value of strategy.tags) {
@@ -95,12 +102,20 @@ export default async function LibraryPage({
             </p>
           </div>
           <Link
-            href="/strategies"
+            href="#publicar"
             className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
           >
             {t("Publicar la mía")}
           </Link>
         </header>
+
+        <PublicarSection
+          loggedIn={Boolean(user)}
+          strategies={myStrategies.map((strategy) => ({
+            id: strategy.id,
+            name: strategy.name,
+          }))}
+        />
 
         <PageHelp
           title={t("Un escaparate, no una promesa de rentabilidad")}
@@ -290,5 +305,104 @@ export default async function LibraryPage({
         </p>
       </main>
     </>
+  );
+}
+
+async function PublicarSection({
+  loggedIn,
+  strategies,
+}: {
+  loggedIn: boolean;
+  strategies: Array<{ id: string; name: string }>;
+}) {
+  const t = await getT();
+
+  return (
+    <section
+      id="publicar"
+      className="mb-8 scroll-mt-24 rounded-2xl border border-accent/25 bg-accent/[0.035] p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
+            {t("biblioteca pública")}
+          </p>
+          <h2 className="mt-1 font-display text-[24px] leading-tight text-ink">
+            {t("Publica tu estrategia")}
+          </h2>
+          <p className="mt-1.5 text-[12px] leading-[1.75] text-muted">
+            {t(
+              "Guarda una estrategia en el laboratorio y publícala desde su ficha. Eliges la versión, el título, el resumen y las etiquetas; tu correo y tu cuenta no se publican.",
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {loggedIn ? (
+            <Link
+              href="/lab"
+              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+            >
+              {t("Crear en el laboratorio")}
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login?next=/biblioteca"
+                className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+              >
+                {t("Inicia sesión para publicar")}
+              </Link>
+              <Link
+                href="/register?next=/biblioteca"
+                className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Crear una cuenta")}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
+      {loggedIn ? (
+        strategies.length > 0 ? (
+          <div className="mt-4">
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+              {t("Tus estrategias guardadas")}
+            </p>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {strategies.slice(0, 6).map((strategy) => (
+                <li
+                  key={strategy.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2 text-[12px]"
+                >
+                  <span className="truncate text-ink/85">{strategy.name}</span>
+                  <Link
+                    href={`/strategies/${strategy.id}#publicar`}
+                    className="shrink-0 text-[11px] text-accent hover:underline"
+                  >
+                    {t("Publicar")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {strategies.length > 6 ? (
+              <Link
+                href="/strategies"
+                className="mt-2 inline-block text-[11px] text-accent hover:underline"
+              >
+                {t("Ver todas")}
+              </Link>
+            ) : null}
+          </div>
+        ) : (
+          <p className="mt-4 text-[12px] text-muted">
+            {t("Todavía no hay estrategias guardadas")}.{" "}
+            <Link href="/lab" className="text-accent hover:underline">
+              {t("Crear en el laboratorio")}
+            </Link>
+          </p>
+        )
+      ) : null}
+    </section>
   );
 }

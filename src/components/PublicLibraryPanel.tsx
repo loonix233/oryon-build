@@ -167,7 +167,10 @@ export function PublicLibraryPanel({
   }
 
   return (
-    <section className="card-shadow-sm mt-6 rounded-xl border border-line bg-surface p-5">
+    <section
+      id="publicar"
+      className="card-shadow-sm mt-6 scroll-mt-24 rounded-xl border border-line bg-surface p-5"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
