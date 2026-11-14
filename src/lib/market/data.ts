@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import type { Candle, Timeframe } from "@/lib/market/types";
 import { generateCandles } from "@/lib/market/synthetic";
 import { binanceProvider } from "@/lib/market/providers/binance";
+import { coinbaseProvider } from "@/lib/market/providers/coinbase";
+import { krakenProvider } from "@/lib/market/providers/kraken";
 import { yahooProvider } from "@/lib/market/providers/yahoo";
 import type { CandleRequest } from "@/lib/market/providers/types";
 import { logError } from "@/lib/observability/logger";
@@ -18,12 +20,26 @@ export interface LoadResult {
   datasetId: string | null;
 }
 
-const providers = [binanceProvider, yahooProvider];
+const providers = [
+  binanceProvider,
+  coinbaseProvider,
+  krakenProvider,
+  yahooProvider,
+];
+
+const PROVIDER_LABELS = new Map(
+  providers.map((provider) => [provider.id, provider.label]),
+);
 
 /** Caché en memoria por instancia: evita incluso la consulta SQLite. */
 const cache = new Map<
   string,
-  { at: number; candles: Candle[]; datasetId: string | null }
+  {
+    at: number;
+    candles: Candle[];
+    datasetId: string | null;
+    provider: string;
+  }
 >();
 const CACHE_MAX_ENTRIES = 60;
 
@@ -46,6 +62,7 @@ function readMemory(
 ): {
   candles: Candle[];
   datasetId: string | null;
+  provider: string;
 } | null {
   const entry = cache.get(key);
   if (!entry) return null;
@@ -53,19 +70,24 @@ function readMemory(
     cache.delete(key);
     return null;
   }
-  return { candles: entry.candles, datasetId: entry.datasetId };
+  return {
+    candles: entry.candles,
+    datasetId: entry.datasetId,
+    provider: entry.provider,
+  };
 }
 
 function writeMemory(
   key: string,
   candles: Candle[],
   datasetId: string | null,
+  provider: string,
 ): void {
   if (cache.size >= CACHE_MAX_ENTRIES) {
     const oldest = cache.keys().next().value;
     if (oldest) cache.delete(oldest);
   }
-  cache.set(key, { at: Date.now(), candles, datasetId });
+  cache.set(key, { at: Date.now(), candles, datasetId, provider });
 }
 
 function isCandleArray(value: unknown): value is Candle[] {
@@ -103,11 +125,15 @@ function synthetic(request: CandleRequest): Candle[] {
 async function readPersistent(
   key: string,
   timeframe: Timeframe,
-): Promise<{ candles: Candle[]; datasetId: string } | null> {
+): Promise<{
+  candles: Candle[];
+  datasetId: string;
+  provider: string;
+} | null> {
   try {
     const row = await prisma.dataset.findUnique({
       where: { key },
-      select: { id: true, candles: true, updatedAt: true },
+      select: { id: true, candles: true, updatedAt: true, provider: true },
     });
     if (!row?.candles) return null;
 
@@ -116,7 +142,11 @@ async function readPersistent(
 
     if (!isCandleArray(row.candles)) return null;
 
-    return { candles: row.candles, datasetId: row.id };
+    return {
+      candles: row.candles,
+      datasetId: row.id,
+      provider: row.provider,
+    };
   } catch (error) {
     logError("market/cache-read", error);
     return null;
@@ -170,8 +200,9 @@ async function writePersistent(
 /**
  * Resuelve velas para una petición de backtest.
  *
- * Orden: caché en memoria → caché persistente en `Dataset` → proveedor real →
- * generador sintético. Nunca lanza: si el proveedor falla, devuelve datos
+ * Orden: caché en memoria → caché persistente en `Dataset` → proveedores
+ * reales (Binance, Coinbase, Kraken o Yahoo según el mercado) → generador
+ * sintético. Nunca lanza: si todos los proveedores fallan, devuelve datos
  * sintéticos y un aviso explícito para que la interfaz no muestre números
  * reales sin decirlo.
  */
@@ -190,9 +221,9 @@ export async function loadCandles(
     };
   }
 
-  const provider = providers.find((item) => item.supports(request.market));
+  const candidates = providers.filter((item) => item.supports(request.market));
 
-  if (!provider) {
+  if (candidates.length === 0) {
     return {
       candles: synthetic(request),
       source: "synthetic",
@@ -204,8 +235,9 @@ export async function loadCandles(
     };
   }
 
+  const primary = candidates[0];
   const key = [
-    provider.id,
+    primary.id,
     request.symbol.toUpperCase(),
     request.timeframe,
     request.bars,
@@ -217,7 +249,7 @@ export async function loadCandles(
       return {
         candles: memory.candles,
         source: "real",
-        provider: provider.label,
+        provider: memory.provider,
         warnings: [],
         datasetId: memory.datasetId,
       };
@@ -225,48 +257,67 @@ export async function loadCandles(
 
     const persisted = await readPersistent(key, request.timeframe);
     if (persisted) {
-      writeMemory(key, persisted.candles, persisted.datasetId);
+      const providerLabel =
+        PROVIDER_LABELS.get(persisted.provider) ?? persisted.provider;
+      writeMemory(
+        key,
+        persisted.candles,
+        persisted.datasetId,
+        providerLabel,
+      );
       return {
         candles: persisted.candles,
         source: "real",
-        provider: provider.label,
+        provider: providerLabel,
         warnings: [],
         datasetId: persisted.datasetId,
       };
     }
   }
 
-  try {
-    const candles = await provider.fetch(request);
+  const errors: string[] = [];
 
-    if (candles.length < 30) {
-      throw new Error(
-        `solo ${candles.length} velas disponibles para ${request.symbol} ${request.timeframe}`,
+  for (const candidate of candidates) {
+    try {
+      const candles = await candidate.fetch(request);
+
+      if (candles.length < 30) {
+        throw new Error(
+          `solo ${candles.length} velas disponibles para ${request.symbol} ${request.timeframe}`,
+        );
+      }
+
+      const datasetId = await writePersistent(
+        key,
+        request,
+        candidate.id,
+        candles,
       );
+      writeMemory(key, candles, datasetId, candidate.label);
+
+      return {
+        candles,
+        source: "real",
+        provider: candidate.label,
+        warnings: [],
+        datasetId,
+      };
+    } catch (error) {
+      const reason =
+        error instanceof Error
+          ? error.message
+          : "error desconocido del proveedor";
+      errors.push(`${candidate.label}: ${reason}`);
     }
-
-    const datasetId = await writePersistent(key, request, provider.id, candles);
-    writeMemory(key, candles, datasetId);
-
-    return {
-      candles,
-      source: "real",
-      provider: provider.label,
-      warnings: [],
-      datasetId,
-    };
-  } catch (error) {
-    const reason =
-      error instanceof Error ? error.message : "error desconocido del proveedor";
-
-    return {
-      candles: synthetic(request),
-      source: "synthetic",
-      provider: "generador local",
-      warnings: [
-        `No se pudieron cargar datos reales (${reason}). Se muestran datos sintéticos.`,
-      ],
-      datasetId: null,
-    };
   }
+
+  return {
+    candles: synthetic(request),
+    source: "synthetic",
+    provider: "generador local",
+    warnings: [
+      `No se pudieron cargar datos reales (${errors.join("; ")}). Se muestran datos sintéticos.`,
+    ],
+    datasetId: null,
+  };
 }

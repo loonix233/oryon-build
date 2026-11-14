@@ -58,20 +58,24 @@ async function ping(url: string): Promise<boolean> {
 
 async function checkMarketData(): Promise<ServiceComponent> {
   const started = performance.now();
-  const [binance, yahoo] = await Promise.all([
+  const [binance, coinbase, kraken, yahoo] = await Promise.all([
     ping("https://api.binance.com/api/v3/ping"),
+    ping("https://api.exchange.coinbase.com/products/BTC-USD/stats"),
+    ping("https://api.kraken.com/0/public/Time"),
     ping(
       "https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d",
     ),
   ]);
   const latency = Math.round(performance.now() - started);
-  const ok = binance || yahoo;
+  const ok = binance || coinbase || kraken || yahoo;
   return {
     id: "market-data",
     name: "Proveedores de datos",
     status: ok ? "operational" : "degraded",
     detail: [
       `Binance: ${binance ? "responde" : "sin respuesta"}`,
+      `Coinbase: ${coinbase ? "responde" : "sin respuesta"}`,
+      `Kraken: ${kraken ? "responde" : "sin respuesta"}`,
       `Yahoo Finance: ${yahoo ? "responde" : "sin respuesta"}`,
     ].join(" · "),
     latencyMs: latency,

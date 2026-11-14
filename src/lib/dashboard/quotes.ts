@@ -8,6 +8,8 @@
 
 import type { Market } from "@/lib/market/types";
 import { toBinanceSymbol, toYahooSymbol } from "@/lib/dashboard/symbols";
+import { toCoinbaseProduct } from "@/lib/market/providers/coinbase";
+import { toKrakenPairCandidates } from "@/lib/market/providers/kraken";
 
 export interface Quote {
   symbol: string;
@@ -107,6 +109,101 @@ async function fetchBinanceQuote(
   }
 }
 
+async function fetchCryptoQuote(symbol: string): Promise<Quote | null> {
+  return (
+    (await fetchBinanceQuote(symbol)) ??
+    (await fetchCoinbaseQuote(symbol)) ??
+    (await fetchKrakenQuote(symbol))
+  );
+}
+
+async function fetchCoinbaseQuote(symbol: string): Promise<Quote | null> {
+  const product = toCoinbaseProduct(symbol);
+  try {
+    const response = await fetch(
+      `https://api.exchange.coinbase.com/products/${encodeURIComponent(
+        product,
+      )}/stats`,
+      {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Oryon/0.1 (strategy research tool)",
+        },
+      },
+    );
+    if (!response.ok) return null;
+
+    const data = (await response.json()) as {
+      open?: string;
+      last?: string;
+      volume?: string;
+    };
+    const last = Number(data.last);
+    const open = Number(data.open);
+    if (!Number.isFinite(last)) return null;
+
+    return {
+      symbol,
+      market: "crypto",
+      bid: last,
+      ask: last,
+      last,
+      time: Date.now(),
+      change24h: open > 0 ? ((last - open) / open) * 100 : 0,
+      volume24h: Number(data.volume) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchKrakenQuote(symbol: string): Promise<Quote | null> {
+  for (const pair of toKrakenPairCandidates(symbol)) {
+    try {
+      const response = await fetch(
+        `https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(pair)}`,
+        {
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000),
+          headers: { Accept: "application/json" },
+        },
+      );
+      if (!response.ok) continue;
+
+      const data = (await response.json()) as {
+        error?: string[];
+        result?: Record<
+          string,
+          { c?: string[]; o?: string; v?: string[] }
+        >;
+      };
+      if (data.error?.length || !data.result) continue;
+
+      const entry = Object.values(data.result)[0];
+      const last = Number(entry?.c?.[0]);
+      const open = Number(entry?.o);
+      if (!Number.isFinite(last)) continue;
+
+      return {
+        symbol,
+        market: "crypto",
+        bid: last,
+        ask: last,
+        last,
+        time: Date.now(),
+        change24h: open > 0 ? ((last - open) / open) * 100 : 0,
+        volume24h: Number(entry?.v?.[1]) || 0,
+      };
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
+}
+
 export async function getQuotes(
   pairs: Array<{ symbol: string; market: Market }>,
 ): Promise<Quote[]> {
@@ -131,7 +228,7 @@ export async function getQuotes(
   const fetched = await Promise.all(
     stale.map(({ symbol, market }) =>
       market === "crypto"
-        ? fetchBinanceQuote(symbol)
+        ? fetchCryptoQuote(symbol)
         : fetchYahooQuote(symbol),
     ),
   );

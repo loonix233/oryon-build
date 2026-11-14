@@ -1,13 +1,16 @@
 /**
  * Datos de mercado para la mesa quant.
  *
- * Crypto: Binance (klines públicos, sin clave).
+ * Crypto: Binance, Coinbase y Kraken (klines públicas, sin clave).
  * Bolsa/índices/ETF: Yahoo Finance (chart público, sin clave).
  *
  * Aquí no se inventa nada: si el proveedor falla, el activo se marca como no
  * disponible y la UI lo dice. Los indicadores se calculan en el servidor para
  * que el modelo reciba cifras ya derivadas y no tenga que "adivinarlas".
  */
+
+import { coinbaseProvider } from "@/lib/market/providers/coinbase";
+import { krakenProvider } from "@/lib/market/providers/kraken";
 
 export type MarketKind = "crypto" | "stocks";
 
@@ -113,7 +116,7 @@ function asNumber(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-async function fetchCryptoCandles(symbol: string, limit = 168): Promise<Candle[]> {
+async function fetchBinanceCandles(symbol: string, limit = 168): Promise<Candle[]> {
   const binanceSymbol = normalizeCrypto(symbol);
   const url = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(
     binanceSymbol,
@@ -141,6 +144,42 @@ async function fetchCryptoCandles(symbol: string, limit = 168): Promise<Candle[]
       return candle.c > 0 ? candle : null;
     })
     .filter((candle): candle is Candle => candle !== null);
+}
+
+async function fetchCryptoCandles(symbol: string, limit = 168): Promise<Candle[]> {
+  try {
+    return await fetchBinanceCandles(symbol, limit);
+  } catch {
+    // Binance puede responder 451 desde el servidor: se prueban alternativas.
+  }
+
+  const failures: string[] = [];
+  for (const provider of [coinbaseProvider, krakenProvider]) {
+    try {
+      const candles = await provider.fetch({
+        symbol,
+        market: "crypto",
+        timeframe: "1h",
+        bars: limit,
+      });
+      return candles.map((candle) => ({
+        t: candle.time,
+        o: candle.open,
+        h: candle.high,
+        l: candle.low,
+        c: candle.close,
+        v: candle.volume,
+      }));
+    } catch (error) {
+      failures.push(
+        `${provider.label}: ${
+          error instanceof Error ? error.message : "error de red"
+        }`,
+      );
+    }
+  }
+
+  throw new Error(`Sin datos de cripto (${failures.join("; ")}).`);
 }
 
 async function fetchYahooCandles(symbol: string, range = "1mo"): Promise<Candle[]> {
