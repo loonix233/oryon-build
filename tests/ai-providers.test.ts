@@ -87,7 +87,7 @@ describe("protocolos de IA", () => {
 
     const gemini = buildChatBody({
       protocol: "gemini",
-      model: "gemini",
+      model: "gemini-3.5-flash",
       system: "sistema",
       user: "usuario",
       temperature: 0.2,
@@ -98,6 +98,11 @@ describe("protocolos de IA", () => {
     expect(gemini.contents).toEqual([
       { role: "user", parts: [{ text: "usuario" }] },
     ]);
+    expect(gemini.generationConfig).toEqual({
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+      thinkingConfig: { thinkingBudget: 0 },
+    });
   });
 
   it("adjunta imágenes con el formato de cada proveedor", () => {

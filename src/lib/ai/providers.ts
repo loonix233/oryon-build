@@ -179,7 +179,15 @@ export function buildChatBody(input: {
       model,
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts }],
-      generationConfig: { temperature, maxOutputTokens: maxTokens },
+      generationConfig: {
+        temperature,
+        maxOutputTokens: maxTokens,
+        // Gemini 3.x gasta los tokens de salida "pensando"; para respuestas
+        // JSON y pruebas de conexión se desactiva.
+        ...(/^gemini-[3-9]/i.test(model)
+          ? { thinkingConfig: { thinkingBudget: 0 } }
+          : {}),
+      },
     };
   }
 
