@@ -154,7 +154,6 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [detecting, setDetecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -189,51 +188,6 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
     );
     setProvider(match?.id ?? "custom");
     resetFeedback();
-  };
-
-  const detectLocal = async () => {
-    setDetecting(true);
-    resetFeedback();
-
-    try {
-      const response = await fetch("/api/ai/settings/detect");
-      const data = (await response.json()) as {
-        ok?: boolean;
-        found?: boolean;
-        label?: string;
-        baseUrl?: string;
-        model?: string;
-        error?: string;
-      };
-
-      if (!response.ok || !data.ok) {
-        setError(data.error ?? t("No se pudo buscar un proveedor local."));
-        return;
-      }
-
-      if (!data.found || !data.baseUrl) {
-        setError(
-          t(
-            "No se encontró ningún proveedor local. Arranca Ollama o LM Studio y vuelve a intentarlo.",
-          ),
-        );
-        return;
-      }
-
-      setProvider(providerFor(data.baseUrl, "openai"));
-      setProtocol("openai");
-      setBaseUrl(data.baseUrl);
-      if (data.model) setModel(data.model);
-      setMessage(
-        t(
-          "Proveedor local detectado: {provider}. Pulsa Guardar para usarlo.",
-        ).replace("{provider}", data.label ?? data.baseUrl),
-      );
-    } catch {
-      setError(t("No se pudo buscar un proveedor local."));
-    } finally {
-      setDetecting(false);
-    }
   };
 
   const test = async () => {
@@ -552,20 +506,6 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         </p>
       ) : null}
 
-      <p className="mt-2 text-[11px] leading-relaxed text-muted">
-        {t(
-          "¿No tienes clave? Instala Ollama y ejecuta `ollama run llama3.2`; después pulsa Detectar IA local.",
-        )}{" "}
-        <a
-          href="https://ollama.com/download"
-          target="_blank"
-          rel="noreferrer"
-          className="text-accent underline decoration-accent/30 underline-offset-2"
-        >
-          ollama.com/download
-        </a>
-      </p>
-
       {error ? (
         <div className="mt-3 rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down">
           <p>{error}</p>
@@ -603,14 +543,6 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
           className="rounded-full border border-accent/40 bg-accent/5 px-4 py-1.5 text-[12px] font-medium text-accent transition hover:bg-accent/10 disabled:opacity-50"
         >
           {testing ? t("Probando conexión…") : t("Probar conexión")}
-        </button>
-        <button
-          type="button"
-          onClick={detectLocal}
-          disabled={disabled || detecting}
-          className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
-        >
-          {detecting ? t("Buscando…") : t("Detectar IA local")}
         </button>
         {initial.userBaseUrl || initial.userHasKey || initial.userProtocol ? (
           <button

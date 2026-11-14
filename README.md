@@ -950,10 +950,10 @@ ni reiniciar el servidor.
   Gemini**. Con eso cubre prácticamente cualquier proveedor o pasarela propia.
 - Botón **Probar conexión**: hace una llamada mínima al modelo antes de guardar
   y avisa si fallan la URL, la clave o el nombre del modelo.
-- Botón **Detectar IA local** para encontrar Ollama, LM Studio o el proxy en sus
-  puertos habituales. Si no hay ninguna configuración, Oryon también los detecta
-  automáticamente al vuelo (con caché de un minuto), así que una instalación con
-  Ollama o el proxy de Copilot arrancado funciona sin tocar nada.
+- Si no hay ninguna configuración, Oryon también detecta automáticamente un
+  proveedor local (Ollama, LM Studio o el proxy de Copilot) al vuelo, con caché
+  de un minuto, así que una instalación con uno de ellos arrancado funciona sin
+  tocar nada.
 - En la app de escritorio el proveedor corre en tu PC; en una web alojada,
   `localhost` es el servidor, así que ahí conviene usar una API externa.
 - La clave se guarda cifrada en la base local. En producción se recomienda
