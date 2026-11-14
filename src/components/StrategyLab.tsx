@@ -1708,7 +1708,7 @@ export function StrategyLab({
             </button>
 
             <p className="mt-3 text-[11px] leading-[1.7] text-muted">
-              {t("Con «Reales» se usan velas de Binance o Yahoo Finance. Si el proveedor falla, el aviso del resultado lo indica.")}
+              {t("Con «Reales» se usan velas de Binance, Coinbase o Kraken para cripto y Yahoo Finance para forex. Si fallan, el aviso del resultado lo indica.")}
             </p>
           </div>
 
