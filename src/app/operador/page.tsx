@@ -227,14 +227,12 @@ async function AiStatus({
         </p>
       </section>
 
-      <details className="group">
-        <summary className="cursor-pointer list-none font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent">
+      <div>
+        <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
           {t("Cambiar proveedor de IA")}
-        </summary>
-        <div className="mt-2">
-          <AiSettingsPanel initial={settings} />
-        </div>
-      </details>
+        </p>
+        <AiSettingsPanel initial={settings} />
+      </div>
     </div>
   );
 }
