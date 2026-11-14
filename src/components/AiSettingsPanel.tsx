@@ -93,6 +93,62 @@ const PROVIDERS: readonly ProviderPreset[] = [
     keyUrl: "https://api.together.ai/settings/api-keys",
   },
   {
+    id: "perplexity",
+    label: "Perplexity",
+    protocol: "openai",
+    baseUrl: "https://api.perplexity.ai",
+    model: "sonar",
+    keyUrl: "https://www.perplexity.ai/settings/api",
+  },
+  {
+    id: "fireworks",
+    label: "Fireworks AI",
+    protocol: "openai",
+    baseUrl: "https://api.fireworks.ai/inference/v1",
+    model: "accounts/fireworks/models/llama-v3p3-70b-instruct",
+    keyUrl: "https://fireworks.ai/account/api-keys",
+  },
+  {
+    id: "cerebras",
+    label: "Cerebras",
+    protocol: "openai",
+    baseUrl: "https://api.cerebras.ai/v1",
+    model: "llama-3.3-70b",
+    keyUrl: "https://cloud.cerebras.ai/",
+  },
+  {
+    id: "github",
+    label: "GitHub Models",
+    protocol: "openai",
+    baseUrl: "https://models.inference.ai.azure.com",
+    model: "gpt-4o-mini",
+    keyUrl: "https://github.com/settings/tokens",
+  },
+  {
+    id: "huggingface",
+    label: "Hugging Face",
+    protocol: "openai",
+    baseUrl: "https://router.huggingface.co/v1",
+    model: "meta-llama/Llama-3.3-70B-Instruct",
+    keyUrl: "https://huggingface.co/settings/tokens",
+  },
+  {
+    id: "nvidia",
+    label: "NVIDIA NIM",
+    protocol: "openai",
+    baseUrl: "https://integrate.api.nvidia.com/v1",
+    model: "meta/llama-3.3-70b-instruct",
+    keyUrl: "https://build.nvidia.com/",
+  },
+  {
+    id: "moonshot",
+    label: "Moonshot (Kimi)",
+    protocol: "openai",
+    baseUrl: "https://api.moonshot.cn/v1",
+    model: "moonshot-v1-8k",
+    keyUrl: "https://platform.moonshot.cn/console/api-keys",
+  },
+  {
     id: "ollama",
     label: "Ollama (local)",
     protocol: "openai",
@@ -175,6 +231,15 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const hasUserConfig = Boolean(
     initial.userBaseUrl || initial.userHasKey || initial.userProtocol,
   );
+  const normalizedInitialBase = initial.baseUrl.replace(/\/+$/, "");
+  const activeProvider = initial.configured
+    ? PROVIDERS.find(
+        (item) =>
+          item.id !== "custom" &&
+          item.baseUrl === normalizedInitialBase &&
+          item.protocol === initialProtocol,
+      )
+    : undefined;
 
   const resetFeedback = () => {
     setError(null);
@@ -658,6 +723,59 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
             {quickMessage}
           </p>
         ) : null}
+      </div>
+
+      <div className="mt-4 rounded-xl border border-line/70 bg-surface-2/30 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            {t("Proveedores disponibles")}
+          </p>
+          {initial.configured ? (
+            <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-up">
+              {t("Activo")}:{" "}
+              {activeProvider?.label ?? t("Configuración personalizada")} ·{" "}
+              {initial.model}
+            </p>
+          ) : null}
+        </div>
+        <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+          {PROVIDERS.filter((item) => item.id !== "custom").map((item) => {
+            const active = activeProvider?.id === item.id;
+            const local =
+              item.baseUrl.startsWith("http://127.0.0.1") ||
+              item.baseUrl.startsWith("http://localhost");
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    chooseProvider(item.id);
+                    setManualOpen(true);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
+                    active
+                      ? "border-up/40 bg-up/5 text-up"
+                      : "border-line/60 bg-surface text-ink/80 hover:border-accent/40 hover:text-accent"
+                  }`}
+                >
+                  <span className="truncate">{item.label}</span>
+                  <span
+                    className={`shrink-0 font-mono text-[8px] uppercase tracking-[0.1em] ${
+                      active ? "text-up" : "text-muted/60"
+                    }`}
+                  >
+                    {active ? t("Activo") : local ? t("Local") : t("Disponible")}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+          {t(
+            "Pega la clave de cualquiera y pulsa Conectar. El proveedor activo se marca en verde.",
+          )}
+        </p>
       </div>
 
       <details

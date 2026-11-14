@@ -119,6 +119,13 @@ export const AI_SETTINGS_MESSAGES = {
       "The API key is invalid or has no permission for that model.",
     "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
       "The model does not exist at the provider. Check the model name.",
+    "Proveedores disponibles": "Available providers",
+    Activo: "Active",
+    Local: "Local",
+    Disponible: "Available",
+    "Configuración personalizada": "Custom configuration",
+    "Pega la clave de cualquiera y pulsa Conectar. El proveedor activo se marca en verde.":
+      "Paste the key for any of them and press Connect. The active provider is marked in green.",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -242,6 +249,13 @@ export const AI_SETTINGS_MESSAGES = {
       "A chave de API não é válida ou não tem permissões para esse modelo.",
     "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
       "O modelo não existe no fornecedor. Verifica o nome do modelo.",
+    "Proveedores disponibles": "Fornecedores disponíveis",
+    Activo: "Ativo",
+    Local: "Local",
+    Disponible: "Disponível",
+    "Configuración personalizada": "Configuração personalizada",
+    "Pega la clave de cualquiera y pulsa Conectar. El proveedor activo se marca en verde.":
+      "Cola a chave de qualquer um e prime Conectar. O fornecedor ativo está marcado a verde.",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -365,6 +379,13 @@ export const AI_SETTINGS_MESSAGES = {
       "La clé API n'est pas valide ou n'a pas les permissions pour ce modèle.",
     "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
       "Le modèle n'existe pas chez le fournisseur. Vérifiez le nom du modèle.",
+    "Proveedores disponibles": "Fournisseurs disponibles",
+    Activo: "Actif",
+    Local: "Local",
+    Disponible: "Disponible",
+    "Configuración personalizada": "Configuration personnalisée",
+    "Pega la clave de cualquiera y pulsa Conectar. El proveedor activo se marca en verde.":
+      "Collez la clé de l'un d'eux et cliquez sur Connecter. Le fournisseur actif est marqué en vert.",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -488,6 +509,13 @@ export const AI_SETTINGS_MESSAGES = {
       "Der API-Schlüssel ist ungültig oder hat keine Berechtigung für dieses Modell.",
     "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
       "Das Modell existiert beim Anbieter nicht. Prüfe den Modellnamen.",
+    "Proveedores disponibles": "Verfügbare Anbieter",
+    Activo: "Aktiv",
+    Local: "Lokal",
+    Disponible: "Verfügbar",
+    "Configuración personalizada": "Eigene Konfiguration",
+    "Pega la clave de cualquiera y pulsa Conectar. El proveedor activo se marca en verde.":
+      "Füge den Schlüssel eines Anbieters ein und drücke Verbinden. Der aktive Anbieter ist grün markiert.",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -611,5 +639,12 @@ export const AI_SETTINGS_MESSAGES = {
       "La chiave API non è valida o non ha i permessi per quel modello.",
     "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
       "Il modello non esiste presso il fornitore. Controlla il nome del modello.",
+    "Proveedores disponibles": "Fornitori disponibili",
+    Activo: "Attivo",
+    Local: "Locale",
+    Disponible: "Disponibile",
+    "Configuración personalizada": "Configurazione personalizzata",
+    "Pega la clave de cualquiera y pulsa Conectar. El proveedor activo se marca en verde.":
+      "Incolla la chiave di uno di questi e premi Connetti. Il fornitore attivo è evidenziato in verde.",
   },
 } as const;
