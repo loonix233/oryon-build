@@ -8,6 +8,14 @@ type PlanRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly PlanRow[] = [
   [
+    "Ver la demo",
+    "See the demo",
+    "Ver a demo",
+    "Voir la démo",
+    "Demo ansehen",
+    "Vedi la demo",
+  ],
+  [
     "Plaza activa",
     "Seat active",
     "Lugar ativo",

@@ -90,18 +90,18 @@ async function HomeContent() {
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
-                <a
-                  href="#demo"
-                  className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
-                >
-                  {t("Probar esto")}
-                </a>
                 <Link
                   href="/lab"
+                  className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+                >
+                  {t("Probar en el laboratorio")}
+                </Link>
+                <a
+                  href="#demo"
                   className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink/80 transition hover:border-ink/25 hover:text-ink"
                 >
-                  {t("Abrir el laboratorio")}
-                </Link>
+                  {t("Ver la demo")}
+                </a>
                 <Link
                   href="/empezar"
                   className="text-[12px] text-muted underline decoration-line underline-offset-4 transition hover:text-ink"
