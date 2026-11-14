@@ -1,10 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   candidateProvidersForKey,
+  fetchProviderModels,
   normalizeApiKey,
+  pickFallbackModel,
   pickModel,
   providerById,
 } from "@/lib/ai/auto";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("conexión rápida con solo la clave", () => {
   it("limpia comillas, Bearer y líneas de .env", () => {
@@ -84,5 +90,56 @@ describe("conexión rápida con solo la clave", () => {
       "llama-3.3-70b-versatile",
     );
     expect(pickModel(groq, ["otro-modelo"])).toBeNull();
+  });
+
+  it("elige un modelo de reserva si el preset ya no existe", () => {
+    expect(
+      pickFallbackModel([
+        "text-embedding-3-small",
+        "gpt-4o",
+        "gpt-4o-mini",
+      ]),
+    ).toBe("gpt-4o-mini");
+    expect(
+      pickFallbackModel(["claude-opus-4", "claude-3-5-haiku-latest"]),
+    ).toBe("claude-3-5-haiku-latest");
+    expect(pickFallbackModel(["text-embedding-3-small"])).toBeNull();
+  });
+
+  it("parsea las listas de modelos de OpenAI y Gemini", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ data: [{ id: "gpt-4o-mini" }] }), {
+          status: 200,
+        }),
+      ),
+    );
+    expect(
+      await fetchProviderModels(providerById("openai")!, "sk-prueba"),
+    ).toEqual({ ok: true, models: ["gpt-4o-mini"] });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ models: [{ name: "models/gemini-2.5-flash" }] }),
+          { status: 200 },
+        ),
+      ),
+    );
+    expect(
+      await fetchProviderModels(providerById("gemini")!, "AIza-prueba"),
+    ).toEqual({ ok: true, models: ["gemini-2.5-flash"] });
+  });
+
+  it("conserva el código HTTP cuando el proveedor rechaza la clave", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("unauthorized", { status: 401 })),
+    );
+    expect(
+      await fetchProviderModels(providerById("openai")!, "sk-prueba"),
+    ).toEqual({ ok: false, status: 401 });
   });
 });

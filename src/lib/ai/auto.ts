@@ -206,11 +206,15 @@ export function candidateProvidersForKey(apiKey: string): AutoProvider[] {
     .filter((item): item is AutoProvider => Boolean(item));
 }
 
-/** Lista de modelos del proveedor; null si la clave no sirve o no hay red. */
-export async function listProviderModels(
+/** Lista de modelos del proveedor y, si falla, el código HTTP. */
+export type ProviderModels =
+  | { ok: true; models: string[] }
+  | { ok: false; status?: number };
+
+export async function fetchProviderModels(
   provider: AutoProvider,
   apiKey: string,
-): Promise<string[] | null> {
+): Promise<ProviderModels> {
   try {
     const response = await fetch(
       modelsEndpoint(provider.protocol, provider.baseUrl),
@@ -219,13 +223,13 @@ export async function listProviderModels(
         signal: AbortSignal.timeout(6_000),
       },
     );
-    if (!response.ok) return null;
+    if (!response.ok) return { ok: false, status: response.status };
 
     const payload = (await response.json().catch(() => null)) as {
       data?: Array<{ id?: unknown }>;
       models?: Array<{ name?: unknown }>;
     } | null;
-    if (!payload) return null;
+    if (!payload) return { ok: false };
 
     const raw = Array.isArray(payload.data)
       ? payload.data.map((item) => item?.id)
@@ -233,13 +237,16 @@ export async function listProviderModels(
         ? payload.models.map((item) => item?.name)
         : [];
 
-    return raw
-      .map((item) =>
-        typeof item === "string" ? item.replace(/^models\//, "") : "",
-      )
-      .filter(Boolean);
+    return {
+      ok: true,
+      models: raw
+        .map((item) =>
+          typeof item === "string" ? item.replace(/^models\//, "") : "",
+        )
+        .filter(Boolean),
+    };
   } catch {
-    return null;
+    return { ok: false };
   }
 }
 
@@ -249,4 +256,28 @@ export function pickModel(
   available: string[],
 ): string | null {
   return provider.models.find((model) => available.includes(model)) ?? null;
+}
+
+const NON_CHAT =
+  /(embed|whisper|tts|audio|speech|transcri|image|dall|moderation|rerank|guard|safety|realtime|ocr)/i;
+const PREFERRED =
+  /(mini|flash|haiku|small|instant|8b|7b|70b|chat|instruct|sonar|turbo)/i;
+const EXPENSIVE = /(opus|pro|large|405b|236b|o1|o3|o4)/i;
+
+/**
+ * Si el modelo preset ya no existe, elige uno de chat razonable de la lista.
+ * Evita embeddings, audio e imágenes y prefiere modelos pequeños/rápidos.
+ */
+export function pickFallbackModel(available: string[]): string | null {
+  let best: { model: string; score: number } | null = null;
+
+  for (const model of available) {
+    if (NON_CHAT.test(model)) continue;
+    let score = 0;
+    if (PREFERRED.test(model)) score += 2;
+    if (EXPENSIVE.test(model)) score -= 2;
+    if (!best || score > best.score) best = { model, score };
+  }
+
+  return best?.model ?? null;
 }

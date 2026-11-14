@@ -1,10 +1,12 @@
 import {
   candidateProvidersForKey,
-  listProviderModels,
+  fetchProviderModels,
   normalizeApiKey,
+  pickFallbackModel,
   pickModel,
   providerById,
 } from "@/lib/ai/auto";
+import { testAiConnection } from "@/lib/ai/client";
 import { encryptSecret } from "@/lib/ai/secrets";
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
@@ -71,10 +73,34 @@ export async function POST(request: Request) {
   }
 
   for (const candidate of candidates) {
-    const available = await listProviderModels(candidate, apiKey);
-    if (!available) continue;
+    const listed = await fetchProviderModels(candidate, apiKey);
+    let model: string | null = null;
 
-    const model = pickModel(candidate, available);
+    if (listed.ok) {
+      model =
+        pickModel(candidate, listed.models) ??
+        pickFallbackModel(listed.models);
+    } else if (
+      listed.status &&
+      [403, 404, 405, 501].includes(listed.status)
+    ) {
+      // Algunos proveedores no publican /models pero sí aceptan chat. Se
+      // comprueba con una petición mínima antes de descartar la clave.
+      const preferred = candidate.models[0];
+      if (preferred) {
+        const check = await testAiConnection({
+          baseUrl: candidate.baseUrl,
+          model: preferred,
+          apiKey,
+          protocol: candidate.protocol,
+          local: false,
+          configured: true,
+          source: "user",
+        });
+        if (check.ok) model = preferred;
+      }
+    }
+
     if (!model) continue;
 
     await prisma.user.update({
