@@ -25,8 +25,6 @@ export interface SeoArticle {
 }
 
 const baseRelated = [
-  { label: "Demo sin registro", href: "/#demo" },
-  { label: "Biblioteca pública", href: "/biblioteca" },
   { label: "Metodología", href: "/confianza" },
 ];
 

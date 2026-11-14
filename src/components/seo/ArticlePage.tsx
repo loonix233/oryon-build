@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ArticleStrategyButton } from "@/components/seo/ArticleStrategyButton";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { buildArticleStrategy } from "@/lib/seo/article-strategy";
 import { KIND_LABEL, type SeoArticle } from "@/lib/seo/content";
 
 export async function ArticlePage({
@@ -12,6 +14,7 @@ export async function ArticlePage({
   path: string;
 }) {
   const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const strategy = buildArticleStrategy(article);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -141,22 +144,11 @@ export async function ArticlePage({
           </h2>
           <p className="mt-2 max-w-2xl text-[12.5px] leading-relaxed text-muted">
             {t(
-              "Ejecuta un backtest real sin registro, revisa la metodología y clona una estrategia pública para probarla en tu laboratorio.",
+              "Abre esta estrategia como borrador en el laboratorio, ajústala y ejecuta un backtest real con tus datos.",
             )}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/#demo"
-              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
-            >
-              {t("Probar la demo")}
-            </Link>
-            <Link
-              href="/biblioteca"
-              className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
-            >
-              {t("Explorar estrategias")}
-            </Link>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <ArticleStrategyButton strategy={strategy} />
             <Link
               href="/confianza"
               className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"

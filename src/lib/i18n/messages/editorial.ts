@@ -10,6 +10,8 @@ type EditorialLocale = "en" | "pt" | "fr" | "de" | "it";
 type EditorialRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly EditorialRow[] = [
+  ["Crear esta estrategia en el laboratorio", "Create this strategy in the lab", "Criar esta estratégia no laboratório", "Créer cette stratégie dans le laboratoire", "Diese Strategie im Labor erstellen", "Crea questa strategia nel laboratorio"],
+  ["Abre esta estrategia como borrador en el laboratorio, ajústala y ejecuta un backtest real con tus datos.", "Open this strategy as a draft in the lab, adjust it and run a real backtest with your data.", "Abre esta estratégia como rascunho no laboratório, ajusta-a e executa um backtest real com os teus dados.", "Ouvrez cette stratégie comme brouillon dans le laboratoire, ajustez-la et lancez un backtest réel avec vos données.", "Öffne diese Strategie als Entwurf im Labor, passe sie an und führe einen echten Backtest mit deinen Daten aus.", "Apri questa strategia come bozza nel laboratorio, modificala ed esegui un backtest reale con i tuoi dati."],
   ["aprender", "learn", "aprender", "apprendre", "lernen", "impara"],
   ["Aprender trading con datos", "Learn trading with data", "Aprender trading com dados", "Apprendre le trading avec des données", "Trading mit Daten lernen", "Imparare il trading con i dati"],
   ["Blog técnico", "Technical blog", "Blog técnico", "Blog technique", "Technischer Blog", "Blog tecnico"],
