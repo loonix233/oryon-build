@@ -160,6 +160,7 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const [quickProvider, setQuickProvider] = useState("");
   const [needsProvider, setNeedsProvider] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
   const [quickMessage, setQuickMessage] = useState<string | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
@@ -170,6 +171,9 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const [detail, setDetail] = useState<string | null>(null);
 
   const selected = PROVIDERS.find((item) => item.id === provider);
+  const hasUserConfig = Boolean(
+    initial.userBaseUrl || initial.userHasKey || initial.userProtocol,
+  );
 
   const resetFeedback = () => {
     setError(null);
@@ -295,6 +299,49 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
       setManualOpen(true);
     } finally {
       setConnecting(false);
+    }
+  };
+
+  const disconnect = async () => {
+    if (!window.confirm(t("¿Quitar la API conectada?"))) {
+      return;
+    }
+
+    setDisconnecting(true);
+    setQuickError(null);
+    setQuickMessage(null);
+
+    try {
+      const response = await fetch("/api/ai/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clear: true }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!response.ok || !data.ok) {
+        setQuickError(data.error ?? t("No se pudo quitar la API."));
+        return;
+      }
+
+      setQuickKey("");
+      setQuickProvider("");
+      setNeedsProvider(false);
+      setApiKey("");
+      setBaseUrl("");
+      setModel("");
+      setProtocol("openai");
+      setProvider("custom");
+      setManualOpen(false);
+      setQuickMessage(t("API quitada. Ya puedes conectar otra."));
+      router.refresh();
+    } catch {
+      setQuickError(t("No se pudo quitar la API."));
+    } finally {
+      setDisconnecting(false);
     }
   };
 
@@ -488,7 +535,7 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         </p>
       ) : null}
 
-      {initial.userBaseUrl || initial.userHasKey || initial.userProtocol ? (
+      {hasUserConfig ? (
         <p className="mt-3 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
           {t("Tienes una configuración personal guardada.")}
         </p>
@@ -517,11 +564,21 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
             <button
               type="button"
               onClick={connect}
-              disabled={connecting}
+              disabled={connecting || disconnecting}
               className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
             >
               {connecting ? t("Conectando…") : t("Conectar")}
             </button>
+            {hasUserConfig ? (
+              <button
+                type="button"
+                onClick={disconnect}
+                disabled={connecting || disconnecting}
+                className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
+              >
+                {disconnecting ? t("Quitando…") : t("Quitar API")}
+              </button>
+            ) : null}
           </div>
         </label>
         <p className="mt-2 text-[11px] leading-relaxed text-muted">
@@ -743,7 +800,7 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         >
           {testing ? t("Probando conexión…") : t("Probar conexión")}
         </button>
-        {initial.userBaseUrl || initial.userHasKey || initial.userProtocol ? (
+        {hasUserConfig ? (
           <button
             type="button"
             onClick={clear}

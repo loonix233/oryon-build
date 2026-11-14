@@ -105,6 +105,12 @@ export const AI_SETTINGS_MESSAGES = {
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "It must be an API key, not your account password.",
     "Si es de OpenAI, se crea en": "If it is from OpenAI, create it at",
+    "Quitar API": "Remove API key",
+    "Quitando…": "Removing…",
+    "¿Quitar la API conectada?": "Remove the connected API key?",
+    "API quitada. Ya puedes conectar otra.":
+      "API key removed. You can connect another one now.",
+    "No se pudo quitar la API.": "Could not remove the API key.",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -214,6 +220,12 @@ export const AI_SETTINGS_MESSAGES = {
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Deve ser uma chave API, não a palavra-passe da tua conta.",
     "Si es de OpenAI, se crea en": "Se for da OpenAI, cria-a em",
+    "Quitar API": "Remover API",
+    "Quitando…": "A remover…",
+    "¿Quitar la API conectada?": "Remover a API ligada?",
+    "API quitada. Ya puedes conectar otra.":
+      "API removida. Já podes ligar outra.",
+    "No se pudo quitar la API.": "Não foi possível remover a API.",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -323,6 +335,12 @@ export const AI_SETTINGS_MESSAGES = {
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Il s'agit de la clé API, pas du mot de passe de votre compte.",
     "Si es de OpenAI, se crea en": "S'il s'agit d'OpenAI, créez-la sur",
+    "Quitar API": "Retirer la clé API",
+    "Quitando…": "Suppression…",
+    "¿Quitar la API conectada?": "Retirer la clé API connectée ?",
+    "API quitada. Ya puedes conectar otra.":
+      "Clé API retirée. Vous pouvez en connecter une autre.",
+    "No se pudo quitar la API.": "Impossible de retirer la clé API.",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -432,6 +450,12 @@ export const AI_SETTINGS_MESSAGES = {
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Es muss ein API-Schlüssel sein, nicht dein Kontopasswort.",
     "Si es de OpenAI, se crea en": "Wenn er von OpenAI ist, erstelle ihn unter",
+    "Quitar API": "API-Schlüssel entfernen",
+    "Quitando…": "Entferne…",
+    "¿Quitar la API conectada?": "Verbundenen API-Schlüssel entfernen?",
+    "API quitada. Ya puedes conectar otra.":
+      "API-Schlüssel entfernt. Du kannst jetzt einen anderen verbinden.",
+    "No se pudo quitar la API.": "Der API-Schlüssel konnte nicht entfernt werden.",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -541,5 +565,11 @@ export const AI_SETTINGS_MESSAGES = {
     "Debe ser una clave API, no la contraseña de tu cuenta.":
       "Deve essere una chiave API, non la password del tuo account.",
     "Si es de OpenAI, se crea en": "Se è di OpenAI, crealo su",
+    "Quitar API": "Rimuovi chiave API",
+    "Quitando…": "Rimozione…",
+    "¿Quitar la API conectada?": "Rimuovere la chiave API collegata?",
+    "API quitada. Ya puedes conectar otra.":
+      "Chiave API rimossa. Ora puoi collegarne un'altra.",
+    "No se pudo quitar la API.": "Impossibile rimuovere la chiave API.",
   },
 } as const;
