@@ -108,6 +108,13 @@ describe("conexión rápida con solo la clave", () => {
         "gemini-3.8-flash-preview",
       ]),
     ).toBe("gemini-3.8-flash");
+    expect(
+      pickModel(gemini, [
+        "gemini-2.5-flash",
+        "gemini-3.5-flash",
+        "gemini-3.8-flash",
+      ]),
+    ).toBe("gemini-3.5-flash");
     expect(pickModel(gemini, ["gemini-2.5-flash", "gemini-flash-latest"])).toBe(
       "gemini-flash-latest",
     );

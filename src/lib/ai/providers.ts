@@ -21,7 +21,7 @@ export const DEFAULT_BASE_URLS: Record<AiProtocol, string> = {
 export const DEFAULT_MODELS: Record<AiProtocol, string> = {
   openai: "gpt-4o-mini",
   anthropic: "claude-sonnet-4-5",
-  gemini: "gemini-3.8-flash",
+  gemini: "gemini-3.5-flash",
 };
 
 export function normalizeProtocol(value: unknown): AiProtocol {

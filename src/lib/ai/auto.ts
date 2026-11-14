@@ -48,9 +48,10 @@ export const AUTO_PROVIDERS: readonly AutoProvider[] = [
     protocol: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     models: [
-      "gemini-3.8-flash",
-      "gemini-3.7-flash",
       "gemini-3.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.7-flash",
+      "gemini-3.8-flash",
       "gemini-2.5-flash",
       "gemini-2.0-flash",
     ],
@@ -273,6 +274,13 @@ export function pickModel(
   // Gemini retira modelos antiguos para cuentas nuevas aunque sigan en
   // /models. Se elige la versión flash más reciente disponible.
   if (provider.id === "gemini") {
+    // 3.5 es el modelo estable con generateContent; 3.8 puede tardar o dar
+    // 503 mientras Google migra a su nueva Interactions API.
+    const preferred = ["gemini-3.5-flash", "gemini-3.5-flash-lite"].find(
+      (model) => available.includes(model),
+    );
+    if (preferred) return preferred;
+
     const latest = available
       .map((model) => {
         const match = /^gemini-(\d+(?:\.\d+)?)-flash$/i.exec(model);

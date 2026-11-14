@@ -41,7 +41,7 @@ const PROVIDERS: readonly ProviderPreset[] = [
     label: "Google Gemini",
     protocol: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    model: "gemini-3.8-flash",
+    model: "gemini-3.5-flash",
     keyUrl: "https://aistudio.google.com/app/apikey",
   },
   {

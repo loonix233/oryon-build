@@ -73,7 +73,7 @@ describe("configuración de IA", () => {
     expect(gemini.baseUrl).toBe(
       "https://generativelanguage.googleapis.com/v1beta",
     );
-    expect(gemini.model).toBe("gemini-3.8-flash");
+    expect(gemini.model).toBe("gemini-3.5-flash");
   });
 
   it("deduce el protocolo por la URL cuando no se indica", () => {
@@ -89,10 +89,10 @@ describe("configuración de IA", () => {
 
   it("sustituye modelos retirados de Gemini", () => {
     expect(upgradeGeminiModel("gemini", "gemini-2.5-flash")).toBe(
-      "gemini-3.8-flash",
+      "gemini-3.5-flash",
     );
-    expect(upgradeGeminiModel("gemini", "gemini-3.8-flash")).toBe(
-      "gemini-3.8-flash",
+    expect(upgradeGeminiModel("gemini", "gemini-3.5-flash")).toBe(
+      "gemini-3.5-flash",
     );
     expect(upgradeGeminiModel("openai", "gemini-2.5-flash")).toBe(
       "gemini-2.5-flash",
