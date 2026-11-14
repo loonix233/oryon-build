@@ -152,6 +152,11 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const [baseUrl, setBaseUrl] = useState(initial.baseUrl);
   const [model, setModel] = useState(initial.model);
   const [apiKey, setApiKey] = useState("");
+  const [quickKey, setQuickKey] = useState("");
+  const [connecting, setConnecting] = useState(false);
+  const [quickError, setQuickError] = useState<string | null>(null);
+  const [quickMessage, setQuickMessage] = useState<string | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +193,84 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
     );
     setProvider(match?.id ?? "custom");
     resetFeedback();
+  };
+
+  const connect = async () => {
+    const key = quickKey.trim();
+    if (key.length < 10) {
+      setQuickError(t("Pega una clave válida."));
+      return;
+    }
+
+    setConnecting(true);
+    setQuickError(null);
+    setQuickMessage(null);
+
+    try {
+      const response = await fetch("/api/ai/settings/auto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: key }),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        code?: string;
+        provider?: string;
+        protocol?: string;
+        baseUrl?: string;
+        model?: string;
+        suggested?: {
+          protocol?: string;
+          baseUrl?: string;
+          model?: string;
+        };
+      };
+
+      if (!response.ok || !data.ok) {
+        if (data.suggested?.baseUrl) {
+          const suggestedProtocol =
+            (data.suggested.protocol as AiProtocol | undefined) ?? protocol;
+          setBaseUrl(data.suggested.baseUrl);
+          setProtocol(suggestedProtocol);
+          setProvider(providerFor(data.suggested.baseUrl, suggestedProtocol));
+          if (data.suggested.model) setModel(data.suggested.model);
+        }
+        setQuickError(
+          data.code === "unrecognized"
+            ? t(
+                "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.",
+              )
+            : t(
+                "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.",
+              ),
+        );
+        setManualOpen(true);
+        return;
+      }
+
+      const nextProtocol = (data.protocol as AiProtocol | undefined) ?? protocol;
+      setQuickKey("");
+      setApiKey("");
+      setBaseUrl(data.baseUrl ?? baseUrl);
+      setModel(data.model ?? model);
+      setProtocol(nextProtocol);
+      setProvider(providerFor(data.baseUrl ?? baseUrl, nextProtocol));
+      setQuickMessage(
+        t("Conectado a {provider} con el modelo {model}.")
+          .replace("{provider}", data.provider ?? "")
+          .replace("{model}", data.model ?? ""),
+      );
+      router.refresh();
+    } catch {
+      setQuickError(
+        t(
+          "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.",
+        ),
+      );
+      setManualOpen(true);
+    } finally {
+      setConnecting(false);
+    }
   };
 
   const test = async () => {
@@ -349,7 +432,7 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
           </h3>
           <p className="mt-1.5 max-w-2xl text-[12px] leading-[1.7] text-muted">
             {t(
-              "Conecta la API que ya tengas. Oryon habla el protocolo de OpenAI, Anthropic y Google Gemini: pon la URL, el modelo y la clave, sea cual sea tu proveedor.",
+              "Conecta tu IA con solo pegar la clave. Si usas un proveedor conocido, Oryon rellena la URL y el modelo; para servidores propios hay configuración manual.",
             )}
           </p>
         </div>
@@ -386,7 +469,60 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         </p>
       ) : null}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 rounded-xl border border-accent/25 bg-accent/[0.04] p-4">
+        <label className="flex flex-col gap-1">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-accent/80">
+            {t("Clave de API")}
+          </span>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="password"
+              className="field flex-1"
+              value={quickKey}
+              onChange={(event) => {
+                setQuickKey(event.target.value);
+                setQuickError(null);
+                setQuickMessage(null);
+              }}
+              placeholder="sk-... / AIza... / gsk_..."
+              autoComplete="new-password"
+            />
+            <button
+              type="button"
+              onClick={connect}
+              disabled={connecting}
+              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
+            >
+              {connecting ? t("Conectando…") : t("Conectar")}
+            </button>
+          </div>
+        </label>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">
+          {t(
+            "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.",
+          )}
+        </p>
+        {quickError ? (
+          <p className="mt-2 rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down">
+            {quickError}
+          </p>
+        ) : null}
+        {quickMessage ? (
+          <p className="mt-2 rounded-lg border border-up/30 bg-up/5 px-3 py-2 text-[11.5px] leading-relaxed text-up">
+            {quickMessage}
+          </p>
+        ) : null}
+      </div>
+
+      <details
+        className="mt-4"
+        open={manualOpen}
+        onToggle={(event) => setManualOpen(event.currentTarget.open)}
+      >
+        <summary className="cursor-pointer list-none font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent">
+          {t("Configuración manual")}
+        </summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
             {t("Proveedor conocido")}
@@ -554,7 +690,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
             {t("Borrar configuración")}
           </button>
         ) : null}
-      </div>
+        </div>
+      </details>
     </section>
   );
 }

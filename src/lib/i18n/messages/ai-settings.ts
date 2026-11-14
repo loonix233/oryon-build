@@ -83,6 +83,20 @@ export const AI_SETTINGS_MESSAGES = {
       "The provider returned error {status}. Check the URL, key and model.",
     "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
       "Could not reach the provider. Check the URL and your connection.",
+    "Conecta tu IA con solo pegar la clave. Si usas un proveedor conocido, Oryon rellena la URL y el modelo; para servidores propios hay configuración manual.":
+      "Connect your AI by just pasting the key. With a known provider, Oryon fills in the URL and model; for your own servers, use manual settings.",
+    "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.":
+      "Paste your key and press Connect. We detect the provider, URL and model for you. If you use your own server, open manual settings.",
+    Conectar: "Connect",
+    "Conectando…": "Connecting…",
+    "Pega una clave válida.": "Paste a valid key.",
+    "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.":
+      "I don't recognise that key's provider. Open manual settings.",
+    "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.":
+      "I couldn't verify the key. Check that it is correct or set it up manually.",
+    "Conectado a {provider} con el modelo {model}.":
+      "Connected to {provider} with model {model}.",
+    "Configuración manual": "Manual settings",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -170,6 +184,20 @@ export const AI_SETTINGS_MESSAGES = {
       "O fornecedor respondeu com erro {status}. Verifica o URL, a chave e o modelo.",
     "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
       "Não foi possível contactar o fornecedor. Verifica o URL e a tua ligação.",
+    "Conecta tu IA con solo pegar la clave. Si usas un proveedor conocido, Oryon rellena la URL y el modelo; para servidores propios hay configuración manual.":
+      "Liga a tua IA apenas colando a chave. Com um fornecedor conhecido, o Oryon preenche o URL e o modelo; para servidores próprios usa a configuração manual.",
+    "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.":
+      "Cola a tua chave e prime Conectar. Detetamos o fornecedor, o URL e o modelo por ti. Se usas um servidor próprio, abre a configuração manual.",
+    Conectar: "Conectar",
+    "Conectando…": "A conectar…",
+    "Pega una clave válida.": "Cola uma chave válida.",
+    "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.":
+      "Não reconheço o fornecedor dessa chave. Abre a configuração manual.",
+    "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.":
+      "Não consegui verificar a chave. Verifica se está correta ou configura-a manualmente.",
+    "Conectado a {provider} con el modelo {model}.":
+      "Conectado a {provider} com o modelo {model}.",
+    "Configuración manual": "Configuração manual",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -257,6 +285,20 @@ export const AI_SETTINGS_MESSAGES = {
       "Le fournisseur a renvoyé l'erreur {status}. Vérifiez l'URL, la clé et le modèle.",
     "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
       "Impossible de joindre le fournisseur. Vérifiez l'URL et votre connexion.",
+    "Conecta tu IA con solo pegar la clave. Si usas un proveedor conocido, Oryon rellena la URL y el modelo; para servidores propios hay configuración manual.":
+      "Connectez votre IA en collant simplement la clé. Avec un fournisseur connu, Oryon remplit l'URL et le modèle ; pour vos propres serveurs, utilisez la configuration manuelle.",
+    "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.":
+      "Collez votre clé et cliquez sur Connecter. Nous détectons le fournisseur, l'URL et le modèle pour vous. Si vous utilisez votre propre serveur, ouvrez la configuration manuelle.",
+    Conectar: "Connecter",
+    "Conectando…": "Connexion…",
+    "Pega una clave válida.": "Collez une clé valide.",
+    "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.":
+      "Je ne reconnais pas le fournisseur de cette clé. Ouvrez la configuration manuelle.",
+    "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.":
+      "Je n'ai pas pu vérifier la clé. Vérifiez qu'elle est correcte ou configurez-la manuellement.",
+    "Conectado a {provider} con el modelo {model}.":
+      "Connecté à {provider} avec le modèle {model}.",
+    "Configuración manual": "Configuration manuelle",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -344,6 +386,20 @@ export const AI_SETTINGS_MESSAGES = {
       "Der Anbieter meldete Fehler {status}. Prüfe URL, Schlüssel und Modell.",
     "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
       "Der Anbieter war nicht erreichbar. Prüfe die URL und deine Verbindung.",
+    "Conecta tu IA con solo pegar la clave. Si usas un proveedor conocido, Oryon rellena la URL y el modelo; para servidores propios hay configuración manual.":
+      "Verbinde deine KI, indem du nur den Schlüssel einfügst. Bei einem bekannten Anbieter füllt Oryon URL und Modell aus; für eigene Server gibt es die manuelle Konfiguration.",
+    "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.":
+      "Füge deinen Schlüssel ein und drücke Verbinden. Wir erkennen Anbieter, URL und Modell für dich. Wenn du einen eigenen Server nutzt, öffne die manuelle Konfiguration.",
+    Conectar: "Verbinden",
+    "Conectando…": "Verbinde…",
+    "Pega una clave válida.": "Füge einen gültigen Schlüssel ein.",
+    "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.":
+      "Den Anbieter dieses Schlüssels erkenne ich nicht. Öffne die manuelle Konfiguration.",
+    "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.":
+      "Ich konnte den Schlüssel nicht prüfen. Prüfe, ob er korrekt ist, oder konfiguriere ihn manuell.",
+    "Conectado a {provider} con el modelo {model}.":
+      "Verbunden mit {provider} und Modell {model}.",
+    "Configuración manual": "Manuelle Konfiguration",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -431,5 +487,19 @@ export const AI_SETTINGS_MESSAGES = {
       "Il fornitore ha risposto con errore {status}. Controlla URL, chiave e modello.",
     "No se pudo contactar con el proveedor. Revisa la URL y tu conexión.":
       "Impossibile contattare il fornitore. Controlla l'URL e la tua connessione.",
+    "Conecta tu IA con solo pegar la clave. Si usas un proveedor conocido, Oryon rellena la URL y el modelo; para servidores propios hay configuración manual.":
+      "Collega la tua IA incollando solo la chiave. Con un fornitore noto, Oryon compila URL e modello; per i tuoi server usa la configurazione manuale.",
+    "Pega tu clave y pulsa Conectar. Detectamos el proveedor, la URL y el modelo por ti. Si usas un servidor propio, abre la configuración manual.":
+      "Incolla la chiave e premi Connetti. Rileviamo fornitore, URL e modello per te. Se usi un server tuo, apri la configurazione manuale.",
+    Conectar: "Connetti",
+    "Conectando…": "Connessione…",
+    "Pega una clave válida.": "Incolla una chiave valida.",
+    "No reconozco el proveedor de esa clave. Ábrela en la configuración manual.":
+      "Non riconosco il fornitore di questa chiave. Apri la configurazione manuale.",
+    "No he podido verificar la clave. Revisa que sea correcta o configúrala a mano.":
+      "Non sono riuscito a verificare la chiave. Controlla che sia corretta o configurala manualmente.",
+    "Conectado a {provider} con el modelo {model}.":
+      "Connesso a {provider} con il modello {model}.",
+    "Configuración manual": "Configurazione manuale",
   },
 } as const;
