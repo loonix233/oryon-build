@@ -102,6 +102,7 @@ export async function POST(request: Request) {
     code: result.code,
     status: result.status,
     detail: result.detail,
+    message: result.message,
     latencyMs: result.latencyMs,
     protocol,
     model,

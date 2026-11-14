@@ -62,7 +62,8 @@ export interface AiConnectionTest {
   latencyMs?: number;
   status?: number;
   detail?: string;
-  code?: "missing_key" | "http_error" | "network_error" | "empty_response";
+  message?: string;
+  code?: string;
 }
 
 /**
@@ -99,8 +100,19 @@ export async function testAiConnection(
     const latencyMs = Date.now() - started;
 
     if (!response.ok) {
-      const detail = (await response.text().catch(() => "")).slice(0, 400);
-      return { ok: false, status: response.status, detail, latencyMs };
+      const failure = await readProviderFailure(
+        response,
+        config.model,
+        configChatEndpoint(config),
+      );
+      return {
+        ok: false,
+        status: response.status,
+        code: failure.code,
+        message: failure.message,
+        detail: failure.detail,
+        latencyMs,
+      };
     }
 
     const payload = await response.json().catch(() => null);
@@ -146,6 +158,166 @@ function extractJson(text: string): unknown {
   return JSON.parse(cleaned.slice(start, end + 1));
 }
 
+interface ProviderFailure {
+  message: string;
+  code: string;
+  retryAfterMs?: number;
+  detail?: string;
+}
+
+/**
+ * Traduce el error del proveedor a algo accionable. Un 429 no siempre es lo
+ * mismo: puede ser un límite temporal (se reintenta) o falta de saldo/cuota
+ * (reintentar no sirve y hay que avisar al usuario).
+ */
+async function readProviderFailure(
+  response: Response,
+  model: string,
+  url: string,
+): Promise<ProviderFailure> {
+  const raw = await response.text().catch(() => "");
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+
+  const body =
+    parsed && typeof parsed === "object"
+      ? (parsed as Record<string, unknown>)
+      : null;
+  const error =
+    body && typeof body.error === "object" && body.error
+      ? (body.error as Record<string, unknown>)
+      : body;
+  const codeCandidate = [error?.code, error?.type, error?.status].find(
+    (value) => typeof value === "string" && value.length > 0,
+  );
+  const code = typeof codeCandidate === "string" ? codeCandidate : "";
+  const providerMessage =
+    typeof error?.message === "string" ? error.message : "";
+  const haystack = `${code} ${providerMessage}`.toLowerCase();
+  const quota =
+    /(insufficient_quota|credit_balance_exhausted|billing_hard_limit|no credits|exceeded your current quota|resource has been exhausted|per day|daily limit)/i.test(
+      haystack,
+    );
+  const retryHeader = Number(response.headers.get("retry-after"));
+  const retryAfterMs =
+    Number.isFinite(retryHeader) && retryHeader > 0
+      ? retryHeader * 1000
+      : undefined;
+
+  console.error(`[ai] proveedor ${response.status}: ${raw.slice(0, 300)}`);
+
+  if (response.status === 429 && quota) {
+    let host = "";
+    try {
+      host = new URL(url).host;
+    } catch {
+      host = "";
+    }
+    const provider = host.includes("openai.com")
+      ? "OpenAI"
+      : host.includes("googleapis.com")
+        ? "Google Gemini"
+        : host.includes("anthropic.com")
+          ? "Anthropic"
+          : host.includes("groq.com")
+            ? "Groq"
+            : host.includes("deepseek.com")
+              ? "DeepSeek"
+              : host.includes("openrouter.ai")
+                ? "OpenRouter"
+                : "";
+    return {
+      message: provider === "OpenAI"
+        ? "Tu cuenta de OpenAI no tiene saldo. Añade créditos en platform.openai.com/settings/organization/billing o conecta otra clave."
+        : provider
+          ? `Tu cuenta de ${provider} ha agotado la cuota o el saldo. Revisa tu plan en el panel del proveedor o conecta otra clave.`
+          : "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos en el panel del proveedor o conecta otra clave.",
+      code: "insufficient_quota",
+      detail: providerMessage || raw.slice(0, 300),
+    };
+  }
+
+  if (response.status === 429) {
+    const seconds = retryAfterMs ? Math.max(1, Math.ceil(retryAfterMs / 1000)) : 0;
+    return {
+      message: seconds
+        ? `El proveedor ha limitado las peticiones (HTTP 429). Espera ${seconds} s y vuelve a intentarlo.`
+        : "El proveedor ha limitado las peticiones (HTTP 429). Espera unos segundos y vuelve a intentarlo.",
+      code: "rate_limited",
+      retryAfterMs,
+      detail: providerMessage || raw.slice(0, 300),
+    };
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return {
+      message:
+        "La clave de API no es válida o no tiene permisos para ese modelo. Revísala o conecta otra clave.",
+      code: "unauthorized",
+      detail: providerMessage || raw.slice(0, 300),
+    };
+  }
+
+  if (response.status === 404) {
+    return {
+      message: `El modelo "${model}" no existe en el proveedor. Revisa el nombre del modelo.`,
+      code: "model_not_found",
+      detail: providerMessage || raw.slice(0, 300),
+    };
+  }
+
+  if (response.status === 400) {
+    return {
+      message:
+        "El proveedor rechazó la petición. Revisa el nombre del modelo y el tipo de API.",
+      code: "bad_request",
+      detail: providerMessage || raw.slice(0, 300),
+    };
+  }
+
+  return {
+    message: `El proveedor de IA respondió con error ${response.status}. Inténtalo de nuevo en unos minutos.`,
+    code: "provider_error",
+    detail: providerMessage || raw.slice(0, 300),
+  };
+}
+
+/**
+ * Envía la petición y reintenta una vez solo si es un límite temporal. Los
+ * errores de saldo/cuota no se reintentan: no se arreglan esperando.
+ */
+async function postAiRequest(
+  url: string,
+  init: RequestInit,
+  model: string,
+): Promise<{ response: Response } | { failure: ProviderFailure }> {
+  let failure: ProviderFailure | null = null;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch(url, init);
+    if (response.ok) return { response };
+
+    failure = await readProviderFailure(response, model, url);
+    if (failure.code !== "rate_limited" || attempt === 1) {
+      return { failure };
+    }
+
+    const wait = Math.min(failure.retryAfterMs ?? 1_200, 3_000);
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+
+  return {
+    failure: failure ?? {
+      message: "El proveedor de IA no respondió correctamente.",
+      code: "provider_error",
+    },
+  };
+}
+
 /** Pide al modelo una respuesta JSON y normaliza todos los fallos. */
 export async function requestAiJson(
   system: string,
@@ -173,33 +345,38 @@ export async function requestAiJson(
   }, TIMEOUT_MS);
 
   try {
-    const response = await fetch(configChatEndpoint(resolved), {
-      method: "POST",
-      headers: chatHeaders(resolved.protocol, resolved.apiKey),
-      body: JSON.stringify(
-        buildChatBody({
-          protocol: resolved.protocol,
-          model: resolved.model,
-          system,
-          user,
-          temperature,
-        }),
-      ),
-      signal: controller.signal,
-    });
+    const result = await postAiRequest(
+      configChatEndpoint(resolved),
+      {
+        method: "POST",
+        headers: chatHeaders(resolved.protocol, resolved.apiKey),
+        body: JSON.stringify(
+          buildChatBody({
+            protocol: resolved.protocol,
+            model: resolved.model,
+            system,
+            user,
+            temperature,
+          }),
+        ),
+        signal: controller.signal,
+      },
+      resolved.model,
+    );
 
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.error(
-        `[ai] proveedor ${response.status}: ${detail.slice(0, 300)}`,
-      );
+    if ("failure" in result) {
+      const isLimit =
+        result.failure.code === "rate_limited" ||
+        result.failure.code === "insufficient_quota";
       return {
         ok: false,
-        status: 502,
-        error: `El proveedor de IA respondió con error ${response.status}. Revisa la configuración del modelo.`,
+        status: isLimit ? 429 : 502,
+        error: result.failure.message,
+        code: result.failure.code,
       };
     }
 
+    const response = result.response;
     const payload = await response.json().catch(() => null);
     const content = extractResponseText(resolved.protocol, payload);
 
@@ -276,33 +453,41 @@ export async function requestAiVisionJson(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const response = await fetch(configChatEndpoint(resolved), {
-      method: "POST",
-      headers: chatHeaders(resolved.protocol, resolved.apiKey),
-      body: JSON.stringify(
-        buildChatBody({
-          protocol: resolved.protocol,
-          model: resolved.model,
-          system,
-          user,
-          temperature,
-          imageDataUrl,
-        }),
-      ),
-      signal: controller.signal,
-    });
+    const result = await postAiRequest(
+      configChatEndpoint(resolved),
+      {
+        method: "POST",
+        headers: chatHeaders(resolved.protocol, resolved.apiKey),
+        body: JSON.stringify(
+          buildChatBody({
+            protocol: resolved.protocol,
+            model: resolved.model,
+            system,
+            user,
+            temperature,
+            imageDataUrl,
+          }),
+        ),
+        signal: controller.signal,
+      },
+      resolved.model,
+    );
 
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.error(`[ai] visión ${response.status}: ${detail.slice(0, 300)}`);
+    if ("failure" in result) {
+      const isLimit =
+        result.failure.code === "rate_limited" ||
+        result.failure.code === "insufficient_quota";
       return {
         ok: false,
-        status: 502,
-        error:
-          "El modelo no pudo leer la imagen. Comprueba que el modelo configurado acepta visión.",
+        status: isLimit ? 429 : 502,
+        error: isLimit
+          ? result.failure.message
+          : "El modelo no pudo leer la imagen. Comprueba que el modelo configurado acepta visión.",
+        code: result.failure.code,
       };
     }
 
+    const response = result.response;
     const payload = await response.json().catch(() => null);
     const content = extractResponseText(resolved.protocol, payload);
 

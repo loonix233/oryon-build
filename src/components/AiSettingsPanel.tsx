@@ -141,6 +141,7 @@ interface TestResponse {
   code?: string;
   status?: number;
   detail?: string;
+  message?: string;
   latencyMs?: number;
   model?: string;
 }
@@ -371,7 +372,29 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         return;
       }
 
-      if (data.code === "missing_key") {
+      if (data.code === "insufficient_quota") {
+        setError(
+          t(
+            "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos o conecta otra clave.",
+          ),
+        );
+      } else if (data.code === "rate_limited") {
+        setError(
+          t(
+            "El proveedor ha limitado las peticiones. Espera unos segundos y vuelve a intentarlo.",
+          ),
+        );
+      } else if (data.code === "unauthorized") {
+        setError(
+          t(
+            "La clave de API no es válida o no tiene permisos para ese modelo.",
+          ),
+        );
+      } else if (data.code === "model_not_found") {
+        setError(
+          t("El modelo no existe en el proveedor. Revisa el nombre del modelo."),
+        );
+      } else if (data.code === "missing_key") {
         setError(
           t(
             "Falta la clave de API. Los proveedores externos necesitan una clave; los locales no.",

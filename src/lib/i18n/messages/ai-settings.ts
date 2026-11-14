@@ -111,6 +111,14 @@ export const AI_SETTINGS_MESSAGES = {
     "API quitada. Ya puedes conectar otra.":
       "API key removed. You can connect another one now.",
     "No se pudo quitar la API.": "Could not remove the API key.",
+    "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos o conecta otra clave.":
+      "The provider has run out of quota or credit. Add credit or connect another key.",
+    "El proveedor ha limitado las peticiones. Espera unos segundos y vuelve a intentarlo.":
+      "The provider has rate-limited requests. Wait a few seconds and try again.",
+    "La clave de API no es válida o no tiene permisos para ese modelo.":
+      "The API key is invalid or has no permission for that model.",
+    "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
+      "The model does not exist at the provider. Check the model name.",
   },
   pt: {
     "Configuración de IA": "Configuração de IA",
@@ -226,6 +234,14 @@ export const AI_SETTINGS_MESSAGES = {
     "API quitada. Ya puedes conectar otra.":
       "API removida. Já podes ligar outra.",
     "No se pudo quitar la API.": "Não foi possível remover a API.",
+    "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos o conecta otra clave.":
+      "O fornecedor esgotou a quota ou o saldo da tua conta. Adiciona créditos ou liga outra chave.",
+    "El proveedor ha limitado las peticiones. Espera unos segundos y vuelve a intentarlo.":
+      "O fornecedor limitou os pedidos. Espera alguns segundos e tenta novamente.",
+    "La clave de API no es válida o no tiene permisos para ese modelo.":
+      "A chave de API não é válida ou não tem permissões para esse modelo.",
+    "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
+      "O modelo não existe no fornecedor. Verifica o nome do modelo.",
   },
   fr: {
     "Configuración de IA": "Configuration de l'IA",
@@ -341,6 +357,14 @@ export const AI_SETTINGS_MESSAGES = {
     "API quitada. Ya puedes conectar otra.":
       "Clé API retirée. Vous pouvez en connecter une autre.",
     "No se pudo quitar la API.": "Impossible de retirer la clé API.",
+    "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos o conecta otra clave.":
+      "Le fournisseur a épuisé son quota ou votre crédit. Ajoutez du crédit ou connectez une autre clé.",
+    "El proveedor ha limitado las peticiones. Espera unos segundos y vuelve a intentarlo.":
+      "Le fournisseur a limité les requêtes. Attendez quelques secondes et réessayez.",
+    "La clave de API no es válida o no tiene permisos para ese modelo.":
+      "La clé API n'est pas valide ou n'a pas les permissions pour ce modèle.",
+    "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
+      "Le modèle n'existe pas chez le fournisseur. Vérifiez le nom du modèle.",
   },
   de: {
     "Configuración de IA": "KI-Einstellungen",
@@ -456,6 +480,14 @@ export const AI_SETTINGS_MESSAGES = {
     "API quitada. Ya puedes conectar otra.":
       "API-Schlüssel entfernt. Du kannst jetzt einen anderen verbinden.",
     "No se pudo quitar la API.": "Der API-Schlüssel konnte nicht entfernt werden.",
+    "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos o conecta otra clave.":
+      "Der Anbieter hat das Kontingent oder Guthaben aufgebraucht. Füge Guthaben hinzu oder verbinde einen anderen Schlüssel.",
+    "El proveedor ha limitado las peticiones. Espera unos segundos y vuelve a intentarlo.":
+      "Der Anbieter hat die Anfragen begrenzt. Warte einige Sekunden und versuche es erneut.",
+    "La clave de API no es válida o no tiene permisos para ese modelo.":
+      "Der API-Schlüssel ist ungültig oder hat keine Berechtigung für dieses Modell.",
+    "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
+      "Das Modell existiert beim Anbieter nicht. Prüfe den Modellnamen.",
   },
   it: {
     "Configuración de IA": "Configurazione IA",
@@ -571,5 +603,13 @@ export const AI_SETTINGS_MESSAGES = {
     "API quitada. Ya puedes conectar otra.":
       "Chiave API rimossa. Ora puoi collegarne un'altra.",
     "No se pudo quitar la API.": "Impossibile rimuovere la chiave API.",
+    "El proveedor ha agotado la cuota o el saldo de tu cuenta. Añade créditos o conecta otra clave.":
+      "Il fornitore ha esaurito la quota o il credito. Aggiungi credito o collega un'altra chiave.",
+    "El proveedor ha limitado las peticiones. Espera unos segundos y vuelve a intentarlo.":
+      "Il fornitore ha limitato le richieste. Attendi qualche secondo e riprova.",
+    "La clave de API no es válida o no tiene permisos para ese modelo.":
+      "La chiave API non è valida o non ha i permessi per quel modello.",
+    "El modelo no existe en el proveedor. Revisa el nombre del modelo.":
+      "Il modello non esiste presso il fornitore. Controlla il nome del modello.",
   },
 } as const;
