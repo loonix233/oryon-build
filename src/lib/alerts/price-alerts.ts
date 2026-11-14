@@ -132,7 +132,7 @@ function formatPrice(value: number): string {
 }
 
 function appUrl(): string {
-  return (process.env.ORYON_APP_URL ?? "https://oryon-six.vercel.app").replace(
+  return (process.env.ORYON_APP_URL ?? "https://oryonai.es").replace(
     /\/$/,
     "",
   );

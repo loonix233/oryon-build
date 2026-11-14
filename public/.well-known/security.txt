@@ -1,5 +1,5 @@
 Contact: mailto:oryon.help@outlook.com
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: es, en
-Canonical: https://oryon-six.vercel.app/seguridad
-Policy: https://oryon-six.vercel.app/seguridad
+Canonical: https://oryonai.es/seguridad
+Policy: https://oryonai.es/seguridad

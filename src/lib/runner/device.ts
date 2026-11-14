@@ -9,7 +9,7 @@ import path from "node:path";
  * el repositorio. Se crean al emparejar el PC desde la web y a partir de ahí el
  * servidor local las usa para preguntar qué debe ejecutar.
  */
-export const DEFAULT_RUNNER_URL = "https://oryon-six.vercel.app";
+export const DEFAULT_RUNNER_URL = "https://oryonai.es";
 
 export interface RunnerCredentials {
   url: string;

@@ -17,7 +17,7 @@ if (!key) {
 const APP_URL = (
   process.env.ORYON_APP_URL?.trim() ||
   process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-  "https://oryon-six.vercel.app"
+  "https://oryonai.es"
 ).replace(/\/+$/, "");
 
 const API = "https://api.stripe.com/v1";

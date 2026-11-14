@@ -466,7 +466,7 @@ function runnerSettings() {
   const url = (
     process.env.ORYON_RUNNER_URL ||
     config.runnerUrl ||
-    "https://oryon-six.vercel.app"
+    "https://oryonai.es"
   ).replace(/\/+$/, "");
 
   // El token llega del emparejamiento con la web (runner.json). No se genera
@@ -977,12 +977,12 @@ async function createWindow(url) {
 /**
  * Actualizaciones con electron-updater, servidas desde nuestra propia web.
  *
- * `latest.yml` y el instalador viven en https://oryon-six.vercel.app/downloads
+ * `latest.yml` y el instalador viven en https://oryonai.es/downloads
  * (el .exe en Vercel Blob). La app avisa a la interfaz del estado para que
  * /cuenta muestre la versión instalada, si hay una nueva y el progreso.
  */
 const UPDATE_BASE = (
-  process.env.ORYON_DESKTOP_UPDATE_BASE || "https://oryon-six.vercel.app/downloads"
+  process.env.ORYON_DESKTOP_UPDATE_BASE || "https://oryonai.es/downloads"
 ).replace(/\/$/, "");
 
 const updateStatus = {

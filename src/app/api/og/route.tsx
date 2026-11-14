@@ -146,7 +146,7 @@ export async function GET(request: Request) {
               color: "#1c4a3a",
             }}
           >
-            oryon-six.vercel.app
+            oryonai.es
           </span>
         </div>
       </div>
