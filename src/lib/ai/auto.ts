@@ -47,7 +47,13 @@ export const AUTO_PROVIDERS: readonly AutoProvider[] = [
     label: "Google Gemini",
     protocol: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    models: ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"],
+    models: [
+      "gemini-3.8-flash",
+      "gemini-3.7-flash",
+      "gemini-3.5-flash",
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
+    ],
   },
   {
     id: "openrouter",
@@ -264,6 +270,25 @@ export function pickModel(
   provider: AutoProvider,
   available: string[],
 ): string | null {
+  // Gemini retira modelos antiguos para cuentas nuevas aunque sigan en
+  // /models. Se elige la versión flash más reciente disponible.
+  if (provider.id === "gemini") {
+    const latest = available
+      .map((model) => {
+        const match = /^gemini-(\d+(?:\.\d+)?)-flash$/i.exec(model);
+        return match ? { model, version: Number(match[1]) } : null;
+      })
+      .filter((item): item is { model: string; version: number } =>
+        Boolean(item),
+      )
+      .sort((a, b) => b.version - a.version)[0];
+    if (latest && latest.version >= 3) return latest.model;
+    if (available.includes("gemini-flash-latest")) {
+      return "gemini-flash-latest";
+    }
+    if (latest) return latest.model;
+  }
+
   return provider.models.find((model) => available.includes(model)) ?? null;
 }
 

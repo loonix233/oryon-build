@@ -20,7 +20,13 @@ const TIMEOUT_MS = 45_000;
 
 export type AiJsonResult =
   | { ok: true; data: unknown; model: string }
-  | { ok: false; status: number; error: string; code?: string };
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      code?: string;
+      suggestedModel?: string;
+    };
 
 export function isAiConfigured(config?: AiConfig): boolean {
   return (config ?? envAiConfig()).configured;
@@ -64,6 +70,8 @@ export interface AiConnectionTest {
   detail?: string;
   message?: string;
   code?: string;
+  model?: string;
+  suggestedModel?: string;
 }
 
 /**
@@ -72,6 +80,7 @@ export interface AiConnectionTest {
  */
 export async function testAiConnection(
   config: AiConfig,
+  allowSuggestedRetry = true,
 ): Promise<AiConnectionTest> {
   if (!config.apiKey && !config.local) {
     return { ok: false, code: "missing_key" };
@@ -105,12 +114,26 @@ export async function testAiConnection(
         config.model,
         configChatEndpoint(config),
       );
+      if (
+        allowSuggestedRetry &&
+        failure.suggestedModel &&
+        failure.suggestedModel !== config.model
+      ) {
+        const retry = await testAiConnection(
+          { ...config, model: failure.suggestedModel },
+          false,
+        );
+        if (retry.ok) {
+          return { ...retry, model: failure.suggestedModel };
+        }
+      }
       return {
         ok: false,
         status: response.status,
         code: failure.code,
         message: failure.message,
         detail: failure.detail,
+        suggestedModel: failure.suggestedModel,
         latencyMs,
       };
     }
@@ -120,7 +143,7 @@ export async function testAiConnection(
       return { ok: false, code: "empty_response", latencyMs };
     }
 
-    return { ok: true, latencyMs };
+    return { ok: true, latencyMs, model: config.model };
   } catch {
     return {
       ok: false,
@@ -163,6 +186,7 @@ interface ProviderFailure {
   code: string;
   retryAfterMs?: number;
   detail?: string;
+  suggestedModel?: string;
 }
 
 /**
@@ -263,10 +287,14 @@ async function readProviderFailure(
   }
 
   if (response.status === 404) {
+    const suggested = /(?:use|try)\s+(?:models\/)?([A-Za-z0-9._-]+)/i
+      .exec(providerMessage)?.[1]
+      ?.replace(/[.,;:]+$/, "");
     return {
       message: `El modelo "${model}" no existe en el proveedor. Revisa el nombre del modelo.`,
       code: "model_not_found",
       detail: providerMessage || raw.slice(0, 300),
+      suggestedModel: suggested,
     };
   }
 
@@ -319,7 +347,7 @@ async function postAiRequest(
 }
 
 /** Pide al modelo una respuesta JSON y normaliza todos los fallos. */
-export async function requestAiJson(
+async function requestAiJsonOnce(
   system: string,
   user: string,
   temperature = 0.2,
@@ -373,6 +401,7 @@ export async function requestAiJson(
         status: isLimit ? 429 : 502,
         error: result.failure.message,
         code: result.failure.code,
+        suggestedModel: result.failure.suggestedModel,
       };
     }
 
@@ -422,6 +451,37 @@ export async function requestAiJson(
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Si el proveedor retira un modelo y sugiere otro, se reintenta una vez con el
+ * modelo recomendado. Así Gemini puede pasar de 2.5 a 3.8 sin tocar la config.
+ */
+export async function requestAiJson(
+  system: string,
+  user: string,
+  temperature = 0.2,
+  config?: AiConfig,
+): Promise<AiJsonResult> {
+  const resolved = config ?? envAiConfig();
+  const result = await requestAiJsonOnce(system, user, temperature, resolved);
+
+  if (
+    !result.ok &&
+    result.code === "model_not_found" &&
+    result.suggestedModel &&
+    result.suggestedModel !== resolved.model
+  ) {
+    console.info(
+      `[ai] modelo ${resolved.model} retirado; reintentando con ${result.suggestedModel}`,
+    );
+    return requestAiJsonOnce(system, user, temperature, {
+      ...resolved,
+      model: result.suggestedModel,
+    });
+  }
+
+  return result;
 }
 
 /**

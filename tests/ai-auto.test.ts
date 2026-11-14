@@ -98,6 +98,21 @@ describe("conexión rápida con solo la clave", () => {
     expect(pickModel(groq, ["otro-modelo"])).toBeNull();
   });
 
+  it("elige la versión flash más reciente de Gemini", () => {
+    const gemini = providerById("gemini")!;
+    expect(
+      pickModel(gemini, [
+        "gemini-2.5-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-3.8-flash-preview",
+      ]),
+    ).toBe("gemini-3.8-flash");
+    expect(pickModel(gemini, ["gemini-2.5-flash", "gemini-flash-latest"])).toBe(
+      "gemini-flash-latest",
+    );
+  });
+
   it("elige un modelo de reserva si el preset ya no existe", () => {
     expect(
       pickFallbackModel([

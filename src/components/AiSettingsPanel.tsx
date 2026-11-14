@@ -41,7 +41,7 @@ const PROVIDERS: readonly ProviderPreset[] = [
     label: "Google Gemini",
     protocol: "gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
     keyUrl: "https://aistudio.google.com/app/apikey",
   },
   {
@@ -364,6 +364,9 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
       const data = (await response.json()) as TestResponse;
 
       if (response.ok && data.ok) {
+        if (data.model && data.model !== model) {
+          setModel(data.model);
+        }
         setMessage(
           t("Conexión correcta: el modelo {model} respondió en {ms} ms.")
             .replace("{model}", data.model ?? model)

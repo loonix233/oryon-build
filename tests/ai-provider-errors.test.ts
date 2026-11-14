@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { testAiConnection } from "@/lib/ai/client";
+import { requestAiJson, testAiConnection } from "@/lib/ai/client";
 import type { AiConfig } from "@/lib/ai/config";
 
 const config: AiConfig = {
@@ -75,5 +75,52 @@ describe("errores del proveedor de IA", () => {
     stubResponse(200, { choices: [{ message: { content: "OK" } }] });
     const result = await testAiConnection(config);
     expect(result.ok).toBe(true);
+  });
+
+  it("reintenta con el modelo que sugiere Gemini", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        urls.push(String(input));
+        if (urls.length % 2 === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 404,
+                message:
+                  "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash.",
+              },
+            }),
+            { status: 404 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const gemini: AiConfig = {
+      ...config,
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-2.5-flash",
+    };
+
+    const test = await testAiConnection(gemini);
+    expect(test.ok).toBe(true);
+    expect(test.model).toBe("gemini-3.8-flash");
+    expect(urls[1]).toContain("gemini-3.8-flash");
+
+    const json = await requestAiJson("sistema", "usuario", 0.1, gemini);
+    expect(json.ok).toBe(true);
+    expect(urls.length).toBe(4);
+    expect(urls[3]).toContain("gemini-3.8-flash");
   });
 });
