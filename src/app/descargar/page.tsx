@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -45,9 +44,46 @@ export default async function DownloadPage() {
   // La app se puede descargar con cualquier cuenta registrada. El uso de la
   // app tiene un límite diario propio (backtests e IA).
   const user = await getSessionUser();
-  if (!user) redirect("/login?next=/descargar");
-
   const t = await getT();
+
+  if (!user) {
+    return (
+      <>
+        <Nav />
+        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 py-16">
+          <div className="card-shadow rounded-2xl border border-line bg-surface p-8 text-center sm:p-12">
+            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
+              {t("App de escritorio")}
+            </p>
+            <h1 className="mt-4 font-display text-[clamp(30px,5vw,44px)] leading-tight tracking-tight text-ink">
+              {t("Inicia sesión para descargar Oryon")}
+            </h1>
+            <p className="mx-auto mt-4 max-w-md text-[13px] leading-[1.8] text-muted">
+              {t(
+                "La app es gratuita con un límite diario. Entra con tu cuenta para descargar el instalador.",
+              )}
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/login?next=/descargar"
+                className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+              >
+                {t("Iniciar sesión")}
+              </Link>
+              <Link
+                href="/register?next=/descargar"
+                className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Crear una cuenta")}
+              </Link>
+            </div>
+          </div>
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
+
   const [latest, history] = await Promise.all([
     getLatestDesktopRelease(),
     getDesktopReleaseHistory(),

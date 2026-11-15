@@ -9,6 +9,30 @@ type UpdateRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly UpdateRow[] = [
   [
+    "Inicia sesión para descargar Oryon",
+    "Sign in to download Oryon",
+    "Inicia sessão para descarregar o Oryon",
+    "Connectez-vous pour télécharger Oryon",
+    "Melde dich an, um Oryon herunterzuladen",
+    "Accedi per scaricare Oryon",
+  ],
+  [
+    "Iniciar sesión",
+    "Sign in",
+    "Iniciar sessão",
+    "Se connecter",
+    "Anmelden",
+    "Accedi",
+  ],
+  [
+    "La app es gratuita con un límite diario. Entra con tu cuenta para descargar el instalador.",
+    "The app is free with a daily limit. Sign in to download the installer.",
+    "A app é gratuita com um limite diário. Entra com a tua conta para descarregar o instalador.",
+    "L'application est gratuite avec une limite quotidienne. Connectez-vous pour télécharger l'installateur.",
+    "Die App ist kostenlos mit einem Tageslimit. Melde dich an, um den Installer herunterzuladen.",
+    "L'app è gratuita con un limite giornaliero. Accedi per scaricare l'installer.",
+  ],
+  [
     "La app es gratuita con un límite diario de 1 backtest y 1 llamada de IA. Se renueva cada día.",
     "The app is free with a daily limit of 1 backtest and 1 AI call. It resets every day.",
     "A app é gratuita com um limite diário de 1 backtest e 1 chamada de IA. Renova-se todos os dias.",
