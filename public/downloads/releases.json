@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-11-12T21:46:34.188Z",
+  "updatedAt": "2026-11-15T22:12:23.454Z",
   "releases": [
+    {
+      "version": "0.1.15",
+      "releasedAt": "2026-11-15T22:12:23.454Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.15.exe",
+      "sizeBytes": 211765517,
+      "sha512": "n0xGdk/nd8pwcTxSCZJdzc1UUpe7qGHv8rOUhiIJNEUaT9zu9wmOL+eZeotSCdJYi7P6h5LlsNpJyXknZjuVyw==",
+      "notes": [
+        "Límite diario de la app: 1 backtest y 1 llamada de IA al día.",
+        "Descarga abierta a usuarios registrados."
+      ]
+    },
     {
       "version": "0.1.14",
       "releasedAt": "2026-11-12T21:46:34.188Z",
@@ -10,16 +21,6 @@
       "notes": [
         "Sin precio fundador: Pro 10 € y Equipo 20 €.",
         "Textos legales, lista de espera y checkout ajustados."
-      ]
-    },
-    {
-      "version": "0.1.13",
-      "releasedAt": "2026-11-12T21:30:11.186Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.13.exe",
-      "sizeBytes": 211593076,
-      "sha512": "PKvh9wjpGNxNtMqupfEexmXWTxyGtKLamLTyl7jt0/XaKFIfz9eQaKWgjFw6EAGcKMEvTcB9By8iyWpTNqvbGA==",
-      "notes": [
-        "Icono limpio en el botón «Proponer con IA» del laboratorio."
       ]
     }
   ]
