@@ -84,7 +84,7 @@ export default async function OperatePage() {
               {t("Cuenta y despliegues")}
             </h1>
             <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
-              {t("Órdenes enviadas a MetaTrader 5 a través del puente local. Empieza siempre en simulación: usa precios reales sin arriesgar dinero.")}
+              {t("Prueba despliegues en simulación desde la web, sin instalar nada. Para enviar órdenes reales, conecta MetaTrader 5 mediante la app.")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -105,9 +105,9 @@ export default async function OperatePage() {
 
         <PageHelp
           title={t("Qué es un despliegue y qué hace por ti")}
-          intro={t("Un despliegue conecta una versión de tu estrategia con el puente local de MetaTrader 5. Oryon evalúa cada vela nueva y abre, ajusta o cierra la posición.")}
+          intro={t("Un despliegue evalúa una versión de tu estrategia en cada vela. En simulación se ejecuta en la nube, sin instalar nada; en real necesita el puente local de MetaTrader 5.")}
           items={[
-            { title: t("Simulación o real"), body: t("En simulación usa precios y especificaciones del bróker pero no envía órdenes. En real envía órdenes a mercado al terminal conectado.") },
+            { title: t("Simulación o real"), body: t("En simulación se ejecuta en la nube con precios reales y no envía órdenes. En real envía órdenes a mercado al terminal conectado mediante la app.") },
             { title: t("Riesgo por operación"), body: t("El porcentaje de equity define el lote a partir del stop de la estrategia. Nunca abre más de una posición por despliegue.") },
             { title: t("Freno de mano"), body: t("Si la pérdida del día supera el máximo configurado, cierra la posición y se detiene solo. También puedes detenerlo y cerrar desde aquí.") },
             { title: t("Magic propio"), body: t("Cada despliegue usa un identificador distinto, así Oryon solo toca sus propias órdenes y no las que hayas abierto a mano.") },
@@ -132,7 +132,9 @@ async function Operate() {
     listLiveDeployments(user.id),
     loadRemote(user.id),
   ]);
-  const bridge = await loadBridge();
+  const bridge = process.env.VERCEL
+    ? ({ ok: false, error: "En la nube no hay puente local." } as const)
+    : await loadBridge();
 
   return (
     <>
@@ -141,6 +143,14 @@ async function Operate() {
       ) : (
         <RemoteCard remote={remote} />
       )}
+
+      {!bridge.ok ? (
+        <p className="mt-4 rounded-lg border border-accent/25 bg-accent/[0.04] px-3 py-2 text-[11px] leading-relaxed text-muted">
+          {t(
+            "Los despliegues en simulación se ejecutan en la nube y no necesitan la app. Los de órdenes reales esperan a que abras MetaTrader 5 con Oryon.",
+          )}
+        </p>
+      ) : null}
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
@@ -151,11 +161,8 @@ async function Operate() {
         ) : null}
       </div>
 
-      {bridge.ok ? (
-        deployments.length === 0 ? (
-          <EmptyLocal />
-        ) : (
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+      {deployments.length > 0 ? (
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
             {deployments.map((deployment) => (
               <div key={deployment.id} className="relative">
                 <Link
@@ -255,14 +262,15 @@ async function Operate() {
                 />
               </div>
             ))}
-          </div>
-        )
+        </div>
+      ) : bridge.ok ? (
+        <EmptyLocal />
       ) : (
         <RemoteDeployments remote={remote} />
       )}
 
       <p className="mt-8 border-t border-line/60 pt-4 text-[10px] leading-relaxed text-muted/70">
-        {t("Oryon no custodia fondos ni conecta con el bróker desde internet: solo habla con el puente local, que usa la sesión abierta de MetaTrader 5. Revisa el límite de pérdida diaria y el tamaño de cada operación antes de pasar a órdenes reales.")}
+        {t("La simulación se ejecuta en la nube con datos de mercado y no envía órdenes. Las órdenes reales solo salen de tu PC a través del puente local de MetaTrader 5. Oryon no custodia fondos ni se conecta al bróker desde internet.")}
       </p>
     </>
   );
