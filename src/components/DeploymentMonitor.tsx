@@ -62,7 +62,6 @@ export interface DeploymentView {
 }
 
 const POLL_MS = 5_000;
-const CLOUD_TICK_MS = 30_000;
 
 function money(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
@@ -162,30 +161,6 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
     const timer = setInterval(() => void refresh(), POLL_MS);
     return () => clearInterval(timer);
   }, [auto, refresh]);
-
-  /**
-   * Simulación en la nube: mientras la página está abierta se evalúa la última
-   * vela cada ciclo, sin depender del puente de MetaTrader. En modo real el
-   * ciclo lo ejecuta el PC con la app abierta.
-   */
-  useEffect(() => {
-    if (!auto || data.mode !== "dry" || data.status !== "running") return;
-
-    const run = async () => {
-      try {
-        await fetch(`/api/live/deployments/${data.id}/tick`, {
-          method: "POST",
-        });
-      } catch {
-        // El refresco siguiente mostrará el último error del despliegue.
-      }
-      await refresh();
-    };
-
-    void run();
-    const timer = setInterval(() => void run(), CLOUD_TICK_MS);
-    return () => clearInterval(timer);
-  }, [auto, data.mode, data.status, data.id, refresh]);
 
   const act = async (action: string, body: Record<string, unknown>) => {
     setBusy(action);
@@ -319,14 +294,6 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
           </button>
         )}
       </div>
-
-      {data.mode === "dry" ? (
-        <p className="text-[11px] leading-relaxed text-muted">
-          {t(
-            "Simulación en la nube: Oryon evalúa las velas cada 30 s sin necesidad de la app.",
-          )}
-        </p>
-      ) : null}
 
       {(error || data.lastError) && (
         <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">

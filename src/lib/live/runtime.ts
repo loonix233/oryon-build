@@ -7,7 +7,7 @@ import { computeIndicatorMap } from "@/lib/backtest/indicators";
 import { isTradingTime } from "@/lib/backtest/time";
 import { loadCandles } from "@/lib/market/data";
 import { TIMEFRAME_MINUTES } from "@/lib/market/types";
-import type { Candle, Market } from "@/lib/market/types";
+import type { Candle } from "@/lib/market/types";
 import {
   bridgeClose,
   bridgeDeals,
@@ -105,59 +105,6 @@ function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): n
 function round(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
-}
-
-/**
- * Especificación de símbolo para la simulación en la nube. No hay bróker
- * detrás, así que se usan valores conservadores por tipo de mercado.
- */
-function cloudSymbol(brokerSymbol: string, market: Market): BridgeSymbol {
-  const upper = brokerSymbol.toUpperCase();
-  const metal = upper.startsWith("XAU") || upper.startsWith("XAG");
-  const crypto = market === "crypto";
-  return {
-    name: brokerSymbol,
-    description: brokerSymbol,
-    path: "",
-    trade_mode: 0,
-    volume_min: crypto ? 0.0001 : 0.01,
-    volume_step: crypto ? 0.0001 : 0.01,
-    volume_max: crypto ? 1_000 : 100,
-    contract_size: crypto ? 1 : metal ? 10 : 10_000,
-    digits: crypto ? 6 : metal ? 2 : 5,
-    spread: 0,
-  };
-}
-
-/** Precio de simulación: cierre de la última vela con el spread de la estrategia. */
-function cloudTick(last: Candle, strategy: Strategy): BridgeTick {
-  const spreadPct = Math.max(0, strategy.costs.spreadPct) / 100;
-  const mid = last.close;
-  return {
-    bid: mid * (1 - spreadPct / 2),
-    ask: mid * (1 + spreadPct / 2),
-    last: mid,
-    time: last.time,
-  };
-}
-
-/** Cuenta virtual de la simulación en la nube. */
-function cloudAccount(): BridgeAccount {
-  const balance = 100_000;
-  return {
-    login: 0,
-    server: "Oryon Cloud",
-    name: "Simulación en la nube",
-    currency: "USD",
-    balance,
-    equity: balance,
-    margin: 0,
-    margin_free: balance,
-    leverage: 100,
-    trade_mode: 0,
-    trade_allowed: true,
-    trade_expert: true,
-  };
 }
 
 function lotsFor(
@@ -842,69 +789,44 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         : definition.timeframe,
     };
 
-    let account: BridgeAccount;
-    let symbol: BridgeSymbol;
-    let tick: BridgeTick;
+    const health = await bridgeHealth();
+    if (!health.terminal.connected) {
+      throw new Error("MT5 no está conectado.");
+    }
+    if (
+      deployment.mode === "live" &&
+      !health.terminal.trade_allowed
+    ) {
+      throw new Error(
+        "El trading algorítmico está desactivado en MT5. Pulsa el botón «Trading algorítmico» de la barra de herramientas.",
+      );
+    }
 
-    if (deployment.mode === "live") {
-      const health = await bridgeHealth();
-      if (!health.terminal.connected) {
-        throw new Error("MT5 no está conectado.");
-      }
-      if (!health.terminal.trade_allowed) {
-        throw new Error(
-          "El trading algorítmico está desactivado en MT5. Pulsa el botón «Trading algorítmico» de la barra de herramientas.",
-        );
-      }
+    const account = health.account;
+    if (
+      deployment.mode === "live" &&
+      account.trade_mode !== 0 &&
+      !deployment.allowReal
+    ) {
+      await stopWithError(
+        deploymentId,
+        "La cuenta conectada no es demo. Activa «permitir cuenta real» en el despliegue para operar en ella.",
+      );
+      return;
+    }
 
-      account = health.account;
-      if (account.trade_mode !== 0 && !deployment.allowReal) {
-        await stopWithError(
-          deploymentId,
-          "La cuenta conectada no es demo. Activa «permitir cuenta real» en el despliegue para operar en ella.",
-        );
+    const { symbol, tick } = await bridgeSymbol(deployment.symbol);
+    if (!tick || tick.bid <= 0 || tick.ask <= 0) {
+      if (marketClosedNow(strategy.market)) {
+        await prisma.deployment
+          .update({ where: { id: deploymentId }, data: { lastTickAt: new Date() } })
+          .catch(() => undefined);
+        await noteMarketClosed(deploymentId, deployment.symbol);
         return;
       }
-
-      const resolved = await bridgeSymbol(deployment.symbol);
-      symbol = resolved.symbol;
-      const resolvedTick = resolved.tick;
-      if (!resolvedTick || resolvedTick.bid <= 0 || resolvedTick.ask <= 0) {
-        if (marketClosedNow(strategy.market)) {
-          await prisma.deployment
-            .update({
-              where: { id: deploymentId },
-              data: { lastTickAt: new Date() },
-            })
-            .catch(() => undefined);
-          await noteMarketClosed(deploymentId, deployment.symbol);
-          return;
-        }
-        throw new Error(
-          `Sin precios para ${deployment.symbol}. El mercado puede estar cerrado.`,
-        );
-      }
-      tick = resolvedTick;
-    } else {
-      // Simulación en la nube: no hay puente. Se usa el cierre de la última
-      // vela y el spread de la estrategia para construir el precio.
-      const preview = await loadCandles(
-        {
-          symbol: strategy.symbol,
-          market: strategy.market,
-          timeframe: strategy.timeframe,
-          bars: 400,
-        },
-        "real",
-        { bypassCache: timeframeMs(strategy.timeframe) <= 5 * 60_000 },
+      throw new Error(
+        `Sin precios para ${deployment.symbol}. El mercado puede estar cerrado.`,
       );
-      const last = preview.candles.at(-1);
-      if (preview.source !== "real" || !last) {
-        throw new Error("No hay datos reales para simular este despliegue.");
-      }
-      symbol = cloudSymbol(deployment.symbol, strategy.market);
-      tick = cloudTick(last, strategy);
-      account = cloudAccount();
     }
 
     const loaded = await loadCandles(
@@ -1438,10 +1360,7 @@ export async function ensureRuntime(): Promise<void> {
     // Base todavía sin crear (build): las páginas lo reintentarán.
   }
   const running = await prisma.deployment.findMany({
-    where: {
-      status: "running",
-      ...(process.env.VERCEL ? { mode: "dry" } : {}),
-    },
+    where: { status: "running" },
     select: { id: true },
   });
   for (const deployment of running) {
@@ -1467,10 +1386,7 @@ export function startScheduler(): void {
     void (async () => {
       try {
         const running = await prisma.deployment.findMany({
-          where: {
-            status: "running",
-            ...(process.env.VERCEL ? { mode: "dry" } : {}),
-          },
+          where: { status: "running" },
           select: { id: true },
         });
         for (const deployment of running) {

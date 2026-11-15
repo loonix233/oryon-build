@@ -138,7 +138,7 @@ export function DeployDialog({
         data-testid="deploy-open"
         className="rounded-full border border-accent/40 bg-accent/5 px-5 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/10"
       >
-        {t("Crear despliegue")}
+        {t("Operar en MT5")}
       </button>
     );
   }
@@ -199,10 +199,10 @@ export function DeployDialog({
               id="deploy-title"
               className="mt-1.5 font-display text-[26px] leading-none tracking-tight text-ink"
             >
-              {t("Crear despliegue")}
+              {t("Desplegar en MetaTrader 5")}
             </h2>
             <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-muted">
-              {t(strategyName)}{t(". En simulación se ejecuta en la nube, sin la app. En real envía órdenes al bróker a través del puente local.")}
+              {t(strategyName)}{t(". Oryon evalúa las velas cerradas y envía órdenes al bróker a través del puente local.")}
             </p>
           </div>
           <button
@@ -217,19 +217,17 @@ export function DeployDialog({
 
         <div className="flex flex-col gap-5 px-6 py-5">
           {bridgeError ? (
-            mode === "dry" ? (
-              <div className="rounded-lg border border-accent/25 bg-accent/[0.04] px-4 py-3 text-[12px] leading-relaxed text-muted">
-                {t(
-                  "La simulación se ejecuta en la nube y no necesita la app. Puedes crear el despliegue ahora; las órdenes reales sí requieren MetaTrader 5.",
-                )}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
-                {bridgeError} {t("Arranca el puente con")}{" "}
-                <code className="font-mono text-[11px]">{t("npm run mt5:bridge")}</code>{" "}
-                {t("y abre MetaTrader 5.")}
-              </div>
-            )
+            <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
+              {bridgeError} {t("Arranca el puente con")}{" "}
+              <code className="font-mono text-[11px]">{t("npm run mt5:bridge")}</code> {t("y abre MetaTrader 5.")}
+              {mode === "dry" && (
+                <span className="mt-1 block text-muted">
+                  {t(
+                    "Puedes crear el despliegue igualmente en simulación; se activará cuando arranques el puente.",
+                  )}
+                </span>
+              )}
+            </div>
           ) : account ? (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-line bg-surface-2/40 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
               <span>{t("cuenta")} {account.login}</span>
@@ -348,11 +346,7 @@ export function DeployDialog({
             ) : (
               <p className="text-[10px] text-muted/70">
                 {bridgeError
-                  ? mode === "dry"
-                    ? t(
-                        "Simulación en la nube: se usará el símbolo de la estrategia.",
-                      )
-                    : t("Sin datos del bróker.")
+                  ? t("Sin datos del bróker.")
                   : t(
                       "Sin coincidencias. Prueba otro nombre, por ejemplo EURUSD o XAUUSD.",
                     )}
