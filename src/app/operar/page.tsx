@@ -141,16 +141,21 @@ async function Operate() {
       {bridge.ok ? (
         <BridgeCard health={bridge.health} />
       ) : (
-        <RemoteCard remote={remote} />
+        <>
+          <CloudCard />
+          <details className="mt-4 rounded-xl border border-line bg-surface px-4 py-3">
+            <summary className="cursor-pointer list-none font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition hover:text-accent">
+              {t("Órdenes reales con MetaTrader 5 (opcional)")}
+            </summary>
+            <div className="mt-3">
+              <RemoteCard remote={remote} />
+              {remote.status.running.length > 0 ? (
+                <RemoteDeployments remote={remote} />
+              ) : null}
+            </div>
+          </details>
+        </>
       )}
-
-      {!bridge.ok ? (
-        <p className="mt-4 rounded-lg border border-accent/25 bg-accent/[0.04] px-3 py-2 text-[11px] leading-relaxed text-muted">
-          {t(
-            "Los despliegues en simulación se ejecutan en la nube y no necesitan la app. Los de órdenes reales esperan a que abras MetaTrader 5 con Oryon.",
-          )}
-        </p>
-      ) : null}
 
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
@@ -266,13 +271,83 @@ async function Operate() {
       ) : bridge.ok ? (
         <EmptyLocal />
       ) : (
-        <RemoteDeployments remote={remote} />
+        <CloudEmpty />
       )}
 
       <p className="mt-8 border-t border-line/60 pt-4 text-[10px] leading-relaxed text-muted/70">
         {t("La simulación se ejecuta en la nube con datos de mercado y no envía órdenes. Las órdenes reales solo salen de tu PC a través del puente local de MetaTrader 5. Oryon no custodia fondos ni se conecta al bróker desde internet.")}
       </p>
     </>
+  );
+}
+
+async function CloudCard() {
+  const t = await getT();
+  return (
+    <section className="card-shadow-sm rounded-xl border border-accent/30 bg-accent/[0.04] p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="font-mono text-[9px] uppercase tracking-[0.22em] text-accent">
+            {t("simulación en la nube")}
+          </h2>
+          <p className="mt-2 font-display text-[22px] leading-none text-ink">
+            {t("Opera sin instalar nada")}
+          </p>
+          <p className="mt-3 max-w-xl text-[12px] leading-relaxed text-muted">
+            {t(
+              "Crea despliegues en simulación con precios reales. Oryon evalúa las velas en la nube y no envía órdenes.",
+            )}
+          </p>
+        </div>
+        <span className="rounded-full border border-up/40 bg-up/10 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-up">
+          {t("disponible")}
+        </span>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          href="/strategies"
+          className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+        >
+          {t("Elegir estrategia")}
+        </Link>
+        <Link
+          href="/lab"
+          className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+        >
+          {t("Ir al laboratorio")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+async function CloudEmpty() {
+  const t = await getT();
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-accent/30 bg-accent/[0.02] px-8 py-12 text-center">
+      <p className="font-display text-[26px] text-ink">
+        {t("No hay despliegues todavía")}
+      </p>
+      <p className="mx-auto mt-3 max-w-md text-[13px] leading-[1.8] text-muted">
+        {t(
+          "Crea uno en simulación desde la web. No necesitas instalar nada: Oryon usa precios reales y no envía órdenes.",
+        )}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <Link
+          href="/strategies"
+          className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+        >
+          {t("Elegir estrategia")}
+        </Link>
+        <Link
+          href="/lab"
+          className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+        >
+          {t("Ir al laboratorio")}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -344,7 +419,7 @@ async function RemoteCard({ remote }: { remote: RemoteView }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
-            {t("tu PC con metaTrader 5")}
+            {t("Órdenes reales · MetaTrader 5")}
           </h2>
           <p
             className={`mt-2 font-display text-[22px] leading-none ${
@@ -374,7 +449,9 @@ async function RemoteCard({ remote }: { remote: RemoteView }) {
             )}
           </div>
           <p className="mt-3 max-w-xl text-[12px] leading-relaxed text-muted">
-            {t("La web no habla con MetaTrader 5: el piloto se ejecuta en tu PC con la app de Oryon abierta. Desde")} <em>{t("Piloto automático")}</em> {t("eliges estrategia y mercados; el PC los aplica en menos de 20 segundos.")}
+            {t(
+              "Solo necesario para enviar órdenes reales. La simulación funciona en la nube sin la app.",
+            )}
           </p>
           {status.lastError ? (
             <p className="mt-3 rounded-md border border-down/20 bg-down/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-down">
