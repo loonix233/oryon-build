@@ -1104,6 +1104,9 @@ Qué hace al arrancar:
 - Entra directo: al abrir, crea la sesión de la única cuenta de la instalación
   y no pide contraseña (`ORYON_DESKTOP_AUTOLOGIN=true`). La primera vez, si no
   hay ninguna cuenta, abre el registro.
+- Aplica un límite diario de **1 backtest y 1 llamada de IA** para que el uso
+  sea moderado. Se configura con `ORYON_DESKTOP_DAILY_BACKTESTS` y
+  `ORYON_DESKTOP_DAILY_AI`; `0` lo desactiva.
 - Escribe el registro en `%APPDATA%\Oryon\oryon.log` (bandeja → **Abrir carpeta
   de datos** o **Ver registro**).
 - Muestra un icono en la bandeja con accesos a abrir la app, abrir el
