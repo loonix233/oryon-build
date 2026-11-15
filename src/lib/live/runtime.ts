@@ -1497,30 +1497,28 @@ export async function startDeployment(deploymentId: string): Promise<void> {
     return;
   }
 
-  const health = await bridgeHealth();
-  if (!health.terminal.connected) {
-    throw new Error("MT5 no está conectado. Abre el terminal e inicia sesión.");
-  }
-  if (deployment.mode === "live" && !health.terminal.trade_allowed) {
-    throw new Error(
-      "Activa el trading algorítmico en MT5: pulsa el botón «Trading algorítmico» de la barra de herramientas.",
-    );
-  }
-  if (
-    deployment.mode === "live" &&
-    health.account.trade_mode !== 0 &&
-    !deployment.allowReal
-  ) {
-    throw new Error(
-      "La cuenta no es demo. Marca «permitir cuenta real» en el despliegue.",
-    );
-  }
+  if (deployment.mode === "live") {
+    const health = await bridgeHealth();
+    if (!health.terminal.connected) {
+      throw new Error("MT5 no está conectado. Abre el terminal e inicia sesión.");
+    }
+    if (!health.terminal.trade_allowed) {
+      throw new Error(
+        "Activa el trading algorítmico en MT5: pulsa el botón «Trading algorítmico» de la barra de herramientas.",
+      );
+    }
+    if (health.account.trade_mode !== 0 && !deployment.allowReal) {
+      throw new Error(
+        "La cuenta no es demo. Marca «permitir cuenta real» en el despliegue.",
+      );
+    }
 
-  const { symbol } = await bridgeSymbol(deployment.symbol);
-  if (symbol.trade_mode === 0) {
-    throw new Error(
-      `El símbolo ${deployment.symbol} no permite operar en este bróker.`,
-    );
+    const { symbol } = await bridgeSymbol(deployment.symbol);
+    if (symbol.trade_mode === 0) {
+      throw new Error(
+        `El símbolo ${deployment.symbol} no permite operar en este bróker.`,
+      );
+    }
   }
 
   await prisma.deployment.update({
@@ -1567,7 +1565,40 @@ export async function stopDeployment(
 
   if (options.closePosition) {
     try {
-      const { symbol, tick } = await bridgeSymbol(deployment.symbol);
+      let symbol: BridgeSymbol;
+      let tick: BridgeTick | null;
+
+      if (deployment.mode === "live") {
+        const resolved = await bridgeSymbol(deployment.symbol);
+        symbol = resolved.symbol;
+        tick = resolved.tick;
+      } else {
+        const market = marketForBrokerSymbol(deployment.symbol);
+        symbol = cloudSymbol(deployment.symbol, market);
+        const timeframe = isTimeframe(deployment.timeframe)
+          ? deployment.timeframe
+          : "1h";
+        const loaded = await loadCandles(
+          {
+            symbol: dataSymbolFor(deployment.symbol),
+            market,
+            timeframe,
+            bars: 10,
+          },
+          "real",
+        ).catch(() => null);
+        const last =
+          loaded?.source === "real" ? loaded.candles.at(-1) : null;
+        tick = last
+          ? {
+              bid: last.close * 0.99995,
+              ask: last.close * 1.00005,
+              last: last.close,
+              time: last.time,
+            }
+          : null;
+      }
+
       const positions =
         deployment.mode === "live"
           ? (await bridgePositions({ magic: deployment.magic, symbol: deployment.symbol }))
