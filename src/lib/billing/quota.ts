@@ -161,3 +161,92 @@ export async function recordUsage(
     // El consumo no puede romper la operación principal.
   }
 }
+
+/**
+ * Límite diario de la app de escritorio.
+ *
+ * La app no tiene licencias todavía y corre contra una SQLite local, así que
+ * el límite se aplica en sus propias rutas. Es un límite de uso razonable, no
+ * un DRM: alguien con acceso al PC y a la base podría borrarlo.
+ */
+export type DesktopDailyKind = "backtest" | "ai";
+
+export interface DailyQuotaCheck {
+  limited: boolean;
+  kind: DesktopDailyKind;
+  limit: number;
+  used: number;
+  message: string;
+}
+
+const DEFAULT_DAILY_LIMITS: Record<DesktopDailyKind, number> = {
+  backtest: 1,
+  ai: 1,
+};
+
+/** Límite configurable: 0 o negativo significa sin límite. */
+export function desktopDailyLimit(kind: DesktopDailyKind): number {
+  const raw =
+    kind === "backtest"
+      ? process.env.ORYON_DESKTOP_DAILY_BACKTESTS
+      : process.env.ORYON_DESKTOP_DAILY_AI;
+  if (!raw || !raw.trim()) return DEFAULT_DAILY_LIMITS[kind];
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0
+    ? Math.floor(parsed)
+    : DEFAULT_DAILY_LIMITS[kind];
+}
+
+export async function checkDesktopDailyQuota(
+  userId: string,
+  kind: DesktopDailyKind,
+): Promise<DailyQuotaCheck> {
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
+    return { limited: false, kind, limit: 0, used: 0, message: "" };
+  }
+
+  const limit = desktopDailyLimit(kind);
+  if (limit <= 0) {
+    return { limited: false, kind, limit: 0, used: 0, message: "" };
+  }
+
+  await ensureBillingSchema();
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const result = await prisma.usageEvent.aggregate({
+    where: { userId, kind, createdAt: { gte: start } },
+    _sum: { amount: true },
+  });
+  const used = result._sum.amount ?? 0;
+
+  if (used < limit) {
+    return { limited: false, kind, limit, used, message: "" };
+  }
+
+  return {
+    limited: true,
+    kind,
+    limit,
+    used,
+    message:
+      kind === "backtest"
+        ? `Límite diario de la app alcanzado: ${limit} backtest${limit === 1 ? "" : "s"} al día. Se renueva mañana.`
+        : `Límite diario de la app alcanzado: ${limit} llamada${limit === 1 ? "" : "s"} de IA al día. Se renueva mañana.`,
+  };
+}
+
+export function dailyQuotaResponse(check: DailyQuotaCheck): Response {
+  return Response.json(
+    {
+      ok: false,
+      error: check.message,
+      code: "desktop_daily_limit",
+      quota: {
+        kind: check.kind,
+        used: check.used,
+        limit: check.limit,
+      },
+    },
+    { status: 429 },
+  );
+}

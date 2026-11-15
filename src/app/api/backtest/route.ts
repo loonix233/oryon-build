@@ -1,5 +1,11 @@
 import { getApiUser } from "@/lib/auth/api";
-import { checkQuota, quotaResponse, recordUsage } from "@/lib/billing/quota";
+import {
+  checkDesktopDailyQuota,
+  checkQuota,
+  dailyQuotaResponse,
+  quotaResponse,
+  recordUsage,
+} from "@/lib/billing/quota";
 import { runBacktest } from "@/lib/backtest/engine";
 import type { ChartCandle } from "@/lib/backtest/types";
 import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
@@ -78,6 +84,8 @@ export async function POST(request: Request) {
 
   const user = await getApiUser();
   if (user) {
+    const daily = await checkDesktopDailyQuota(user.id, "backtest");
+    if (daily.limited) return dailyQuotaResponse(daily);
     const quota = await checkQuota(user.id, "backtestsPerMonth", 1);
     if (!quota.allowed) return quotaResponse(quota);
   }

@@ -3,7 +3,13 @@ import {
   aiNotConfiguredResponse,
   requestAiJson,
 } from "@/lib/ai/client";
-import { checkQuota, quotaResponse, recordUsage } from "@/lib/billing/quota";
+import {
+  checkDesktopDailyQuota,
+  checkQuota,
+  dailyQuotaResponse,
+  quotaResponse,
+  recordUsage,
+} from "@/lib/billing/quota";
 import { limitUserAction } from "@/lib/rate-limit";
 import { resolveAiConfig } from "@/lib/ai/config";
 import { validateStrategy } from "@/lib/strategy/schema";
@@ -114,6 +120,8 @@ export async function POST(request: Request) {
   );
   if (limited) return limited;
 
+  const daily = await checkDesktopDailyQuota(user.id, "ai");
+  if (daily.limited) return dailyQuotaResponse(daily);
   const quota = await checkQuota(user.id, "aiCallsPerMonth", 1);
   if (!quota.allowed) return quotaResponse(quota);
 

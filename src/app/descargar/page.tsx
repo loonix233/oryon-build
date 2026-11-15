@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { Nav } from "@/components/Nav";
-import { planGate } from "@/components/PlanGate";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getSessionUser } from "@/lib/auth/session";
 import {
@@ -42,10 +42,10 @@ export default async function DownloadPage() {
   // el prerender.
   await connection();
 
-  //La app es del plan de pago: sin sesión o sin plan, no hay descarga.
+  // La app se puede descargar con cualquier cuenta registrada. El uso de la
+  // app tiene un límite diario propio (backtests e IA).
   const user = await getSessionUser();
-  const gate = await planGate(user?.id, "app");
-  if (gate) return gate;
+  if (!user) redirect("/login?next=/descargar");
 
   const t = await getT();
   const [latest, history] = await Promise.all([
@@ -84,6 +84,11 @@ export default async function DownloadPage() {
           <p className="mt-4 max-w-xl text-[13px] leading-[1.8] text-muted">
             {t(
               "La app de escritorio ejecuta el servidor en tu PC, guarda la SQLite en local y conecta con MetaTrader 5. Se actualiza sola cuando hay una versión nueva.",
+            )}
+          </p>
+          <p className="mt-3 max-w-xl rounded-lg border border-accent/25 bg-accent/[0.04] px-3 py-2 text-[11px] leading-relaxed text-muted">
+            {t(
+              "La app es gratuita con un límite diario de 1 backtest y 1 llamada de IA. Se renueva cada día.",
             )}
           </p>
         </header>

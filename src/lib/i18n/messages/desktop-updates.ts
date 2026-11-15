@@ -9,6 +9,14 @@ type UpdateRow = readonly [string, string, string, string, string, string];
 
 const ROWS: readonly UpdateRow[] = [
   [
+    "La app es gratuita con un límite diario de 1 backtest y 1 llamada de IA. Se renueva cada día.",
+    "The app is free with a daily limit of 1 backtest and 1 AI call. It resets every day.",
+    "A app é gratuita com um limite diário de 1 backtest e 1 chamada de IA. Renova-se todos os dias.",
+    "L'application est gratuite avec une limite quotidienne de 1 backtest et 1 appel d'IA. Elle se renouvelle chaque jour.",
+    "Die App ist kostenlos mit einem Tageslimit von 1 Backtest und 1 KI-Aufruf. Es wird jeden Tag zurückgesetzt.",
+    "L'app è gratuita con un limite giornaliero di 1 backtest e 1 chiamata IA. Si rinnova ogni giorno.",
+  ],
+  [
     "Actualizaciones",
     "Updates",
     "Atualizações",

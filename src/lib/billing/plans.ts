@@ -46,6 +46,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       "Web: laboratorio, biblioteca y avisos",
+      "App de escritorio (1 backtest y 1 IA al día)",
       "3 estrategias guardadas",
       "2 despliegues en demo",
       "30 backtests al mes",
