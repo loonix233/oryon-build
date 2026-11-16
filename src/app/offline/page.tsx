@@ -21,12 +21,22 @@ export default function OfflinePage() {
         mercado y los backtests necesitan conexión; el resto de la app volverá
         cuando recuperes la red.
       </p>
+      <p className="mt-4 max-w-md text-[11px] leading-relaxed text-muted/70">
+        Si estás en una red que bloquea oryonai.es, prueba el acceso
+        alternativo:
+      </p>
       <Link
         href="/"
-        className="mt-7 rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
+        className="mt-4 rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
       >
         Reintentar
       </Link>
+      <a
+        href="https://oryon-six.vercel.app/"
+        className="mt-3 rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink transition hover:border-accent/40 hover:text-accent"
+      >
+        Abrir en oryon-six.vercel.app
+      </a>
     </main>
   );
 }
