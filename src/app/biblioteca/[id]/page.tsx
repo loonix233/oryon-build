@@ -42,6 +42,7 @@ export default async function PublicStrategyPage({
   if (!strategy) notFound();
 
   const metrics = strategy.metrics;
+  const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
   const equityCurve = strategy.equityCurve;
 
   return (
@@ -79,12 +80,18 @@ export default async function PublicStrategyPage({
             </p>
             <p className="mt-3 text-[11px] text-muted">
               {t("por")}{" "}
-              <Link
-                href={`/u/${strategy.author.id}`}
-                className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-accent"
-              >
-                {strategy.author.name}
-              </Link>{" "}
+              {desktop ? (
+                <span className="font-medium text-ink">
+                  {strategy.author.name}
+                </span>
+              ) : (
+                <Link
+                  href={`/u/${strategy.author.id}`}
+                  className="font-medium text-ink underline decoration-line underline-offset-2 hover:text-accent"
+                >
+                  {strategy.author.name}
+                </Link>
+              )}{" "}
               · {t("publicada")}{" "}
               {formatDateTime(new Date(strategy.publishedAt))} ·{" "}
               {strategy.clones} {t("clones")}
@@ -107,12 +114,14 @@ export default async function PublicStrategyPage({
               shareId={strategy.id}
               strategy={strategy.strategy}
             />
-            <Link
-              href={`/u/${strategy.author.id}`}
-              className="rounded-full border border-line bg-surface px-4 py-2 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
-            >
-              {t("Ver perfil del autor")}
-            </Link>
+            {desktop ? null : (
+              <Link
+                href={`/u/${strategy.author.id}`}
+                className="rounded-full border border-line bg-surface px-4 py-2 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Ver perfil del autor")}
+              </Link>
+            )}
           </div>
         </header>
 

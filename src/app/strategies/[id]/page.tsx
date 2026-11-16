@@ -160,15 +160,23 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </dl>
 
-      <PublicLibraryPanel
-        strategyId={strategy.id}
-        strategyName={strategy.name}
-        strategyDescription={strategy.description}
-        versions={strategy.versions.map((version) => ({
-          id: version.id,
-          version: version.version,
-        }))}
-      />
+      {process.env.ORYON_DESKTOP_AUTOLOGIN === "true" ? (
+        <p className="mt-6 rounded-xl border border-line bg-surface px-4 py-3 text-[11.5px] leading-relaxed text-muted">
+          {t(
+            "Para publicar esta estrategia en la biblioteca pública, hazlo desde oryonai.es. En la app puedes explorar y clonar las estrategias públicas.",
+          )}
+        </p>
+      ) : (
+        <PublicLibraryPanel
+          strategyId={strategy.id}
+          strategyName={strategy.name}
+          strategyDescription={strategy.description}
+          versions={strategy.versions.map((version) => ({
+            id: version.id,
+            version: version.version,
+          }))}
+        />
+      )}
 
       <h2 className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
         {t("Historial de versiones")}

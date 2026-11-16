@@ -52,6 +52,7 @@ export default async function LibraryPage({
 }) {
   const t = await getT();
   const params = await searchParams;
+  const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
   const query = text(params.q);
   const market = text(params.market);
   const timeframe = text(params.timeframe);
@@ -69,7 +70,9 @@ export default async function LibraryPage({
   });
 
   const user = await getSessionUser();
-  const myStrategies = user ? await getStrategySummaries(user.id) : [];
+  const publishEnabled = !desktop;
+  const myStrategies =
+    user && publishEnabled ? await getStrategySummaries(user.id) : [];
 
   let myStrategyItems: Array<{
     id: string;
@@ -78,7 +81,7 @@ export default async function LibraryPage({
     isPublic: boolean;
   }> = [];
 
-  if (user) {
+  if (user && publishEnabled) {
     const userId = user.id;
     myStrategyItems = await Promise.all(
       myStrategies.map(async (strategy) => {
@@ -127,17 +130,25 @@ export default async function LibraryPage({
             </p>
           </div>
           <Link
-            href="#publicar"
+            href={desktop ? "https://oryonai.es/biblioteca" : "#publicar"}
             className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
           >
-            {t("Publicar la mía")}
+            {desktop ? t("Publicar en la web") : t("Publicar la mía")}
           </Link>
         </header>
 
-        <PublicarSection
-          loggedIn={Boolean(user)}
-          strategies={myStrategyItems}
-        />
+        {desktop ? (
+          <p className="mb-6 rounded-xl border border-accent/25 bg-accent/[0.04] px-4 py-3 text-[11.5px] leading-relaxed text-muted">
+            {t(
+              "En la app puedes explorar y clonar la biblioteca pública. Para publicar tu estrategia, hazlo desde oryonai.es.",
+            )}
+          </p>
+        ) : (
+          <PublicarSection
+            loggedIn={Boolean(user)}
+            strategies={myStrategyItems}
+          />
+        )}
 
         <PageHelp
           title={t("Un escaparate, no una promesa de rentabilidad")}

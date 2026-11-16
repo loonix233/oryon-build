@@ -30,7 +30,7 @@ export function CloneStrategyButton({
         method: "POST",
       });
 
-      if (response.status === 401) {
+      if ([401, 404, 422].includes(response.status)) {
         if (!saveLabDraft(strategy)) {
           setError(
             t("El navegador bloqueó el borrador. Abre el laboratorio e impórtalo."),

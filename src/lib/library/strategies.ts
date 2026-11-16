@@ -76,6 +76,64 @@ export interface PublicProfile {
 const MAX_TAGS = 12;
 const MAX_LIBRARY_ROWS = 500;
 
+/**
+ * La app de escritorio no tiene las estrategias públicas de otros usuarios en
+ * su SQLite: las lee del catálogo de la web. En la web este bloque no se usa.
+ */
+const DESKTOP_APP = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+const REMOTE_BASE_TTL_MS = 5 * 60_000;
+let remoteBaseCache: { base: string; at: number } | null = null;
+
+function remoteBases(): string[] {
+  const values = [
+    process.env.ORYON_APP_URL?.trim(),
+    "https://oryonai.es",
+    "https://oryon-six.vercel.app",
+  ].filter((value): value is string => Boolean(value));
+
+  return [
+    ...new Set(values.map((value) => value.replace(/\/+$/, ""))),
+  ];
+}
+
+async function fetchRemoteJson<T>(
+  path: string,
+  params: URLSearchParams,
+): Promise<T | null> {
+  if (!DESKTOP_APP) return null;
+
+  const bases = remoteBases();
+  const ordered =
+    remoteBaseCache &&
+    Date.now() - remoteBaseCache.at < REMOTE_BASE_TTL_MS
+      ? [
+          remoteBaseCache.base,
+          ...bases.filter((base) => base !== remoteBaseCache?.base),
+        ]
+      : bases;
+
+  const query = params.toString();
+
+  for (const base of ordered) {
+    try {
+      const response = await fetch(`${base}${path}${query ? `?${query}` : ""}`, {
+        cache: "no-store",
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(6_000),
+      });
+      if (!response.ok) continue;
+      const payload = (await response.json()) as T;
+      remoteBaseCache = { base, at: Date.now() };
+      return payload;
+    } catch {
+      continue;
+    }
+  }
+
+  remoteBaseCache = null;
+  return null;
+}
+
 function cleanTag(value: string): string {
   return value
     .trim()
@@ -419,6 +477,26 @@ export async function listPublicStrategies(options: {
   authorId?: string;
   limit?: number;
 } = {}): Promise<PublicStrategySummary[]> {
+  if (DESKTOP_APP) {
+    const params = new URLSearchParams();
+    if (options.query) params.set("q", options.query);
+    if (options.market) params.set("market", options.market);
+    if (options.timeframe) params.set("timeframe", options.timeframe);
+    if (options.tag) params.set("tag", options.tag);
+    if (options.authorId) params.set("authorId", options.authorId);
+    if (options.sort) params.set("sort", options.sort);
+    params.set("limit", String(options.limit ?? 60));
+
+    const remote = await fetchRemoteJson<{
+      ok?: boolean;
+      strategies?: PublicStrategySummary[];
+    }>("/api/library", params);
+
+    if (remote?.ok && Array.isArray(remote.strategies)) {
+      return remote.strategies;
+    }
+  }
+
   await ensurePublicLibrarySchema();
   const rows = await loadPublicShares(options.authorId);
   const summaries = rows
@@ -455,6 +533,17 @@ export async function listPublicStrategies(options: {
 export async function getPublicStrategy(
   id: string,
 ): Promise<PublicStrategyDetail | null> {
+  if (DESKTOP_APP) {
+    const remote = await fetchRemoteJson<{
+      ok?: boolean;
+      strategy?: PublicStrategyDetail;
+    }>(`/api/library/${encodeURIComponent(id)}`, new URLSearchParams());
+
+    if (remote?.ok && remote.strategy) {
+      return remote.strategy;
+    }
+  }
+
   await ensurePublicLibrarySchema();
   const row = await prisma.strategyShare.findFirst({
     where: { id, isPublic: true },

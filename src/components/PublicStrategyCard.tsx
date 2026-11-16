@@ -11,6 +11,7 @@ export function PublicStrategyCard({
   t: (key: string) => string;
 }) {
   const metrics = strategy.metrics;
+  const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
   return (
     <article className="card-shadow-sm flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30">
@@ -27,12 +28,16 @@ export function PublicStrategyCard({
           </Link>
           <p className="mt-1 text-[11px] text-muted">
             {t("por")}{" "}
-            <Link
-              href={`/u/${strategy.author.id}`}
-              className="text-ink/80 underline decoration-line underline-offset-2 hover:text-accent"
-            >
-              {strategy.author.name}
-            </Link>
+            {desktop ? (
+              <span className="text-ink/80">{strategy.author.name}</span>
+            ) : (
+              <Link
+                href={`/u/${strategy.author.id}`}
+                className="text-ink/80 underline decoration-line underline-offset-2 hover:text-accent"
+              >
+                {strategy.author.name}
+              </Link>
+            )}
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[9px] tracking-[0.1em] text-muted">
