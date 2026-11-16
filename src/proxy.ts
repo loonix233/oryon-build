@@ -91,6 +91,7 @@ const PUBLIC_API = new Set([
   "/api/optimize/walkforward",
   "/api/optimize/sensitivity",
   "/api/contact",
+  "/api/library",
 ]);
 /**
  * La oficina virtual es una app aparte (Vite, otro puerto). Sus rutas se
@@ -98,7 +99,11 @@ const PUBLIC_API = new Set([
  * `ORYON_OFFICE_TOKEN`. Así el proxy no la corta antes de tiempo.
  */
 const PUBLIC_API_PREFIXES = [
-  "/api/integrations/tradingview/","/api/office/", "/api/shares/"];
+  "/api/integrations/tradingview/",
+  "/api/office/",
+  "/api/shares/",
+  "/api/library/",
+];
 
 export function proxy(request: NextRequest) {
   return withSecurityHeaders(request, routeRequest(request));
