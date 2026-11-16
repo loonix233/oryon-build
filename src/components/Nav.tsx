@@ -72,12 +72,20 @@ export async function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="mx-2 hidden h-5 w-px bg-line/80 lg:block"
-          />
+          {desktop ? (
+            <span
+              aria-hidden
+              className="mx-2 hidden h-5 w-px bg-line/80 lg:block"
+            />
+          ) : null}
           <details className="relative hidden lg:block">
-            <summary className="flex h-9 cursor-pointer list-none items-center rounded-full bg-accent px-4 text-[12px] font-medium text-paper transition hover:bg-accent/90 marker:content-none">
+            <summary
+              className={
+                desktop
+                  ? "flex h-9 cursor-pointer list-none items-center rounded-full bg-accent px-4 text-[12px] font-medium text-paper transition hover:bg-accent/90 marker:content-none"
+                  : "flex h-8 cursor-pointer list-none items-center rounded-full bg-transparent px-3 text-[11px] text-muted transition hover:text-ink marker:content-none"
+              }
+            >
               {t("Más")}
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-line bg-paper p-2 shadow-xl">
