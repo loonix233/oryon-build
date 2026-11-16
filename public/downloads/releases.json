@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-11-16T17:55:19.409Z",
+  "updatedAt": "2026-11-16T20:52:58.400Z",
   "releases": [
+    {
+      "version": "0.1.17",
+      "releasedAt": "2026-11-16T20:52:58.400Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.17.exe",
+      "sizeBytes": 211795377,
+      "sha512": "Q6RJ+tlCcLS0epRsv7A5hwM3njE7NN5eTlv1+Yy0eK8j8Nbn8H+KY8S7aMcjJX3rgBhyXMYAIeRLbL7psXbn/g==",
+      "notes": [
+        "Arregla la biblioteca pública en la app",
+        "Actualiza bases de datos antiguas sin perder datos",
+        "Explora y clona estrategias publicadas en oryonai.es"
+      ]
+    },
     {
       "version": "0.1.16",
       "releasedAt": "2026-11-16T17:55:19.409Z",
@@ -11,17 +23,6 @@
         "La biblioteca pública funciona en la app: explora y clona estrategias publicadas en oryonai.es.",
         "En la app ya no se publica; para publicar, usa oryonai.es.",
         "Ficha pública con métricas, curva y enlace de clonado a tu laboratorio."
-      ]
-    },
-    {
-      "version": "0.1.15",
-      "releasedAt": "2026-11-15T22:12:23.454Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.15.exe",
-      "sizeBytes": 211765517,
-      "sha512": "n0xGdk/nd8pwcTxSCZJdzc1UUpe7qGHv8rOUhiIJNEUaT9zu9wmOL+eZeotSCdJYi7P6h5LlsNpJyXknZjuVyw==",
-      "notes": [
-        "Límite diario de la app: 1 backtest y 1 llamada de IA al día.",
-        "Descarga abierta a usuarios registrados."
       ]
     }
   ]

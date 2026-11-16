@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { PublicStrategyCard } from "@/components/PublicStrategyCard";
@@ -50,6 +51,7 @@ export default async function LibraryPage({
     sort?: string | string[];
   }>;
 }) {
+  await connection();
   const t = await getT();
   const params = await searchParams;
   const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";

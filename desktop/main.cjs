@@ -1140,7 +1140,7 @@ async function boot() {
 
   const dbPath = prepareDatabase();
   try {
-    upgradeDatabase(dbPath);
+    upgradeDatabase(dbPath, path.join(APP_DIR, "prisma", "template.db"));
     log("Esquema SQLite comprobado y actualizado.");
   } catch (error) {
     writeCrash("schema-upgrade", {

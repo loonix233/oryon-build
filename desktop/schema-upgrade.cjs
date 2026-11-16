@@ -7,6 +7,7 @@
  * despliegues ni diario. La única excepción es la caché `Dataset`, que se puede
  * reconstruir desde el proveedor de datos.
  */
+const fs = require("node:fs");
 const { DatabaseSync } = require("node:sqlite");
 
 function columns(db, table) {
@@ -33,16 +34,146 @@ function create(db, sql) {
   db.exec(sql);
 }
 
-function upgradeDatabase(dbPath) {
+function defaultValueFor(column) {
+  const type = String(column.type || "").toUpperCase();
+  if (
+    type.includes("INT") ||
+    type.includes("REAL") ||
+    type.includes("FLOA") ||
+    type.includes("DOUB") ||
+    type.includes("NUM") ||
+    type.includes("BOOL")
+  ) {
+    return "0";
+  }
+  if (type.includes("DATE") || type.includes("TIME")) {
+    return "'2026-01-01 00:00:00'";
+  }
+  return "''";
+}
+
+/**
+ * Copia el esquema de la base inicial del paquete (`template.db`) a la base
+ * del usuario: crea tablas nuevas, añade columnas que falten y recrea índices.
+ *
+ * Así una instalación antigua recibe los cambios de esquema sin perder sus
+ * estrategias, despliegues ni diario. Solo se añade; nunca se borran datos.
+ */
+function syncSchemaFromTemplate(db, templatePath) {
+  if (!templatePath || !fs.existsSync(templatePath)) return;
+
+  const template = new DatabaseSync(templatePath, { readOnly: true });
+  try {
+    const existing = new Set(
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+        .all()
+        .map((row) => row.name),
+    );
+    const tables = template
+      .prepare(
+        "SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+      )
+      .all();
+
+    for (const table of tables) {
+      if (existing.has(table.name) || !table.sql) continue;
+      db.exec(table.sql);
+    }
+
+    for (const table of tables) {
+      if (!existing.has(table.name)) continue;
+      const current = columns(db, table.name);
+      const wanted = template
+        .prepare(`PRAGMA table_info("${table.name}")`)
+        .all();
+      for (const column of wanted) {
+        if (current.has(column.name)) continue;
+        const base = `"${column.name}" ${column.type || "TEXT"}`;
+        const suffix =
+          column.dflt_value !== null ? ` DEFAULT ${column.dflt_value}` : "";
+        try {
+          db.exec(
+            `ALTER TABLE "${table.name}" ADD COLUMN ${base}${column.notnull ? " NOT NULL" : ""}${suffix}`,
+          );
+        } catch {
+          // SQLite no deja añadir NOT NULL sin un valor por defecto constante.
+          db.exec(
+            `ALTER TABLE "${table.name}" ADD COLUMN ${base} DEFAULT ${defaultValueFor(column)}`,
+          );
+        }
+      }
+    }
+
+    for (const index of template
+      .prepare("SELECT sql FROM sqlite_master WHERE type='index' AND sql IS NOT NULL")
+      .all()) {
+      const sql = index.sql.replace(
+        /^CREATE\s+(UNIQUE\s+)?INDEX\s+/i,
+        (_match, unique) => `CREATE ${unique || ""}INDEX IF NOT EXISTS `,
+      );
+      try {
+        db.exec(sql);
+      } catch {
+        // Datos antiguos que no cumplen un índice único: no bloquea el arranque.
+      }
+    }
+  } finally {
+    template.close();
+  }
+}
+
+function upgradeDatabase(dbPath, templatePath) {
   const db = new DatabaseSync(dbPath);
   try {
     db.exec("PRAGMA foreign_keys = OFF");
+
+    syncSchemaFromTemplate(db, templatePath);
 
     // User: columnas de perfil e IA.
     addColumn(db, "User", "bio", "TEXT NOT NULL DEFAULT ''");
     addColumn(db, "User", "aiBaseUrl", "TEXT NOT NULL DEFAULT ''");
     addColumn(db, "User", "aiApiKey", "TEXT NOT NULL DEFAULT ''");
     addColumn(db, "User", "aiModel", "TEXT NOT NULL DEFAULT ''");
+    addColumn(db, "User", "aiProtocol", "TEXT NOT NULL DEFAULT 'openai'");
+
+    // Biblioteca pública: en bases antiguas la tabla no existe.
+    create(
+      db,
+      `CREATE TABLE IF NOT EXISTS "StrategyShare" (
+        "id" TEXT NOT NULL PRIMARY KEY,
+        "tokenHash" TEXT NOT NULL,
+        "versionId" TEXT NOT NULL,
+        "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "updatedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        "isPublic" BOOLEAN NOT NULL DEFAULT false,
+        "title" TEXT NOT NULL DEFAULT '',
+        "summary" TEXT NOT NULL DEFAULT '',
+        "tags" TEXT NOT NULL DEFAULT '',
+        "publishedAt" DATETIME,
+        "views" INTEGER NOT NULL DEFAULT 0,
+        "clones" INTEGER NOT NULL DEFAULT 0,
+        "netProfitPct" REAL NOT NULL DEFAULT 0,
+        "maxDrawdownPct" REAL NOT NULL DEFAULT 0,
+        "totalTrades" INTEGER NOT NULL DEFAULT 0,
+        "winRatePct" REAL NOT NULL DEFAULT 0,
+        "sharpe" REAL,
+        "score" REAL NOT NULL DEFAULT 0,
+        CONSTRAINT "StrategyShare_versionId_fkey" FOREIGN KEY ("versionId") REFERENCES "StrategyVersion" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+      )`,
+    );
+    db.exec(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "StrategyShare_tokenHash_key" ON "StrategyShare"("tokenHash")',
+    );
+    db.exec(
+      'CREATE UNIQUE INDEX IF NOT EXISTS "StrategyShare_versionId_key" ON "StrategyShare"("versionId")',
+    );
+    db.exec(
+      'CREATE INDEX IF NOT EXISTS "StrategyShare_isPublic_publishedAt_idx" ON "StrategyShare"("isPublic", "publishedAt")',
+    );
+    db.exec(
+      'CREATE INDEX IF NOT EXISTS "StrategyShare_isPublic_score_idx" ON "StrategyShare"("isPublic", "score")',
+    );
 
     // BacktestRun: referencia al dataset exacto.
     addColumn(db, "BacktestRun", "datasetId", "TEXT");

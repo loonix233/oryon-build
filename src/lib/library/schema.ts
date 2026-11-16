@@ -28,6 +28,11 @@ async function addMissingColumns(
   table: string,
   columns: Array<{ name: string; ddl: string }>,
 ): Promise<void> {
+  const found = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${table}'`,
+  );
+  if (found.length === 0) return;
+
   const existing = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
     `PRAGMA table_info("${table}")`,
   );

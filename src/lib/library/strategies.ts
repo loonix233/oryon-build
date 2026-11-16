@@ -81,15 +81,26 @@ const MAX_LIBRARY_ROWS = 500;
  * su SQLite: las lee del catálogo de la web. En la web este bloque no se usa.
  */
 const DESKTOP_APP = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
-const REMOTE_BASE_TTL_MS = 5 * 60_000;
-let remoteBaseCache: { base: string; at: number } | null = null;
+
+/**
+ * Última base que respondió. Evita repetir los timeouts de la base bloqueada
+ * sin usar `Date.now()`, que Next.js rechaza durante el prerenderizado.
+ */
+let preferredBase: string | null = null;
 
 function remoteBases(): string[] {
   const values = [
+    process.env.ORYON_WEB_URL?.trim(),
     process.env.ORYON_APP_URL?.trim(),
     "https://oryonai.es",
     "https://oryon-six.vercel.app",
-  ].filter((value): value is string => Boolean(value));
+  ].filter(
+    (value): value is string =>
+      typeof value === "string" &&
+      value.length > 0 &&
+      // Nunca llamarse a sí misma: en la app ORYON_APP_URL es el servidor local.
+      !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(value),
+  );
 
   return [
     ...new Set(values.map((value) => value.replace(/\/+$/, ""))),
@@ -103,15 +114,11 @@ async function fetchRemoteJson<T>(
   if (!DESKTOP_APP) return null;
 
   const bases = remoteBases();
+  const preferred = preferredBase;
   const ordered =
-    remoteBaseCache &&
-    Date.now() - remoteBaseCache.at < REMOTE_BASE_TTL_MS
-      ? [
-          remoteBaseCache.base,
-          ...bases.filter((base) => base !== remoteBaseCache?.base),
-        ]
+    preferred && bases.includes(preferred)
+      ? [preferred, ...bases.filter((base) => base !== preferred)]
       : bases;
-
   const query = params.toString();
 
   for (const base of ordered) {
@@ -122,15 +129,14 @@ async function fetchRemoteJson<T>(
         signal: AbortSignal.timeout(6_000),
       });
       if (!response.ok) continue;
-      const payload = (await response.json()) as T;
-      remoteBaseCache = { base, at: Date.now() };
-      return payload;
+      preferredBase = base;
+      return (await response.json()) as T;
     } catch {
       continue;
     }
   }
 
-  remoteBaseCache = null;
+  preferredBase = null;
   return null;
 }
 
