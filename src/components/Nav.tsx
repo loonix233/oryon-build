@@ -58,18 +58,26 @@ export async function Nav() {
               {t(link.label)}
             </Link>
           ))}
-          <span className="h-4 w-px bg-line" />
-          <Link
-            href="/descargar"
-            className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90"
-          >
-            {t("Descargar")}
-          </Link>
+          {desktop ? null : (
+            <>
+              <span className="h-4 w-px bg-line" />
+              <Link
+                href="/descargar"
+                className="rounded-full bg-accent px-4 py-1.5 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+              >
+                {t("Descargar")}
+              </Link>
+            </>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="mx-2 hidden h-5 w-px bg-line/80 lg:block"
+          />
           <details className="relative hidden lg:block">
-            <summary className="flex h-8 cursor-pointer list-none items-center rounded-full border border-line px-3 text-[11px] text-muted transition hover:text-ink marker:content-none">
+            <summary className="flex h-9 cursor-pointer list-none items-center rounded-full bg-accent px-4 text-[12px] font-medium text-paper transition hover:bg-accent/90 marker:content-none">
               {t("Más")}
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-52 rounded-xl border border-line bg-paper p-2 shadow-xl">
@@ -179,12 +187,14 @@ export async function Nav() {
               >
                 {t("Confianza, estado y docs")}
               </Link>
-              <Link
-                href="/descargar"
-                className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"
-              >
-                {t("Descargar")}
-              </Link>
+              {desktop ? null : (
+                <Link
+                  href="/descargar"
+                  className="mt-1 block rounded-lg bg-accent px-3 py-2 text-center text-[12px] font-medium text-paper"
+                >
+                  {t("Descargar")}
+                </Link>
+              )}
             </div>
           </details>
         </div>

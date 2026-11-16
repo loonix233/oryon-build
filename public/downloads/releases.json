@@ -1,28 +1,28 @@
 {
-  "updatedAt": "2026-11-16T20:52:58.400Z",
+  "updatedAt": "2026-11-16T21:21:58.244Z",
   "releases": [
     {
-      "version": "0.1.17",
-      "releasedAt": "2026-11-16T20:52:58.400Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.17.exe",
-      "sizeBytes": 211795377,
-      "sha512": "Q6RJ+tlCcLS0epRsv7A5hwM3njE7NN5eTlv1+Yy0eK8j8Nbn8H+KY8S7aMcjJX3rgBhyXMYAIeRLbL7psXbn/g==",
+      "version": "0.1.19",
+      "releasedAt": "2026-11-16T21:21:58.244Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.19.exe",
+      "sizeBytes": 211795327,
+      "sha512": "sWRrOCRgqSTiBbubepTHhT3/TDTxeWFKIK7MSqSEWcgexK54ZrydytCSW0G/+vQKdFSIfE9YTtqukpnJoTlgIw==",
       "notes": [
-        "Arregla la biblioteca pública en la app",
-        "Actualiza bases de datos antiguas sin perder datos",
-        "Explora y clona estrategias publicadas en oryonai.es"
+        "Botón Más en verde, más grande y separado del menú",
+        "El aviso de cookies solo aparece la primera vez",
+        "La app oculta los botones de descarga"
       ]
     },
     {
-      "version": "0.1.16",
-      "releasedAt": "2026-11-16T17:55:19.409Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.16.exe",
-      "sizeBytes": 211793954,
-      "sha512": "N6HFU88710s/U/G+FBylDYAhyBTgSn9edcY6UiFy4Sta3LN9zzOwN/mVmRUWpqXX/dqMo0ROGpVco6H3jgeG5A==",
+      "version": "0.1.18",
+      "releasedAt": "2026-11-16T21:14:50.801Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.18.exe",
+      "sizeBytes": 211795789,
+      "sha512": "FN2Yj8sibHFQWkLtVGPedYAWL5DzgcHSxitfmtuGmLETo9zx3u4oNYYiozHfzPwU6EognCknVaTpsyHqo6KQ6w==",
       "notes": [
-        "La biblioteca pública funciona en la app: explora y clona estrategias publicadas en oryonai.es.",
-        "En la app ya no se publica; para publicar, usa oryonai.es.",
-        "Ficha pública con métricas, curva y enlace de clonado a tu laboratorio."
+        "El aviso de cookies solo aparece la primera vez",
+        "La app oculta los botones de descarga",
+        "Mantiene la biblioteca pública y la migración de datos"
       ]
     }
   ]

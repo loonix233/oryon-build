@@ -5,6 +5,7 @@ import { getT } from "@/lib/i18n/server";
 
 export async function SiteFooter() {
   const t = await getT();
+  const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
   const links = [
     { href: "/aprender", label: "Aprender" },
     { href: "/glosario", label: "Glosario" },
@@ -38,15 +39,17 @@ export async function SiteFooter() {
             />
             <span>Oryon · v0.1.14</span>
           </span>
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="transition hover:text-accent"
-            >
-              {t(link.label)}
-            </Link>
-          ))}
+          {links
+            .filter((link) => !(desktop && link.href === "/descargar"))
+            .map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="transition hover:text-accent"
+              >
+                {t(link.label)}
+              </Link>
+            ))}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">

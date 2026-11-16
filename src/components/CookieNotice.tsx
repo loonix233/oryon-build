@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useT } from "@/components/I18nProvider";
-import { CONSENT_KEY, LEGACY_CONSENT_KEYS } from "@/lib/cookies/consent";
+import {
+  LEGACY_CONSENT_KEYS,
+  readConsentRaw,
+  writeConsentRaw,
+} from "@/lib/cookies/consent";
 import { CONSENT_POLICIES } from "@/lib/legal/consent-policies";
 
 const BETA_MODE =
@@ -20,7 +24,7 @@ export interface CookieConsentValue {
 
 function readConsent(): CookieConsentValue | null {
   try {
-    const raw = window.localStorage.getItem(CONSENT_KEY);
+    const raw = readConsentRaw();
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CookieConsentValue>;
     if (parsed.essential !== true) return null;
@@ -148,12 +152,7 @@ export function CookieNotice() {
       ads,
       date: new Date().toISOString(),
     };
-    try {
-      window.localStorage.setItem(CONSENT_KEY, JSON.stringify(value));
-    } catch {
-      // Si el navegador bloquea el almacenamiento, se mantiene la elección
-      // solo durante esta página.
-    }
+    writeConsentRaw(JSON.stringify(value));
     window.dispatchEvent(
       new CustomEvent("oryon:consent-changed", { detail: value }),
     );
