@@ -18,6 +18,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
+  await connection();
   const { id } = await params;
   const strategy = await getPublicStrategy(id);
   if (!strategy) return { title: "Estrategia pública" };
