@@ -94,8 +94,13 @@ export async function Nav() {
           </span>
         </Link>
 
-        {/* Escritorio: enlaces en línea. En móvil se pliegan en «Menú». */}
-        <nav className="hidden items-center gap-4 text-[13px] text-muted lg:flex xl:gap-6">
+        <div
+          className={
+            desktop ? "contents" : "ml-auto flex items-center gap-4"
+          }
+        >
+          {/* Escritorio: enlaces en línea. En móvil se pliegan en «Menú». */}
+          <nav className="hidden items-center gap-4 text-[13px] text-muted lg:flex xl:gap-6">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -218,6 +223,7 @@ export async function Nav() {
               )}
             </div>
           </details>
+        </div>
         </div>
       </div>
     </header>
