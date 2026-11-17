@@ -1,6 +1,20 @@
 {
-  "updatedAt": "2026-11-17T21:29:11.914Z",
+  "updatedAt": "2026-11-17T21:59:03.162Z",
   "releases": [
+    {
+      "version": "0.1.26",
+      "releasedAt": "2026-11-17T21:59:03.162Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.26.exe",
+      "sizeBytes": 212006669,
+      "sha512": "OaiB3J3/kTx4IdjyQa6/VeXVh7D26RuETCqSyeXXUpEj2xGMxRhugVDvNNlIFxvaoAztM8YGL4Tnn4+lxB0F9Q==",
+      "notes": [
+        "Añade verificación en dos pasos con TOTP y códigos de recuperación",
+        "Migraciones nuevas para SQLite y Postgres",
+        "Importes y precios de ejecución guardados con precisión decimal",
+        "Restricciones de integridad en órdenes, lista de espera y equipos",
+        "Códigos de recuperación regenerables si pierdes el teléfono"
+      ]
+    },
     {
       "version": "0.1.25",
       "releasedAt": "2026-11-17T21:29:11.914Z",
@@ -14,18 +28,6 @@
         "Telegram deduplica señales en base de datos antes de ejecutar",
         "Actualiza Next.js a 16.4.6",
         "Instaladores con respaldo en repositorio público"
-      ]
-    },
-    {
-      "version": "0.1.24",
-      "releasedAt": "2026-11-17T16:59:49.469Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.24/Oryon-Setup-0.1.24.exe",
-      "sizeBytes": 211818246,
-      "sha512": "f49Xw3ljZq8nwftoKEnp9vcKVJfuHxq8/UYDtdxcvCFaTm1FgDQh/25oYs2Ir8diHTWKFpbs5TE9v1MrAIPnsA==",
-      "notes": [
-        "Aviso emergente al importar un archivo que no se puede leer",
-        "La estrategia actual no se modifica si la importación falla",
-        "Los errores técnicos quedan plegados en el aviso"
       ]
     }
   ]

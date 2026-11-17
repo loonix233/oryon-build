@@ -41,6 +41,10 @@ run("npx prisma generate", {
 step("Next.js en modo standalone");
 rmSync(appDir, { recursive: true, force: true });
 rmSync(join(root, ".next"), { recursive: true, force: true });
+// Turbopack recorre el proyecto para Tailwind. Los instaladores antiguos de
+// `desktop/dist` agotan los descriptores de Windows (os error 1450), así que se
+// retiran antes de compilar; electron-builder los vuelve a crear al empaquetar.
+rmSync(join(root, "desktop", "dist"), { recursive: true, force: true });
 run("npx next build", {
   env: {
     ...process.env,
