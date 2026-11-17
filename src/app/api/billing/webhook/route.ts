@@ -19,6 +19,7 @@ interface StripeObject {
 
 interface StripeEvent {
   type?: string;
+  livemode?: boolean;
   data?: { object?: StripeObject };
 }
 
@@ -49,6 +50,17 @@ export async function POST(request: Request) {
       { ok: false, error: "Evento no válido." },
       { status: 400 },
     );
+  }
+
+  // Mientras las claves sean de prueba, sus eventos no deben activar planes
+  // reales en producción. Para pruebas completas, define
+  // ORYON_ALLOW_TEST_BILLING=true de forma temporal.
+  if (
+    process.env.NODE_ENV === "production" &&
+    event.livemode === false &&
+    process.env.ORYON_ALLOW_TEST_BILLING !== "true"
+  ) {
+    return Response.json({ ok: true, received: true, ignored: "test-mode" });
   }
 
   const object = event.data?.object ?? {};

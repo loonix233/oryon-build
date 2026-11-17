@@ -10,6 +10,7 @@ import {
   betaMode,
   billingConfigured,
   PLANS,
+  stripeMode,
   stripePriceId,
   type Plan,
 } from "@/lib/billing/plans";
@@ -170,6 +171,7 @@ export default async function PricingPage({
   const effective = user ? await getEffectivePlan(user.id) : null;
   const beta = betaMode();
   const configured = billingConfigured();
+  const testPayments = configured && stripeMode() === "test";
 
   return (
     <>
@@ -193,6 +195,14 @@ export default async function PricingPage({
           <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-accent-2/30 bg-accent-2/[0.06] px-4 py-3 text-center text-[12px] leading-relaxed text-accent-2">
             {t(
               "Beta gratuita: ahora mismo no se cobra nada. Los planes son orientativos.",
+            )}
+          </div>
+        )}
+
+        {testPayments && (
+          <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-line bg-surface-2/40 px-4 py-3 text-center text-[12px] leading-relaxed text-muted">
+            {t(
+              "Pagos en modo de prueba: no se realizará ningún cargo real.",
             )}
           </div>
         )}

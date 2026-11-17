@@ -807,6 +807,14 @@ const ROWS: readonly PlanRow[] = [
     "Netzwerkfehler beim Verlassen des Teams.",
     "Errore di rete durante l'uscita dal team.",
   ],
+  [
+    "Pagos en modo de prueba: no se realizará ningún cargo real.",
+    "Test payments: no real charge will be made.",
+    "Pagamentos em modo de teste: não será efetuada nenhuma cobrança real.",
+    "Paiements en mode test : aucun débit réel ne sera effectué.",
+    "Testzahlungen: Es wird keine echte Zahlung abgebucht.",
+    "Pagamenti in modalità test: non verrà effettuato alcun addebito reale.",
+  ],
 ];
 
 function build(): Record<PlanLocale, Record<string, string>> {

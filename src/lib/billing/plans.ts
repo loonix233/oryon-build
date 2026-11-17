@@ -151,6 +151,14 @@ export function billingConfigured(): boolean {
   );
 }
 
+/** Modo de la clave de Stripe, sin exponerla en el cliente. */
+export function stripeMode(): "live" | "test" | null {
+  const key = process.env.STRIPE_SECRET_KEY?.trim() ?? "";
+  if (key.startsWith("sk_live_")) return "live";
+  if (key.startsWith("sk_test_")) return "test";
+  return null;
+}
+
 export function quotaLabel(key: keyof PlanLimits): string {
   switch (key) {
     case "strategies":
