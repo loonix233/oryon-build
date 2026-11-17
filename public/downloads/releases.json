@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-17T21:59:03.162Z",
+  "updatedAt": "2026-11-17T22:10:13.262Z",
   "releases": [
+    {
+      "version": "0.1.27",
+      "releasedAt": "2026-11-17T22:10:13.262Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.27.exe",
+      "sizeBytes": 212006973,
+      "sha512": "k7GAtYpdWnIPLiekw0vZdF0wuu2ESVDr3EouXF6ZoC/tzMfNw1xgXp+Przs//J3FeYrQtV13n8zARkWvogavcg==",
+      "notes": [
+        "Usa el alias de Vercel para el ejecutor remoto y los enlaces de correo",
+        "Evita que el bloqueo de oryonai.es impida vincular el PC",
+        "Incluye las migraciones de 2FA, importes decimales y restricciones",
+        "Limpia instaladores antiguos antes de compilar para evitar fallos de recursos"
+      ]
+    },
     {
       "version": "0.1.26",
       "releasedAt": "2026-11-17T21:59:03.162Z",
@@ -13,21 +26,6 @@
         "Importes y precios de ejecución guardados con precisión decimal",
         "Restricciones de integridad en órdenes, lista de espera y equipos",
         "Códigos de recuperación regenerables si pierdes el teléfono"
-      ]
-    },
-    {
-      "version": "0.1.25",
-      "releasedAt": "2026-11-17T21:29:11.914Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.25.exe",
-      "sizeBytes": 211917842,
-      "sha512": "D3Iv8T/L7Dj4URj6wpDJiljfSArWHVoc7m/AI2gErYHwNi8E9zothe4PMKsFn2t4OmKi5B+lW28+iFDcutwcvw==",
-      "notes": [
-        "Cierra SSRF en la URL de IA y los webhooks",
-        "Alertas de precio con cron automático",
-        "Límites de riesgo máximos de 5% por operación y 20% diario",
-        "Telegram deduplica señales en base de datos antes de ejecutar",
-        "Actualiza Next.js a 16.4.6",
-        "Instaladores con respaldo en repositorio público"
       ]
     }
   ]
