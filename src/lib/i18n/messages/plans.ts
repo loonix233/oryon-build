@@ -823,6 +823,22 @@ const ROWS: readonly PlanRow[] = [
     "Im Web bezahlen",
     "Paga sul web",
   ],
+  [
+    "Esta sección solo está en la app de escritorio de Oryon. Ábrela desde aquí o descárgala. Los usuarios registrados pueden usarla con límites diarios.",
+    "This section is only in the Oryon desktop app. Open it from here or download it. Registered users can use it with daily limits.",
+    "Esta secção só está na app de ambiente de trabalho do Oryon. Abre-a daqui ou descarrega-a. Os utilizadores registados podem usá-la com limites diários.",
+    "Cette section n'existe que dans l'application de bureau Oryon. Ouvrez-la ici ou téléchargez-la. Les utilisateurs inscrits peuvent l'utiliser avec des limites quotidiennes.",
+    "Dieser Bereich ist nur in der Oryon-Desktop-App verfügbar. Öffne sie hier oder lade sie herunter. Registrierte Nutzer können sie mit Tageslimits nutzen.",
+    "Questa sezione è solo nell'app desktop di Oryon. Aprila da qui o scaricala. Gli utenti registrati possono usarla con limiti giornalieri.",
+  ],
+  [
+    "Abrir Oryon",
+    "Open Oryon",
+    "Abrir o Oryon",
+    "Ouvrir Oryon",
+    "Oryon öffnen",
+    "Apri Oryon",
+  ],
 ];
 
 function build(): Record<PlanLocale, Record<string, string>> {

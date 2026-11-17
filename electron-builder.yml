@@ -46,6 +46,12 @@ publish:
 
 asar: false
 
+# Enlaces desde la web: `oryon://bot`, `oryon://dashboard`… abren la app.
+protocols:
+  - name: Oryon
+    schemes:
+      - oryon
+
 # El servidor va ya compilado en desktop/app y no hay módulos nativos que
 # compilar: recompilar los opcionales de `ws` (bufferutil) exige Visual Studio
 # y no aporta nada porque el paquete trae su binario o cae al de JS.

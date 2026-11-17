@@ -73,7 +73,7 @@ export default async function CopyPage({
 }) {
   const t = await getT();
   if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
-    return <AppOnlySection title={t("Copy trading")} />;
+    return <AppOnlySection title={t("Copy trading")} path="/copy" />;
   }
   return (
     <>

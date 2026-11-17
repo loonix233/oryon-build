@@ -7,8 +7,15 @@ import { getT } from "@/lib/i18n/server";
  * Aviso para las secciones que solo existen en la app de escritorio. La web
  * las oculta del menú y, si alguien entra por URL, ve esta pantalla.
  */
-export async function AppOnlySection({ title }: { title: string }) {
+export async function AppOnlySection({
+  title,
+  path,
+}: {
+  title: string;
+  path: string;
+}) {
   const t = await getT();
+  const deepLink = `oryon://${path.replace(/^\/+/, "")}`;
 
   return (
     <>
@@ -23,21 +30,21 @@ export async function AppOnlySection({ title }: { title: string }) {
           </h1>
           <p className="mx-auto mt-4 max-w-md text-[13px] leading-[1.8] text-muted">
             {t(
-              "El dashboard, el riesgo, el copy y el piloto están en la app de escritorio. Se incluyen con los planes Pro y Equipo.",
+              "Esta sección solo está en la app de escritorio de Oryon. Ábrela desde aquí o descárgala. Los usuarios registrados pueden usarla con límites diarios.",
             )}
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/descargar"
+            <a
+              href={deepLink}
               className="rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"
             >
-              {t("Descargar la app")}
-            </Link>
+              {t("Abrir Oryon")}
+            </a>
             <Link
-              href="/precios"
+              href="/descargar"
               className="rounded-full border border-line bg-surface px-6 py-2.5 text-[13px] text-ink transition hover:border-accent/40 hover:text-accent"
             >
-              {t("Ver planes y precios")}
+              {t("Descargar la app")}
             </Link>
           </div>
         </div>

@@ -50,8 +50,27 @@ let tray = null;
 let serverChild = null;
 let currentDbPath = "";
 let currentAppUrl = "";
+let pendingRoute = "";
 let trayHintShown = false;
 let shuttingDown = false;
+
+/** Rutas que se pueden abrir desde la web con `oryon://…`. */
+const DEEP_LINK_ROUTES = new Set(["/dashboard", "/riesgo", "/copy", "/bot"]);
+
+function protocolRoute(raw) {
+  if (typeof raw !== "string" || !raw.startsWith("oryon://")) return "";
+  try {
+    const url = new URL(raw);
+    const route = `/${url.host}${url.pathname}`.replace(/\/+$/, "") || "/";
+    return DEEP_LINK_ROUTES.has(route) ? route : "";
+  } catch {
+    return "";
+  }
+}
+
+pendingRoute = protocolRoute(
+  process.argv.find((arg) => arg.startsWith("oryon://")) ?? "",
+);
 
 const DEFAULT_DESKTOP_SETTINGS = {
   launchAtLogin: false,
@@ -1216,14 +1235,32 @@ app.on("child-process-gone", (_event, details) => {
   writeCrash("child-process-gone", details);
 });
 
+if (process.defaultApp) {
+  if (process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient("oryon", process.execPath, [
+      path.resolve(process.argv[1]),
+    ]);
+  }
+} else {
+  app.setAsDefaultProtocolClient("oryon");
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_event, commandLine) => {
+    const route = protocolRoute(
+      commandLine.find((arg) => arg.startsWith("oryon://")) ?? "",
+    );
     if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
+      if (route && currentAppUrl) {
+        void mainWindow.loadURL(`${currentAppUrl}${route}`);
+      }
+    } else if (route) {
+      pendingRoute = route;
     }
   });
 
@@ -1235,6 +1272,11 @@ if (!gotLock) {
     try {
       await boot();
       setupAutoUpdate();
+      if (pendingRoute && currentAppUrl && mainWindow) {
+        const route = pendingRoute;
+        pendingRoute = "";
+        await mainWindow.loadURL(`${currentAppUrl}${route}`);
+      }
     } catch (error) {
       log(`Error de arranque: ${error.stack || error.message}`);
       writeCrash("boot", {

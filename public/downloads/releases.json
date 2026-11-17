@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-11-17T13:10:25.448Z",
+  "updatedAt": "2026-11-17T15:17:10.279Z",
   "releases": [
+    {
+      "version": "0.1.22",
+      "releasedAt": "2026-11-17T15:17:10.279Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.22.exe",
+      "sizeBytes": 211810024,
+      "sha512": "OACK8/8xDIRhz7G4EV9oreOvm1pBmFxcx66+5OLTKTXPTYcxGOIfS17Xb+fskt+BP5i+TLEFm/KW/013abTLiQ==",
+      "notes": [
+        "La web abre las secciones de la app con un enlace directo",
+        "El piloto indica abrir o descargar la app, sin pedir pagar",
+        "Los usuarios registrados mantienen los límites diarios"
+      ]
+    },
     {
       "version": "0.1.21",
       "releasedAt": "2026-11-17T13:10:25.448Z",
@@ -11,18 +23,6 @@
         "La app abre el pago de la web",
         "Pagos con Stripe habilitados en la web",
         "Las claves actuales son de prueba: no se cobra de verdad"
-      ]
-    },
-    {
-      "version": "0.1.20",
-      "releasedAt": "2026-11-17T12:52:36.344Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.20.exe",
-      "sizeBytes": 211808550,
-      "sha512": "4YaGETEkXLtzdPvqaorcL+HLjHdRDs0zo1F9L96SnBfkOmQnaNULDWa/FiVDDiPwrKjwC8Cuic4uUn6nDUJ3lg==",
-      "notes": [
-        "Los miembros de un equipo pueden salir por su cuenta",
-        "La plaza queda libre para invitar a otra persona",
-        "El miembro vuelve a su plan anterior"
       ]
     }
   ]

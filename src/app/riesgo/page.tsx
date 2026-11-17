@@ -43,7 +43,7 @@ export default async function RiskPage() {
   // no se revelaba y la pantalla se quedaba en el esqueleto para siempre.
   if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
     const t = await getT();
-    return <AppOnlySection title={t("Centro de riesgo")} />;
+    return <AppOnlySection title={t("Centro de riesgo")} path="/riesgo" />;
   }
   return <RiskContent />;
 }

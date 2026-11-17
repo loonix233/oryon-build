@@ -22,7 +22,7 @@ async function getDashboardData() {
 export default async function DashboardPage() {
   const t = await getT();
   if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
-    return <AppOnlySection title={t("Dashboard de Trading")} />;
+    return <AppOnlySection title={t("Dashboard de Trading")} path="/dashboard" />;
   }
   return (
     <>

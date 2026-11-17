@@ -35,7 +35,7 @@ const HOSTED = !DESKTOP;
 export default async function BotPage() {
   const t = await getT();
   if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
-    return <AppOnlySection title={t("Piloto")} />;
+    return <AppOnlySection title={t("Piloto")} path="/bot" />;
   }
   await requireUser();
   return (
