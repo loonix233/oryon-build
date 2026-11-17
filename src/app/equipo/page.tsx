@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LeaveTeamButton } from "@/components/LeaveTeamButton";
 import { Nav } from "@/components/Nav";
 import { TeamPanel } from "@/components/TeamPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -64,7 +65,10 @@ export default async function TeamPage() {
   if (effective.managedByTeam) {
     const membership = await prisma.teamMember.findFirst({
       where: { userId: user.id, acceptedAt: { not: null } },
-      select: { owner: { select: { name: true, email: true } } },
+      select: {
+        id: true,
+        owner: { select: { name: true, email: true } },
+      },
     });
     const ownerLabel = membership?.owner.name ?? membership?.owner.email ?? "—";
 
@@ -130,6 +134,19 @@ export default async function TeamPage() {
                 {t("Cuenta")}
               </Link>
             </div>
+
+            {membership ? (
+              <div className="mt-7 border-t border-line/70 pt-6">
+                <p className="max-w-lg text-[11.5px] leading-relaxed text-muted">
+                  {t(
+                    "Si sales, perderás esta plaza y volverás a tu plan anterior.",
+                  )}
+                </p>
+                <div className="mt-3">
+                  <LeaveTeamButton membershipId={membership.id} />
+                </div>
+              </div>
+            ) : null}
           </section>
         </main>
       </>

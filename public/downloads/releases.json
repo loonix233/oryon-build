@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-11-16T21:21:58.244Z",
+  "updatedAt": "2026-11-17T12:52:36.344Z",
   "releases": [
+    {
+      "version": "0.1.20",
+      "releasedAt": "2026-11-17T12:52:36.344Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.20.exe",
+      "sizeBytes": 211808550,
+      "sha512": "4YaGETEkXLtzdPvqaorcL+HLjHdRDs0zo1F9L96SnBfkOmQnaNULDWa/FiVDDiPwrKjwC8Cuic4uUn6nDUJ3lg==",
+      "notes": [
+        "Los miembros de un equipo pueden salir por su cuenta",
+        "La plaza queda libre para invitar a otra persona",
+        "El miembro vuelve a su plan anterior"
+      ]
+    },
     {
       "version": "0.1.19",
       "releasedAt": "2026-11-16T21:21:58.244Z",
@@ -11,18 +23,6 @@
         "Botón Más en verde, más grande y separado del menú",
         "El aviso de cookies solo aparece la primera vez",
         "La app oculta los botones de descarga"
-      ]
-    },
-    {
-      "version": "0.1.18",
-      "releasedAt": "2026-11-16T21:14:50.801Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.18.exe",
-      "sizeBytes": 211795789,
-      "sha512": "FN2Yj8sibHFQWkLtVGPedYAWL5DzgcHSxitfmtuGmLETo9zx3u4oNYYiozHfzPwU6EognCknVaTpsyHqo6KQ6w==",
-      "notes": [
-        "El aviso de cookies solo aparece la primera vez",
-        "La app oculta los botones de descarga",
-        "Mantiene la biblioteca pública y la migración de datos"
       ]
     }
   ]
