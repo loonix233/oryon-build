@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-17T22:10:13.262Z",
+  "updatedAt": "2026-11-17T22:17:52.760Z",
   "releases": [
+    {
+      "version": "0.1.28",
+      "releasedAt": "2026-11-17T22:17:52.760Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.28.exe",
+      "sizeBytes": 212006650,
+      "sha512": "ZgA2Smp/WPiy1YqTQejFMdvQW8zM0pksBUnM6vki5Q1HbJFdtFMyZMHrxUcDKletWRMP9lkzrcAHH2TVfcmpUw==",
+      "notes": [
+        "Corrige el autoactualizador para consultar el alias de Vercel",
+        "Abre la biblioteca pública desde el alias cuando oryonai.es está bloqueado",
+        "Mantiene 2FA, importes decimales y restricciones de integridad",
+        "Incluye la limpieza de instaladores antiguos antes de compilar"
+      ]
+    },
     {
       "version": "0.1.27",
       "releasedAt": "2026-11-17T22:10:13.262Z",
@@ -12,20 +25,6 @@
         "Evita que el bloqueo de oryonai.es impida vincular el PC",
         "Incluye las migraciones de 2FA, importes decimales y restricciones",
         "Limpia instaladores antiguos antes de compilar para evitar fallos de recursos"
-      ]
-    },
-    {
-      "version": "0.1.26",
-      "releasedAt": "2026-11-17T21:59:03.162Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.26.exe",
-      "sizeBytes": 212006669,
-      "sha512": "OaiB3J3/kTx4IdjyQa6/VeXVh7D26RuETCqSyeXXUpEj2xGMxRhugVDvNNlIFxvaoAztM8YGL4Tnn4+lxB0F9Q==",
-      "notes": [
-        "Añade verificación en dos pasos con TOTP y códigos de recuperación",
-        "Migraciones nuevas para SQLite y Postgres",
-        "Importes y precios de ejecución guardados con precisión decimal",
-        "Restricciones de integridad en órdenes, lista de espera y equipos",
-        "Códigos de recuperación regenerables si pierdes el teléfono"
       ]
     }
   ]
