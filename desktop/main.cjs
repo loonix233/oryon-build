@@ -485,7 +485,7 @@ function runnerSettings() {
   const url = (
     process.env.ORYON_RUNNER_URL ||
     config.runnerUrl ||
-    "https://oryonai.es"
+    "https://oryon-six.vercel.app"
   ).replace(/\/+$/, "");
 
   // El token llega del emparejamiento con la web (runner.json). No se genera
