@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { getApiUser } from "@/lib/auth/api";
 
 /**
@@ -11,7 +12,15 @@ export async function authorizeOffice(request: Request): Promise<Response | null
   const token = process.env.ORYON_OFFICE_TOKEN?.trim();
   if (token) {
     const provided = request.headers.get("x-oryon-office-token")?.trim() ?? "";
-    if (provided && provided === token) return null;
+    const given = Buffer.from(provided, "utf8");
+    const expected = Buffer.from(token, "utf8");
+    if (
+      given.length === expected.length &&
+      given.length > 0 &&
+      timingSafeEqual(given, expected)
+    ) {
+      return null;
+    }
   }
 
   const user = await getApiUser();

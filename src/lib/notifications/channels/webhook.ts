@@ -3,6 +3,10 @@ import type {
   NotificationChannelResult,
   NotificationEvent,
 } from "@/lib/notifications/types";
+import {
+  allowPrivateNetwork,
+  assertSafeRemoteUrl,
+} from "@/lib/security/url-safety";
 
 function appBaseUrl(): string {
   const configured = process.env.ORYON_APP_URL?.replace(/\/$/, "");
@@ -18,6 +22,17 @@ export async function sendWebhookNotification(
 ): Promise<NotificationChannelResult> {
   if (!url) {
     return { channel: "webhook", ok: false, error: "Falta la URL del webhook." };
+  }
+
+  try {
+    await assertSafeRemoteUrl(url, { allowLocal: allowPrivateNetwork() });
+  } catch (error) {
+    return {
+      channel: "webhook",
+      ok: false,
+      error:
+        error instanceof Error ? error.message : "La URL del webhook no es segura.",
+    };
   }
 
   const body = JSON.stringify({
@@ -45,6 +60,7 @@ export async function sendWebhookNotification(
       method: "POST",
       headers,
       body,
+      redirect: "manual",
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) {

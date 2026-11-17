@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { stopTimer, waitForIdle } from "@/lib/live/runtime";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
+import { clampDailyLossPct, clampRiskPct } from "@/lib/risk/limits";
 import type { Strategy } from "@/lib/strategy/schema";
 
 export type DeploymentStatus = "stopped" | "running" | "error";
@@ -298,8 +299,8 @@ export async function createLiveDeployment(
     };
   }
 
-  const riskPct = Math.min(100, Math.max(0.01, input.riskPct));
-  const maxDailyLossPct = Math.min(100, Math.max(0, input.maxDailyLossPct));
+  const riskPct = clampRiskPct(input.riskPct);
+  const maxDailyLossPct = clampDailyLossPct(input.maxDailyLossPct);
   const mode: DeploymentMode = input.mode === "live" ? "live" : "dry";
 
   const created = await prisma.deployment.create({

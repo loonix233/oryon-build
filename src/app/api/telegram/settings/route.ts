@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
+import { MAX_RISK_PCT, MIN_RISK_PCT } from "@/lib/risk/limits";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
 
 /** Obtiene la configuración de auto-ejecución de señales de Telegram. */
@@ -83,7 +84,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (typeof body.autoExecuteRiskPct === "number") {
-    const val = Math.max(0.1, Math.min(10, body.autoExecuteRiskPct));
+    const val = Math.max(
+      MIN_RISK_PCT,
+      Math.min(MAX_RISK_PCT, body.autoExecuteRiskPct),
+    );
     data.autoExecuteRiskPct = val;
   }
 

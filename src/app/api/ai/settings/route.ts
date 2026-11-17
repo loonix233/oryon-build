@@ -3,6 +3,10 @@ import { aiSettingsView, normalizeBaseUrl } from "@/lib/ai/config";
 import { normalizeProtocol } from "@/lib/ai/providers";
 import { encryptSecret } from "@/lib/ai/secrets";
 import { prisma } from "@/lib/db";
+import {
+  allowPrivateNetwork,
+  assertSafeRemoteUrl,
+} from "@/lib/security/url-safety";
 
 function unauthorized() {
   return Response.json(
@@ -69,6 +73,22 @@ export async function POST(request: Request) {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return Response.json(
         { ok: false, error: "La URL debe empezar por http:// o https://." },
+        { status: 422 },
+      );
+    }
+    try {
+      await assertSafeRemoteUrl(baseUrl, {
+        allowLocal: allowPrivateNetwork(),
+      });
+    } catch (error) {
+      return Response.json(
+        {
+          ok: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "La URL del proveedor no es segura.",
+        },
         { status: 422 },
       );
     }

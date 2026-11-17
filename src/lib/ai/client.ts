@@ -1,5 +1,9 @@
 import { envAiConfig, type AiConfig } from "@/lib/ai/config";
 import {
+  allowPrivateNetwork,
+  assertSafeRemoteUrl,
+} from "@/lib/security/url-safety";
+import {
   buildChatBody,
   chatHeaders,
   configChatEndpoint,
@@ -50,10 +54,14 @@ export async function checkAiConnection(config?: AiConfig): Promise<boolean> {
   if (!resolved.configured) return false;
 
   try {
+    await assertSafeRemoteUrl(resolved.baseUrl, {
+      allowLocal: allowPrivateNetwork(),
+    });
     const response = await fetch(
       modelsEndpoint(resolved.protocol, resolved.baseUrl),
       {
         headers: authHeaders(resolved.protocol, resolved.apiKey),
+        redirect: "manual",
         signal: AbortSignal.timeout(4_000),
       },
     );
@@ -86,6 +94,19 @@ export async function testAiConnection(
     return { ok: false, code: "missing_key" };
   }
 
+  try {
+    await assertSafeRemoteUrl(config.baseUrl, {
+      allowLocal: allowPrivateNetwork(),
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      code: "unsafe_url",
+      message:
+        error instanceof Error ? error.message : "La URL del proveedor no es segura.",
+    };
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20_000);
   const started = Date.now();
@@ -104,6 +125,7 @@ export async function testAiConnection(
           maxTokens: 16,
         }),
       ),
+      redirect: "manual",
       signal: controller.signal,
     });
     const latencyMs = Date.now() - started;
@@ -323,10 +345,24 @@ async function postAiRequest(
   init: RequestInit,
   model: string,
 ): Promise<{ response: Response } | { failure: ProviderFailure }> {
+  try {
+    await assertSafeRemoteUrl(url, { allowLocal: allowPrivateNetwork() });
+  } catch (error) {
+    return {
+      failure: {
+        message:
+          error instanceof Error
+            ? error.message
+            : "La URL del proveedor no es segura.",
+        code: "unsafe_url",
+      },
+    };
+  }
+
   let failure: ProviderFailure | null = null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const response = await fetch(url, init);
+    const response = await fetch(url, { ...init, redirect: "manual" });
     if (response.ok) return { response };
 
     failure = await readProviderFailure(response, model, url);

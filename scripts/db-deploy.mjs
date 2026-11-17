@@ -60,6 +60,12 @@ function resolveBaseline() {
 let result = deploy();
 
 if (result.status !== 0 && isPostgres() && /P3005|not empty/i.test(result.output)) {
+  if (process.env.ORYON_ALLOW_DB_BASELINE !== "true") {
+    console.error(
+      "La base no tiene historial de migraciones (P3005). Revisa el esquema y, solo si confirmas que coincide con la migración inicial, define ORYON_ALLOW_DB_BASELINE=true para marcarla como aplicada.",
+    );
+    process.exit(1);
+  }
   resolveBaseline();
   result = deploy();
 }

@@ -23,6 +23,11 @@ function run(command) {
 }
 
 if (!isPostgres()) {
+  if (process.env.VERCEL) {
+    throw new Error(
+      "DATABASE_URL debe apuntar a Postgres en Vercel. SQLite no tiene disco persistente y el despliegue no debe continuar.",
+    );
+  }
   console.log("Build local: base SQLite, sin tocar el esquema.");
   run("npx next build");
   process.exit(0);

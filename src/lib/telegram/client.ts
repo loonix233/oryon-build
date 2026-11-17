@@ -1100,9 +1100,7 @@ export async function addTelegramChannel(
 
   kickChannelPoller();
 
-  console.log(
-    `[telegram] canal externo @${username} añadido (empieza en el mensaje ${baseline})`,
-  );
+  console.log("[telegram] canal externo añadido.");
 
   return {
     ok: true,
@@ -1133,7 +1131,7 @@ export async function removeTelegramChannel(
   if (!channel) return false;
 
   await prisma.telegramChannel.delete({ where: { id: channel.id } });
-  console.log(`[telegram] canal externo ${channel.ref} eliminado`);
+  console.log("[telegram] canal externo eliminado.");
   return true;
 }
 

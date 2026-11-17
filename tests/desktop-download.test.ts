@@ -17,13 +17,13 @@ const latestYml = fs.readFileSync(
 );
 
 describe("descarga del escritorio", () => {
-  it("publica el instalador desde nuestro almacenamiento, no desde GitHub", async () => {
+  it("publica el instalador desde nuestro almacenamiento, no desde el repositorio de código", async () => {
     const release = await getLatestDesktopRelease();
 
     expect(release).not.toBeNull();
     expect(release?.installerUrl).toMatch(/^https:\/\//);
     expect(release?.installerUrl.endsWith(".exe")).toBe(true);
-    expect(release?.installerUrl).not.toContain("github.com");
+    expect(release?.installerUrl).not.toContain("github.com/loonix233/oryon-build");
     expect(release?.sha512).toBeTruthy();
     expect(release?.sizeBytes).toBeGreaterThan(0);
   });
@@ -53,7 +53,9 @@ describe("descarga del escritorio", () => {
   it("todas las versiones publicadas tienen descarga propia", () => {
     for (const entry of releasesFile.releases) {
       expect(String(entry.installerUrl)).toMatch(/^https:\/\//);
-      expect(String(entry.installerUrl)).not.toContain("github.com");
+      expect(String(entry.installerUrl)).not.toContain(
+        "github.com/loonix233/oryon-build",
+      );
       expect(typeof entry.sizeBytes).toBe("number");
       expect(String(entry.sha512)).not.toHaveLength(0);
     }

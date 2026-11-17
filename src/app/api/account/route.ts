@@ -47,6 +47,11 @@ export async function DELETE(request: Request) {
     );
   }
 
+  // Libera las plazas de equipo antes de borrar la cuenta: la FK de miembro
+  // usa SetNull y, sin esto, la plaza quedaría ocupada para siempre.
+  await prisma.teamMember.deleteMany({
+    where: { userId: user.id, ownerId: { not: user.id } },
+  });
   await destroyUserSessions(user.id);
   await prisma.user.delete({ where: { id: user.id } });
   await destroySession();

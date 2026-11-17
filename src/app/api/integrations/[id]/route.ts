@@ -51,10 +51,26 @@ export async function PATCH(
     data.lastError = "";
   }
 
-  const row = await prisma.integration.update({
-    where: { id },
+  const updated = await prisma.integration.updateMany({
+    where: { id, userId: user.id },
     data,
   });
+  if (updated.count === 0) {
+    return Response.json(
+      { ok: false, error: "La conexión no existe." },
+      { status: 404 },
+    );
+  }
+
+  const row = await prisma.integration.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!row) {
+    return Response.json(
+      { ok: false, error: "La conexión no existe." },
+      { status: 404 },
+    );
+  }
   return Response.json({ ok: true, integration: publicIntegration(row) });
 }
 

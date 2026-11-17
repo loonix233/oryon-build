@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/db";
 import { ensureNotificationSchema } from "@/lib/notifications/schema";
+import {
+  allowPrivateNetwork,
+  assertSafeRemoteUrl,
+} from "@/lib/security/url-safety";
 import type {
   NotificationEventType,
   NotificationSettingsInput,
@@ -111,6 +115,11 @@ export async function updateNotificationSettings(
   }
   if (webhookUrl && !isHttpUrl(webhookUrl)) {
     throw new Error("La URL del webhook debe empezar por http:// o https://.");
+  }
+  if (webhookUrl) {
+    await assertSafeRemoteUrl(webhookUrl, {
+      allowLocal: allowPrivateNetwork(),
+    });
   }
 
   // Un secreto vacío conserva el anterior, igual que la contraseña del correo.

@@ -245,8 +245,8 @@ export async function updatePriceAlert(
   });
   if (!existing) return null;
 
-  return prisma.priceAlert.update({
-    where: { id },
+  const updated = await prisma.priceAlert.updateMany({
+    where: { id, userId },
     data: {
       status: input.status ?? existing.status,
       ...(input.status === "active"
@@ -254,16 +254,17 @@ export async function updatePriceAlert(
         : {}),
     },
   });
+  if (updated.count === 0) return null;
+
+  return prisma.priceAlert.findFirst({ where: { id, userId } });
 }
 
 export async function deletePriceAlert(userId: string, id: string) {
   await ensureTradingFeatureSchema();
-  const existing = await prisma.priceAlert.findFirst({
+  const deleted = await prisma.priceAlert.deleteMany({
     where: { id, userId },
   });
-  if (!existing) return false;
-  await prisma.priceAlert.delete({ where: { id } });
-  return true;
+  return deleted.count > 0;
 }
 
 async function checkOne(alert: PriceAlert): Promise<CheckAlertResult> {

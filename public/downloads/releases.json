@@ -1,6 +1,21 @@
 {
-  "updatedAt": "2026-11-17T16:59:49.469Z",
+  "updatedAt": "2026-11-17T21:29:11.914Z",
   "releases": [
+    {
+      "version": "0.1.25",
+      "releasedAt": "2026-11-17T21:29:11.914Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.25.exe",
+      "sizeBytes": 211917842,
+      "sha512": "D3Iv8T/L7Dj4URj6wpDJiljfSArWHVoc7m/AI2gErYHwNi8E9zothe4PMKsFn2t4OmKi5B+lW28+iFDcutwcvw==",
+      "notes": [
+        "Cierra SSRF en la URL de IA y los webhooks",
+        "Alertas de precio con cron automático",
+        "Límites de riesgo máximos de 5% por operación y 20% diario",
+        "Telegram deduplica señales en base de datos antes de ejecutar",
+        "Actualiza Next.js a 16.4.6",
+        "Instaladores con respaldo en repositorio público"
+      ]
+    },
     {
       "version": "0.1.24",
       "releasedAt": "2026-11-17T16:59:49.469Z",

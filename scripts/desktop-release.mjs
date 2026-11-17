@@ -16,6 +16,7 @@
 import { execSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const root = process.cwd();
@@ -71,6 +72,56 @@ function run(command) {
   }
 }
 
+const downloadRepo =
+  process.env.ORYON_DOWNLOAD_REPO?.trim() || "loonix233/oryon-downloads";
+
+function gh(command) {
+  try {
+    execSync(command, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 10 * 1024 * 1024,
+    });
+    return { ok: true, output: "" };
+  } catch (error) {
+    return {
+      ok: false,
+      output: `${error?.stdout ?? ""}\n${error?.stderr ?? ""}`,
+    };
+  }
+}
+
+/**
+ * GitHub Releases del repositorio público de instaladores. Se usa como
+ * respaldo cuando Vercel Blob no acepta la subida (cuota llena o incompleta),
+ * sin publicar el código fuente.
+ */
+function uploadToGithub() {
+  const tag = `v${version}`;
+  const target = `https://github.com/${downloadRepo}/releases/download/${tag}/${fileName}`;
+  const notesFile = path.join(os.tmpdir(), `oryon-release-notes-${version}.txt`);
+  fs.writeFileSync(notesFile, `${notes.join("\n")}\n`, "utf8");
+
+  try {
+    const exists = gh(`gh release view ${tag} --repo ${downloadRepo}`);
+    const upload = exists.ok
+      ? gh(
+          `gh release upload ${tag} "${installer}" --repo ${downloadRepo} --clobber`,
+        )
+      : gh(
+          `gh release create ${tag} "${installer}" --repo ${downloadRepo} --title "Oryon ${version}" --notes-file "${notesFile}" --latest`,
+        );
+
+    if (!upload.ok) {
+      return { url: "", output: upload.output };
+    }
+    return { url: target, output: "" };
+  } finally {
+    fs.rmSync(notesFile, { force: true });
+  }
+}
+
 const bytes = fs.statSync(installer).size;
 const sha512 = crypto
   .createHash("sha512")
@@ -112,9 +163,14 @@ if (skipUpload) {
   }
 
   if (!url) {
-    fail(
-      `No se pudo subir el instalador a Vercel Blob.\n${uploadOutput.slice(0, 800)}`,
-    );
+    console.warn("Vercel Blob no aceptó la subida; usando GitHub Releases público.");
+    const github = uploadToGithub();
+    url = github.url;
+    if (!url) {
+      fail(
+        `No se pudo subir el instalador a Vercel Blob ni a GitHub.\n${uploadOutput.slice(0, 500)}\n${github.output.slice(0, 500)}`,
+      );
+    }
   }
 }
 
@@ -172,17 +228,22 @@ fs.writeFileSync(
 const KEEP_VERSIONS = 2;
 const kept = releases.slice(0, KEEP_VERSIONS);
 const dropped = releases.slice(KEEP_VERSIONS);
-if (dropped.length > 0) {
-  const paths = dropped
+const droppedBlob = dropped.filter((item) =>
+  String(item.installerUrl).includes(".blob.vercel-storage.com"),
+);
+if (droppedBlob.length > 0) {
+  const paths = droppedBlob
     .map((item) => `downloads/Oryon-Setup-${item.version}.exe`)
     .join(" ");
   run(`npx --yes vercel@latest blob delete ${paths} 2>&1`);
+}
+if (dropped.length > 0) {
   fs.writeFileSync(
     releasesPath,
     `${JSON.stringify({ updatedAt: releasedAt, releases: kept }, null, 2)}\n`,
     "utf8",
   );
-  console.log(`Borrados ${dropped.length} instaladores antiguos del almacenamiento.`);
+  console.log(`Retirados ${dropped.length} instaladores antiguos del historial.`);
 }
 
 console.log("\nListo. Archivos actualizados:");

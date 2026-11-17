@@ -260,7 +260,7 @@ export async function ingestSignal(input: IngestInput): Promise<void> {
 
   const key = signalKey(input);
   if (inFlightSignals.has(key)) {
-    console.log("[telegram] 🔁 Mensaje repetido mientras se procesaba; ignorado:", key);
+    console.log("[telegram] Mensaje repetido mientras se procesaba; ignorado.");
     return;
   }
   inFlightSignals.add(key);
@@ -279,7 +279,7 @@ export async function ingestSignal(input: IngestInput): Promise<void> {
       })
       .catch(() => null);
     if (existing) {
-      console.log("[telegram] 🔁 Mensaje ya registrado; ignorado:", key);
+      console.log("[telegram] Mensaje ya registrado; ignorado.");
       return;
     }
 
@@ -313,11 +313,7 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
       }),
     );
     if (!allowed) {
-      console.log("[telegram] ⛔ Mensaje fuera de la lista blanca:", {
-        senderId: input.senderId,
-        chatId: input.chatId,
-        chatTitle: input.chatTitle,
-      });
+      console.log("[telegram] Mensaje fuera de la lista blanca; ignorado.");
       return;
     }
 
@@ -325,6 +321,30 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
   }
 
   // Obtener configuración de auto-ejecución del usuario
+  // La fila única de Signal actúa como cerrojo distribuido antes de parsear o
+  // ejecutar: dos instancias no pueden procesar el mismo mensaje a la vez.
+  let signalId: string;
+  try {
+    const placeholder = await prisma.signal.create({
+      data: {
+        userId: input.userId,
+        chatId: input.chatId,
+        chatTitle: input.chatTitle.slice(0, 120),
+        messageId: input.messageId,
+        senderId: input.senderId,
+        senderName: input.senderName.slice(0, 120),
+        text: input.text.slice(0, 2000),
+        hasPhoto: Boolean(input.image),
+        status: "received",
+      },
+      select: { id: true },
+    });
+    signalId = placeholder.id;
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return;
+    throw error;
+  }
+
   const autoExecSettings = await getTelegramAccountSettings(input.userId);
   const aiConfig = await resolveAiConfig(input.userId);
 
@@ -482,18 +502,11 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
     }
   }
 
-  let created = false;
+  let created = true;
   try {
-    await prisma.signal.create({
+    await prisma.signal.update({
+      where: { id: signalId },
       data: {
-        userId: input.userId,
-        chatId: input.chatId,
-        chatTitle: input.chatTitle.slice(0, 120),
-        messageId: input.messageId,
-        senderId: input.senderId,
-        senderName: input.senderName.slice(0, 120),
-        text: input.text.slice(0, 2000),
-        hasPhoto: Boolean(input.image),
         action: parsed.action,
         symbol: parsed.symbol,
         side: parsed.side,
@@ -505,10 +518,8 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
         reason: parsed.reason.slice(0, 300),
       },
     });
-    created = true;
-  } catch (error) {
-    // Mensaje repetido (Telegram puede reenviar el mismo id tras reconectar).
-    if ((error as { code?: string }).code !== "P2002") throw error;
+  } catch {
+    created = false;
   }
 
   if (!created || !executionResult) return;

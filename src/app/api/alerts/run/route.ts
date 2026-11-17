@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { checkAllAlerts } from "@/lib/alerts/price-alerts";
 
 function authorized(request: Request): boolean {
@@ -9,8 +10,11 @@ function authorized(request: Request): boolean {
 
   const header = request.headers.get("authorization") ?? "";
   const bearer = header.replace(/^Bearer\s+/i, "").trim();
-  const query = new URL(request.url).searchParams.get("secret") ?? "";
-  return bearer === secret || query === secret;
+  if (!bearer) return false;
+
+  const given = Buffer.from(bearer, "utf8");
+  const expected = Buffer.from(secret, "utf8");
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 async function run(request: Request) {
