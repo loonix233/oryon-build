@@ -996,12 +996,13 @@ async function createWindow(url) {
 /**
  * Actualizaciones con electron-updater, servidas desde nuestra propia web.
  *
- * `latest.yml` y el instalador viven en https://oryonai.es/downloads
+ * `latest.yml` y el instalador viven en https://oryon-six.vercel.app/downloads
  * (el .exe en Vercel Blob). La app avisa a la interfaz del estado para que
  * /cuenta muestre la versión instalada, si hay una nueva y el progreso.
  */
 const UPDATE_BASE = (
-  process.env.ORYON_DESKTOP_UPDATE_BASE || "https://oryonai.es/downloads"
+  process.env.ORYON_DESKTOP_UPDATE_BASE ||
+  "https://oryon-six.vercel.app/downloads"
 ).replace(/\/$/, "");
 
 const updateStatus = {

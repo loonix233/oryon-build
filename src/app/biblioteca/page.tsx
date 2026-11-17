@@ -132,7 +132,11 @@ export default async function LibraryPage({
             </p>
           </div>
           <Link
-            href={desktop ? "https://oryonai.es/biblioteca" : "#publicar"}
+            href={
+              desktop
+                ? "https://oryon-six.vercel.app/biblioteca"
+                : "#publicar"
+            }
             className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
           >
             {desktop ? t("Publicar en la web") : t("Publicar la mía")}
