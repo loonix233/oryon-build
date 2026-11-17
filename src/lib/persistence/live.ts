@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { stopTimer, waitForIdle } from "@/lib/live/runtime";
+import { toNumber, toNumberOrNull } from "@/lib/money";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
 import { clampDailyLossPct, clampRiskPct } from "@/lib/risk/limits";
 import type { Strategy } from "@/lib/strategy/schema";
@@ -115,8 +116,12 @@ function toSummary(
     stoppedAt: Date | null;
     createdAt: Date;
     version: { id: string; version: number; strategy: { id: string; name: string } };
-    snapshots: Array<{ equity: number; balance: number; openPnl: number }>;
-    orders: Array<{ pnl: number | null; status: string }>;
+    snapshots: Array<{
+      equity: { toNumber(): number } | number;
+      balance: { toNumber(): number } | number;
+      openPnl: { toNumber(): number } | number;
+    }>;
+    orders: Array<{ pnl: { toNumber(): number } | number | null; status: string }>;
   },
 ): LiveDeploymentSummary {
   const latest = row.snapshots[0] ?? null;
@@ -141,11 +146,11 @@ function toSummary(
     startedAt: row.startedAt,
     stoppedAt: row.stoppedAt,
     createdAt: row.createdAt,
-    equity: latest?.equity ?? null,
-    balance: latest?.balance ?? null,
-    openPnl: latest?.openPnl ?? null,
+    equity: latest ? toNumber(latest.equity) : null,
+    balance: latest ? toNumber(latest.balance) : null,
+    openPnl: latest ? toNumber(latest.openPnl) : null,
     openOrders: row.orders.filter((order) => order.status === "open").length,
-    closedPnl: closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0),
+    closedPnl: closed.reduce((sum, order) => sum + toNumber(order.pnl), 0),
     closedTrades: closed.length,
   };
 }
@@ -241,8 +246,21 @@ export async function getLiveDeployment(
     ...toSummary(row),
     strategy: row.version.definition as unknown as Strategy,
     events: row.events,
-    orders: row.orders,
-    snapshots: [...row.snapshots].reverse(),
+    orders: row.orders.map((order) => ({
+      ...order,
+      volume: toNumber(order.volume),
+      entryPrice: toNumber(order.entryPrice),
+      exitPrice: toNumberOrNull(order.exitPrice),
+      sl: toNumberOrNull(order.sl),
+      tp: toNumberOrNull(order.tp),
+      pnl: toNumberOrNull(order.pnl),
+    })),
+    snapshots: [...row.snapshots].reverse().map((snapshot) => ({
+      ...snapshot,
+      equity: toNumber(snapshot.equity),
+      balance: toNumber(snapshot.balance),
+      openPnl: toNumber(snapshot.openPnl),
+    })),
   };
 }
 

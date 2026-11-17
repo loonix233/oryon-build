@@ -22,6 +22,7 @@ import {
   type BridgeTick,
 } from "@/lib/live/bridge";
 import { marketClosedLabel, marketClosedNow } from "@/lib/live/session";
+import { toNumber } from "@/lib/money";
 import {
   recordDeploymentExecution,
   spreadFromTick,
@@ -343,10 +344,10 @@ async function activeDryPosition(
   return {
     ticket: order.ticket,
     side: order.side === "short" ? "short" : "long",
-    volume: order.volume,
-    entryPrice: order.entryPrice,
-    sl: order.sl,
-    tp: order.tp,
+    volume: toNumber(order.volume),
+    entryPrice: toNumber(order.entryPrice),
+    sl: order.sl === null ? null : toNumber(order.sl),
+    tp: order.tp === null ? null : toNumber(order.tp),
     openedBarTime: order.openedBarTime,
     source: "dry",
     profit: 0,
@@ -364,9 +365,9 @@ async function closeDry(
   if (!order || order.status !== "open") return;
   const pnl = dryPnl(
     order.side === "short" ? "short" : "long",
-    order.entryPrice,
+    toNumber(order.entryPrice),
     exitPrice,
-    order.volume,
+    toNumber(order.volume),
     symbol,
   );
   await prisma.liveOrder.update({
@@ -637,7 +638,7 @@ async function realizeDailyLoss(deploymentId: string): Promise<number> {
     },
     select: { pnl: true },
   });
-  return closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0);
+  return closed.reduce((sum, order) => sum + toNumber(order.pnl), 0);
 }
 
 /** Pérdida cerrada hoy de todos los despliegues de un mismo piloto. */
@@ -656,7 +657,7 @@ async function realizeBotLoss(
     },
     select: { pnl: true },
   });
-  return closed.reduce((sum, order) => sum + (order.pnl ?? 0), 0);
+  return closed.reduce((sum, order) => sum + toNumber(order.pnl), 0);
 }
 
 /**
@@ -924,8 +925,9 @@ async function tickDeployment(deploymentId: string): Promise<void> {
               where: { deploymentId, status: "closed" },
               _sum: { pnl: true },
             })
-          )._sum.pnl ?? 0
-        : 0;
+          )._sum.pnl
+        : null;
+    const dryRealizedValue = dryRealized === null ? 0 : toNumber(dryRealized);
 
     try {
       await prisma.deployment.update({
@@ -943,7 +945,9 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     }
 
     const baseBalance =
-      deployment.mode === "dry" ? account.balance + dryRealized : account.balance;
+      deployment.mode === "dry"
+        ? account.balance + dryRealizedValue
+        : account.balance;
     await snapshot(deploymentId, baseBalance, openPnl);
 
     if (deployment.botName) {

@@ -5,6 +5,7 @@ import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
+import { TwoFactorPanel } from "@/components/TwoFactorPanel";
 import { DesktopPanel } from "@/components/DesktopPanel";
 import { PreferencesPanel } from "@/components/PreferencesPanel";
 import { PwaInstallCard } from "@/components/PwaInstallCard";
@@ -155,6 +156,8 @@ async function Account() {
   const counts = await prisma.user.findUnique({
     where: { id: user.id },
     select: {
+      twoFactorEnabledAt: true,
+      twoFactorRecoveryCodes: true,
       _count: {
         select: {
           strategies: true,
@@ -172,14 +175,24 @@ async function Account() {
   };
 
   return (
-    <AccountPanel
-      user={{
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        emailVerifiedAt: user.emailVerifiedAt,
-      }}
-      stats={stats}
-    />
+    <>
+      <TwoFactorPanel
+        initial={{
+          enabled: Boolean(counts?.twoFactorEnabledAt),
+          enabledAt: counts?.twoFactorEnabledAt?.toISOString() ?? null,
+          recoveryCodesRemaining:
+            counts?.twoFactorRecoveryCodes.split(",").filter(Boolean).length ?? 0,
+        }}
+      />
+      <AccountPanel
+        user={{
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          emailVerifiedAt: user.emailVerifiedAt,
+        }}
+        stats={stats}
+      />
+    </>
   );
 }

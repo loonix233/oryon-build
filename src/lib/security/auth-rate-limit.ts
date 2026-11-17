@@ -6,6 +6,7 @@
  * Un login correcto limpia los contadores del correo (pero no los de la IP,
  * que puede ser compartida por varios usuarios).
  */
+import { createHash } from "node:crypto";
 import {
   blockedFor,
   clearKey,
@@ -207,6 +208,63 @@ export async function checkTokenActionAttempt(
     allowed: result.allowed,
     retryAfterSeconds: result.retryAfterSeconds,
   };
+}
+
+/**
+ * Segundo paso del login. El reto se identifica por su hash: la clave de
+ * Redis nunca contiene el token que permite abrir la sesión.
+ */
+export async function checkTwoFactorAttempt(
+  request: Request,
+  challengeToken: string,
+): Promise<AuthRateLimitResult> {
+  const ipKey = `2fa:ip:${clientKey(request)}`;
+  const challengeKey = `2fa:challenge:${createHash("sha256")
+    .update(challengeToken || "invalid")
+    .digest("hex")
+    .slice(0, 32)}`;
+
+  const blocked = await maxBlock([ipKey, challengeKey]);
+  if (blocked > 0) {
+    return { allowed: false, retryAfterSeconds: blocked };
+  }
+
+  const [ip, challenge] = await Promise.all([
+    takeWindow(ipKey, { limit: 30, windowMs: 15 * MINUTE }),
+    takeWindow(challengeKey, { limit: 10, windowMs: 10 * MINUTE }),
+  ]);
+
+  if (!ip.allowed || !challenge.allowed) {
+    const retryAfterSeconds = Math.max(
+      ip.retryAfterSeconds,
+      challenge.retryAfterSeconds,
+    );
+    await Promise.all([escalate(ipKey), escalate(challengeKey)]);
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  return { allowed: true, retryAfterSeconds: 0 };
+}
+
+/** Un código 2FA incorrecto cuenta para el bloqueo por IP. */
+export async function recordTwoFactorFailure(
+  request: Request,
+  challengeToken: string,
+): Promise<void> {
+  const ipKey = `2fa:fail:ip:${clientKey(request)}`;
+  const result = await takeWindow(ipKey, {
+    limit: 10,
+    windowMs: 15 * MINUTE,
+  });
+  if (!result.allowed || result.remaining === 0) {
+    await escalate(`2fa:ip:${clientKey(request)}`);
+    await escalate(
+      `2fa:challenge:${createHash("sha256")
+        .update(challengeToken || "invalid")
+        .digest("hex")
+        .slice(0, 32)}`,
+    );
+  }
 }
 
 /** Acción autenticada limitada por usuario (cambio de contraseña, etc.). */

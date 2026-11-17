@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
+import { toNumber, toNumberOrNull } from "@/lib/money";
 import { ensureTradingFeatureSchema } from "@/lib/persistence/feature-schema";
 
 export const instant = false;
@@ -65,8 +66,8 @@ export default async function JournalPage({
         lesson: editing.lesson,
         screenshotUrl: editing.screenshotUrl,
         screenshotAlt: editing.screenshotAlt,
-        pnl: editing.pnl,
-        pnlPct: editing.pnlPct,
+        pnl: toNumberOrNull(editing.pnl),
+        pnlPct: toNumberOrNull(editing.pnlPct),
         openedAt: editing.openedAt?.toISOString() ?? null,
         closedAt: editing.closedAt?.toISOString() ?? null,
         rating: editing.rating,
@@ -95,7 +96,7 @@ export default async function JournalPage({
     if (order) {
       defaults.symbol = order.deployment.symbol;
       defaults.side = order.side === "short" ? "short" : "long";
-      defaults.pnl = order.pnl;
+      defaults.pnl = toNumberOrNull(order.pnl);
       defaults.openedAt = order.openedAt.toISOString();
       defaults.closedAt = order.closedAt?.toISOString() ?? null;
       defaults.deploymentId = order.deployment.id;
@@ -120,9 +121,9 @@ export default async function JournalPage({
     }
   }
 
-  const wins = entries.filter((entry) => (entry.pnl ?? 0) > 0).length;
-  const losses = entries.filter((entry) => (entry.pnl ?? 0) < 0).length;
-  const totalPnl = entries.reduce((sum, entry) => sum + (entry.pnl ?? 0), 0);
+  const wins = entries.filter((entry) => toNumber(entry.pnl) > 0).length;
+  const losses = entries.filter((entry) => toNumber(entry.pnl) < 0).length;
+  const totalPnl = entries.reduce((sum, entry) => sum + toNumber(entry.pnl), 0);
   const rated = entries.filter((entry) => entry.rating !== null);
   const avgRating =
     rated.length > 0
@@ -272,12 +273,12 @@ export default async function JournalPage({
                       {entry.pnl !== null && (
                         <span
                           className={`font-mono text-[11px] ${
-                            entry.pnl >= 0 ? "text-up" : "text-down"
+                            toNumber(entry.pnl) >= 0 ? "text-up" : "text-down"
                           }`}
                         >
-                          {formatNumber(entry.pnl)}
+                          {formatNumber(toNumber(entry.pnl))}
                           {entry.pnlPct !== null
-                            ? ` · ${formatPct(entry.pnlPct)}`
+                            ? ` · ${formatPct(toNumber(entry.pnlPct))}`
                             : ""}
                         </span>
                       )}

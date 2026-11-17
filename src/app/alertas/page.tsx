@@ -6,6 +6,7 @@ import {
 import { listPriceAlerts } from "@/lib/alerts/price-alerts";
 import { requireUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
+import { toNumberOrNull } from "@/lib/money";
 
 export const instant = false;
 
@@ -25,11 +26,11 @@ export default async function PriceAlertsPage() {
     symbol: alert.symbol,
     market: alert.market,
     direction: alert.direction,
-    entry: alert.entry,
-    takeProfit: alert.takeProfit,
-    stopLoss: alert.stopLoss,
+    entry: toNumberOrNull(alert.entry),
+    takeProfit: toNumberOrNull(alert.takeProfit),
+    stopLoss: toNumberOrNull(alert.stopLoss),
     status: alert.status,
-    lastPrice: alert.lastPrice,
+    lastPrice: toNumberOrNull(alert.lastPrice),
     lastCheckedAt: alert.lastCheckedAt
       ? alert.lastCheckedAt.toISOString()
       : null,

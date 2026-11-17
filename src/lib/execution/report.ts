@@ -9,6 +9,7 @@ import { ensureExecutionSchema } from "@/lib/execution/schema";
 import { dataSymbolFor, marketForBrokerSymbol } from "@/lib/live/symbols";
 import { loadCandles } from "@/lib/market/data";
 import { TIMEFRAME_MINUTES, type Timeframe } from "@/lib/market/types";
+import { toNumber } from "@/lib/money";
 import type { Strategy } from "@/lib/strategy/schema";
 
 /**
@@ -222,11 +223,11 @@ function toSampleRow(row: {
   symbol: string;
   action: string;
   side: string;
-  requestedPrice: number;
-  filledPrice: number;
-  volume: number;
-  spreadPct: number;
-  slippagePct: number;
+  requestedPrice: number | { toNumber(): number };
+  filledPrice: number | { toNumber(): number };
+  volume: number | { toNumber(): number };
+  spreadPct: number | { toNumber(): number };
+  slippagePct: number | { toNumber(): number };
   latencyMs: number;
   retcode: number;
   ok: boolean;
@@ -240,11 +241,11 @@ function toSampleRow(row: {
     symbol: row.symbol,
     action: row.action,
     side: row.side,
-    requestedPrice: row.requestedPrice,
-    filledPrice: row.filledPrice,
-    volume: row.volume,
-    spreadPct: row.spreadPct,
-    slippagePct: row.slippagePct,
+    requestedPrice: toNumber(row.requestedPrice),
+    filledPrice: toNumber(row.filledPrice),
+    volume: toNumber(row.volume),
+    spreadPct: toNumber(row.spreadPct),
+    slippagePct: toNumber(row.slippagePct),
     latencyMs: row.latencyMs,
     retcode: row.retcode,
     ok: row.ok,
@@ -356,7 +357,7 @@ export async function getExecutionReport(
       .reverse()
       .map((snapshot) => ({
         time: snapshot.createdAt.getTime(),
-        equity: snapshot.equity,
+        equity: toNumber(snapshot.equity),
       }));
 
     if (real.length < 2) {

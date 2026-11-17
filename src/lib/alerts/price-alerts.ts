@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getQuotes } from "@/lib/dashboard/quotes";
 import { inferMarket } from "@/lib/dashboard/symbols";
 import { sendEmail } from "@/lib/email/mailer";
+import { toNumber } from "@/lib/money";
 import { ensureTradingFeatureSchema } from "@/lib/persistence/feature-schema";
 
 export const MAX_PRICE_ALERTS = 20;
@@ -111,8 +112,9 @@ export function evaluateAlert(
   price: number,
 ): AlertTrigger | null {
   if (!Number.isFinite(price)) return null;
-  const stop = alert.stopLoss;
-  const target = alert.takeProfit;
+  const stop = alert.stopLoss === null ? null : toNumber(alert.stopLoss);
+  const target =
+    alert.takeProfit === null ? null : toNumber(alert.takeProfit);
 
   if (alert.direction === "short") {
     if (stop !== null && price >= stop) return "sl";
@@ -154,7 +156,7 @@ export async function sendAlertEmail(
   const text = [
     `${alert.symbol} (${side}) ha tocado tu ${levelName}.`,
     "",
-    `Nivel: ${level === null ? "—" : formatPrice(level)}`,
+    `Nivel: ${level === null ? "—" : formatPrice(toNumber(level))}`,
     `Precio actual: ${formatPrice(price)}`,
     "",
     `Gestiona o pausa esta alerta: ${url}`,
@@ -168,7 +170,7 @@ export async function sendAlertEmail(
     text,
     html: `
       <p><strong>${alert.symbol}</strong> (${side}) ha tocado tu <strong>${levelName}</strong>.</p>
-      <p>Nivel: <strong>${level === null ? "—" : formatPrice(level)}</strong><br />
+      <p>Nivel: <strong>${level === null ? "—" : formatPrice(toNumber(level))}</strong><br />
       Precio actual: <strong>${formatPrice(price)}</strong></p>
       <p><a href="${url}">Gestionar esta alerta</a></p>
       <p style="color:#777;font-size:12px">Aviso automático de Oryon. No es una recomendación de inversión.</p>

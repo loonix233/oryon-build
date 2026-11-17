@@ -1,3 +1,6 @@
+import type { Prisma } from "@prisma/client";
+import { toNumber } from "@/lib/money";
+
 export interface RunnerConfigView {
   enabled: boolean;
   versionId: string;
@@ -70,7 +73,7 @@ export function runnerViews(input: {
     lastSeenAt: Date | null;
     host: string;
     account: string;
-    equity: number;
+    equity: Prisma.Decimal | number;
     running: string;
     lastError: string;
   } | null;
@@ -119,7 +122,7 @@ export function runnerViews(input: {
       lastSeenAt: input.info?.lastSeenAt?.toISOString() ?? null,
       host: input.info?.host ?? "",
       account: input.info?.account ?? "",
-      equity: input.info?.equity ?? 0,
+      equity: input.info ? toNumber(input.info.equity) : 0,
       running: parseRunning(input.info?.running ?? "[]"),
       lastError: input.info?.lastError ?? "",
     },

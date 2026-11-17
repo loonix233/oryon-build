@@ -33,10 +33,16 @@ model User {
   aiApiKey            String               @default("")
   aiModel             String               @default("")
   aiProtocol          String               @default("openai")
+  /// Secreto TOTP cifrado. Vacío mientras 2FA esté desactivado.
+  twoFactorSecret     String               @default("")
+  twoFactorEnabledAt  DateTime?
+  /// Hashes SHA-256 de los códigos de recuperación, separados por comas.
+  twoFactorRecoveryCodes String           @default("")
   createdAt           DateTime             @default(now())
   strategies          Strategy[]
   deployments         Deployment[]
   sessions            Session[]
+  twoFactorChallenges TwoFactorChallenge[]
   aiProposals         AiProposal[]
   emailTokens         EmailToken[]
   copyFollows         CopyFollow[]
@@ -68,6 +74,7 @@ model User {
   copyRiskSetting     CopyRiskSetting?
   integrations        Integration[]
   priceAlerts         PriceAlert[]
+  waitlistEntries     WaitlistEntry[]
 
   @@index([pairingCodeHash])
 }
@@ -97,6 +104,21 @@ model Session {
   createdAt DateTime @default(now())
   expiresAt DateTime
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Reto temporal entre la contraseña correcta y el código 2FA. El id es el
+/// SHA-256 del token que recibe el navegador; caduca a los 5 minutos.
+model TwoFactorChallenge {
+  id        String    @id
+  userId    String
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -340,12 +362,12 @@ model LiveOrder {
   ticket        String     @default("")
   /// long | short
   side          String
-  volume        Float
-  entryPrice    Float
-  exitPrice     Float?
-  sl            Float?
-  tp            Float?
-  pnl           Float?
+  volume        Decimal
+  entryPrice    Decimal
+  exitPrice     Decimal?
+  sl            Decimal?
+  tp            Decimal?
+  pnl           Decimal?
   /// open | closed | rejected
   status        String     @default("open")
   reason        String     @default("")
@@ -364,9 +386,9 @@ model LiveOrder {
 model LiveSnapshot {
   id           String     @id @default(cuid())
   deploymentId String
-  equity       Float
-  balance      Float
-  openPnl      Float      @default(0)
+  equity       Decimal
+  balance      Decimal
+  openPnl      Decimal    @default(0)
   createdAt    DateTime   @default(now())
   deployment   Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
 
@@ -524,7 +546,7 @@ model MirrorOrder {
   symbol       String
   /// long | short
   side         String
-  volume       Float
+  volume       Decimal
   destTicket   String     @default("")
   /// open | closed | error
   status       String     @default("open")
@@ -563,7 +585,7 @@ model RunnerInfo {
   lastSeenAt DateTime?
   host       String    @default("")
   account    String    @default("")
-  equity     Float     @default(0)
+  equity     Decimal   @default(0)
   /// JSON con los despliegues que están corriendo en el PC.
   running    String    @default("[]")
   lastError  String    @default("")
@@ -817,9 +839,11 @@ model WaitlistEntry {
   /// Fecha de consentimiento para recibir el aviso de apertura.
   consentAt DateTime?
   createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@unique([email, plan])
   @@index([plan, createdAt])
+  @@index([userId])
 }
 
 /// Vigilancia programada de una estrategia. Cada ejecución guarda una foto del
@@ -909,8 +933,8 @@ model TradeJournalEntry {
   /// URL http(s) o data:image/... limitada; nunca se sirve desde disco.
   screenshotUrl String    @default("")
   screenshotAlt String    @default("")
-  pnl           Float?
-  pnlPct        Float?
+  pnl           Decimal?
+  pnlPct        Decimal?
   openedAt      DateTime?
   closedAt      DateTime?
   rating        Int?
@@ -995,13 +1019,13 @@ model ExecutionSample {
   /// long | short
   side           String   @default("")
   ticket         String   @default("")
-  requestedPrice Float    @default(0)
-  filledPrice    Float    @default(0)
-  volume         Float    @default(0)
-  spread         Float    @default(0)
-  spreadPct      Float    @default(0)
+  requestedPrice Decimal  @default(0)
+  filledPrice    Decimal  @default(0)
+  volume         Decimal  @default(0)
+  spread         Decimal  @default(0)
+  spreadPct      Decimal  @default(0)
   /// Slippage adverso en %; positivo = peor de lo esperado.
-  slippagePct    Float    @default(0)
+  slippagePct    Decimal  @default(0)
   latencyMs      Int      @default(0)
   retcode        Int      @default(0)
   ok             Boolean  @default(true)
@@ -1028,12 +1052,12 @@ model PriceAlert {
   market        String    @default("crypto")
   /// long | short
   direction     String    @default("long")
-  entry         Float?
-  takeProfit    Float?
-  stopLoss      Float?
+  entry         Decimal?
+  takeProfit    Decimal?
+  stopLoss      Decimal?
   /// active | triggered | paused
   status        String    @default("active")
-  lastPrice     Float?
+  lastPrice     Decimal?
   lastCheckedAt DateTime?
   triggeredAt   DateTime?
   /// tp | sl

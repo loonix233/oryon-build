@@ -1,5 +1,7 @@
 import { authenticateAccount, normalizeEmail } from "@/lib/auth/accounts";
 import { createSession } from "@/lib/auth/session";
+import { createTwoFactorChallenge } from "@/lib/auth/two-factor";
+import { prisma } from "@/lib/db";
 import { tooManyResponse } from "@/lib/rate-limit";
 import {
   checkLoginAttempt,
@@ -36,6 +38,22 @@ export async function POST(request: Request) {
         { ok: false, error: result.error },
         { status: result.status },
       );
+    }
+
+    const account = await prisma.user.findUnique({
+      where: { id: result.user.id },
+      select: { twoFactorEnabledAt: true },
+    });
+
+    if (account?.twoFactorEnabledAt) {
+      // La contraseña es correcta, pero todavía no hay sesión: el navegador
+      // recibe un reto de un solo uso y debe enviar el código TOTP.
+      const challenge = await createTwoFactorChallenge(result.user.id);
+      return Response.json({
+        ok: true,
+        twoFactorRequired: true,
+        challenge,
+      });
     }
 
     await recordLoginSuccess(request, email);

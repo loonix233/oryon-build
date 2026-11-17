@@ -36,6 +36,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Segundo paso: reto temporal emitido tras validar correo y contraseña.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
@@ -66,6 +70,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
         error?: string;
+        twoFactorRequired?: boolean;
+        challenge?: string;
       } | null;
 
       if (!response.ok || !payload?.ok) {
@@ -74,6 +80,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
             ? t(payload.error)
             : t("No se pudo completar la operación."),
         );
+        return;
+      }
+
+      if (payload.twoFactorRequired && payload.challenge) {
+        setChallenge(payload.challenge);
+        setCode("");
         return;
       }
 
@@ -91,6 +103,117 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setBusy(false);
     }
   };
+
+  const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+
+    if (!challenge) return;
+
+    if (!code.trim()) {
+      setError(t("Escribe el código de tu aplicación."));
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const response = await fetch("/api/auth/two-factor/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challenge, code }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        expired?: boolean;
+      } | null;
+
+      if (!response.ok || !payload?.ok) {
+        setError(
+          payload?.error
+            ? t(payload.error)
+            : t("No se pudo comprobar el código."),
+        );
+        if (payload?.expired) {
+          setChallenge(null);
+          setCode("");
+        }
+        return;
+      }
+
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.replace(safeNextPath(next, "/lab"));
+      router.refresh();
+    } catch {
+      setError(t("No hay conexión con el servidor. Inténtalo de nuevo."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <form onSubmit={verifyCode} className="flex flex-col gap-4" noValidate>
+        <p className="text-[12.5px] leading-relaxed text-muted">
+          {t(
+            "Abre tu aplicación de autenticación y escribe el código de 6 dígitos.",
+          )}
+        </p>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+            {t("código de verificación")}
+          </span>
+          <input
+            type="text"
+            name="code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            autoFocus
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            placeholder="123456"
+            className="w-full rounded-lg border border-line bg-paper/60 px-3 py-2.5 font-mono text-[16px] tracking-[0.2em] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
+          />
+        </label>
+
+        <p className="text-[10.5px] leading-relaxed text-muted/70">
+          {t("También puedes usar uno de tus códigos de recuperación.")}
+        </p>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] leading-relaxed text-down"
+          >
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={busy}
+          className="mt-1 rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? t("Comprobando…") : t("Verificar código")}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setChallenge(null);
+            setCode("");
+            setError(null);
+          }}
+          className="text-center text-[11.5px] text-muted transition hover:text-ink"
+        >
+          {t("Volver al acceso")}
+        </button>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>

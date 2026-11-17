@@ -2,6 +2,7 @@ import type { Market } from "@/lib/market/types";
 import { prisma } from "@/lib/db";
 import { ensureExecutionSchema } from "@/lib/execution/schema";
 import { marketForBrokerSymbol } from "@/lib/live/symbols";
+import { toNumber } from "@/lib/money";
 import { logWarn } from "@/lib/observability/logger";
 
 /**
@@ -231,17 +232,17 @@ export function summarizeExecutions(
     ok: boolean;
     action: string;
     session: string;
-    slippagePct: number;
-    spreadPct: number;
+    slippagePct: number | { toNumber(): number };
+    spreadPct: number | { toNumber(): number };
     latencyMs: number;
   }>,
 ): ExecutionQualitySummary {
   const attempts = samples.length;
   const fillsList = samples.filter((sample) => sample.ok);
   const rejects = attempts - fillsList.length;
-  const slippageValues = fillsList.map((sample) => sample.slippagePct);
+  const slippageValues = fillsList.map((sample) => toNumber(sample.slippagePct));
   const spreadValues = samples
-    .map((sample) => sample.spreadPct)
+    .map((sample) => toNumber(sample.spreadPct))
     .filter((value) => value > 0);
   const latencyValues = samples.map((sample) => sample.latencyMs);
 
@@ -263,10 +264,12 @@ export function summarizeExecutions(
         rejects: list.length - sessionFills.length,
         fillRatePct:
           list.length > 0 ? (sessionFills.length / list.length) * 100 : 0,
-        avgSlippagePct: mean(sessionFills.map((sample) => sample.slippagePct)),
+        avgSlippagePct: mean(
+          sessionFills.map((sample) => toNumber(sample.slippagePct)),
+        ),
         avgSpreadPct: mean(
           list
-            .map((sample) => sample.spreadPct)
+            .map((sample) => toNumber(sample.spreadPct))
             .filter((value) => value > 0),
         ),
         avgLatencyMs: mean(list.map((sample) => sample.latencyMs)),
