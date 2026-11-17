@@ -1,28 +1,16 @@
 {
-  "updatedAt": "2026-11-17T16:37:00.392Z",
+  "updatedAt": "2026-11-17T16:59:49.469Z",
   "releases": [
     {
-      "version": "0.1.23",
-      "releasedAt": "2026-11-17T16:37:00.392Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.23.exe",
-      "sizeBytes": 211813938,
-      "sha512": "jblhs9g81EfFu22bZgmdr+crn40OiQ+k7fvkeeSMAcIrgY4A/3HiIIaFllNy4odkjMbXpd8KFNAzY2gSSpya5Q==",
+      "version": "0.1.24",
+      "releasedAt": "2026-11-17T16:59:49.469Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.24/Oryon-Setup-0.1.24.exe",
+      "sizeBytes": 211818246,
+      "sha512": "f49Xw3ljZq8nwftoKEnp9vcKVJfuHxq8/UYDtdxcvCFaTm1FgDQh/25oYs2Ir8diHTWKFpbs5TE9v1MrAIPnsA==",
       "notes": [
-        "La web redirige sola al acceso alternativo si la red bloquea oryonai.es",
-        "El aviso offline ya no pide pulsar un botón",
-        "La app usa el alias permitido para la biblioteca y los enlaces web"
-      ]
-    },
-    {
-      "version": "0.1.22",
-      "releasedAt": "2026-11-17T15:17:10.279Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.22.exe",
-      "sizeBytes": 211810024,
-      "sha512": "OACK8/8xDIRhz7G4EV9oreOvm1pBmFxcx66+5OLTKTXPTYcxGOIfS17Xb+fskt+BP5i+TLEFm/KW/013abTLiQ==",
-      "notes": [
-        "La web abre las secciones de la app con un enlace directo",
-        "El piloto indica abrir o descargar la app, sin pedir pagar",
-        "Los usuarios registrados mantienen los límites diarios"
+        "Aviso emergente al importar un archivo que no se puede leer",
+        "La estrategia actual no se modifica si la importación falla",
+        "Los errores técnicos quedan plegados en el aviso"
       ]
     }
   ]

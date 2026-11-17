@@ -5,6 +5,10 @@ import Link from "next/link";
 import { AiOperatorPanel } from "@/components/AiOperatorPanel";
 import { AiStrategyDialog } from "@/components/AiStrategyDialog";
 import { ExportMql5Dialog } from "@/components/ExportMql5Dialog";
+import {
+  ImportStrategyErrorDialog,
+  type ImportProblem,
+} from "@/components/ImportStrategyErrorDialog";
 import { ExplainResult } from "@/components/ExplainResult";
 import { RigorPanel } from "@/components/RigorPanel";
 import { ConditionEditor } from "@/components/ConditionEditor";
@@ -135,6 +139,7 @@ export function StrategyLab({
   const runToken = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<string[]>([]);
+  const [importProblem, setImportProblem] = useState<ImportProblem | null>(null);
   const [loading, setLoading] = useState(false);
   const retry = useRetryCountdown();
   const [aiOpen, setAiOpen] = useState(false);
@@ -386,19 +391,50 @@ export function StrategyLab({
     if (!file) return;
 
     try {
-      const parsed = parseStrategyImport(JSON.parse(await file.text()));
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        setImportProblem({
+          fileName: file.name,
+          message: t("No se pudo leer el archivo."),
+          issues: [],
+        });
+        return;
+      }
+
+      let payload: unknown;
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        setImportProblem({
+          fileName: file.name,
+          message: t("El archivo no es JSON válido."),
+          issues: [],
+        });
+        return;
+      }
+
+      const parsed = parseStrategyImport(payload);
       if (!parsed.ok) {
-        setError(t("La estrategia importada no es válida."));
-        setIssues(parsed.errors);
+        setImportProblem({
+          fileName: file.name,
+          message: t("El archivo no contiene una estrategia válida de Oryon."),
+          issues: parsed.errors,
+        });
         return;
       }
 
       setStrategy(cloneStrategy(parsed.strategy));
       invalidateRun();
       setSaveMessage("");
+      setImportProblem(null);
     } catch {
-      setError(t("El archivo no es JSON válido."));
-      setIssues([]);
+      setImportProblem({
+        fileName: file.name,
+        message: t("No se pudo leer el archivo."),
+        issues: [],
+      });
     } finally {
       if (importRef.current) importRef.current.value = "";
     }
@@ -2189,6 +2225,11 @@ export function StrategyLab({
           </div>
         </section>
       </div>
+
+      <ImportStrategyErrorDialog
+        problem={importProblem}
+        onClose={() => setImportProblem(null)}
+      />
 
       <AiStrategyDialog
         open={aiOpen}

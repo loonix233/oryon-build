@@ -839,6 +839,46 @@ const ROWS: readonly PlanRow[] = [
     "Oryon öffnen",
     "Apri Oryon",
   ],
+  [
+    "No se pudo importar el archivo",
+    "Couldn't import the file",
+    "Não foi possível importar o ficheiro",
+    "Impossible d'importer le fichier",
+    "Die Datei konnte nicht importiert werden",
+    "Impossibile importare il file",
+  ],
+  [
+    "El archivo no contiene una estrategia válida de Oryon.",
+    "The file doesn't contain a valid Oryon strategy.",
+    "O ficheiro não contém uma estratégia válida do Oryon.",
+    "Le fichier ne contient pas une stratégie Oryon valide.",
+    "Die Datei enthält keine gültige Oryon-Strategie.",
+    "Il file non contiene una strategia Oryon valida.",
+  ],
+  [
+    "No se pudo leer el archivo.",
+    "Couldn't read the file.",
+    "Não foi possível ler o ficheiro.",
+    "Impossible de lire le fichier.",
+    "Die Datei konnte nicht gelesen werden.",
+    "Impossibile leggere il file.",
+  ],
+  [
+    "Tu estrategia actual no se ha modificado.",
+    "Your current strategy hasn't been changed.",
+    "A tua estratégia atual não foi alterada.",
+    "Ta stratégie actuelle n'a pas été modifiée.",
+    "Deine aktuelle Strategie wurde nicht geändert.",
+    "La tua strategia attuale non è stata modificata.",
+  ],
+  [
+    "Ver detalles técnicos",
+    "See technical details",
+    "Ver detalhes técnicos",
+    "Voir les détails techniques",
+    "Technische Details ansehen",
+    "Vedi i dettagli tecnici",
+  ],
 ];
 
 function build(): Record<PlanLocale, Record<string, string>> {

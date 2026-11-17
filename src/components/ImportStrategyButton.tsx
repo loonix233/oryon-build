@@ -2,6 +2,10 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  ImportStrategyErrorDialog,
+  type ImportProblem,
+} from "@/components/ImportStrategyErrorDialog";
 import { useT } from "@/components/I18nProvider";
 
 /** Importa un JSON exportado por Oryon y abre la estrategia creada. */
@@ -10,20 +14,35 @@ export function ImportStrategyButton() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<ImportProblem | null>(null);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
-    setError(null);
+    setProblem(null);
 
     try {
-      const text = await file.text();
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        setProblem({
+          fileName: file.name,
+          message: t("No se pudo leer el archivo."),
+          issues: [],
+        });
+        return;
+      }
+
       let payload: unknown;
       try {
         payload = JSON.parse(text);
       } catch {
-        setError(t("El archivo no es JSON válido."));
+        setProblem({
+          fileName: file.name,
+          message: t("El archivo no es JSON válido."),
+          issues: [],
+        });
         return;
       }
 
@@ -42,18 +61,22 @@ export function ImportStrategyButton() {
         | null;
 
       if (!response.ok || !data?.ok || !data.strategyId) {
-        setError(
-          [data?.error ?? t("No se pudo importar."), ...(data?.issues ?? [])].join(
-            " ",
-          ),
-        );
+        setProblem({
+          fileName: file.name,
+          message: data?.error ?? t("No se pudo importar."),
+          issues: data?.issues ?? [],
+        });
         return;
       }
 
       router.push(`/strategies/${data.strategyId}`);
       router.refresh();
     } catch {
-      setError(t("Fallo de red al importar."));
+      setProblem({
+        fileName: file.name,
+        message: t("Fallo de red al importar."),
+        issues: [],
+      });
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -77,9 +100,10 @@ export function ImportStrategyButton() {
       >
         {busy ? t("Importando…") : t("Importar JSON")}
       </button>
-      {error && (
-        <p className="max-w-xs text-[10px] leading-relaxed text-down">{error}</p>
-      )}
+      <ImportStrategyErrorDialog
+        problem={problem}
+        onClose={() => setProblem(null)}
+      />
     </div>
   );
 }
