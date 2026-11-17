@@ -74,6 +74,8 @@ const RUNNER_PUBLIC = new Set([
 const PUBLIC_API = new Set([
   "/api/auth/login",
   "/api/auth/register",
+  // Aún no hay cookie: la sesión nace justo después de validar el código.
+  "/api/auth/two-factor/verify",
   "/api/auth/desktop",
   "/api/auth/logout",
   "/api/auth/verify-email",
