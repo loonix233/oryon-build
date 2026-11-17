@@ -68,12 +68,14 @@ function PlanCard({
   t,
   loggedIn,
   configured,
+  desktop,
   state,
 }: {
   plan: Plan;
   t: (key: string) => string;
   loggedIn: boolean;
   configured: boolean;
+  desktop: boolean;
   state: "available" | "current" | "included";
 }) {
   const paid = plan.id !== "free";
@@ -134,6 +136,13 @@ function PlanCard({
           >
             {t("Empezar gratis")}
           </Link>
+        ) : desktop ? (
+          <Link
+            href="https://oryon-six.vercel.app/precios"
+            className="inline-flex rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+          >
+            {t("Pagar en la web")}
+          </Link>
         ) : configured ? (
           loggedIn ? (
             <CheckoutButton
@@ -172,6 +181,7 @@ export default async function PricingPage({
   const beta = betaMode();
   const configured = billingConfigured();
   const testPayments = configured && stripeMode() === "test";
+  const desktop = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
   return (
     <>
@@ -191,7 +201,7 @@ export default async function PricingPage({
           </p>
         </header>
 
-        {beta && (
+        {beta && !desktop && (
           <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-accent-2/30 bg-accent-2/[0.06] px-4 py-3 text-center text-[12px] leading-relaxed text-accent-2">
             {t(
               "Beta gratuita: ahora mismo no se cobra nada. Los planes son orientativos.",
@@ -199,7 +209,7 @@ export default async function PricingPage({
           </div>
         )}
 
-        {testPayments && (
+        {testPayments && !desktop && (
           <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-line bg-surface-2/40 px-4 py-3 text-center text-[12px] leading-relaxed text-muted">
             {t(
               "Pagos en modo de prueba: no se realizará ningún cargo real.",
@@ -255,6 +265,7 @@ export default async function PricingPage({
                 t={t}
                 loggedIn={Boolean(user)}
                 configured={canCheckout}
+                desktop={desktop}
                 state={state}
               />
             );

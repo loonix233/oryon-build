@@ -815,6 +815,14 @@ const ROWS: readonly PlanRow[] = [
     "Testzahlungen: Es wird keine echte Zahlung abgebucht.",
     "Pagamenti in modalità test: non verrà effettuato alcun addebito reale.",
   ],
+  [
+    "Pagar en la web",
+    "Pay on the web",
+    "Pagar na web",
+    "Payer sur le web",
+    "Im Web bezahlen",
+    "Paga sul web",
+  ],
 ];
 
 function build(): Record<PlanLocale, Record<string, string>> {
