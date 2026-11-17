@@ -26,7 +26,7 @@ export async function WebOnlySection({ title }: { title: string }) {
             )}
           </p>
           <a
-            href="https://oryonai.es"
+            href="https://oryon-six.vercel.app"
             target="_blank"
             rel="noreferrer"
             className="mt-7 inline-flex rounded-full bg-accent px-6 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90"

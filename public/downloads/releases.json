@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-11-17T15:17:10.279Z",
+  "updatedAt": "2026-11-17T16:37:00.392Z",
   "releases": [
+    {
+      "version": "0.1.23",
+      "releasedAt": "2026-11-17T16:37:00.392Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.23.exe",
+      "sizeBytes": 211813938,
+      "sha512": "jblhs9g81EfFu22bZgmdr+crn40OiQ+k7fvkeeSMAcIrgY4A/3HiIIaFllNy4odkjMbXpd8KFNAzY2gSSpya5Q==",
+      "notes": [
+        "La web redirige sola al acceso alternativo si la red bloquea oryonai.es",
+        "El aviso offline ya no pide pulsar un botón",
+        "La app usa el alias permitido para la biblioteca y los enlaces web"
+      ]
+    },
     {
       "version": "0.1.22",
       "releasedAt": "2026-11-17T15:17:10.279Z",
@@ -11,18 +23,6 @@
         "La web abre las secciones de la app con un enlace directo",
         "El piloto indica abrir o descargar la app, sin pedir pagar",
         "Los usuarios registrados mantienen los límites diarios"
-      ]
-    },
-    {
-      "version": "0.1.21",
-      "releasedAt": "2026-11-17T13:10:25.448Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.21.exe",
-      "sizeBytes": 211809047,
-      "sha512": "1NHGCRybhbJ44rS9cgQ4bE7jOvwBUg9sqE4dlc6FO4My4f0UiVucm6gs1BXnBRdYYM8g9qfxkyLxaC78TvbGkw==",
-      "notes": [
-        "La app abre el pago de la web",
-        "Pagos con Stripe habilitados en la web",
-        "Las claves actuales son de prueba: no se cobra de verdad"
       ]
     }
   ]

@@ -4,7 +4,7 @@
  * - Cachea estáticos de Next e iconos para que la PWA abra rápido.
  * - Si no hay red en una navegación, sirve /offline.
  */
-const CACHE = "oryon-static-v3";
+const CACHE = "oryon-static-v4";
 const OFFLINE = "/offline";
 const PRECACHE = [OFFLINE, "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 
