@@ -25,6 +25,8 @@ async function loadEffectivePlan(userId: string): Promise<EffectivePlan> {
 
   if (!subscription || !ACTIVE_STATUSES.has(subscription.status)) {
     // ¿Es miembro de un equipo con el plan activo?
+    // Orden explícito: si hubiera más de una plaza aceptada, el plan no puede
+    // depender del orden en que SQLite/Postgres devuelva las filas.
     const membership = await prisma.teamMember.findFirst({
       where: {
         userId,
@@ -36,6 +38,7 @@ async function loadEffectivePlan(userId: string): Promise<EffectivePlan> {
           },
         },
       },
+      orderBy: [{ acceptedAt: "asc" }, { id: "asc" }],
       select: { id: true },
     });
 

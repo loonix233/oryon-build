@@ -6,6 +6,7 @@ import { ensureTradingFeatureSchema } from "@/lib/persistence/feature-schema";
 import { notifyMonitorAlert } from "@/lib/notifications/events";
 import { classifyRegime } from "@/lib/monitors/regime";
 import { prisma } from "@/lib/db";
+import { logWarn } from "@/lib/observability/logger";
 import { validateStrategy } from "@/lib/strategy/schema";
 
 export type MonitorFrequency = "daily" | "weekly";
@@ -308,10 +309,16 @@ async function saveError(
 
 /** Ejecuta los monitores vencidos. En Vercel lo llama el cron diario. */
 export async function runDueMonitors(
-  options: { userId?: string; limit?: number; now?: Date } = {},
+  options: { userId?: string; limit?: number; now?: Date; budgetMs?: number } = {},
 ): Promise<MonitorRunSummary[]> {
   await ensureTradingFeatureSchema();
   const now = options.now ?? new Date();
+  const configuredLimit = Number(process.env.ORYON_MONITOR_LIMIT ?? "20");
+  const limit = Number.isFinite(configuredLimit) ? configuredLimit : 20;
+  // Igual que en las alertas: mejor parar y continuar en la siguiente pasada
+  // que morir a mitad del cron.
+  const budgetMs = Math.min(Math.max(options.budgetMs ?? 45_000, 5_000), 300_000);
+  const deadline = Date.now() + budgetMs;
   const monitors = await prisma.strategyMonitor.findMany({
     where: {
       enabled: true,
@@ -319,7 +326,7 @@ export async function runDueMonitors(
       OR: [{ nextRunAt: null }, { nextRunAt: { lte: now } }],
     },
     orderBy: [{ nextRunAt: "asc" }, { createdAt: "asc" }],
-    take: Math.min(Math.max(options.limit ?? 20, 1), 100),
+    take: Math.min(Math.max(options.limit ?? limit, 1), 100),
     select: { id: true },
   });
 
@@ -329,6 +336,13 @@ export async function runDueMonitors(
   );
   const results: MonitorRunSummary[] = [];
   for (let index = 0; index < monitors.length; index += concurrency) {
+    if (Date.now() > deadline) {
+      logWarn("Monitores sin presupuesto: el resto va en la siguiente pasada", {
+        processed: results.length,
+        remaining: monitors.length - results.length,
+      });
+      break;
+    }
     const batch = monitors.slice(index, index + concurrency);
     const batchResults = await Promise.all(
       batch.map(async (monitor) => {

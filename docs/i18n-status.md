@@ -1,6 +1,6 @@
 # Estado de idiomas de Oryon
 
-Fecha: 2026-11-10
+Fecha: 2026-11-18
 
 ## Resumen
 
@@ -11,10 +11,10 @@ Fecha: 2026-11-10
 - **Legal:** español vinculante; inglés es un resumen de cortesía. El resto de
   idiomas muestra un aviso y enlaza al español. No se han traducido los textos
   legales a máquina para no dar una falsa garantía jurídica.
-- **Contenido editorial largo:** los artículos del blog y las guías extensas
-  siguen en español. Su interfaz (títulos, navegación, llamadas a la acción) sí
-  está traducida. El hreflang existe, pero el cuerpo de los artículos no es
-  multilingüe real.
+- **Blog:** los cuatro artículos están traducidos al inglés, portugués, francés,
+  alemán e italiano, incluidos entradilla, secciones y cuerpos
+  (`src/lib/i18n/messages/blog.ts`). Las guías por mercado, temporalidad y tipo
+  siguen en español con la interfaz traducida.
 
 ## Bloques traducidos
 
@@ -27,7 +27,9 @@ Fecha: 2026-11-10
 | Riesgo, onboarding, perfiles y parada | 97 | `risk-profile.ts` |
 | Docs y contenido editorial | 85 | `editorial.ts` |
 | Navegación, inicio, cookies y auxiliares | 85 | `interface.ts` |
-| **Total** | **955** | |
+| Blog completo | 40 | `blog.ts` |
+| Errores del servidor | 11 | `errors.ts` |
+| **Total** | **1006** | |
 
 Cada bloque usa una fila por cadena y las seis versiones alineadas
 (es, en, pt, fr, de, it). Se integran en `src/lib/i18n/dictionaries.ts` antes del
@@ -51,4 +53,5 @@ monitor no muestre “Journal” al indicar una comprobación diaria.
 - Dominio público y variables `ORYON_APP_URL` / `NEXT_PUBLIC_APP_URL`.
 - Stripe, AdSense y Sentry.
 - Firma del instalador.
-- Traducción del cuerpo de los artículos del blog, si se decide hacer.
+- Cuerpo de las guías por mercado, temporalidad, tipo y comparativas (el blog ya
+  está traducido; estas guías se traducirán si se decide hacerlo).

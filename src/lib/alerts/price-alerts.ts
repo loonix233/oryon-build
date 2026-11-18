@@ -5,6 +5,7 @@ import { inferMarket } from "@/lib/dashboard/symbols";
 import { sendEmail } from "@/lib/email/mailer";
 import { toNumber } from "@/lib/money";
 import { ensureTradingFeatureSchema } from "@/lib/persistence/feature-schema";
+import { logWarn } from "@/lib/observability/logger";
 
 export const MAX_PRICE_ALERTS = 20;
 
@@ -388,11 +389,20 @@ export async function checkSingleAlert(
   return checkOne(alert);
 }
 
-export async function checkAllAlerts(limit = 500): Promise<{
+export async function checkAllAlerts(
+  limit = 500,
+  options: { budgetMs?: number } = {},
+): Promise<{
   checked: number;
   triggered: number;
   errors: number;
+  remaining: number;
 }> {
+  // El cron de Vercel corta a los 60 s. Se para un poco antes y deja el resto
+  // para la siguiente pasada: es mejor un lote corto que una función muerta a
+  // mitad de envío.
+  const budgetMs = Math.min(Math.max(options.budgetMs ?? 45_000, 5_000), 120_000);
+  const deadline = Date.now() + budgetMs;
   await ensureTradingFeatureSchema();
   const alerts = await prisma.priceAlert.findMany({
     where: { status: "active" },
@@ -418,8 +428,16 @@ export async function checkAllAlerts(limit = 500): Promise<{
 
   let triggered = 0;
   let errors = 0;
+  let processed = 0;
   const batchSize = 5;
   for (let index = 0; index < alerts.length; index += batchSize) {
+    if (Date.now() > deadline) {
+      logWarn("Cron de alertas sin presupuesto: el resto va en la siguiente pasada", {
+        processed,
+        remaining: alerts.length - processed,
+      });
+      break;
+    }
     const batch = alerts.slice(index, index + batchSize);
     const results = await Promise.all(
       batch.map((alert) =>
@@ -430,9 +448,16 @@ export async function checkAllAlerts(limit = 500): Promise<{
       ),
     );
     for (const result of results) {
+      processed += 1;
       if (result.emailSent) triggered += 1;
       if (result.error) errors += 1;
     }
   }
-  return { checked: alerts.length, triggered, errors };
+
+  return {
+    checked: processed,
+    triggered,
+    errors,
+    remaining: alerts.length - processed,
+  };
 }

@@ -73,6 +73,27 @@ export async function POST(request: Request) {
     );
   }
 
+  // Una plaza por cuenta, aunque el equipo anterior haya perdido el plan: si
+  // no, dos equipos activos a la vez dejarían el plan a merced de un findFirst.
+  const alreadyMember = await prisma.teamMember.findFirst({
+    where: {
+      userId: user.id,
+      acceptedAt: { not: null },
+      NOT: { id: member.id },
+    },
+    select: { id: true },
+  });
+  if (alreadyMember) {
+    return Response.json(
+      {
+        ok: false,
+        error:
+          "Ya perteneces a un equipo. Sal de él antes de aceptar otra invitación.",
+      },
+      { status: 409 },
+    );
+  }
+
   await prisma.teamMember.update({
     where: { id: member.id },
     data: { userId: user.id, acceptedAt: new Date() },
