@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-18T16:20:32.639Z",
+  "updatedAt": "2026-11-18T19:02:05.761Z",
   "releases": [
+    {
+      "version": "0.1.30",
+      "releasedAt": "2026-11-18T19:02:05.761Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.30/Oryon-Setup-0.1.30.exe",
+      "sizeBytes": 212028021,
+      "sha512": "d9hLtnq0k05ARBbEfPzf4Lf3vHNiLdloBPzFzPDTmP6UNbkrRNTq7H7w0vevVSL2Ruou1lQECkzb+yoq/q9H1A==",
+      "notes": [
+        "Añade una cola global de cálculos pesados con semáforo en Postgres",
+        "Corrige el E2E para que el aviso de cookies no bloquee el registro",
+        "Mantiene las correcciones de seguridad y runtime de 0.1.29",
+        "Incluye la migración HeavyQueueSlot"
+      ]
+    },
     {
       "version": "0.1.29",
       "releasedAt": "2026-11-18T16:20:32.639Z",
@@ -16,19 +29,6 @@
         "Consultas de alertas y monitores más rápidas y con timeout",
         "Añade CI de Windows y claves VAPID para notificaciones push",
         "Incluye la primera remediación de la auditoría C"
-      ]
-    },
-    {
-      "version": "0.1.28",
-      "releasedAt": "2026-11-17T22:17:52.760Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.28.exe",
-      "sizeBytes": 212006650,
-      "sha512": "ZgA2Smp/WPiy1YqTQejFMdvQW8zM0pksBUnM6vki5Q1HbJFdtFMyZMHrxUcDKletWRMP9lkzrcAHH2TVfcmpUw==",
-      "notes": [
-        "Corrige el autoactualizador para consultar el alias de Vercel",
-        "Abre la biblioteca pública desde el alias cuando oryonai.es está bloqueado",
-        "Mantiene 2FA, importes decimales y restricciones de integridad",
-        "Incluye la limpieza de instaladores antiguos antes de compilar"
       ]
     }
   ]
