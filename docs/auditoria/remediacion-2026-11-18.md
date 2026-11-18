@@ -15,7 +15,7 @@
 | C-05 | **CORREGIDO** | Si no hay Redis y el entorno es Vercel/Postgres, el rate limit usa la tabla `RateLimitEntry` compartida. Migración SQLite/Postgres incluida. |
 | C-06 | **MEJORADO** | `alerts/run` declara `maxDuration=60`; `checkAllAlerts` consulta una vez por símbolo y procesa en lotes de 5. |
 | C-07 | **MEJORADO** | `runDueMonitors` procesa en lotes con `ORYON_MONITOR_CONCURRENCY` (por defecto 2). |
-| C-08 | **PARCIAL** | La cola sigue siendo por instancia. Falta una cola durable (BullMQ/Redis) para un límite global. |
+| C-08 | **CORREGIDO** | En Vercel/Postgres la cola usa `HeavyQueueSlot` como semáforo global con lease y liberación; en escritorio sigue en memoria. Si Postgres falla, cae a la cola local. |
 | C-09 | **CORREGIDO** | `desktop/schema-upgrade.cjs` aplica los 2 índices parciales y los 40 triggers de integridad; `desktop/integrity-schema.cjs` se empaqueta con la app. |
 | C-10 | **CORREGIDO** | El buzón local usa `dataDir()` y permisos 0600; en Vercel falla de forma visible si no hay proveedor de correo. Se dejaron de imprimir destinatario/asunto. |
 | C-11 | **CORREGIDO** | `apiHash`, la sesión de GramJS y el token del bot se cifran con `encryptSecret`/`decryptSecret`; compatible con valores antiguos en claro. |
@@ -34,18 +34,22 @@
 ## Verificación
 
 - Typecheck, lint y tests: **59 archivos, 326 tests**.
+- CI: jobs `verify` (incluido E2E) y `desktop` en verde.
 - Build web: compilado y desplegado.
 - Migración `RateLimitEntry`: aplicada en SQLite local y en Postgres de producción.
 - Web: `/api/telegram/status` y `/api/live/bot` devuelven **404** fuera de escritorio; `/api/monitors/run` y `/api/alerts/run` devuelven **401** sin secreto; `/api/status` devuelve **200**.
 - Cron de monitores: workflow de GitHub Actions ejecutado con **success** contra producción.
-- Release **0.1.29** publicada; `latest.yml` remoto y descarga del instalador verificados (HTTP 200).
-- App **0.1.29** instalada y arrancada; base de escritorio con **40 triggers**, tabla `RateLimitEntry` y los dos índices parciales.
+- Release **0.1.30** publicada (Vercel Blob lleno; instalador servido desde el repositorio público de descargas como respaldo); `latest.yml` remoto y descarga verificados (HTTP 200).
+- App **0.1.30** instalada y arrancada; base de escritorio con **40 triggers**, tablas `RateLimitEntry` y `HeavyQueueSlot`, y los dos índices parciales.
+- Migración `HeavyQueueSlot` aplicada en Postgres de producción.
+- Backtest público de prueba contra producción: **HTTP 200**, 14 operaciones, 600 velas sintéticas; ejercita la cola de cálculos.
 - Smoke test de 2FA en producción: registro, activación, login en dos pasos, verificación TOTP, desactivación y borrado de la cuenta temporal, **todo correcto**.
 
 ## Pendiente real
 
 1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`.
-2. **Cola durable** (C-08) para límites globales de cálculos.
-3. **Sentry** (C-16) y región (C-17), cuando haya cuenta/decisión.
-4. **Dependencias upstream** (C-14): `picomatch` sin parche y `deepmerge-ts`/Prisma 7.
+2. **Sentry** (C-16) y región (C-17), cuando haya cuenta/decisión.
+3. **Dependencias upstream** (C-14): `picomatch` sin parche y `deepmerge-ts`/Prisma 7.
+4. **asar/compression** (C-19): probar `asar: true` con `asarUnpack` antes de cambiar.
+5. **Caché de `getEffectivePlan`** (C-20): memoización por petición; impacto bajo.
 5. **asar/compression** (C-19): probar un empaquetado con `asar: true` y `asarUnpack` antes de cambiar.
