@@ -66,3 +66,5 @@
 
 1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`. Es lo único que mantiene el aviso de SmartScreen.
 2. **Sentry opcional** (C-16): el registro propio ya cubre los errores; si algún día hay DSN, se añade `SENTRY_DSN` y se envían también allí.
+3. **Alojamiento del instalador**: Vercel Blob sigue suspendido por cuota (`limits-exceeded-suspended`); mientras tanto el `.exe` se sirve desde el repositorio público de descargas. Reactivar Blob, quedarse en GitHub Releases o mover a R2/S3 es una decisión de cuenta.
+4. **Datos fiscales y Stripe/AdSense**: `npm run launch:check` sigue marcando nombre legal, dirección, NIF y dominio; Stripe y AdSense quedan bloqueados a propósito hasta el alta fiscal.
