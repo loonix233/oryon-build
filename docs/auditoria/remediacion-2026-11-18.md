@@ -26,7 +26,7 @@
 | C-16 | **CORREGIDO** | Sin depender de una cuenta externa: `onRequestError` de Next guarda los fallos agrupados en la tabla `ErrorLog` (mensaje sin rutas ni correos), avisa por correo al operador la primera vez y los muestra en `/errores` (solo el operador). Sentry sigue siendo opcional: si aparece un `SENTRY_DSN`, se envía también. |
 | C-17 | **CORREGIDO** | Comprobado que la base Neon de producción está en `us-east-1` y las funciones en `iad1` (us-east-1): ya comparten región. No había nada que cambiar. |
 | C-18 | **MEJORADO** | `OptimizePanel` se carga con `next/dynamic` en el laboratorio. |
-| C-19 | **CORREGIDO** | `asar: true` con `asarUnpack` para `desktop/app` y el preload; `compression: normal`. El servidor arranca desde `app.asar.unpacked` y el instalador baja de 212 MB a ~85 MB. |
+| C-19 | **CORREGIDO** | `asar: true` con `asarUnpack` para la app y el preload (Next y el puente necesitan archivos reales) y `compression: normal`. Además se dejó de empaquetar los motores de Prisma temporales que dejaban las compilaciones interrumpidas: el instalador baja de **212 MB a 167 MB** y el portátil de **700 MB a 126 MB**. El empaquetado se probó en local y en CI. |
 | C-20 | **CORREGIDO** | `getEffectivePlan` se envuelve en `cache()` de React: una sola consulta por petición aunque la pidan varios componentes o rutas. |
 | C-21 | **CORREGIDO** | `monitors/run` usa `timingSafeEqual` a través de `isCronRequest`; ambos schedulers usan el mismo helper. |
 | C-22 | **CORREGIDO** | El proxy bloquea `/api/live/bot` fuera de escritorio y `ensureRuntime` es no-op en web; el resto de rutas live queda protegido por el puente. |
@@ -41,8 +41,9 @@
 - Migraciones `RateLimitEntry`, `HeavyQueueSlot` y `ErrorLog`: aplicadas en SQLite local y en Postgres de producción.
 - Web: `/api/telegram/status` y `/api/live/bot` devuelven **404** fuera de escritorio; `/api/monitors/run` y `/api/alerts/run` devuelven **401** sin secreto; `/api/status` devuelve **200**.
 - Cron de monitores: workflow de GitHub Actions ejecutado con **success** contra producción.
-- Release **0.1.31** publicada; `latest.yml` remoto y descarga verificados (HTTP 200).
+- Release **0.1.31** publicada; `latest.yml` remoto y descarga verificados (HTTP 200, 175 MB).
 - App **0.1.31** instalada y arrancada desde el paquete asar; base de escritorio con **40 triggers**, tablas `RateLimitEntry`, `HeavyQueueSlot` y `ErrorLog`, y los dos índices parciales.
+- Puente de MT5: tras cerrar Oryon a la fuerza, **0 procesos `python` huérfanos** (antes se acumulaban); al reabrir, un solo puente vivo.
 - Backtest público de prueba contra producción: **HTTP 200**, 14 operaciones, 600 velas sintéticas; ejercita la cola de cálculos.
 - Smoke test de 2FA en producción: registro, activación, login en dos pasos, verificación TOTP, desactivación y borrado de la cuenta temporal, **todo correcto**.
 
