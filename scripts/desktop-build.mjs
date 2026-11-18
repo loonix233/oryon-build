@@ -41,6 +41,10 @@ run("npx prisma generate", {
   env: { ...process.env, DATABASE_URL: "file:./dev.db" },
 });
 
+// Los triggers que el escritorio aplica al arrancar salen de las migraciones:
+// se regeneran aquí para que nunca viajen desfasados respecto al esquema.
+run("node scripts/integrity-schema.mjs");
+
 /**
  * Prisma copia el motor a `.prisma/client` con un nombre temporal
  * (`query_engine-windows.dll.node.tmp<pid>`). Si un generate anterior se cortó,

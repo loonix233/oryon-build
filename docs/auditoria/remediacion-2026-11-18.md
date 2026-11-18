@@ -55,9 +55,10 @@
 - Triggers de integridad probados en una base migrada desde cero: rechazan plan/estado de suscripción inválido, hora de monitor fuera de rango, estado de `TesterJob` inventado, modo de Telegram inválido, nivel de evento desconocido y `WaitlistEntry` con usuario inexistente.
 - Web: `/api/telegram/status` y `/api/live/bot` devuelven **404** fuera de escritorio; `/api/monitors/run` y `/api/alerts/run` devuelven **401** sin secreto; `/api/status` devuelve **200**.
 - Cron de monitores: workflow de GitHub Actions ejecutado con **success** contra producción.
-- Release **0.1.31** publicada; `latest.yml` remoto y descarga verificados (HTTP 200, 175 MB).
-- App **0.1.31** instalada y arrancada desde el paquete asar; base de escritorio con **40 triggers**, tablas `RateLimitEntry`, `HeavyQueueSlot` y `ErrorLog`, y los dos índices parciales.
+- Release **0.1.32** publicada; `latest.yml` remoto y descarga verificados (HTTP 200, 167 MB).
+- App **0.1.32** instalada y arrancada desde el paquete asar; base de escritorio con **56 triggers**, tablas `RateLimitEntry`, `HeavyQueueSlot` y `ErrorLog`, y los dos índices parciales.
 - Puente de MT5: tras cerrar Oryon a la fuerza, **0 procesos `python` huérfanos** (antes se acumulaban); al reabrir, un solo puente vivo.
+- Blog traducido comprobado en producción: `/blog?lang=en`, `/blog?lang=de` y `/blog/costes-ocultos-backtest?lang=fr` devuelven el texto en su idioma.
 - Backtest público de prueba contra producción: **HTTP 200**, 14 operaciones, 600 velas sintéticas; ejercita la cola de cálculos.
 - Smoke test de 2FA en producción: registro, activación, login en dos pasos, verificación TOTP, desactivación y borrado de la cuenta temporal, **todo correcto**.
 

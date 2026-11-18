@@ -1,6 +1,21 @@
 {
-  "updatedAt": "2026-11-18T19:38:53.174Z",
+  "updatedAt": "2026-11-18T20:46:09.342Z",
   "releases": [
+    {
+      "version": "0.1.32",
+      "releasedAt": "2026-11-18T20:46:09.342Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.32/Oryon-Setup-0.1.32.exe",
+      "sizeBytes": 175427351,
+      "sha512": "/4QJBhvAuAEtXSV4cTDl+AuoJRnUhqCHPUAZ54HgaOrg0xCE6SOS5Z4SU5M+z7JABQ47EJmaUWSy2tq7UeKpnw==",
+      "notes": [
+        "Oryon 0.1.32",
+        "Equipo: el plan ya no depende del orden en que la base devuelva las plazas, y una cuenta no puede estar en dos equipos a la vez.",
+        "Integridad: nuevas comprobaciones en la base para suscripciones, monitores, trabajos de prueba, cuentas de Telegram y eventos; también en las bases de escritorio antiguas.",
+        "Cron más robusto: alertas y monitores respetan un presupuesto de tiempo y dejan el resto para la siguiente pasada en vez de cortarse a medias.",
+        "Blog traducido al inglés, portugués, francés, alemán e italiano.",
+        "Los precios que Oryon guarda o envía al bróker siguen en decimal; un test vigila que no se cuele un importe en coma flotante."
+      ]
+    },
     {
       "version": "0.1.31",
       "releasedAt": "2026-11-18T19:38:53.174Z",
@@ -15,19 +30,6 @@
         "El plan efectivo se memoriza por petición para no repetir consultas.",
         "Dependencias actualizadas: `deepmerge-ts` 8, `minimatch` 11 y las de TypeScript-ESLint; `npm audit` queda sin avisos.",
         "Resto de la app sin cambios funcionales."
-      ]
-    },
-    {
-      "version": "0.1.30",
-      "releasedAt": "2026-11-18T19:16:30.622Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.30/Oryon-Setup-0.1.30.exe",
-      "sizeBytes": 212028021,
-      "sha512": "d9hLtnq0k05ARBbEfPzf4Lf3vHNiLdloBPzFzPDTmP6UNbkrRNTq7H7w0vevVSL2Ruou1lQECkzb+yoq/q9H1A==",
-      "notes": [
-        "Añade una cola global de cálculos pesados con semáforo en Postgres",
-        "Corrige el E2E para que el aviso de cookies no bloquee el registro",
-        "Mantiene las correcciones de seguridad y runtime de 0.1.29",
-        "Incluye la migración HeavyQueueSlot"
       ]
     }
   ]
