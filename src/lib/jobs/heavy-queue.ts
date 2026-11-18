@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
+
 /**
  * Cola de cálculos pesados.
  *
@@ -49,10 +53,83 @@ function clamp(value: number, min: number, max: number, fallback: number) {
   return Math.min(max, Math.max(min, Math.trunc(value)));
 }
 
+function durableQueueEnabled(): boolean {
+  const url = process.env.DATABASE_URL ?? "";
+  return (
+    (process.env.VERCEL === "1" ||
+      process.env.ORYON_SHARED_HEAVY_QUEUE === "1") &&
+    (url.startsWith("postgres://") || url.startsWith("postgresql://"))
+  );
+}
+
+/**
+ * Toma una plaza en la tabla `HeavyQueueSlot`. La reserva caduca para que un
+ * proceso que muera no bloquee la cola para siempre.
+ */
+async function acquireDurableSlot(
+  maxConcurrent: number,
+  leaseMs: number,
+  waitMs: number,
+): Promise<() => Promise<void>> {
+  const owner = randomUUID();
+  const deadline = Date.now() + waitMs;
+
+  do {
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + leaseMs);
+
+    await prisma.heavyQueueSlot
+      .deleteMany({ where: { expiresAt: { lt: now } } })
+      .catch(() => undefined);
+
+    for (let slot = 1; slot <= maxConcurrent; slot += 1) {
+      const rows = await prisma.$queryRaw<Array<{ slot: number }>>(
+        Prisma.sql`
+          INSERT INTO "HeavyQueueSlot" ("slot", "owner", "expiresAt", "updatedAt")
+          VALUES (${slot}, ${owner}, ${expiresAt}, ${now})
+          ON CONFLICT ("slot") DO UPDATE SET
+            "owner" = EXCLUDED."owner",
+            "expiresAt" = EXCLUDED."expiresAt",
+            "updatedAt" = EXCLUDED."updatedAt"
+          WHERE "HeavyQueueSlot"."expiresAt" <= ${now}
+          RETURNING "slot"
+        `,
+      );
+
+      if (rows.length > 0) {
+        return async () => {
+          await prisma.heavyQueueSlot
+            .deleteMany({ where: { slot, owner } })
+            .catch(() => undefined);
+        };
+      }
+    }
+
+    if (Date.now() >= deadline) break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  } while (Date.now() < deadline);
+
+  throw new QueueTimeoutError(
+    "No hay una plaza libre para el cálculo. Prueba de nuevo en unos segundos.",
+  );
+}
+
 export function createHeavyQueue(options: Partial<HeavyQueueOptions> = {}) {
   const maxConcurrent = clamp(options.maxConcurrent ?? 2, 1, 8, 2);
   const maxQueued = clamp(options.maxQueued ?? 20, 0, 1_000, 20);
   const timeoutMs = clamp(options.timeoutMs ?? 30_000, 1_000, 300_000, 30_000);
+  const leaseMs = clamp(
+    Number(process.env.ORYON_HEAVY_LEASE_MS ?? "120000"),
+    10_000,
+    600_000,
+    120_000,
+  );
+  const durableWaitMs = clamp(
+    Number(process.env.ORYON_HEAVY_QUEUE_WAIT_MS ?? "5000"),
+    0,
+    20_000,
+    5_000,
+  );
 
   let active = 0;
   const waiting: Waiter[] = [];
@@ -92,6 +169,36 @@ export function createHeavyQueue(options: Partial<HeavyQueueOptions> = {}) {
 
   return {
     async run<T>(work: () => Promise<T> | T): Promise<T> {
+      if (durableQueueEnabled()) {
+        let releaseDurable: (() => Promise<void>) | null = null;
+        try {
+          releaseDurable = await acquireDurableSlot(
+            maxConcurrent,
+            leaseMs,
+            durableWaitMs,
+          );
+        } catch (error) {
+          if (
+            error instanceof QueueFullError ||
+            error instanceof QueueTimeoutError
+          ) {
+            throw error;
+          }
+          console.error(
+            "[heavy-queue] Postgres no disponible; uso cola local",
+            error,
+          );
+        }
+
+        if (releaseDurable) {
+          try {
+            return await work();
+          } finally {
+            await releaseDurable();
+          }
+        }
+      }
+
       const releaseSlot = await acquire();
       try {
         return await work();

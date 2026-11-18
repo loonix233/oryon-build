@@ -120,6 +120,16 @@ model RateLimitEntry {
   @@index([expiresAt])
 }
 
+/// Semáforo compartido para cálculos pesados cuando no hay Redis.
+model HeavyQueueSlot {
+  slot      Int      @id
+  owner     String
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
 model TwoFactorChallenge {
   id        String    @id
   userId    String
