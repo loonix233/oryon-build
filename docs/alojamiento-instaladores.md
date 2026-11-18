@@ -19,14 +19,55 @@ viajan binarios.
 `scripts/desktop-release.mjs` prueba en este orden y se queda con el primero que
 responda:
 
-1. **S3/R2** si están las variables `ORYON_S3_*`.
-2. **Vercel Blob** (`vercel blob put`).
-3. **GitHub Releases** (`gh release upload`).
+1. **Hosting propio por FTP/FTPS** si están las variables `ORYON_UPLOAD_*`.
+2. **S3/R2** si están las variables `ORYON_S3_*`.
+3. **Vercel Blob** (`vercel blob put`).
+4. **GitHub Releases** (`gh release upload`).
 
-La firma SigV4 está implementada en `scripts/s3-upload.mjs` sin dependencias y
-con el vector oficial de AWS en `tests/s3-signature.test.ts`.
+Tras subir, comprueba con un `HEAD` que la URL pública responde y que el tamaño
+coincide con el archivo. La contraseña FTP viaja en un archivo temporal y no en
+la línea de comandos.
 
-## Opción recomendada: Cloudflare R2
+La firma SigV4 de S3 está implementada en `scripts/s3-upload.mjs` sin
+dependencias y con el vector oficial de AWS en `tests/s3-signature.test.ts`.
+
+## Opción recomendada si ya tienes hosting: IONOS
+
+Si tu plan es **Web Hosting** (no un VPS), IONOS da acceso **FTPS** y espacio de
+sobra. Pasos:
+
+1. En el panel de IONOS, crea un **usuario FTP** nuevo (no uses el principal) y
+   dale acceso solo a la carpeta de descargas.
+2. Crea una carpeta, por ejemplo `descargas`, en el directorio web del dominio
+   (`/descargas`).
+3. Comprueba que el dominio tiene SSL activo: la descarga debe ser
+   `https://tudominio.es/descargas/...`.
+4. Define las variables en tu `.env` (nunca en el repositorio):
+
+```text
+ORYON_UPLOAD_URL=ftps://ftp.tudominio.es/descargas
+ORYON_UPLOAD_USER=usuario-ftp
+ORYON_UPLOAD_PASSWORD=contraseña
+ORYON_UPLOAD_PUBLIC_URL=https://tudominio.es/descargas
+```
+
+5. Publica:
+
+```powershell
+npm run desktop:release -- --notes-file notas.txt
+```
+
+Notas:
+
+- El script usa `curl`, que soporta **FTPS** pero no SFTP. Si tu plan solo
+  ofrece SFTP (habitual en VPS con SSH), se sube con `scp` y una clave: dímelo y
+  lo adapto.
+- Los archivos estáticos no pasan por PHP, así que el límite de subida de
+  WordPress/PHP no aplica. Aun así, conviene probar con el `.exe` real: algunos
+  planes aplican un límite por archivo en el WAF.
+- Apache sirve `Range`, que es lo que necesita el autoactualizador para reanudar.
+
+## Alternativa: Cloudflare R2
 
 Salida (egress) gratuita, sin cuota de descargas y unos 0,015 $/GB al mes de
 almacenamiento: con dos instaladores son céntimos.

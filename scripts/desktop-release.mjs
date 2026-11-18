@@ -3,8 +3,9 @@
  * Publica un instalador de Oryon.
  *
  * 1. Usa el .exe ya empaquetado en `desktop/dist`.
- * 2. Lo sube a S3/R2 si hay variables `ORYON_S3_*`, si no a Vercel Blob y, como
- *    último recurso, a GitHub Releases.
+ * 2. Lo sube al hosting propio por FTP/FTPS si hay variables `ORYON_UPLOAD_*`,
+ *    si no a S3/R2, luego a Vercel Blob y, como último recurso, a GitHub
+ *    Releases.
  * 3. Reescribe `public/downloads/latest.yml` (lo lee electron-updater) y
  *    `public/downloads/releases.json` (lo lee la página /descargar).
  *
@@ -25,6 +26,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { s3PutFile } from "./s3-upload.mjs";
+import { uploadConfig, uploadToHosting } from "./upload-hosting.mjs";
 
 const root = process.cwd();
 const pkg = JSON.parse(
@@ -141,9 +143,19 @@ console.log(`Versión:    ${version}`);
 console.log(`Tamaño:     ${(bytes / (1024 * 1024)).toFixed(1)} MB`);
 
 /**
- * Orden de subida: S3/R2 si está configurado, luego Vercel Blob y, si ambos
- * fallan, GitHub Releases. Así el instalador no depende de una sola cuota.
+ * Orden de subida: hosting propio (FTP/FTPS) si está configurado, luego S3/R2,
+ * después Vercel Blob y, si todo falla, GitHub Releases. Así el instalador no
+ * depende de una sola cuota.
  */
+let hosting = null;
+try {
+  hosting = uploadConfig();
+} catch (error) {
+  console.warn(
+    `Configuración de hosting ignorada: ${error instanceof Error ? error.message : String(error)}`,
+  );
+}
+
 const s3Config = {
   endpoint: (process.env.ORYON_S3_ENDPOINT ?? "").trim(),
   bucket: (process.env.ORYON_S3_BUCKET ?? "").trim(),
@@ -168,7 +180,23 @@ if (skipUpload) {
   url = `${base}/downloads/${fileName}`;
   console.log(`Subida omitida. URL: ${url}`);
 } else {
-  if (s3Ready) {
+  if (hosting) {
+    console.log(`Subiendo a ${hosting.publicUrl}…`);
+    try {
+      const result = await uploadToHosting(hosting, installer);
+      if (result.ok) {
+        url = result.publicUrl;
+      } else {
+        console.warn(result.message);
+      }
+    } catch (error) {
+      console.warn(
+        `No se pudo subir al hosting: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  if (!url && s3Ready) {
     console.log(`Subiendo a ${s3Config.publicUrl}…`);
     try {
       const result = await s3PutFile(s3Config, `downloads/${fileName}`, installer);
@@ -208,7 +236,7 @@ if (skipUpload) {
     url = github.url;
     if (!url) {
       fail(
-        `No se pudo subir el instalador a S3/R2, Vercel Blob ni GitHub.\n${uploadOutput.slice(0, 500)}\n${github.output.slice(0, 500)}`,
+        `No se pudo subir el instalador al hosting, S3/R2, Vercel Blob ni a GitHub.\n${uploadOutput.slice(0, 500)}\n${github.output.slice(0, 500)}`,
       );
     }
   }
