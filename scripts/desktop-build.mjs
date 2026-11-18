@@ -15,6 +15,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   rmSync,
   copyFileSync,
 } from "node:fs";
@@ -37,6 +38,28 @@ step("Cliente Prisma para SQLite");
 run("npx prisma generate", {
   env: { ...process.env, DATABASE_URL: "file:./dev.db" },
 });
+
+/**
+ * Prisma copia el motor a `.prisma/client` con un nombre temporal
+ * (`query_engine-windows.dll.node.tmp<pid>`). Si un generate anterior se cortó,
+ * esos restos se quedan y acaban dentro del instalador: 20 MB cada uno.
+ */
+function dropStaleEngines(clientDir) {
+  if (!existsSync(clientDir)) return;
+  for (const name of readdirSync(clientDir)) {
+    if (name.includes(".tmp")) rmSync(join(clientDir, name), { force: true });
+  }
+  const kept = readdirSync(clientDir).filter((name) =>
+    name.startsWith("query_engine-windows.dll.node"),
+  ).length;
+  if (kept > 1) {
+    throw new Error(
+      `Hay ${kept} motores de Prisma en ${clientDir}: limpia node_modules/.prisma.`,
+    );
+  }
+}
+
+dropStaleEngines(join(root, "node_modules", ".prisma", "client"));
 
 step("Next.js en modo standalone");
 rmSync(appDir, { recursive: true, force: true });
@@ -63,6 +86,7 @@ if (!existsSync(join(standaloneDir, "server.js"))) {
 step("Copiando servidor, estáticos y recursos");
 mkdirSync(appDir, { recursive: true });
 cpSync(standaloneDir, appDir, { recursive: true });
+dropStaleEngines(join(appDir, "node_modules", ".prisma", "client"));
 
 for (const [from, to] of [
   [join(root, ".next", "static"), join(appDir, ".next", "static")],

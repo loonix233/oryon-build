@@ -1,6 +1,22 @@
 {
-  "updatedAt": "2026-11-18T19:16:30.622Z",
+  "updatedAt": "2026-11-18T19:38:53.174Z",
   "releases": [
+    {
+      "version": "0.1.31",
+      "releasedAt": "2026-11-18T19:38:53.174Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.31/Oryon-Setup-0.1.31.exe",
+      "sizeBytes": 175409226,
+      "sha512": "M3knh/bmL1zdI8vtBdwIxqjB3Mr8VIcENhJehv2SEBHcWLxwKHZf665BEzlOxPFtCvKgp++/7wj+RX2tyLNaZw==",
+      "notes": [
+        "Oryon 0.1.31",
+        "El instalador se empaqueta en un archivo asar: arranca más rápido y ocupa menos en disco.",
+        "Instalador y versión portátil comprimidos: pesan cerca de la mitad que en 0.1.30.",
+        "El puente de MetaTrader 5 se cierra solo si Oryon se cierra o se cuelga: ya no quedan procesos `python` huérfanos acumulándose entre arranques.",
+        "El plan efectivo se memoriza por petición para no repetir consultas.",
+        "Dependencias actualizadas: `deepmerge-ts` 8, `minimatch` 11 y las de TypeScript-ESLint; `npm audit` queda sin avisos.",
+        "Resto de la app sin cambios funcionales."
+      ]
+    },
     {
       "version": "0.1.30",
       "releasedAt": "2026-11-18T19:16:30.622Z",
@@ -12,23 +28,6 @@
         "Corrige el E2E para que el aviso de cookies no bloquee el registro",
         "Mantiene las correcciones de seguridad y runtime de 0.1.29",
         "Incluye la migración HeavyQueueSlot"
-      ]
-    },
-    {
-      "version": "0.1.29",
-      "releasedAt": "2026-11-18T16:20:32.639Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.29.exe",
-      "sizeBytes": 212026550,
-      "sha512": "cMJgd0AX4h/rMa5hHdCKC1WuPAhEFfdNHMoD8FJmdHFbi4w3rYYRsRPWllNKqsZlewoWTpIbb4zYIhcfxyCG+Q==",
-      "notes": [
-        "Aísla el runtime en vivo, el runner y Telegram en la app de escritorio",
-        "Corrige la autenticación de los cron de monitores y alertas",
-        "Rate limit compartido en Postgres cuando no hay Redis",
-        "Aplica la integridad de la base también en la app de escritorio",
-        "Cifra la sesión de Telegram y elimina datos personales de los logs",
-        "Consultas de alertas y monitores más rápidas y con timeout",
-        "Añade CI de Windows y claves VAPID para notificaciones push",
-        "Incluye la primera remediación de la auditoría C"
       ]
     }
   ]
