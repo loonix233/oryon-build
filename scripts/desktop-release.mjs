@@ -315,6 +315,39 @@ if (dropped.length > 0) {
   console.log(`Retirados ${dropped.length} instaladores antiguos del historial.`);
 }
 
+/**
+ * GitHub también acumula binarios: se dejan solo las dos releases más recientes
+ * del repositorio de descargas (con su etiqueta) y se borra el resto.
+ */
+function pruneGithubReleases() {
+  try {
+    const listed = execSync(
+      `gh release list --repo ${downloadRepo} --limit 100 --json tagName,createdAt`,
+      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const all = JSON.parse(listed)
+      .filter((item) => /^v\d+\.\d+\.\d+$/.test(String(item.tagName)))
+      .sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    for (const release of all.slice(KEEP_VERSIONS)) {
+      try {
+        execSync(
+          `gh release delete ${release.tagName} --repo ${downloadRepo} --yes --cleanup-tag`,
+          { stdio: "ignore" },
+        );
+        console.log(`Retirada la release ${release.tagName} de descargas.`);
+      } catch {
+        // Si falla, la próxima publicación lo vuelve a intentar.
+      }
+    }
+  } catch {
+    // Sin `gh` o sin permisos: no es un motivo para fallar la publicación.
+  }
+}
+
+pruneGithubReleases();
+
 console.log("\nListo. Archivos actualizados:");
 console.log("  public/downloads/latest.yml");
 console.log("  public/downloads/releases.json");

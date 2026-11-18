@@ -6,13 +6,19 @@ viajan binarios.
 
 ## Estado actual (18/11/2026)
 
+- **Vercel no puede servir el `.exe` en el plan gratuito**: el límite de archivo
+  estático es **100 MB** en Hobby (1 GB en Pro) y el instalador pesa 167 MB.
+  Referencia: <https://vercel.com/docs/limits>.
 - **Vercel Blob está suspendido** (`limits-exceeded-suspended`) a nivel de
-  cuenta. Borrar los instaladores antiguos no lo reactiva: la suspensión la
+  cuenta. Se vació el almacén (0 blobs, 0 bytes) y la suspensión sigue: la
   levanta Vercel al ampliar el plan o al renovarse la cuota.
 - Mientras tanto, `npm run desktop:release` publica en **GitHub Releases** de
   `loonix233/oryon-downloads`, un repositorio público que solo contiene
   instaladores. `latest.yml` y el autoactualizador apuntan ahí y la descarga
   funciona (HTTP 200).
+- **Limpieza automática**: cada publicación conserva las **dos versiones más
+  recientes** y borra las anteriores de `releases.json`, de Vercel Blob y de
+  GitHub Releases (incluida su etiqueta).
 
 ## Cómo elige destino el script
 
@@ -102,15 +108,18 @@ El script sube el `.exe`, calcula el SHA-512 y reescribe `latest.yml`. Después:
 
 - **Backblaze B2**: más barato por GB y 3× salida gratuita; es S3-compatible y
   funciona con las mismas variables (endpoint `https://s3.<región>.backblazeb2.com`).
-- **Vercel Pro**: reactiva Blob con 5 GB incluidos. Es la vía más rápida si ya
-  se iba a subir de plan, pero ata las descargas a la cuota de Vercel.
+- **Vercel Pro**: sube el límite de archivo estático a 1 GB y reactiva Blob con
+  5 GB incluidos; con Pro el `.exe` incluso podría servirse desde `public/` sin
+  almacén aparte. Es la vía más rápida si ya se iba a subir de plan, pero ata las
+  descargas a la cuota de Vercel.
 - **GitHub Releases** (lo que hay ahora): gratis e ilimitado para binarios, pero
   el repositorio de descargas es público. No expone código ni claves.
 
 ## Qué NO hacer
 
-- No subir los `.exe` al repositorio privado: GitHub rechaza archivos de más de
-  100 MB y el clon se volvería inmanejable.
+- No subir los `.exe` al repositorio privado ni a `public/` en plan Hobby:
+  GitHub rechaza archivos de más de 100 MB y Vercel tiene el mismo límite de
+  archivo estático (100 MB en Hobby, 1 GB en Pro).
 - No servirlos desde una función de Vercel: el límite de respuesta es mucho
   menor que 167 MB.
 - No usar enlaces temporales firmados en `latest.yml`: el autoactualizador
