@@ -20,6 +20,8 @@ solicitud no garantiza la aprobación.
 Antes de cambiar la visibilidad:
 
 - Revisa `README.md`, `docs/legal/` y cualquier dato personal o interno.
+- Revisa imágenes, iconos, fuentes y modelos 3D de `public/` y
+  `virtual-office/public/` para confirmar que puedes redistribuirlos.
 - Confirma que no hay secretos en el historial. En este repositorio se revisó el
   árbol y el historial con patrones de claves de Stripe, AWS, GitHub y claves
   privadas; no se encontraron valores reales.
