@@ -67,8 +67,36 @@ export async function register() {
 }
 
 /**
- * Next llama a este hook cuando una ruta o un render falla. Sentry lo traduce
- * a un evento con la ruta, el método y el contexto del router.
+ * Next llama a este hook cuando una ruta o un render falla.
+ *
+ * Se envía a Sentry si hay DSN y, sobre todo, se guarda en nuestra base con
+ * aviso por correo: así hay errores visibles en producción sin depender de una
+ * cuenta externa.
  */
-export const onRequestError: Instrumentation.onRequestError =
-  Sentry.captureRequestError;
+export const onRequestError: Instrumentation.onRequestError = async (
+  error,
+  request,
+  context,
+) => {
+  await Sentry.captureRequestError(error, request, context);
+
+  // Prisma no existe en el runtime edge: solo se registra en Node.
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  try {
+    const { recordServerError } = await import("./lib/observability/error-store");
+    const digest =
+      typeof error === "object" && error !== null && "digest" in error
+        ? String((error as { digest?: unknown }).digest ?? "")
+        : "";
+    await recordServerError({
+      message: error instanceof Error ? error.message : String(error),
+      digest,
+      path: request.path,
+      method: request.method,
+    });
+  } catch {
+    // El registro de errores nunca debe tumbar la respuesta.
+  }
+};
+

@@ -30,7 +30,9 @@ const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
 
-const APP_DIR = path.join(__dirname, "app");
+const APP_DIR = app.isPackaged
+  ? path.join(process.resourcesPath, "app.asar.unpacked", "desktop", "app")
+  : path.join(__dirname, "app");
 const DEV_URL = process.env.ORYON_DESKTOP_URL || "";
 const IS_DEV_URL = DEV_URL.length > 0;
 
@@ -779,6 +781,8 @@ function spawnBridge() {
       ...process.env,
       ORYON_BRIDGE_PORT: String(bridgePortValue),
       ORYON_BRIDGE_TOKEN: bridgeTokenValue,
+      // El puente vigila este PID y se cierra solo si Oryon desaparece.
+      ORYON_BRIDGE_PARENT_PID: String(process.pid),
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -932,7 +936,14 @@ async function createWindow(url) {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      preload: path.join(__dirname, "preload.cjs"),
+      preload: app.isPackaged
+        ? path.join(
+            process.resourcesPath,
+            "app.asar.unpacked",
+            "desktop",
+            "preload.cjs",
+          )
+        : path.join(__dirname, "preload.cjs"),
     },
   });
 

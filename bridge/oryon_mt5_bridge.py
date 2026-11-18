@@ -21,6 +21,7 @@ import math
 import os
 import sys
 import threading
+import time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -674,6 +675,45 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[bridge] {self.address_string()} {fmt % args}", flush=True)
 
 
+def watch_parent() -> None:
+    """Termina si la app que lanzó el puente desaparece.
+
+    Sin esto, cerrar Oryon a la fuerza (o un cuelgue) dejaba procesos `python`
+    con la conexión de MT5 abierta y se acumulaban entre arranques. El puente
+    se cierra solo en cuanto el proceso que lo lanzó deja de existir.
+    """
+    raw = os.environ.get("ORYON_BRIDGE_PARENT_PID", "").strip()
+    if not raw.isdigit():
+        return
+    parent = int(raw)
+
+    def alive() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            handle = ctypes.windll.kernel32.OpenProcess(0x00100000, False, parent)
+            if not handle:
+                return False
+            try:
+                # 0x102 es WAIT_TIMEOUT: el proceso sigue vivo.
+                return ctypes.windll.kernel32.WaitForSingleObject(handle, 0) == 0x102
+            finally:
+                ctypes.windll.kernel32.CloseHandle(handle)
+        try:
+            os.kill(parent, 0)
+        except OSError:
+            return False
+        return True
+
+    def loop() -> None:
+        while True:
+            time.sleep(3)
+            if not alive():
+                os._exit(0)
+
+    threading.Thread(target=loop, name="parent-watch", daemon=True).start()
+
+
 def main() -> None:
     if not TOKEN:
         print(
@@ -707,6 +747,8 @@ def main() -> None:
         )
     if DRY_RUN:
         print("Modo dry-run global: no se envían órdenes reales.", flush=True)
+
+    watch_parent()
 
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     try:

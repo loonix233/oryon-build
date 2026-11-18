@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { ensureBillingSchema } from "@/lib/billing/schema";
 import { planById, type Plan, type PlanId } from "@/lib/billing/plans";
@@ -16,7 +17,7 @@ export interface EffectivePlan {
 
 const ACTIVE_STATUSES = new Set(["active", "trialing"]);
 
-export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
+async function loadEffectivePlan(userId: string): Promise<EffectivePlan> {
   await ensureBillingSchema();
   const subscription = await prisma.subscription.findUnique({
     where: { userId },
@@ -79,6 +80,12 @@ export async function getEffectivePlan(userId: string): Promise<EffectivePlan> {
     managedByTeam: false,
   };
 }
+
+/**
+ * Memoizado por petición: varias rutas y componentes del mismo render piden el
+ * plan y no deben repetir las consultas de suscripción y equipo.
+ */
+export const getEffectivePlan = cache(loadEffectivePlan);
 
 /**
  * Deja constancia de la aceptación de términos y del acceso inmediato antes

@@ -1107,3 +1107,21 @@ model TeamMember {
   @@unique([ownerId, email])
   @@index([userId])
 }
+
+/// Errores del servidor agrupados por huella, sin datos personales.
+///
+/// Sustituye a un servicio externo de errores: el aviso llega por correo al
+/// operador y el detalle se consulta en /errores.
+model ErrorLog {
+  id          String   @id @default(cuid())
+  fingerprint String   @unique
+  message     String
+  digest      String   @default("")
+  path        String   @default("")
+  method      String   @default("")
+  count       Int      @default(1)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  @@index([lastSeenAt])
+}

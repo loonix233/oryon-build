@@ -1,6 +1,6 @@
 {
   "name": "oryon-build",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "private": true,
   "license": "UNLICENSED",
   "repository": {
@@ -70,6 +70,12 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.5"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "app-builder-lib": {
+      "minimatch": "^11.0.9"
+    }
   },
   "main": "desktop/main.cjs",
   "description": "Constructor de estrategias, backtest y ejecucion local con MetaTrader 5.",

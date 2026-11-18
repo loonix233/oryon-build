@@ -45,7 +45,15 @@ publish:
   provider: generic
   url: https://oryon-six.vercel.app/downloads
 
-asar: false
+# `normal` comprime el instalador (unos 200 MB a ~80 MB) sin el coste de
+# `maximum`; con `store` el archivo se generaba en minutos pero pesaba el
+# triple y agotaba la cuota de almacenamiento de las descargas.
+compression: normal
+
+asar: true
+asarUnpack:
+  - desktop/app/**/*
+  - desktop/preload.cjs
 
 # Enlaces desde la web: `oryon://bot`, `oryon://dashboard`… abren la app.
 protocols:
@@ -59,9 +67,6 @@ protocols:
 npmRebuild: false
 
 win:
-  # Empaquetar comprimiendo con store evita que la compresión NSIS tarde una
-  # hora en este equipo; el instalador es más grande pero se genera en minutos.
-  compression: store
   target:
     - target: nsis
       arch:

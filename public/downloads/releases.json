@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-11-18T19:02:05.761Z",
+  "updatedAt": "2026-11-18T19:16:30.622Z",
   "releases": [
     {
       "version": "0.1.30",
-      "releasedAt": "2026-11-18T19:02:05.761Z",
+      "releasedAt": "2026-11-18T19:16:30.622Z",
       "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.30/Oryon-Setup-0.1.30.exe",
       "sizeBytes": 212028021,
       "sha512": "d9hLtnq0k05ARBbEfPzf4Lf3vHNiLdloBPzFzPDTmP6UNbkrRNTq7H7w0vevVSL2Ruou1lQECkzb+yoq/q9H1A==",

@@ -9,6 +9,7 @@ import { PLAN_GATE_MESSAGES } from "@/lib/i18n/messages/plans";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
 import { EDITORIAL_MESSAGES } from "@/lib/i18n/messages/editorial";
+import { ERROR_MESSAGES } from "@/lib/i18n/messages/errors";
 import { EXECUTION_LIBRARY_MESSAGES } from "@/lib/i18n/messages/execution-library";
 import { EXTRA_MESSAGES } from "@/lib/i18n/messages/extras";
 import fr from "@/lib/i18n/messages/fr";
@@ -49,6 +50,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...TWO_FACTOR_MESSAGES.en,
     ...DESKTOP_UPDATE_MESSAGES.en,
     ...PLAN_GATE_MESSAGES.en,
+    ...ERROR_MESSAGES.en,
     ...GLOSSARY.en,
   },
   pt: {
@@ -71,6 +73,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...TWO_FACTOR_MESSAGES.pt,
     ...DESKTOP_UPDATE_MESSAGES.pt,
     ...PLAN_GATE_MESSAGES.pt,
+    ...ERROR_MESSAGES.pt,
     ...GLOSSARY.pt,
   },
   fr: {
@@ -93,6 +96,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...TWO_FACTOR_MESSAGES.fr,
     ...DESKTOP_UPDATE_MESSAGES.fr,
     ...PLAN_GATE_MESSAGES.fr,
+    ...ERROR_MESSAGES.fr,
     ...GLOSSARY.fr,
   },
   de: {
@@ -115,6 +119,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...TWO_FACTOR_MESSAGES.de,
     ...DESKTOP_UPDATE_MESSAGES.de,
     ...PLAN_GATE_MESSAGES.de,
+    ...ERROR_MESSAGES.de,
     ...GLOSSARY.de,
   },
   it: {
@@ -137,6 +142,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...TWO_FACTOR_MESSAGES.it,
     ...DESKTOP_UPDATE_MESSAGES.it,
     ...PLAN_GATE_MESSAGES.it,
+    ...ERROR_MESSAGES.it,
     ...GLOSSARY.it,
   },
 };
