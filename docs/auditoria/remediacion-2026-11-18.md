@@ -34,11 +34,13 @@
 ## Verificación
 
 - Typecheck, lint y tests: **59 archivos, 326 tests**.
-- Build web: compilado.
-- Build de escritorio y release 0.1.29: pendiente de la comprobación final.
-- Migración `RateLimitEntry`: aplicada en SQLite local; se aplicará en Postgres al desplegar.
-- `CRON_SECRET` y `VAPID_*`: creados en Vercel; requieren el siguiente despliegue.
-- Smoke test de 2FA: ya verificado en producción con la 0.1.28.
+- Build web: compilado y desplegado.
+- Migración `RateLimitEntry`: aplicada en SQLite local y en Postgres de producción.
+- Web: `/api/telegram/status` y `/api/live/bot` devuelven **404** fuera de escritorio; `/api/monitors/run` y `/api/alerts/run` devuelven **401** sin secreto; `/api/status` devuelve **200**.
+- Cron de monitores: workflow de GitHub Actions ejecutado con **success** contra producción.
+- Release **0.1.29** publicada; `latest.yml` remoto y descarga del instalador verificados (HTTP 200).
+- App **0.1.29** instalada y arrancada; base de escritorio con **40 triggers**, tabla `RateLimitEntry` y los dos índices parciales.
+- Smoke test de 2FA en producción: registro, activación, login en dos pasos, verificación TOTP, desactivación y borrado de la cuenta temporal, **todo correcto**.
 
 ## Pendiente real
 

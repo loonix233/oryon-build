@@ -358,3 +358,5 @@ Protocolo: leer código, trazar la ruta, buscar mitigaciones y clasificar.
 Auditoría de solo lectura completada. No se modificó el código de la aplicación durante la auditoría; el informe se ha escrito en `docs/auditoria/` por petición expresa del usuario.
 
 Quedan tres riesgos que no deberían esperar: **C-01** (runtime en Vercel), **C-04** (cron de monitores) y **C-05** (rate limit sin Redis). El resto puede abordarse por prioridad.
+
+> Remediación aplicada: ver [remediacion-2026-11-18.md](remediacion-2026-11-18.md).
