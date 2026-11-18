@@ -1,0 +1,102 @@
+name: Sign Windows installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Notas de la release (opcional, una por línea)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-and-sign:
+    runs-on: windows-latest
+    timeout-minutes: 90
+
+    env:
+      DATABASE_URL: "file:./dev.db"
+      ORYON_SINGLE_USER: "true"
+      ORYON_DESKTOP_AUTOLOGIN: "true"
+      # En CI no hay certificado local: no intentes firmar con el almacén de
+      # Windows. La firma la hace SignPath después.
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Preparar SQLite de CI
+        run: npx prisma migrate deploy
+
+      - name: Compilar escritorio
+        run: npm run desktop:build
+
+      - name: Empaquetar instaladores sin firmar
+        run: npx electron-builder --win --x64
+
+      - name: Subir artefacto sin firmar
+        id: unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: oryon-unsigned
+          path: |
+            desktop/dist/Oryon-Setup-*.exe
+            desktop/dist/Oryon-Portable-*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Firmar con SignPath
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Verificar la firma
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem signed -Recurse -Filter *.exe -ErrorAction Stop
+          if ($files.Count -eq 0) {
+            throw "SignPath no devolvió ningún .exe firmado."
+          }
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file.FullName
+            Write-Host "$($file.Name): $($signature.Status)"
+            if ($signature.Status -ne "Valid") {
+              throw "Firma no válida para $($file.Name): $($signature.StatusMessage)"
+            }
+          }
+
+      - name: Calcular SHA-512
+        shell: pwsh
+        run: |
+          Get-ChildItem signed -Recurse -Filter *.exe | ForEach-Object {
+            $hash = Get-FileHash -Algorithm SHA512 $_.FullName
+            Write-Host "$($_.Name)  $($hash.Hash)"
+          }
+
+      - name: Subir artefacto firmado
+        uses: actions/upload-artifact@v4
+        with:
+          name: oryon-signed
+          path: signed/**
+          if-no-files-found: error
+          retention-days: 30

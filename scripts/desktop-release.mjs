@@ -12,6 +12,11 @@
  * Uso:
  *   npm run desktop:release
  *   npm run desktop:release -- --notes "Arregla el puente MT5;Mejora el arranque"
+ *   npm run desktop:release -- --installer C:\ruta\Oryon-Setup-0.1.28.exe
+ *
+ * `--installer` sirve para publicar un instalador ya firmado (por ejemplo, el
+ * que devuelve SignPath). El SHA-512 se calcula sobre ese archivo, no sobre el
+ * que genera electron-builder sin firmar.
  */
 import { execSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -24,12 +29,11 @@ const pkg = JSON.parse(
   fs.readFileSync(path.join(root, "package.json"), "utf8"),
 );
 const version = String(pkg.version);
-const installer = path.join(
-  root,
-  "desktop",
-  "dist",
-  `Oryon-Setup-${version}.exe`,
-);
+const installerArg = process.argv.indexOf("--installer");
+const installer =
+  installerArg >= 0 && process.argv[installerArg + 1]
+    ? path.resolve(process.argv[installerArg + 1])
+    : path.join(root, "desktop", "dist", `Oryon-Setup-${version}.exe`);
 
 function fail(message) {
   console.error(`\n${message}\n`);
@@ -38,7 +42,7 @@ function fail(message) {
 
 if (!fs.existsSync(installer)) {
   fail(
-    `No existe ${path.relative(root, installer)}. Ejecuta antes: npm run desktop:package`,
+    `No existe ${path.relative(root, installer)}. Ejecuta antes: npm run desktop:package o pasa --installer <ruta>`,
   );
 }
 

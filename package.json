@@ -2,6 +2,11 @@
   "name": "oryon-build",
   "version": "0.1.28",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/loonix233/oryon-build.git"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/vercel-build.mjs",

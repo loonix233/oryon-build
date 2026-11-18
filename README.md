@@ -1,5 +1,8 @@
 # Oryon
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+[![CI](https://github.com/loonix233/oryon-build/actions/workflows/ci.yml/badge.svg)](https://github.com/loonix233/oryon-build/actions/workflows/ci.yml)
+
 Constructor de estrategias de trading con IA y laboratorio de backtesting
 determinista. Forex y cripto. Ejecución en vivo opcional contra MetaTrader 5 a
 través de un puente local, siempre empezando en simulación.
@@ -1139,34 +1142,44 @@ de esa instalación; después el registro se cierra (`ORYON_SINGLE_USER=true`).
 La comprobación se hace en el servidor, no en la interfaz.
 
 **Actualizaciones automáticas**: la app empaquetada usa `electron-updater`.
-`electron-builder.yml` publica en GitHub Releases (`loonix233/oryon-build`).
-Para sacar una versión:
+Los instaladores se publican en Vercel Blob y se anuncian con
+`public/downloads/latest.yml`; el repositorio público solo contiene el código y
+los manifiestos. Para sacar una versión:
 
 ```bash
-# sube la versión en package.json (por ejemplo 0.1.1)
-GH_TOKEN=... npm run desktop:publish
+# sube la versión en package.json (por ejemplo 0.1.29)
+npm run desktop:release -- --notes-file notas.txt
 ```
 
-El instalador y `latest.yml` se suben al release; la app comprueba al arrancar,
-descarga en segundo plano y pide reiniciar cuando termina. Si eliges «Más
-tarde», se instala al cerrar. En desarrollo (`npm run desktop`) no se activa.
-Si el repositorio es privado, los usuarios no podrán descargar las
-actualizaciones: usa un repositorio público o cambia `publish` a un proveedor
-`generic` con una URL accesible.
+El script empaqueta, sube el `.exe` a Vercel Blob y reescribe `latest.yml` y
+`releases.json`. Después:
 
-**Descarga desde la web**: `/descargar` lee el `latest.yml` del último release
-y muestra siempre la versión y el instalador actuales. Al publicar una versión
-nueva no hay que editar la web. Si prefieres alojar el `.exe` en un CDN,
-Vercel Blob o S3, define `ORYON_DESKTOP_DOWNLOAD_URL` con la URL directa y la
-página dejará de depender de GitHub. Importante: para que el **auto-update**
-detecte una versión nueva hay que subir `version` en `package.json`; reemplazar
-el `.exe` dentro del mismo release no cambia la versión que ve la app.
+```bash
+git add public/downloads && git commit -m "release: Oryon 0.1.29"
+npx vercel --prod
+```
+
+La app comprueba al arrancar, descarga en segundo plano y pide reiniciar cuando
+termina. Si eliges «Más tarde», se instala al cerrar. En desarrollo
+(`npm run desktop`) no se activa. Para publicar un instalador ya firmado por
+SignPath:
+
+```bash
+npm run desktop:release -- --installer C:\ruta\Oryon-Setup-0.1.29.exe
+```
+
+**Descarga desde la web**: `/descargar` lee `public/downloads/latest.yml` y
+muestra la versión y el instalador actuales. Al publicar una versión nueva no
+hay que editar la web. Para usar un CDN propio, define
+`ORYON_DESKTOP_DOWNLOAD_URL` con la URL directa. Importante: para que el
+auto-update detecte una versión nueva hay que subir `version` en `package.json`;
+reemplazar el `.exe` dentro del mismo release no cambia la versión que ve la app.
 
 **Icono y firma**: `electron-builder.yml` usa `desktop/build/icon.ico` para el
-ejecutable, el instalador NSIS, el desinstalador y la cabecera. Para firmar,
-define `CSC_LINK` y `CSC_KEY_PASSWORD` (o `WIN_CSC_LINK` /
-`WIN_CSC_KEY_PASSWORD`) al ejecutar `npm run desktop:package`/`desktop:publish`.
-También se puede usar Azure Trusted Signing con `azureSignOptions`. Sin
+ejecutable, el instalador NSIS, el desinstalador y la cabecera. Para firmar
+localmente, define `CSC_LINK` y `CSC_KEY_PASSWORD` (o `WIN_CSC_LINK` /
+`WIN_CSC_KEY_PASSWORD`) al ejecutar `npm run desktop:package`. Para la firma
+gratuita con SignPath, sigue [docs/signpath.md](docs/signpath.md). Sin
 certificado, el instalador se genera sin firmar y SmartScreen pedirá
 confirmación; el icono propio sí se aplica siempre.
 
@@ -1405,8 +1418,18 @@ Configuración y detalles en [`virtual-office/README.md`](virtual-office/README.
 22. ✅ **Observabilidad** — logs JSON, captura de errores con Sentry/GlitchTip y `onRequestError` en servidor y cliente.
 23. ✅ **Caché persistente y cola** — velas en `Dataset`, `datasetId` en cada ejecución y semáforo para cálculos pesados con 503 si se satura.
 24. ✅ **Paridad de i18n** — test que exige todas las claves en los cinco idiomas y limpieza de scripts temporales.
-25. ✅ **Auto-update de escritorio** — `electron-updater`, publicación en GitHub Releases y aviso de reinicio.
+25. ✅ **Auto-update de escritorio** — `electron-updater`, publicación en Vercel Blob y aviso de reinicio.
 
 ## Licencia
 
-Privado. Todos los derechos reservados.
+Oryon se distribuye bajo la **GNU Affero General Public License v3.0** (`AGPL-3.0-only`). El texto completo está en [LICENSE](LICENSE).
+
+Puedes usar, estudiar, modificar y redistribuir el código con las condiciones de la AGPL. Si ejecutas una versión modificada como servicio en red, también debes publicar su código fuente bajo la misma licencia. Para usos comerciales que no encajen en la AGPL, abre un issue en el repositorio.
+
+## Firma de los instaladores
+
+Los instaladores se firman con [SignPath Foundation](https://signpath.org/) cuando el proyecto cumple sus requisitos. La build y la solicitud están descritas en [docs/signpath.md](docs/signpath.md). Descarga siempre desde la página oficial y verifica el SHA-512 publicado en `public/downloads/latest.yml`.
+
+## Seguridad
+
+No publiques vulnerabilidades en un issue abierto. Sigue [SECURITY.md](SECURITY.md).
