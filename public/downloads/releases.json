@@ -1,6 +1,23 @@
 {
-  "updatedAt": "2026-11-17T22:17:52.760Z",
+  "updatedAt": "2026-11-18T16:20:32.639Z",
   "releases": [
+    {
+      "version": "0.1.29",
+      "releasedAt": "2026-11-18T16:20:32.639Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.29.exe",
+      "sizeBytes": 212026550,
+      "sha512": "cMJgd0AX4h/rMa5hHdCKC1WuPAhEFfdNHMoD8FJmdHFbi4w3rYYRsRPWllNKqsZlewoWTpIbb4zYIhcfxyCG+Q==",
+      "notes": [
+        "Aísla el runtime en vivo, el runner y Telegram en la app de escritorio",
+        "Corrige la autenticación de los cron de monitores y alertas",
+        "Rate limit compartido en Postgres cuando no hay Redis",
+        "Aplica la integridad de la base también en la app de escritorio",
+        "Cifra la sesión de Telegram y elimina datos personales de los logs",
+        "Consultas de alertas y monitores más rápidas y con timeout",
+        "Añade CI de Windows y claves VAPID para notificaciones push",
+        "Incluye la primera remediación de la auditoría C"
+      ]
+    },
     {
       "version": "0.1.28",
       "releasedAt": "2026-11-17T22:17:52.760Z",
@@ -12,19 +29,6 @@
         "Abre la biblioteca pública desde el alias cuando oryonai.es está bloqueado",
         "Mantiene 2FA, importes decimales y restricciones de integridad",
         "Incluye la limpieza de instaladores antiguos antes de compilar"
-      ]
-    },
-    {
-      "version": "0.1.27",
-      "releasedAt": "2026-11-17T22:10:13.262Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.27.exe",
-      "sizeBytes": 212006973,
-      "sha512": "k7GAtYpdWnIPLiekw0vZdF0wuu2ESVDr3EouXF6ZoC/tzMfNw1xgXp+Przs//J3FeYrQtV13n8zARkWvogavcg==",
-      "notes": [
-        "Usa el alias de Vercel para el ejecutor remoto y los enlaces de correo",
-        "Evita que el bloqueo de oryonai.es impida vincular el PC",
-        "Incluye las migraciones de 2FA, importes decimales y restricciones",
-        "Limpia instaladores antiguos antes de compilar para evitar fallos de recursos"
       ]
     }
   ]
