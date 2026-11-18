@@ -13,7 +13,7 @@ import { ExplainResult } from "@/components/ExplainResult";
 import { RigorPanel } from "@/components/RigorPanel";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { FieldHelp } from "@/components/FieldHelp";
-import { OptimizePanel } from "@/components/OptimizePanel";
+import dynamic from "next/dynamic";
 import { ResultChart } from "@/components/ResultChart";
 import { RetryNotice } from "@/components/RetryNotice";
 import { RobustnessPanel, type RobustnessState } from "@/components/RobustnessPanel";
@@ -113,6 +113,15 @@ interface SavedState {
   version: number;
   name: string;
 }
+
+const OptimizePanel = dynamic(
+  () => import("@/components/OptimizePanel").then((mod) => mod.OptimizePanel),
+  {
+    loading: () => (
+      <div className="h-24 animate-pulse rounded-xl border border-line bg-surface-2/60" />
+    ),
+  },
+);
 
 interface StrategyLabProps {
   initialStrategy?: Strategy;

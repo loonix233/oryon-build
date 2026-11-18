@@ -23,6 +23,21 @@ let rawConsole: {
   error: (...args: unknown[]) => void;
 } | null = null;
 
+const SENSITIVE_KEY =
+  /token|password|secret|authorization|cookie|api[_-]?key|api[_-]?hash|session|chatid|senderid|textpreview|email/i;
+
+function redact(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(redact);
+  if (value === null || typeof value !== "object") return value;
+
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    result[key] = SENSITIVE_KEY.test(key) ? "[REDACTED]" : redact(item);
+  }
+  return result;
+}
+
 function safe(value: unknown): unknown {
   if (value instanceof Error) {
     return {
@@ -38,7 +53,7 @@ function safe(value: unknown): unknown {
   if (typeof value !== "object") return value;
 
   try {
-    return JSON.parse(JSON.stringify(value));
+    return JSON.parse(JSON.stringify(redact(value)));
   } catch {
     return String(value);
   }
@@ -68,7 +83,7 @@ export function log(
     level,
     service: "oryon",
     message,
-    ...context,
+    ...(redact(context) as Record<string, unknown>),
   };
   const line = JSON.stringify(entry);
   const output = rawConsole ?? console;

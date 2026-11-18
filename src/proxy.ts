@@ -114,6 +114,22 @@ export function proxy(request: NextRequest) {
 function routeRequest(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
   const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
+  const desktopApp = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+
+  // Telegram y el control del piloto necesitan un proceso persistente y el
+  // puente local de MT5. En la web no se pueden ejecutar: se evita que lleguen
+  // siquiera al Route Handler.
+  if (
+    !desktopApp &&
+    (pathname.startsWith("/api/telegram/") ||
+      pathname === "/api/live/bot" ||
+      pathname.startsWith("/api/live/bot/"))
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Esta función solo está disponible en la app de escritorio." },
+      { status: 404 },
+    );
+  }
 
   // `?lang=xx` permite servir una variante de idioma concreta para hreflang
   // sin cambiar la ruta. La cookie sigue funcionando cuando no hay query.

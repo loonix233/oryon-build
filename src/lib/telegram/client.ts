@@ -2,6 +2,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { TelegramClient } from "telegram";
 import { prisma } from "@/lib/db";
+import { decryptSecret, encryptSecret } from "@/lib/ai/secrets";
 import { dataDir } from "@/lib/runner/device";
 import { ingestSignal } from "@/lib/telegram/ingest";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
@@ -48,7 +49,7 @@ function sessionPath(): string {
 
 async function readSession(): Promise<string> {
   try {
-    return (await readFile(sessionPath(), "utf8")).trim();
+    return decryptSecret((await readFile(sessionPath(), "utf8")).trim());
   } catch {
     return "";
   }
@@ -56,7 +57,10 @@ async function readSession(): Promise<string> {
 
 async function writeSession(session: string): Promise<void> {
   await mkdir(dataDir(), { recursive: true });
-  await writeFile(sessionPath(), session, { encoding: "utf8", mode: 0o600 });
+  await writeFile(sessionPath(), encryptSecret(session), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
 }
 
 async function clearSession(): Promise<void> {
@@ -102,7 +106,9 @@ async function saveAccount(
     lastError: data.lastError ?? "",
     lastSeenAt: new Date(),
     ...(data.apiId !== undefined ? { apiId: data.apiId } : {}),
-    ...(data.apiHash !== undefined ? { apiHash: data.apiHash } : {}),
+    ...(data.apiHash !== undefined
+      ? { apiHash: encryptSecret(data.apiHash) }
+      : {}),
     ...(data.phone !== undefined ? { phone: data.phone } : {}),
     ...(data.mode !== undefined ? { mode: data.mode } : {}),
     ...(data.botId !== undefined ? { botId: data.botId } : {}),
@@ -119,7 +125,12 @@ async function saveAccount(
 }
 
 export function telegramAvailable(): boolean {
-  return true;
+  // GramJS mantiene el cliente y la sesión en el proceso y en disco. En Vercel
+  // eso no es compartido ni persistente: la conexión se hace en la app.
+  return (
+    process.env.ORYON_DESKTOP_AUTOLOGIN === "true" ||
+    process.env.NODE_ENV === "test"
+  );
 }
 
 export function telegramConnected(): boolean {
@@ -348,12 +359,14 @@ export async function resumeTelegram(): Promise<void> {
     orderBy: { updatedAt: "desc" },
   });
   if (!account || account.apiId <= 0 || !account.apiHash) return;
+  const apiHash = decryptSecret(account.apiHash);
+  if (!apiHash) return;
 
   const session = await readSession();
   if (!session) return;
 
   try {
-    const client = await createClient(session, account.apiId, account.apiHash);
+    const client = await createClient(session, account.apiId, apiHash);
     await client.connect();
     const me = await client.getMe();
     if (!me) {
@@ -612,16 +625,11 @@ async function attachListener(client: TelegramClient): Promise<void> {
       // Windows, y llega el mensaje completo.
       const trusted = await chatTrusted(userId, chatId, event.chatPeer);
 
-      console.log("[telegram] 📩 Mensaje recibido:", {
-        chatId,
-        chatTitle,
-        senderId,
-        senderName,
+      console.log("[telegram] Mensaje recibido", {
         isBot,
         trusted,
-        hasText: !!text,
+        hasText: Boolean(text),
         hasPhoto,
-        textPreview: text.slice(0, 100),
       });
 
       if (!text && !hasPhoto) return;

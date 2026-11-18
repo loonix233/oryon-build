@@ -1,24 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
 import { checkAllAlerts } from "@/lib/alerts/price-alerts";
+import { isCronRequest } from "@/lib/security/cron";
 
-function authorized(request: Request): boolean {
-  const secret =
-    process.env.ORYON_CRON_SECRET?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    "";
-  if (!secret) return false;
-
-  const header = request.headers.get("authorization") ?? "";
-  const bearer = header.replace(/^Bearer\s+/i, "").trim();
-  if (!bearer) return false;
-
-  const given = Buffer.from(bearer, "utf8");
-  const expected = Buffer.from(secret, "utf8");
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
+export const maxDuration = 60;
 
 async function run(request: Request) {
-  if (!authorized(request)) {
+  if (!isCronRequest(request)) {
     return Response.json(
       { ok: false, error: "No autorizado." },
       { status: 401 },

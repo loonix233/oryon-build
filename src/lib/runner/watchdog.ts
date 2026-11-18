@@ -78,6 +78,9 @@ export async function checkRunnerHealth(): Promise<void> {
 
 /** Idempotente: varios route handlers pueden llamarlo sin duplicar el timer. */
 export function ensureRunnerWatchdog(): void {
+  // Es un timer de proceso: en Vercel no sobrevive entre peticiones. El aviso
+  // de runner caído debe moverse a un cron o a un worker.
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") return;
   if (globalForWatchdog.__oryonRunnerWatchdog) return;
 
   const timer = setInterval(() => {

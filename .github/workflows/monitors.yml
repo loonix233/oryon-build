@@ -1,0 +1,24 @@
+name: Monitors
+
+on:
+  schedule:
+    # Respaldo del cron de Vercel; ejecutar dos veces no duplica monitores
+    # porque `nextRunAt` se reprograma al terminar.
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Ejecutar monitores vencidos
+        env:
+          ORYON_CRON_SECRET: ${{ secrets.ORYON_CRON_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 120 \
+            -X POST "https://oryon-six.vercel.app/api/monitors/run" \
+            -H "Authorization: Bearer ${ORYON_CRON_SECRET}"

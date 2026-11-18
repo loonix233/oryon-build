@@ -323,22 +323,32 @@ export async function runDueMonitors(
     select: { id: true },
   });
 
+  const concurrency = Math.min(
+    Math.max(Number(process.env.ORYON_MONITOR_CONCURRENCY ?? "2"), 1),
+    5,
+  );
   const results: MonitorRunSummary[] = [];
-  for (const monitor of monitors) {
-    try {
-      results.push(await executeMonitor(monitor.id, { reschedule: true }));
-    } catch (error) {
-      results.push({
-        runId: null,
-        monitorId: monitor.id,
-        status: "error",
-        regime: "",
-        previousRegime: "",
-        regimeChanged: false,
-        summary:
-          error instanceof Error ? error.message : "Error desconocido.",
-      });
-    }
+  for (let index = 0; index < monitors.length; index += concurrency) {
+    const batch = monitors.slice(index, index + concurrency);
+    const batchResults = await Promise.all(
+      batch.map(async (monitor) => {
+        try {
+          return await executeMonitor(monitor.id, { reschedule: true });
+        } catch (error) {
+          return {
+            runId: null,
+            monitorId: monitor.id,
+            status: "error",
+            regime: "",
+            previousRegime: "",
+            regimeChanged: false,
+            summary:
+              error instanceof Error ? error.message : "Error desconocido.",
+          } satisfies MonitorRunSummary;
+        }
+      }),
+    );
+    results.push(...batchResults);
   }
   return results;
 }

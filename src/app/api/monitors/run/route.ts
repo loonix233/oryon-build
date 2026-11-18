@@ -1,36 +1,19 @@
-import { getApiUser } from "@/lib/auth/api";
+﻿import { getApiUser } from "@/lib/auth/api";
 import { ensureTradingFeatureSchema } from "@/lib/persistence/feature-schema";
 import { runDueMonitors } from "@/lib/monitors/runner";
+import { isCronRequest } from "@/lib/security/cron";
 
 export const maxDuration = 60;
-
-function cronSecret(): string {
-  return (
-    process.env.ORYON_CRON_SECRET?.trim() ||
-    process.env.CRON_SECRET?.trim() ||
-    ""
-  );
-}
-
-function authorized(request: Request): boolean {
-  const secret = cronSecret();
-  if (!secret) return false;
-  const header =
-    request.headers.get("authorization") ?? request.headers.get("x-oryon-cron");
-  const token = header?.startsWith("Bearer ")
-    ? header.slice("Bearer ".length).trim()
-    : header?.trim();
-  return token === secret;
-}
 
 /**
  * Ejecuta los monitores vencidos.
  *
- * - Vercel Cron llama con `Authorization: Bearer $CRON_SECRET`.
+ * - Vercel Cron firma con `CRON_SECRET`; el GitHub Action usa
+ *   `ORYON_CRON_SECRET`. Se aceptan ambos.
  * - Un usuario con sesión puede lanzar solo los suyos desde la web.
  */
 export async function GET(request: Request) {
-  if (!authorized(request)) {
+  if (!isCronRequest(request)) {
     return Response.json(
       { ok: false, error: "Cron no autorizado." },
       { status: 401 },
@@ -43,7 +26,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (authorized(request)) {
+  if (isCronRequest(request)) {
     await ensureTradingFeatureSchema();
     const results = await runDueMonitors({ limit: 20 });
     return Response.json({ ok: true, ran: results.length, results });

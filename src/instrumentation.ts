@@ -23,7 +23,12 @@ export async function register() {
 
   await import("./sentry.server.config");
 
-  if (process.env.ORYON_DISABLE_RUNTIME === "1") return;
+  // El runtime en vivo, el runner remoto, el watchdog y Telegram necesitan un
+  // proceso persistente. En Vercel (serverless) cada instancia arrancaría sus
+  // propios timers y podría duplicar ciclos o intentar hablar con un MT5 que no
+  // existe. Solo se activan en la app de escritorio.
+  const desktopRuntime = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
+  if (!desktopRuntime || process.env.ORYON_DISABLE_RUNTIME === "1") return;
 
   try {
     const runtime = await import("./lib/live/runtime");

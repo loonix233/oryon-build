@@ -1,6 +1,6 @@
 import type { PriceAlert } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getQuotes } from "@/lib/dashboard/quotes";
+import { getQuotes, type Quote } from "@/lib/dashboard/quotes";
 import { inferMarket } from "@/lib/dashboard/symbols";
 import { sendEmail } from "@/lib/email/mailer";
 import { toNumber } from "@/lib/money";
@@ -269,14 +269,22 @@ export async function deletePriceAlert(userId: string, id: string) {
   return deleted.count > 0;
 }
 
-async function checkOne(alert: PriceAlert): Promise<CheckAlertResult> {
-  const [quote] = await getQuotes([
-    {
-      symbol: alert.symbol,
-      market: alert.market === "crypto" ? "crypto" : "forex",
-    },
-  ]);
-  const price = quote?.last ?? null;
+async function checkOne(
+  alert: PriceAlert,
+  quote?: Quote | null,
+): Promise<CheckAlertResult> {
+  const resolved =
+    quote === undefined
+      ? (
+          await getQuotes([
+            {
+              symbol: alert.symbol,
+              market: alert.market === "crypto" ? "crypto" : "forex",
+            },
+          ])
+        )[0] ?? null
+      : quote;
+  const price = resolved?.last ?? null;
 
   if (price === null) {
     const message = "No se pudo obtener el precio de este símbolo.";
@@ -391,12 +399,40 @@ export async function checkAllAlerts(limit = 500): Promise<{
     orderBy: { updatedAt: "asc" },
     take: limit,
   });
+
+  // Una sola consulta por símbolo compartido: antes cada alerta lanzaba su
+  // propia petición de cotización y el cron podía superar el tiempo máximo.
+  const pairs = new Map<string, { symbol: string; market: "crypto" | "forex" }>();
+  for (const alert of alerts) {
+    const symbol = alert.symbol.trim().toUpperCase();
+    if (!symbol) continue;
+    pairs.set(symbol, {
+      symbol,
+      market: alert.market === "crypto" ? "crypto" : "forex",
+    });
+  }
+  const quotes = await getQuotes([...pairs.values()]);
+  const bySymbol = new Map(
+    quotes.map((quote) => [quote.symbol.trim().toUpperCase(), quote]),
+  );
+
   let triggered = 0;
   let errors = 0;
-  for (const alert of alerts) {
-    const result = await checkOne(alert);
-    if (result.emailSent) triggered += 1;
-    if (result.error) errors += 1;
+  const batchSize = 5;
+  for (let index = 0; index < alerts.length; index += batchSize) {
+    const batch = alerts.slice(index, index + batchSize);
+    const results = await Promise.all(
+      batch.map((alert) =>
+        checkOne(
+          alert,
+          bySymbol.get(alert.symbol.trim().toUpperCase()) ?? null,
+        ),
+      ),
+    );
+    for (const result of results) {
+      if (result.emailSent) triggered += 1;
+      if (result.error) errors += 1;
+    }
   }
   return { checked: alerts.length, triggered, errors };
 }

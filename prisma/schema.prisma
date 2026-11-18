@@ -111,6 +111,15 @@ model Session {
 
 /// Reto temporal entre la contraseña correcta y el código 2FA. El id es el
 /// SHA-256 del token que recibe el navegador; caduca a los 5 minutos.
+model RateLimitEntry {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
 model TwoFactorChallenge {
   id        String    @id
   userId    String

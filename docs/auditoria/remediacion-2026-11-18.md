@@ -1,0 +1,49 @@
+# Remediación de la auditoría C
+
+**Fecha:** 18 de noviembre de 2026  
+**Base:** `docs/auditoria/auditoria-2026-11-18.md`  
+**Alcance:** corrección de los hallazgos C-01 a C-22 y de los residuales A/B que dependían de ellos.
+
+## Cambios aplicados
+
+| ID | Estado | Cambio |
+|---|---|---|
+| C-01 | **CORREGIDO** | `instrumentation.ts` solo arranca runtime, scheduler, runner, watchdog y Telegram si `ORYON_DESKTOP_AUTOLOGIN=true`. `ensureRuntime`, `startScheduler`, `ensureRunnerWatchdog` y `telegramAvailable` también están limitados a escritorio. |
+| C-02 | **CORREGIDO** | `telegramAvailable()` devuelve `false` en web; el proxy bloquea `/api/telegram/*` fuera de escritorio. La UI de Telegram ya estaba en `/copy`, que es AppOnly. |
+| C-03 | **BLOQUEADO** | Requiere certificado OV/EV o Azure Trusted Signing. Documentado en `docs/firma-instalador.md`. No se activa `verifyUpdateCodeSignature` hasta firmar. |
+| C-04 | **CORREGIDO** | `isCronRequest` acepta `CRON_SECRET` (Vercel) y `ORYON_CRON_SECRET` (GitHub), con comparación timing-safe. Añadido `CRON_SECRET` en Vercel y workflow `monitors.yml`. |
+| C-05 | **CORREGIDO** | Si no hay Redis y el entorno es Vercel/Postgres, el rate limit usa la tabla `RateLimitEntry` compartida. Migración SQLite/Postgres incluida. |
+| C-06 | **MEJORADO** | `alerts/run` declara `maxDuration=60`; `checkAllAlerts` consulta una vez por símbolo y procesa en lotes de 5. |
+| C-07 | **MEJORADO** | `runDueMonitors` procesa en lotes con `ORYON_MONITOR_CONCURRENCY` (por defecto 2). |
+| C-08 | **PARCIAL** | La cola sigue siendo por instancia. Falta una cola durable (BullMQ/Redis) para un límite global. |
+| C-09 | **CORREGIDO** | `desktop/schema-upgrade.cjs` aplica los 2 índices parciales y los 40 triggers de integridad; `desktop/integrity-schema.cjs` se empaqueta con la app. |
+| C-10 | **CORREGIDO** | El buzón local usa `dataDir()` y permisos 0600; en Vercel falla de forma visible si no hay proveedor de correo. Se dejaron de imprimir destinatario/asunto. |
+| C-11 | **CORREGIDO** | `apiHash`, la sesión de GramJS y el token del bot se cifran con `encryptSecret`/`decryptSecret`; compatible con valores antiguos en claro. |
+| C-12 | **CORREGIDO** | El logger redacta claves sensibles; se quitó `textPreview`/IDs/título de Telegram y el destinatario/asunto del correo. |
+| C-13 | **CORREGIDO** | CI añade un job de Windows que compila el escritorio, empaqueta el instalador y lo sube como artefacto. |
+| C-14 | **PARCIAL** | No hay versión parcheada de `picomatch` (4.0.7 es la última y sigue afectada); `deepmerge-ts` requeriría Prisma 7. Se documenta como riesgo upstream. |
+| C-15 | **CORREGIDO** | Claves VAPID generadas y configuradas en Vercel Production/Preview. |
+| C-16 | **PENDIENTE** | No hay DSN de Sentry/GlitchTip; requiere cuenta externa. |
+| C-17 | **PENDIENTE** | No se cambió la región de Vercel para no aumentar la latencia contra la base de datos. |
+| C-18 | **MEJORADO** | `OptimizePanel` se carga con `next/dynamic` en el laboratorio. |
+| C-19 | **PARCIAL** | `asar: false` y `compression: store` siguen igual; cambiarlos requiere probar el arranque del servidor empaquetado y no sustituyen a la firma. |
+| C-20 | **PENDIENTE** | `getEffectivePlan` sigue sin memoizar; impacto bajo. |
+| C-21 | **CORREGIDO** | `monitors/run` usa `timingSafeEqual` a través de `isCronRequest`; ambos schedulers usan el mismo helper. |
+| C-22 | **CORREGIDO** | El proxy bloquea `/api/live/bot` fuera de escritorio y `ensureRuntime` es no-op en web; el resto de rutas live queda protegido por el puente. |
+
+## Verificación
+
+- Typecheck, lint y tests: **59 archivos, 326 tests**.
+- Build web: compilado.
+- Build de escritorio y release 0.1.29: pendiente de la comprobación final.
+- Migración `RateLimitEntry`: aplicada en SQLite local; se aplicará en Postgres al desplegar.
+- `CRON_SECRET` y `VAPID_*`: creados en Vercel; requieren el siguiente despliegue.
+- Smoke test de 2FA: ya verificado en producción con la 0.1.28.
+
+## Pendiente real
+
+1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`.
+2. **Cola durable** (C-08) para límites globales de cálculos.
+3. **Sentry** (C-16) y región (C-17), cuando haya cuenta/decisión.
+4. **Dependencias upstream** (C-14): `picomatch` sin parche y `deepmerge-ts`/Prisma 7.
+5. **asar/compression** (C-19): probar un empaquetado con `asar: true` y `asarUnpack` antes de cambiar.

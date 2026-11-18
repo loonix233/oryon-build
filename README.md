@@ -1426,8 +1426,8 @@ Privado. Todos los derechos reservados. El código no se distribuye ni se public
 Para que Windows no muestre el aviso de SmartScreen hace falta un certificado de
 firma de código de una autoridad reconocida (OV/EV) o un servicio como Azure
 Trusted Signing. Sin certificado, el instalador funciona, pero Windows muestra
-«Windows protegió tu PC». Verifica siempre el SHA-512 publicado en
-`public/downloads/latest.yml`.
+«Windows protegió tu PC». Consulta [docs/firma-instalador.md](docs/firma-instalador.md)
+y verifica siempre el SHA-512 publicado en `public/downloads/latest.yml`.
 
 ## Seguridad
 

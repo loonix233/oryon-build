@@ -1,6 +1,7 @@
-import { appendFile } from "node:fs/promises";
+import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import nodemailer from "nodemailer";
+import { dataDir } from "@/lib/runner/device";
 import { resolveMailConfig, type MailDelivery } from "./settings";
 
 /**
@@ -25,10 +26,9 @@ export interface EmailMessage {
 
 export type EmailDelivery = MailDelivery;
 
-const OUTBOX_FILE = path.join(
-  /*turbopackIgnore: true*/ process.cwd(),
-  process.env.ORYON_MAIL_OUTBOX?.trim() || ".mail-outbox.jsonl",
-);
+const OUTBOX_FILE = process.env.ORYON_MAIL_OUTBOX?.trim()
+  ? path.resolve(process.env.ORYON_MAIL_OUTBOX.trim())
+  : path.join(dataDir(), "mail-outbox.jsonl");
 
 export async function emailDelivery(): Promise<EmailDelivery> {
   const config = await resolveMailConfig();
@@ -152,16 +152,25 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
     ...message,
   };
 
-  await appendFile(OUTBOX_FILE, `${JSON.stringify(record)}\n`, "utf8");
+  if (process.env.VERCEL) {
+    throw new Error(
+      "No hay proveedor de correo configurado en producción. El mensaje no se ha enviado.",
+    );
+  }
+
+  await mkdir(path.dirname(OUTBOX_FILE), { recursive: true });
+  await appendFile(OUTBOX_FILE, `${JSON.stringify(record)}\n`, {
+    encoding: "utf8",
+    mode: 0o600,
+  });
 
   console.info(
     [
       "",
       "── correo en modo local ──────────────────────────────",
-      `Para:    ${message.to}`,
-      `Asunto:  ${message.subject}`,
-      // El cuerpo puede contener enlaces con tokens de un solo uso: no se
-      // imprime. Queda en el buzón local (o sale por SMTP/Resend).
+      // El destinatario y el asunto son datos personales: no se imprimen.
+      // El cuerpo puede contener enlaces con tokens de un solo uso y tampoco
+      // se imprime. Queda en el buzón local (o sale por SMTP/Resend).
       `Buzón:   ${OUTBOX_FILE}`,
       "──────────────────────────────────────────────────────",
       "",

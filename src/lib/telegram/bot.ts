@@ -1,6 +1,7 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { prisma } from "@/lib/db";
+import { decryptSecret, encryptSecret } from "@/lib/ai/secrets";
 import { dataDir } from "@/lib/runner/device";
 import { ingestSignal } from "@/lib/telegram/ingest";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
@@ -80,14 +81,17 @@ function tokenPath(): string {
 
 async function readToken(): Promise<string> {
   try {
-    return (await readFile(tokenPath(), "utf8")).trim();
+    return decryptSecret((await readFile(tokenPath(), "utf8")).trim());
   } catch {
     return "";
   }
 }
 
 async function writeToken(token: string): Promise<void> {
-  await writeFile(tokenPath(), token, { encoding: "utf8", mode: 0o600 });
+  await writeFile(tokenPath(), encryptSecret(token), {
+    encoding: "utf8",
+    mode: 0o600,
+  });
 }
 
 async function clearToken(): Promise<void> {

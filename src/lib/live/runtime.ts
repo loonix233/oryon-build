@@ -1354,6 +1354,7 @@ export function ensureTimer(deploymentId: string): void {
 }
 
 export async function ensureRuntime(): Promise<void> {
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") return;
   if (state.booted) return;
   state.booted = true;
   try {
@@ -1381,6 +1382,7 @@ export async function ensureRuntime(): Promise<void> {
  * operando aunque nadie tenga la web abierta.
  */
 export function startScheduler(): void {
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") return;
   const globalForScheduler = globalThis as unknown as {
     __oryonScheduler?: ReturnType<typeof setInterval>;
   };

@@ -9,6 +9,7 @@
  */
 const fs = require("node:fs");
 const { DatabaseSync } = require("node:sqlite");
+const { indexes, triggers } = require("./integrity-schema.cjs");
 
 function columns(db, table) {
   return new Set(
@@ -120,6 +121,35 @@ function syncSchemaFromTemplate(db, templatePath) {
     }
   } finally {
     template.close();
+  }
+}
+
+/**
+ * Aplica los índices parciales y los triggers de la migración de integridad.
+ *
+ * `db push` crea las tablas, pero no los triggers ni los índices parciales.
+ * Esto los añade de forma idempotente a las bases de escritorio existentes.
+ */
+function ensureIntegritySchema(db) {
+  for (const sql of indexes) {
+    try {
+      db.exec(sql);
+    } catch {
+      // Tabla ausente en una base muy antigua o datos que no cumplen el índice.
+    }
+  }
+
+  for (const [name, sql] of triggers) {
+    try {
+      const exists = db
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type='trigger' AND name = ?",
+        )
+        .get(name);
+      if (!exists) db.exec(sql);
+    } catch {
+      // Tabla ausente en una base muy antigua.
+    }
   }
 }
 
@@ -398,6 +428,8 @@ function upgradeDatabase(dbPath, templatePath) {
     db.exec(
       'CREATE INDEX IF NOT EXISTS "TeamMember_userId_idx" ON "TeamMember"("userId")',
     );
+
+    ensureIntegritySchema(db);
 
     db.exec("PRAGMA foreign_keys = ON");
   } finally {

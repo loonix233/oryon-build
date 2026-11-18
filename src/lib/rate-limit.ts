@@ -14,6 +14,8 @@
  * proxy de confianza delante (Vercel, Nginx, Caddy…).
  */
 import { createHash, randomUUID } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/db";
 
 export type CalculationGroup = "backtest" | "optimize";
 
@@ -83,6 +85,143 @@ export interface RateLimitResult {
 
 export function hasSharedRateLimit(): boolean {
   return REDIS_URL.length > 0 && REDIS_TOKEN.length > 0;
+}
+
+/**
+ * En Vercel no hay Redis, pero sí Postgres. Para no dejar los límites en
+ * memoria por instancia, se usa una tabla pequeña como ventana compartida.
+ * En escritorio/tests se mantiene la memoria: no hay ventaja en consultar
+ * SQLite para un único proceso.
+ */
+function hasDurableRateLimit(): boolean {
+  const url = process.env.DATABASE_URL ?? "";
+  return (
+    !hasSharedRateLimit() &&
+    (process.env.VERCEL === "1" ||
+      process.env.ORYON_SHARED_RATE_LIMIT === "1") &&
+    (url.startsWith("postgres://") || url.startsWith("postgresql://"))
+  );
+}
+
+let durableOps = 0;
+
+async function cleanupDurable(now: Date): Promise<void> {
+  durableOps += 1;
+  if (durableOps % 100 !== 0) return;
+  await prisma.rateLimitEntry
+    .deleteMany({ where: { expiresAt: { lt: now } } })
+    .catch(() => undefined);
+}
+
+async function durableTakeWindow(
+  key: string,
+  limit: number,
+  windowMs: number,
+  now: number,
+): Promise<RateLimitResult> {
+  const nowDate = new Date(now);
+  const expiresAt = new Date(now + windowMs);
+  const rows = await prisma.$queryRaw<
+    Array<{ count: number; expiresAt: Date | string }>
+  >(
+    Prisma.sql`
+      INSERT INTO "RateLimitEntry" ("key", "count", "expiresAt", "updatedAt")
+      VALUES (${`window:${key}`}, 1, ${expiresAt}, ${nowDate})
+      ON CONFLICT ("key") DO UPDATE SET
+        "count" = CASE
+          WHEN "RateLimitEntry"."expiresAt" <= ${nowDate} THEN 1
+          ELSE "RateLimitEntry"."count" + 1
+        END,
+        "expiresAt" = CASE
+          WHEN "RateLimitEntry"."expiresAt" <= ${nowDate} THEN ${expiresAt}
+          ELSE "RateLimitEntry"."expiresAt"
+        END,
+        "updatedAt" = ${nowDate}
+      RETURNING "count", "expiresAt"
+    `,
+  );
+
+  await cleanupDurable(nowDate);
+
+  const row = rows[0];
+  if (!row) {
+    return { allowed: true, remaining: Math.max(0, limit - 1), retryAfterSeconds: 0 };
+  }
+
+  const count = Number(row.count);
+  const expiresMs =
+    row.expiresAt instanceof Date
+      ? row.expiresAt.getTime()
+      : new Date(row.expiresAt).getTime();
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((expiresMs - now) / 1000),
+  );
+  if (count > limit) {
+    return { allowed: false, remaining: 0, retryAfterSeconds };
+  }
+  return {
+    allowed: true,
+    remaining: Math.max(0, limit - count),
+    retryAfterSeconds: 0,
+  };
+}
+
+async function durableBlockedFor(key: string): Promise<number> {
+  const entry = await prisma.rateLimitEntry.findUnique({
+    where: { key: `block:${key}` },
+    select: { expiresAt: true },
+  });
+  if (!entry) return 0;
+  const remaining = entry.expiresAt.getTime() - Date.now();
+  return remaining > 0 ? Math.max(1, Math.ceil(remaining / 1000)) : 0;
+}
+
+async function durableSetBlock(key: string, durationMs: number): Promise<void> {
+  const expiresAt = new Date(Date.now() + durationMs);
+  await prisma.rateLimitEntry.upsert({
+    where: { key: `block:${key}` },
+    create: { key: `block:${key}`, count: 0, expiresAt },
+    update: { count: 0, expiresAt },
+  });
+}
+
+async function durableIncrementViolation(
+  key: string,
+  ttlMs: number,
+): Promise<number> {
+  const nowDate = new Date();
+  const expiresAt = new Date(nowDate.getTime() + ttlMs);
+  const rows = await prisma.$queryRaw<Array<{ count: number }>>(
+    Prisma.sql`
+      INSERT INTO "RateLimitEntry" ("key", "count", "expiresAt", "updatedAt")
+      VALUES (${`violation:${key}`}, 1, ${expiresAt}, ${nowDate})
+      ON CONFLICT ("key") DO UPDATE SET
+        "count" = CASE
+          WHEN "RateLimitEntry"."expiresAt" <= ${nowDate} THEN 1
+          ELSE "RateLimitEntry"."count" + 1
+        END,
+        "expiresAt" = CASE
+          WHEN "RateLimitEntry"."expiresAt" <= ${nowDate} THEN ${expiresAt}
+          ELSE "RateLimitEntry"."expiresAt"
+        END,
+        "updatedAt" = ${nowDate}
+      RETURNING "count"
+    `,
+  );
+  await cleanupDurable(nowDate);
+  return Number(rows[0]?.count ?? 1);
+}
+
+async function durableClearKey(keys: string[]): Promise<void> {
+  const all = keys.flatMap((key) => [
+    `window:${key}`,
+    `block:${key}`,
+    `violation:${key}`,
+  ]);
+  await prisma.rateLimitEntry
+    .deleteMany({ where: { key: { in: all } } })
+    .catch(() => undefined);
 }
 
 /**
@@ -199,7 +338,19 @@ export async function takeWindow(
 ): Promise<RateLimitResult> {
   const { limit, windowMs, now = Date.now() } = options;
 
-  if (!hasSharedRateLimit()) return checkRateLimit(key, options);
+  if (!hasSharedRateLimit()) {
+    if (hasDurableRateLimit()) {
+      try {
+        return await durableTakeWindow(key, limit, windowMs, now);
+      } catch (error) {
+        console.error(
+          "[rate-limit] Postgres no disponible; uso memoria local",
+          error,
+        );
+      }
+    }
+    return checkRateLimit(key, options);
+  }
 
   try {
     const raw = await redisCommand([
@@ -230,7 +381,19 @@ export async function takeWindow(
 
 /** Segundos que quedan de bloqueo para una clave; 0 si no está bloqueada. */
 export async function blockedFor(key: string): Promise<number> {
-  if (!hasSharedRateLimit()) return memoryBlockedFor(key);
+  if (!hasSharedRateLimit()) {
+    if (hasDurableRateLimit()) {
+      try {
+        return await durableBlockedFor(key);
+      } catch (error) {
+        console.error(
+          "[rate-limit] Postgres no disponible; uso memoria local",
+          error,
+        );
+      }
+    }
+    return memoryBlockedFor(key);
+  }
 
   try {
     const raw = await redisCommand(["GET", `${REDIS_PREFIX}block:${key}`]);
@@ -250,6 +413,17 @@ export async function setBlock(key: string, durationMs: number): Promise<void> {
   const until = Date.now() + durationMs;
 
   if (!hasSharedRateLimit()) {
+    if (hasDurableRateLimit()) {
+      try {
+        await durableSetBlock(key, durationMs);
+        return;
+      } catch (error) {
+        console.error(
+          "[rate-limit] Postgres no disponible; uso memoria local",
+          error,
+        );
+      }
+    }
     blocks.set(key, until);
     return;
   }
@@ -273,7 +447,19 @@ export async function incrementViolation(
   key: string,
   ttlMs: number,
 ): Promise<number> {
-  if (!hasSharedRateLimit()) return memoryViolation(key, ttlMs);
+  if (!hasSharedRateLimit()) {
+    if (hasDurableRateLimit()) {
+      try {
+        return await durableIncrementViolation(key, ttlMs);
+      } catch (error) {
+        console.error(
+          "[rate-limit] Postgres no disponible; uso memoria local",
+          error,
+        );
+      }
+    }
+    return memoryViolation(key, ttlMs);
+  }
 
   try {
     const raw = await redisCommand(["INCR", `${REDIS_PREFIX}violation:${key}`]);
@@ -301,7 +487,12 @@ export async function clearKey(...keys: string[]): Promise<void> {
     violations.delete(key);
   }
 
-  if (!hasSharedRateLimit()) return;
+  if (!hasSharedRateLimit()) {
+    if (hasDurableRateLimit()) {
+      await durableClearKey(keys).catch(() => undefined);
+    }
+    return;
+  }
 
   try {
     const redisKeys = keys.flatMap((key) => [
