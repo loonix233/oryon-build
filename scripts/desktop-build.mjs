@@ -14,8 +14,10 @@ import { execSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
+  realpathSync,
   rmSync,
   copyFileSync,
 } from "node:fs";
@@ -61,6 +63,61 @@ function dropStaleEngines(clientDir) {
 
 dropStaleEngines(join(root, "node_modules", ".prisma", "client"));
 
+/**
+ * Next deja en `.next/node_modules` copias de los paquetes externalizados con
+ * el nombre `<paquete>-<hash>`. Según la máquina, esas entradas son carpetas
+ * reales o enlaces/junctions: 7-Zip falla al empaquetar los enlaces y el
+ * instalador se queda sin ellas. Aquí se materializan como carpetas normales.
+ */
+function materializeNextExternals(dir) {
+  if (!existsSync(dir)) return;
+
+  const pending = [];
+  const walk = (current) => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, entry.name);
+      let stat;
+      try {
+        stat = lstatSync(full);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink()) {
+        pending.push(full);
+      } else if (stat.isDirectory()) {
+        walk(full);
+      }
+    }
+  };
+  walk(dir);
+
+  for (const link of pending) {
+    const relative = link.slice(dir.length + 1);
+    let target = "";
+    try {
+      target = realpathSync(link);
+    } catch {
+      target = "";
+    }
+
+    if (!target || !existsSync(target)) {
+      // Enlace roto: se reconstruye desde node_modules quitando el hash.
+      const name = relative.replace(/-[0-9a-f]{8,}$/, "");
+      target = join(appDir, "node_modules", ...name.split(/[\\/]/));
+    }
+
+    if (!existsSync(target)) {
+      throw new Error(
+        `Next dejó un enlace roto en .next/node_modules (${relative}) y no encuentro su paquete.`,
+      );
+    }
+
+    rmSync(link, { recursive: true, force: true });
+    cpSync(target, link, { recursive: true, dereference: true });
+    console.log(`Copia real de ${relative}`);
+  }
+}
+
 step("Next.js en modo standalone");
 rmSync(appDir, { recursive: true, force: true });
 rmSync(join(root, ".next"), { recursive: true, force: true });
@@ -87,6 +144,7 @@ step("Copiando servidor, estáticos y recursos");
 mkdirSync(appDir, { recursive: true });
 cpSync(standaloneDir, appDir, { recursive: true });
 dropStaleEngines(join(appDir, "node_modules", ".prisma", "client"));
+materializeNextExternals(join(appDir, ".next", "node_modules"));
 
 for (const [from, to] of [
   [join(root, ".next", "static"), join(appDir, ".next", "static")],
