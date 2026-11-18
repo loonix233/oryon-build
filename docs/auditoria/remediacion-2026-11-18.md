@@ -21,35 +21,32 @@
 | C-11 | **CORREGIDO** | `apiHash`, la sesión de GramJS y el token del bot se cifran con `encryptSecret`/`decryptSecret`; compatible con valores antiguos en claro. |
 | C-12 | **CORREGIDO** | El logger redacta claves sensibles; se quitó `textPreview`/IDs/título de Telegram y el destinatario/asunto del correo. |
 | C-13 | **CORREGIDO** | CI añade un job de Windows que compila el escritorio, empaqueta el instalador y lo sube como artefacto. |
-| C-14 | **PARCIAL** | No hay versión parcheada de `picomatch` (4.0.7 es la última y sigue afectada); `deepmerge-ts` requeriría Prisma 7. Se documenta como riesgo upstream. |
+| C-14 | **CORREGIDO** | `overrides` suben `deepmerge-ts` a 8.0.2 (dentro de `@prisma/config`) y `minimatch` a 11.0.9 dentro de `app-builder-lib`; el resto de avisos se resolvió con `npm audit fix`. `npm audit` queda en **0 vulnerabilidades** y `prisma validate`/`generate` siguen funcionando. |
 | C-15 | **CORREGIDO** | Claves VAPID generadas y configuradas en Vercel Production/Preview. |
-| C-16 | **PENDIENTE** | No hay DSN de Sentry/GlitchTip; requiere cuenta externa. |
-| C-17 | **PENDIENTE** | No se cambió la región de Vercel para no aumentar la latencia contra la base de datos. |
+| C-16 | **CORREGIDO** | Sin depender de una cuenta externa: `onRequestError` de Next guarda los fallos agrupados en la tabla `ErrorLog` (mensaje sin rutas ni correos), avisa por correo al operador la primera vez y los muestra en `/errores` (solo el operador). Sentry sigue siendo opcional: si aparece un `SENTRY_DSN`, se envía también. |
+| C-17 | **CORREGIDO** | Comprobado que la base Neon de producción está en `us-east-1` y las funciones en `iad1` (us-east-1): ya comparten región. No había nada que cambiar. |
 | C-18 | **MEJORADO** | `OptimizePanel` se carga con `next/dynamic` en el laboratorio. |
-| C-19 | **PARCIAL** | `asar: false` y `compression: store` siguen igual; cambiarlos requiere probar el arranque del servidor empaquetado y no sustituyen a la firma. |
-| C-20 | **PENDIENTE** | `getEffectivePlan` sigue sin memoizar; impacto bajo. |
+| C-19 | **CORREGIDO** | `asar: true` con `asarUnpack` para `desktop/app` y el preload; `compression: normal`. El servidor arranca desde `app.asar.unpacked` y el instalador baja de 212 MB a ~85 MB. |
+| C-20 | **CORREGIDO** | `getEffectivePlan` se envuelve en `cache()` de React: una sola consulta por petición aunque la pidan varios componentes o rutas. |
 | C-21 | **CORREGIDO** | `monitors/run` usa `timingSafeEqual` a través de `isCronRequest`; ambos schedulers usan el mismo helper. |
 | C-22 | **CORREGIDO** | El proxy bloquea `/api/live/bot` fuera de escritorio y `ensureRuntime` es no-op en web; el resto de rutas live queda protegido por el puente. |
+| C-23 | **CORREGIDO** | El puente de MetaTrader 5 recibe el PID de Oryon y se cierra solo cuando la app desaparece. Antes, cerrar a la fuerza dejaba procesos `python` huérfanos (se encontraron 48 acumulados); ahora no queda ninguno. |
 
 ## Verificación
 
-- Typecheck, lint y tests: **59 archivos, 326 tests**.
+- Typecheck, lint y tests: **60 archivos, 330 tests**.
+- `npm audit`: **0 vulnerabilidades**.
 - CI: jobs `verify` (incluido E2E) y `desktop` en verde.
 - Build web: compilado y desplegado.
-- Migración `RateLimitEntry`: aplicada en SQLite local y en Postgres de producción.
+- Migraciones `RateLimitEntry`, `HeavyQueueSlot` y `ErrorLog`: aplicadas en SQLite local y en Postgres de producción.
 - Web: `/api/telegram/status` y `/api/live/bot` devuelven **404** fuera de escritorio; `/api/monitors/run` y `/api/alerts/run` devuelven **401** sin secreto; `/api/status` devuelve **200**.
 - Cron de monitores: workflow de GitHub Actions ejecutado con **success** contra producción.
-- Release **0.1.30** publicada (Vercel Blob lleno; instalador servido desde el repositorio público de descargas como respaldo); `latest.yml` remoto y descarga verificados (HTTP 200).
-- App **0.1.30** instalada y arrancada; base de escritorio con **40 triggers**, tablas `RateLimitEntry` y `HeavyQueueSlot`, y los dos índices parciales.
-- Migración `HeavyQueueSlot` aplicada en Postgres de producción.
+- Release **0.1.31** publicada; `latest.yml` remoto y descarga verificados (HTTP 200).
+- App **0.1.31** instalada y arrancada desde el paquete asar; base de escritorio con **40 triggers**, tablas `RateLimitEntry`, `HeavyQueueSlot` y `ErrorLog`, y los dos índices parciales.
 - Backtest público de prueba contra producción: **HTTP 200**, 14 operaciones, 600 velas sintéticas; ejercita la cola de cálculos.
 - Smoke test de 2FA en producción: registro, activación, login en dos pasos, verificación TOTP, desactivación y borrado de la cuenta temporal, **todo correcto**.
 
 ## Pendiente real
 
-1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`.
-2. **Sentry** (C-16) y región (C-17), cuando haya cuenta/decisión.
-3. **Dependencias upstream** (C-14): `picomatch` sin parche y `deepmerge-ts`/Prisma 7.
-4. **asar/compression** (C-19): probar `asar: true` con `asarUnpack` antes de cambiar.
-5. **Caché de `getEffectivePlan`** (C-20): memoización por petición; impacto bajo.
-5. **asar/compression** (C-19): probar un empaquetado con `asar: true` y `asarUnpack` antes de cambiar.
+1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`. Es lo único que mantiene el aviso de SmartScreen.
+2. **Sentry opcional** (C-16): el registro propio ya cubre los errores; si algún día hay DSN, se añade `SENTRY_DSN` y se envían también allí.
