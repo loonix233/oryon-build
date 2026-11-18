@@ -40,6 +40,19 @@ test("registro → verificación → laboratorio → guardar → backtest → de
   const password = "Oryon-e2e-2026!";
   const strategyName = `E2E ${stamp}`;
 
+  // El aviso de cookies es un modal que bloquea el formulario hasta elegir.
+  // En E2E se deja una decisión guardada para probar el flujo de registro.
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "oryon-cookie-consent-v3",
+      JSON.stringify({
+        essential: true,
+        ads: false,
+        date: new Date().toISOString(),
+      }),
+    );
+  });
+
   // 1. Registro
   await page.goto("/register");
   await page.locator('input[name="name"]').fill("E2E Playwright");
