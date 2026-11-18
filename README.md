@@ -1,8 +1,5 @@
 # Oryon
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![CI](https://github.com/loonix233/oryon-build/actions/workflows/ci.yml/badge.svg)](https://github.com/loonix233/oryon-build/actions/workflows/ci.yml)
-
 Constructor de estrategias de trading con IA y laboratorio de backtesting
 determinista. Forex y cripto. Ejecución en vivo opcional contra MetaTrader 5 a
 través de un puente local, siempre empezando en simulación.
@@ -1143,8 +1140,8 @@ La comprobación se hace en el servidor, no en la interfaz.
 
 **Actualizaciones automáticas**: la app empaquetada usa `electron-updater`.
 Los instaladores se publican en Vercel Blob y se anuncian con
-`public/downloads/latest.yml`; el repositorio público solo contiene el código y
-los manifiestos. Para sacar una versión:
+`public/downloads/latest.yml`; el código sigue en un repositorio privado y solo
+se publican el instalador y los manifiestos. Para sacar una versión:
 
 ```bash
 # sube la versión en package.json (por ejemplo 0.1.29)
@@ -1161,8 +1158,8 @@ npx vercel --prod
 
 La app comprueba al arrancar, descarga en segundo plano y pide reiniciar cuando
 termina. Si eliges «Más tarde», se instala al cerrar. En desarrollo
-(`npm run desktop`) no se activa. Para publicar un instalador ya firmado por
-SignPath:
+(`npm run desktop`) no se activa. Para publicar un instalador ya firmado con tu
+certificado:
 
 ```bash
 npm run desktop:release -- --installer C:\ruta\Oryon-Setup-0.1.29.exe
@@ -1178,10 +1175,10 @@ reemplazar el `.exe` dentro del mismo release no cambia la versión que ve la ap
 **Icono y firma**: `electron-builder.yml` usa `desktop/build/icon.ico` para el
 ejecutable, el instalador NSIS, el desinstalador y la cabecera. Para firmar
 localmente, define `CSC_LINK` y `CSC_KEY_PASSWORD` (o `WIN_CSC_LINK` /
-`WIN_CSC_KEY_PASSWORD`) al ejecutar `npm run desktop:package`. Para la firma
-gratuita con SignPath, sigue [docs/signpath.md](docs/signpath.md). Sin
-certificado, el instalador se genera sin firmar y SmartScreen pedirá
-confirmación; el icono propio sí se aplica siempre.
+`WIN_CSC_KEY_PASSWORD`) al ejecutar `npm run desktop:package`. También se puede
+usar Azure Trusted Signing con `azureSignOptions`. Sin certificado, el instalador
+se genera sin firmar y SmartScreen pedirá confirmación; el icono propio sí se
+aplica siempre.
 
 **Lo que cambia respecto a la web**: todo corre en este PC, así que cerrar la
 app detiene el servidor y la ejecución en vivo. Para operar 24/5 hace falta
@@ -1422,13 +1419,15 @@ Configuración y detalles en [`virtual-office/README.md`](virtual-office/README.
 
 ## Licencia
 
-Oryon se distribuye bajo la **GNU Affero General Public License v3.0** (`AGPL-3.0-only`). El texto completo está en [LICENSE](LICENSE).
-
-Puedes usar, estudiar, modificar y redistribuir el código con las condiciones de la AGPL. Si ejecutas una versión modificada como servicio en red, también debes publicar su código fuente bajo la misma licencia. Para usos comerciales que no encajen en la AGPL, abre un issue en el repositorio.
+Privado. Todos los derechos reservados. El código no se distribuye ni se publica.
 
 ## Firma de los instaladores
 
-Los instaladores se firman con [SignPath Foundation](https://signpath.org/) cuando el proyecto cumple sus requisitos. La build y la solicitud están descritas en [docs/signpath.md](docs/signpath.md). Descarga siempre desde la página oficial y verifica el SHA-512 publicado en `public/downloads/latest.yml`.
+Para que Windows no muestre el aviso de SmartScreen hace falta un certificado de
+firma de código de una autoridad reconocida (OV/EV) o un servicio como Azure
+Trusted Signing. Sin certificado, el instalador funciona, pero Windows muestra
+«Windows protegió tu PC». Verifica siempre el SHA-512 publicado en
+`public/downloads/latest.yml`.
 
 ## Seguridad
 

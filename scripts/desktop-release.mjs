@@ -15,8 +15,8 @@
  *   npm run desktop:release -- --installer C:\ruta\Oryon-Setup-0.1.28.exe
  *
  * `--installer` sirve para publicar un instalador ya firmado (por ejemplo, el
- * que devuelve SignPath). El SHA-512 se calcula sobre ese archivo, no sobre el
- * que genera electron-builder sin firmar.
+ * que devuelve tu certificado o Azure Trusted Signing). El SHA-512 se calcula
+ * sobre ese archivo, no sobre el que genera electron-builder sin firmar.
  */
 import { execSync } from "node:child_process";
 import crypto from "node:crypto";
