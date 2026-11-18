@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Publica un instalador de Oryon sin GitHub.
+ * Publica un instalador de Oryon.
  *
  * 1. Usa el .exe ya empaquetado en `desktop/dist`.
- * 2. Lo sube a Vercel Blob (almacenamiento público del proyecto).
+ * 2. Lo sube a S3/R2 si hay variables `ORYON_S3_*`, si no a Vercel Blob y, como
+ *    último recurso, a GitHub Releases.
  * 3. Reescribe `public/downloads/latest.yml` (lo lee electron-updater) y
  *    `public/downloads/releases.json` (lo lee la página /descargar).
  *
@@ -23,6 +24,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { s3PutFile } from "./s3-upload.mjs";
 
 const root = process.cwd();
 const pkg = JSON.parse(
@@ -137,13 +139,28 @@ const fileName = path.basename(installer);
 console.log(`Instalador: ${fileName}`);
 console.log(`Versión:    ${version}`);
 console.log(`Tamaño:     ${(bytes / (1024 * 1024)).toFixed(1)} MB`);
-console.log("Subiendo a Vercel Blob…");
+
+/**
+ * Orden de subida: S3/R2 si está configurado, luego Vercel Blob y, si ambos
+ * fallan, GitHub Releases. Así el instalador no depende de una sola cuota.
+ */
+const s3Config = {
+  endpoint: (process.env.ORYON_S3_ENDPOINT ?? "").trim(),
+  bucket: (process.env.ORYON_S3_BUCKET ?? "").trim(),
+  region: (process.env.ORYON_S3_REGION ?? "auto").trim() || "auto",
+  accessKeyId: (process.env.ORYON_S3_ACCESS_KEY_ID ?? "").trim(),
+  secretAccessKey: (process.env.ORYON_S3_SECRET_ACCESS_KEY ?? "").trim(),
+  publicUrl: (process.env.ORYON_S3_PUBLIC_URL ?? "").trim(),
+};
+const s3Ready =
+  Boolean(s3Config.endpoint && s3Config.bucket && s3Config.publicUrl) &&
+  Boolean(s3Config.accessKeyId && s3Config.secretAccessKey);
 
 let url = "";
 const skipUpload = process.argv.includes("--skip-upload");
 
 if (skipUpload) {
-  // Útil si la subida se hizo a mano con `vercel blob put`.
+  // Útil si la subida se hizo a mano con `vercel blob put` o con otro cliente.
   const base = (
     process.env.ORYON_BLOB_PUBLIC_BASE?.trim() ||
     "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com"
@@ -151,7 +168,26 @@ if (skipUpload) {
   url = `${base}/downloads/${fileName}`;
   console.log(`Subida omitida. URL: ${url}`);
 } else {
-  // El CLI escribe el resultado en stdout o stderr según la versión: se juntan.
+  if (s3Ready) {
+    console.log(`Subiendo a ${s3Config.publicUrl}…`);
+    try {
+      const result = await s3PutFile(s3Config, `downloads/${fileName}`, installer);
+      if (result.ok) {
+        url = result.publicUrl;
+      } else {
+        console.warn(
+          `El almacén S3/R2 respondió ${result.status}. ${result.body}`,
+        );
+      }
+    } catch (error) {
+      console.warn(
+        `No se pudo subir a S3/R2: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  if (!url) {
+    // El CLI escribe el resultado en stdout o stderr según la versión: se juntan.
   const uploadOutput = run(
     `npx --yes vercel@latest blob put "${installer}" --access public --pathname "downloads/${fileName}" --force 2>&1`,
   );
@@ -172,9 +208,10 @@ if (skipUpload) {
     url = github.url;
     if (!url) {
       fail(
-        `No se pudo subir el instalador a Vercel Blob ni a GitHub.\n${uploadOutput.slice(0, 500)}\n${github.output.slice(0, 500)}`,
+        `No se pudo subir el instalador a S3/R2, Vercel Blob ni GitHub.\n${uploadOutput.slice(0, 500)}\n${github.output.slice(0, 500)}`,
       );
     }
+  }
   }
 }
 
