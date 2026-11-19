@@ -1109,9 +1109,12 @@ Qué hace al arrancar:
 - Entra directo: al abrir, crea la sesión de la única cuenta de la instalación
   y no pide contraseña (`ORYON_DESKTOP_AUTOLOGIN=true`). La primera vez, si no
   hay ninguna cuenta, abre el registro.
-- Aplica un límite diario de **1 backtest y 1 llamada de IA** para que el uso
-  sea moderado. Se configura con `ORYON_DESKTOP_DAILY_BACKTESTS` y
-  `ORYON_DESKTOP_DAILY_AI`; `0` lo desactiva.
+- **Sin tope diario por defecto**: los backtests y las llamadas de IA no se
+  limitan en local. Si quieres un freno, define `ORYON_DESKTOP_DAILY_BACKTESTS`
+  u `ORYON_DESKTOP_DAILY_AI` con un número; `0` o vacío deja sin límite.
+- La app corre en **modo beta** (`ORYON_BETA_MODE`), así que tampoco se aplican
+  los límites mensuales del plan: no habría forma de ampliarlos hasta que abra
+  el cobro. La cola de cálculos y el rate limit siguen protegiendo el equipo.
 - Escribe el registro en `%APPDATA%\Oryon\oryon.log` (bandeja → **Abrir carpeta
   de datos** o **Ver registro**).
 - Muestra un icono en la bandeja con accesos a abrir la app, abrir el

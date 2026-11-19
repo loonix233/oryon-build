@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ensureBillingSchema } from "@/lib/billing/schema";
 import {
+  betaMode,
   quotaLabel,
   type Plan,
   type PlanId,
@@ -27,6 +28,8 @@ export interface UsageSummary {
   usage: UsageTotals;
   limits: PlanLimits;
   windowDays: number;
+  /** En beta no se bloquea por plan: no hay forma de ampliarlo. */
+  beta: boolean;
 }
 
 export interface QuotaCheck {
@@ -36,7 +39,23 @@ export interface QuotaCheck {
   key: keyof PlanLimits;
   limit: number;
   used: number;
+  beta: boolean;
   message: string;
+}
+
+/**
+ * ¿Cabe una unidad más? En beta no se bloquea: Stripe está desactivado y no
+ * habría forma de ampliar el plan, así que el tope solo dejaría al usuario sin
+ * salida. La cola de cálculos y el rate limit siguen protegiendo el servidor.
+ */
+export function allowsQuota(input: {
+  beta: boolean;
+  used: number;
+  extra: number;
+  limit: number;
+}): boolean {
+  if (input.beta) return true;
+  return input.used + Math.max(0, input.extra) <= input.limit;
 }
 
 function valueFor(key: keyof PlanLimits, usage: UsageTotals): number {
@@ -95,6 +114,7 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     },
     limits: effective.plan.limits,
     windowDays: WINDOW_DAYS,
+    beta: betaMode(),
   };
 }
 
@@ -106,7 +126,8 @@ export async function checkQuota(
   const summary = await getUsageSummary(userId);
   const limit = summary.limits[key];
   const used = valueFor(key, summary.usage);
-  const allowed = used + Math.max(0, extra) <= limit;
+  const beta = betaMode();
+  const allowed = allowsQuota({ beta, used, extra: Math.max(0, extra), limit });
 
   return {
     allowed,
@@ -115,6 +136,7 @@ export async function checkQuota(
     key,
     limit,
     used,
+    beta,
     message: allowed
       ? ""
       : `Has alcanzado el límite de ${quotaLabel(key)} del plan ${summary.plan.name} (${used}/${limit}). Mejora el plan para seguir.`,
@@ -180,8 +202,11 @@ export interface DailyQuotaCheck {
 }
 
 const DEFAULT_DAILY_LIMITS: Record<DesktopDailyKind, number> = {
-  backtest: 1,
-  ai: 1,
+  // 0 = sin tope. La app ya está limitada por el plan (y en beta no hay plan
+  // que ampliar) y por la cola de cálculos; un tope de 1 al día impedía
+  // repetir un backtest hasta el día siguiente.
+  backtest: 0,
+  ai: 0,
 };
 
 /** Límite configurable: 0 o negativo significa sin límite. */

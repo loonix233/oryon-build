@@ -62,6 +62,19 @@
 - Backtest público de prueba contra producción: **HTTP 200**, 14 operaciones, 600 velas sintéticas; ejercita la cola de cálculos.
 - Smoke test de 2FA en producción: registro, activación, login en dos pasos, verificación TOTP, desactivación y borrado de la cuenta temporal, **todo correcto**.
 
+## Correcciones posteriores (19/11/2026)
+
+- **Backtest bloqueado en la app:** el tope diario por defecto era **1 backtest y
+  1 llamada de IA**. El primero del día funcionaba y el resto devolvía `429`
+  (“Límite diario de la app alcanzado”) hasta el día siguiente. Ahora no hay
+  tope por defecto; se puede fijar con `ORYON_DESKTOP_DAILY_BACKTESTS` y
+  `ORYON_DESKTOP_DAILY_AI`.
+- **Beta sin salida:** con Stripe desactivado, superar el límite mensual del plan
+  dejaba al usuario con un “mejora el plan” que no podía pagar. `allowsQuota`
+  deja pasar en modo beta; los límites vuelven al abrir el cobro.
+- Cubierto por `tests/quota-limits.test.ts` y comprobado con dos backtests
+  seguidos contra la app instalada.
+
 ## Pendiente real
 
 1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`. Es lo único que mantiene el aviso de SmartScreen.

@@ -37,18 +37,21 @@ function UsageBar({
   label,
   used,
   limit,
+  unlimited = false,
 }: {
   label: string;
   used: number;
   limit: number;
+  unlimited?: boolean;
 }) {
-  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+  const pct =
+    !unlimited && limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 font-mono text-[10px]">
         <span className="text-muted">{label}</span>
         <span className="text-ink/80">
-          {used} / {limit}
+          {used} {unlimited ? "/ sin límite" : `/ ${limit}`}
         </span>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
@@ -354,28 +357,40 @@ export default async function PricingPage({
                 label={t("estrategias")}
                 used={usage.usage.strategies}
                 limit={usage.limits.strategies}
+                unlimited={usage.beta}
               />
               <UsageBar
                 label={t("despliegues")}
                 used={usage.usage.deployments}
                 limit={usage.limits.deployments}
+                unlimited={usage.beta}
               />
               <UsageBar
                 label={t("backtests")}
                 used={usage.usage.backtests}
                 limit={usage.limits.backtestsPerMonth}
+                unlimited={usage.beta}
               />
               <UsageBar
                 label={t("carteras")}
                 used={usage.usage.portfolio}
                 limit={usage.limits.portfolioPerMonth}
+                unlimited={usage.beta}
               />
               <UsageBar
                 label={t("IA")}
                 used={usage.usage.aiCalls}
                 limit={usage.limits.aiCallsPerMonth}
+                unlimited={usage.beta}
               />
             </div>
+            {usage.beta ? (
+              <p className="mt-3 text-[11px] leading-relaxed text-muted">
+                {t(
+                  "Beta gratuita: durante esta fase no se aplican los límites del plan. Se activarán cuando abra el cobro.",
+                )}
+              </p>
+            ) : null}
           </section>
         )}
 

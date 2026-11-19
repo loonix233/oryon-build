@@ -25,11 +25,11 @@ afterEach(() => {
 });
 
 describe("límite diario de la app", () => {
-  it("usa 1 backtest y 1 IA por defecto", () => {
+  it("no limita por defecto", () => {
     vi.stubEnv("ORYON_DESKTOP_DAILY_BACKTESTS", "");
     vi.stubEnv("ORYON_DESKTOP_DAILY_AI", "");
-    expect(desktopDailyLimit("backtest")).toBe(1);
-    expect(desktopDailyLimit("ai")).toBe(1);
+    expect(desktopDailyLimit("backtest")).toBe(0);
+    expect(desktopDailyLimit("ai")).toBe(0);
   });
 
   it("permite cambiar el límite por entorno", () => {

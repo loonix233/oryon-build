@@ -625,6 +625,10 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ORYON_COOKIE_SECURE: "false",
       // La app es de un solo usuario: se registra la primera cuenta y se cierra.
       ORYON_SINGLE_USER: "true",
+      // Misma fase que la web: en beta no se aplican los límites de plan (no
+      // hay forma de ampliarlos). Al abrir el cobro, define ORYON_BETA_MODE=0
+      // en el entorno o cambia este valor.
+      ORYON_BETA_MODE: process.env.ORYON_BETA_MODE ?? "1",
       // Y al abrir, la sesión de esa cuenta se crea sola (sin pantalla de login).
       ORYON_DESKTOP_AUTOLOGIN: "true",
       // Token efímero: solo esta ventana puede pedir el auto-login.

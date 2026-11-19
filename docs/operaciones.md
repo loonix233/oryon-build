@@ -93,6 +93,10 @@ rutas ni correos. Si hay `SENTRY_DSN`, se envían también allí.
 - `GMAIL_USER` + `GMAIL_APP_PASSWORD` (o `ORYON_SMTP_*`): correo real.
 - `BLOB_READ_WRITE_TOKEN`: Vercel Blob (puede estar suspendido sin afectar).
 - `ORYON_S3_*` u `ORYON_UPLOAD_*`: destino de los instaladores.
+- `ORYON_DESKTOP_DAILY_BACKTESTS` y `ORYON_DESKTOP_DAILY_AI`: tope diario de la
+  app de escritorio; sin definir no hay tope (`0` también lo desactiva).
+- `ORYON_BETA_MODE`: en `1` (por defecto en escritorio) no se aplican los
+  límites mensuales del plan porque no hay cobro disponible.
 - `STRIPE_*`: solo cuando haya alta fiscal; en beta está bloqueado a propósito.
 
 Nunca se pegan en el repositorio ni en un issue: van en `.env` local o en Vercel.

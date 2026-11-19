@@ -879,6 +879,14 @@ const ROWS: readonly PlanRow[] = [
     "Technische Details ansehen",
     "Vedi i dettagli tecnici",
   ],
+  [
+    "Beta gratuita: durante esta fase no se aplican los límites del plan. Se activarán cuando abra el cobro.",
+    "Free beta: plan limits do not apply during this phase. They will be enabled when billing opens.",
+    "Beta gratuita: durante esta fase não se aplicam os limites do plano. Serão ativados quando abrir a cobrança.",
+    "Bêta gratuite : les limites du plan ne s'appliquent pas pendant cette phase. Elles seront activées à l'ouverture de la facturation.",
+    "Kostenlose Beta: In dieser Phase gelten die Planlimits nicht. Sie werden mit dem Start der Abrechnung aktiviert.",
+    "Beta gratuita: in questa fase non si applicano i limiti del piano. Saranno attivati all'apertura della fatturazione.",
+  ],
 ];
 
 function build(): Record<PlanLocale, Record<string, string>> {
