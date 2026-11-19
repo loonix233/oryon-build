@@ -79,5 +79,5 @@
 
 1. **Firma del instalador** (C-03): comprar OV/EV o configurar Azure Trusted Signing; después activar `verifyUpdateCodeSignature`. Es lo único que mantiene el aviso de SmartScreen.
 2. **Sentry opcional** (C-16): el registro propio ya cubre los errores; si algún día hay DSN, se añade `SENTRY_DSN` y se envían también allí.
-3. **Alojamiento del instalador**: Vercel no puede servirlo en Hobby (límite de 100 MB por archivo estático) y su Blob sigue suspendido por cuota aunque el almacén esté vacío. Mientras tanto el `.exe` se sirve desde el repositorio público de descargas, con limpieza automática de las versiones antiguas. El script admite hosting propio por FTP/FTPS (`ORYON_UPLOAD_*`) y S3/R2 (`ORYON_S3_*`); solo faltan las credenciales. Guía en `docs/alojamiento-instaladores.md`.
+3. **Alojamiento del instalador**: Vercel Blob se reactivó el 19/11 y la 0.1.36 se sirve desde ahí. Su cuota de Hobby (1 GB / 10 GB al mes) es el techo; si se agota, el script cae al hosting propio por FTPS o a S3/R2 (`ORYON_UPLOAD_*` / `ORYON_S3_*`) y, como último recurso, a GitHub Releases. Guía en `docs/alojamiento-instaladores.md`.
 4. **Datos fiscales y Stripe/AdSense**: `npm run launch:check` sigue marcando nombre legal, dirección, NIF y dominio; Stripe y AdSense quedan bloqueados a propósito hasta el alta fiscal.

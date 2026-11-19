@@ -4,18 +4,18 @@ Los `.exe` pesan unos 167 MB y no caben en el repositorio ni en el límite de un
 archivo estático de Vercel. El código sigue en el repositorio privado; aquí solo
 viajan binarios.
 
-## Estado actual (18/11/2026)
+## Estado actual (19/11/2026)
 
-- **Vercel no puede servir el `.exe` en el plan gratuito**: el límite de archivo
-  estático es **100 MB** en Hobby (1 GB en Pro) y el instalador pesa 167 MB.
+- **Vercel Blob vuelve a estar disponible** (`available`): la cuota se renovó y la
+  0.1.36 se publicó ahí y se descarga con HTTP 200. El límite de Hobby sigue
+  siendo 1 GB de almacenamiento y 10 GB de descargas al mes; si se agota, Vercel
+  bloquea Blob hasta 30 días después.
+- **Vercel no puede servir el `.exe` como archivo estático** en Hobby: el límite
+  es **100 MB** por archivo (1 GB en Pro) y el instalador pesa 167 MB.
   Referencia: <https://vercel.com/docs/limits>.
-- **Vercel Blob está suspendido** (`limits-exceeded-suspended`) a nivel de
-  cuenta. Se vació el almacén (0 blobs, 0 bytes) y la suspensión sigue: la
-  levanta Vercel al ampliar el plan o al renovarse la cuota.
-- Mientras tanto, `npm run desktop:release` publica en **GitHub Releases** de
-  `loonix233/oryon-downloads`, un repositorio público que solo contiene
-  instaladores. `latest.yml` y el autoactualizador apuntan ahí y la descarga
-  funciona (HTTP 200).
+- Si Blob se vuelve a llenar, `npm run desktop:release` cae a **hosting propio por
+  FTPS** o a **S3/R2** si están configurados y, como último recurso, a GitHub
+  Releases. `latest.yml` y el autoactualizador apuntan siempre al destino usado.
 - **Limpieza automática**: cada publicación conserva las **dos versiones más
   recientes** y borra las anteriores de `releases.json`, de Vercel Blob y de
   GitHub Releases (incluida su etiqueta).

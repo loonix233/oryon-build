@@ -1,6 +1,20 @@
 {
-  "updatedAt": "2026-11-19T16:47:30.727Z",
+  "updatedAt": "2026-11-19T17:29:41.653Z",
   "releases": [
+    {
+      "version": "0.1.36",
+      "releasedAt": "2026-11-19T17:29:41.653Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.36.exe",
+      "sizeBytes": 175444326,
+      "sha512": "J06RbjnLFCNQFToPPKhj4urbfFD7wXc8qEvzO9RZY13B/zKssJcEb78hANo8fkGEmdlcV/nMAcSBKXCL4/CC2Q==",
+      "notes": [
+        "Oryon 0.1.36",
+        "La campana del dashboard ya no es un emoji: icono de línea que además indica si las notificaciones están activadas.",
+        "La tarjeta de alertas muestra el contador, el estado de cada alerta y un estado vacío con botón para crear la primera.",
+        "La página de alertas pasa a dos columnas: formulario a la izquierda y tarjetas a la derecha, con estado, correo y acciones con iconos.",
+        "Nuevo set de iconos SVG compartido (campana, pausa, papelera, correo, refrescar...)."
+      ]
+    },
     {
       "version": "0.1.35",
       "releasedAt": "2026-11-19T16:47:30.727Z",
@@ -12,19 +26,6 @@
         "Verificación en dos pasos (TOTP): se activa en Cuenta → Seguridad, con código de 6 dígitos y códigos de recuperación.",
         "Con el segundo factor activo, la app de escritorio ya no entra sola: pide contraseña y código en cada arranque.",
         "El formulario de acceso llega con el correo ya puesto en la app."
-      ]
-    },
-    {
-      "version": "0.1.34",
-      "releasedAt": "2026-11-19T16:09:53.509Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.34/Oryon-Setup-0.1.34.exe",
-      "sizeBytes": 175442145,
-      "sha512": "Fxlxxd09jFUJ2Y3zkz8a40ObJaQgVUHuujmflalFBIrOEHqV4wEYErzynviRmjQAj4M6trkUVw+xiOAR266swg==",
-      "notes": [
-        "Oryon 0.1.34",
-        "Nuevo botón de ojo en los campos de contraseña: permite ver lo que escribes en acceso, registro, recuperación y cambio de contraseña.",
-        "El texto no se pierde al mostrar u ocultar, y el botón no envía el formulario.",
-        "Etiquetas accesibles traducidas al inglés, portugués, francés, alemán e italiano."
       ]
     }
   ]
