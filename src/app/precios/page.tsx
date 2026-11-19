@@ -204,7 +204,7 @@ export default async function PricingPage({
           </p>
         </header>
 
-        {beta && !desktop && (
+        {beta && !desktop && !testPayments && (
           <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-accent-2/30 bg-accent-2/[0.06] px-4 py-3 text-center text-[12px] leading-relaxed text-accent-2">
             {t(
               "Beta gratuita: ahora mismo no se cobra nada. Los planes son orientativos.",
@@ -212,7 +212,7 @@ export default async function PricingPage({
           </div>
         )}
 
-        {testPayments && !desktop && (
+        {testPayments && (
           <div className="mx-auto mt-5 max-w-3xl rounded-xl border border-line bg-surface-2/40 px-4 py-3 text-center text-[12px] leading-relaxed text-muted">
             {t(
               "Pagos en modo de prueba: no se realizará ningún cargo real.",

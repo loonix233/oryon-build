@@ -5,7 +5,7 @@ import {
   createCheckoutSession,
   stripeCheckoutAvailable,
 } from "@/lib/billing/stripe";
-import { betaMode } from "@/lib/billing/plans";
+import { betaMode, stripeMode } from "@/lib/billing/plans";
 import {
   getEffectivePlan,
   recordCheckoutConsent,
@@ -46,7 +46,10 @@ export async function POST(request: Request) {
     );
   }
 
-  if (betaMode()) {
+  // En beta no se cobra de verdad, pero con claves de prueba sí se puede
+  // recorrer el checkout completo: no hay cargo posible y sirve para validar
+  // precios, impuestos y el webhook antes de abrir.
+  if (betaMode() && stripeMode() !== "test") {
     return Response.json(
       {
         ok: false,

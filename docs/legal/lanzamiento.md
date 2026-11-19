@@ -85,6 +85,23 @@ Copia los `STRIPE_PRICE_*` que imprime el script en el entorno.
 7. Probar en modo test: pago correcto, cancelación, impago y reembolso.
 8. Solo entonces cambiar a claves `sk_live_...`.
 
+### Comprobar en qué modo está
+
+`GET /api/status` incluye ahora:
+
+```json
+"billing": { "beta": false, "configured": true, "mode": "test" }
+```
+
+- `mode: "test"` → los pagos se pueden probar pero **no se cobra**.
+- `mode: "live"` → se cobra de verdad; exige datos fiscales y cuenta verificada.
+- `configured: false` → falta la clave o el precio mensual del plan.
+
+Para pasar a live hacen falta, a la vez: `STRIPE_SECRET_KEY` de live, los
+`STRIPE_PRICE_*` creados **en modo live**, el `STRIPE_WEBHOOK_SECRET` del
+endpoint de live y los datos legales (`ORYON_LEGAL_*`) completos. Cambiar solo
+la clave hace que Stripe rechace los precios de prueba.
+
 ## Fase 4 · AdSense
 
 1. Crear cuenta y añadir el dominio.
