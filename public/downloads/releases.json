@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-19T12:55:19.668Z",
+  "updatedAt": "2026-11-19T16:09:53.509Z",
   "releases": [
+    {
+      "version": "0.1.34",
+      "releasedAt": "2026-11-19T16:09:53.509Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.34/Oryon-Setup-0.1.34.exe",
+      "sizeBytes": 175442145,
+      "sha512": "Fxlxxd09jFUJ2Y3zkz8a40ObJaQgVUHuujmflalFBIrOEHqV4wEYErzynviRmjQAj4M6trkUVw+xiOAR266swg==",
+      "notes": [
+        "Oryon 0.1.34",
+        "Nuevo botón de ojo en los campos de contraseña: permite ver lo que escribes en acceso, registro, recuperación y cambio de contraseña.",
+        "El texto no se pierde al mostrar u ocultar, y el botón no envía el formulario.",
+        "Etiquetas accesibles traducidas al inglés, portugués, francés, alemán e italiano."
+      ]
+    },
     {
       "version": "0.1.33",
       "releasedAt": "2026-11-19T12:55:19.668Z",
@@ -12,21 +25,6 @@
         "Arregla el bloqueo del backtest en la app: el tope diario por defecto era 1 y, tras el primero, respondía «límite diario alcanzado» hasta el día siguiente. Ahora no hay tope salvo que se configure con ORYON_DESKTOP_DAILY_BACKTESTS.",
         "La beta ya no aplica los límites mensuales del plan (no hay cobro disponible): la pantalla de plan muestra «sin límite» mientras dure la beta.",
         "Los límites de la cola de cálculos y de peticiones siguen igual."
-      ]
-    },
-    {
-      "version": "0.1.32",
-      "releasedAt": "2026-11-18T20:46:09.342Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.32/Oryon-Setup-0.1.32.exe",
-      "sizeBytes": 175427351,
-      "sha512": "/4QJBhvAuAEtXSV4cTDl+AuoJRnUhqCHPUAZ54HgaOrg0xCE6SOS5Z4SU5M+z7JABQ47EJmaUWSy2tq7UeKpnw==",
-      "notes": [
-        "Oryon 0.1.32",
-        "Equipo: el plan ya no depende del orden en que la base devuelva las plazas, y una cuenta no puede estar en dos equipos a la vez.",
-        "Integridad: nuevas comprobaciones en la base para suscripciones, monitores, trabajos de prueba, cuentas de Telegram y eventos; también en las bases de escritorio antiguas.",
-        "Cron más robusto: alertas y monitores respetan un presupuesto de tiempo y dejan el resto para la siguiente pasada en vez de cortarse a medias.",
-        "Blog traducido al inglés, portugués, francés, alemán e italiano.",
-        "Los precios que Oryon guarda o envía al bróker siguen en decimal; un test vigila que no se cuele un importe en coma flotante."
       ]
     }
   ]
