@@ -1,8 +1,8 @@
-version: 0.1.32
+version: 0.1.33
 files:
-  - url: https://github.com/loonix233/oryon-downloads/releases/download/v0.1.32/Oryon-Setup-0.1.32.exe
-    sha512: /4QJBhvAuAEtXSV4cTDl+AuoJRnUhqCHPUAZ54HgaOrg0xCE6SOS5Z4SU5M+z7JABQ47EJmaUWSy2tq7UeKpnw==
-    size: 175427351
-path: https://github.com/loonix233/oryon-downloads/releases/download/v0.1.32/Oryon-Setup-0.1.32.exe
-sha512: /4QJBhvAuAEtXSV4cTDl+AuoJRnUhqCHPUAZ54HgaOrg0xCE6SOS5Z4SU5M+z7JABQ47EJmaUWSy2tq7UeKpnw==
-releaseDate: '2026-11-18T20:46:09.342Z'
+  - url: https://github.com/loonix233/oryon-downloads/releases/download/v0.1.33/Oryon-Setup-0.1.33.exe
+    sha512: v0LcvZ9tAOdsBKw0WvoC1ki7acQdJFsWPQKfLCgxQtGGFMv59EVgSUjioXX6bPdpwthkXqbyUs04U/b/nFtuGQ==
+    size: 175428283
+path: https://github.com/loonix233/oryon-downloads/releases/download/v0.1.33/Oryon-Setup-0.1.33.exe
+sha512: v0LcvZ9tAOdsBKw0WvoC1ki7acQdJFsWPQKfLCgxQtGGFMv59EVgSUjioXX6bPdpwthkXqbyUs04U/b/nFtuGQ==
+releaseDate: '2026-11-19T12:55:19.668Z'

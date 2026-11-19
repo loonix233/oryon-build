@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-18T20:46:09.342Z",
+  "updatedAt": "2026-11-19T12:55:19.668Z",
   "releases": [
+    {
+      "version": "0.1.33",
+      "releasedAt": "2026-11-19T12:55:19.668Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.33/Oryon-Setup-0.1.33.exe",
+      "sizeBytes": 175428283,
+      "sha512": "v0LcvZ9tAOdsBKw0WvoC1ki7acQdJFsWPQKfLCgxQtGGFMv59EVgSUjioXX6bPdpwthkXqbyUs04U/b/nFtuGQ==",
+      "notes": [
+        "Oryon 0.1.33",
+        "Arregla el bloqueo del backtest en la app: el tope diario por defecto era 1 y, tras el primero, respondía «límite diario alcanzado» hasta el día siguiente. Ahora no hay tope salvo que se configure con ORYON_DESKTOP_DAILY_BACKTESTS.",
+        "La beta ya no aplica los límites mensuales del plan (no hay cobro disponible): la pantalla de plan muestra «sin límite» mientras dure la beta.",
+        "Los límites de la cola de cálculos y de peticiones siguen igual."
+      ]
+    },
     {
       "version": "0.1.32",
       "releasedAt": "2026-11-18T20:46:09.342Z",
@@ -14,22 +27,6 @@
         "Cron más robusto: alertas y monitores respetan un presupuesto de tiempo y dejan el resto para la siguiente pasada en vez de cortarse a medias.",
         "Blog traducido al inglés, portugués, francés, alemán e italiano.",
         "Los precios que Oryon guarda o envía al bróker siguen en decimal; un test vigila que no se cuele un importe en coma flotante."
-      ]
-    },
-    {
-      "version": "0.1.31",
-      "releasedAt": "2026-11-18T19:38:53.174Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.31/Oryon-Setup-0.1.31.exe",
-      "sizeBytes": 175409226,
-      "sha512": "M3knh/bmL1zdI8vtBdwIxqjB3Mr8VIcENhJehv2SEBHcWLxwKHZf665BEzlOxPFtCvKgp++/7wj+RX2tyLNaZw==",
-      "notes": [
-        "Oryon 0.1.31",
-        "El instalador se empaqueta en un archivo asar: arranca más rápido y ocupa menos en disco.",
-        "Instalador y versión portátil comprimidos: pesan cerca de la mitad que en 0.1.30.",
-        "El puente de MetaTrader 5 se cierra solo si Oryon se cierra o se cuelga: ya no quedan procesos `python` huérfanos acumulándose entre arranques.",
-        "El plan efectivo se memoriza por petición para no repetir consultas.",
-        "Dependencias actualizadas: `deepmerge-ts` 8, `minimatch` 11 y las de TypeScript-ESLint; `npm audit` queda sin avisos.",
-        "Resto de la app sin cambios funcionales."
       ]
     }
   ]
