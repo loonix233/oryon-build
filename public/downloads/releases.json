@@ -1,6 +1,20 @@
 {
-  "updatedAt": "2026-11-19T17:29:41.653Z",
+  "updatedAt": "2026-11-19T18:09:15.150Z",
   "releases": [
+    {
+      "version": "0.1.37",
+      "releasedAt": "2026-11-19T18:09:15.150Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.37.exe",
+      "sizeBytes": 175447288,
+      "sha512": "6JOo9+1OQLmj/O+L85ns/EEcSWPxbx1jPAx6ZeO3K5dermSKMHvpjglfb8VnOQNLag6G//iIdU4yCm3uaxMxvA==",
+      "notes": [
+        "Oryon 0.1.37",
+        "Nuevo plan Ultimate por 25 $/mes: incluye todo (ejecución real, copy, Telegram, monitores, bot, integraciones, exportación y las dos plazas de equipo) y no aplica límites de estrategias, backtests, carteras ni IA.",
+        "La página de precios muestra los cuatro planes y adapta la moneda de cada uno (€ o $).",
+        "El checkout crea el precio de Ultimate en Stripe si no existe, y el webhook activa el plan.",
+        "La tarjeta de plan muestra como incluidos los planes inferiores cuando tienes uno superior."
+      ]
+    },
     {
       "version": "0.1.36",
       "releasedAt": "2026-11-19T17:29:41.653Z",
@@ -13,19 +27,6 @@
         "La tarjeta de alertas muestra el contador, el estado de cada alerta y un estado vacío con botón para crear la primera.",
         "La página de alertas pasa a dos columnas: formulario a la izquierda y tarjetas a la derecha, con estado, correo y acciones con iconos.",
         "Nuevo set de iconos SVG compartido (campana, pausa, papelera, correo, refrescar...)."
-      ]
-    },
-    {
-      "version": "0.1.35",
-      "releasedAt": "2026-11-19T16:47:30.727Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.35/Oryon-Setup-0.1.35.exe",
-      "sizeBytes": 175441478,
-      "sha512": "q10oW4/ioFoAXs+EsjrbhctMqMsVuhThCOihGB3dt1oj8WbjasdBDFCfWT5pxcGnxlwCuw6EfaaiHjU/1X6LQA==",
-      "notes": [
-        "Oryon 0.1.35",
-        "Verificación en dos pasos (TOTP): se activa en Cuenta → Seguridad, con código de 6 dígitos y códigos de recuperación.",
-        "Con el segundo factor activo, la app de escritorio ya no entra sola: pide contraseña y código en cada arranque.",
-        "El formulario de acceso llega con el correo ya puesto en la app."
       ]
     }
   ]

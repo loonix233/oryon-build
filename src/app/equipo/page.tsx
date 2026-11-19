@@ -33,7 +33,7 @@ export default async function TeamPage() {
   const user = await requireUser();
   const effective = await getEffectivePlan(user.id);
 
-  if (effective.planId !== "team") {
+  if (effective.planId !== "team" && effective.planId !== "ultimate") {
     return (
       <>
         <Nav />
