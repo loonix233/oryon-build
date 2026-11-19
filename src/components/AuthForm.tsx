@@ -25,13 +25,19 @@ const COPY: Record<
   },
 };
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({
+  mode,
+  initialEmail = "",
+}: {
+  mode: Mode;
+  initialEmail?: string;
+}) {
   const router = useRouter();
   const copy = COPY[mode];
   const t = useT();
 
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);

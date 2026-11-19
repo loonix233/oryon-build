@@ -80,6 +80,12 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   `Secure` (solo HTTPS).
 - **Cierre de sesión** en la cabecera (*Salir*): borra la fila de la sesión y la
   cookie, así que el token deja de valer de inmediato.
+- **Verificación en dos pasos (TOTP)**: se activa en `/cuenta` → *Seguridad*.
+  Muestra un secreto para la aplicación de autenticación (Google Authenticator,
+  Aegis, 1Password…), exige un código de 6 dígitos para confirmar y entrega diez
+  códigos de recuperación de un solo uso. El secreto se guarda cifrado; el login
+  pide contraseña y código. Con 2FA activo, la app de escritorio **deja de entrar
+  sola** y pide contraseña y código en cada arranque.
 - **Aislamiento**: cada consulta y mutación recibe el `userId` de la sesión y
   filtra por él. Una estrategia o un despliegue de otra cuenta responde como si
   no existiera, tanto en la interfaz como en la API.

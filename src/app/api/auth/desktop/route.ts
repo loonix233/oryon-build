@@ -29,22 +29,33 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const next = safeNextPath(url.searchParams.get("next"), "/");
 
-  if (
-    process.env.ORYON_DESKTOP_AUTOLOGIN !== "true" ||
-    !isLoopback(request) ||
-    !validDesktopToken(url.searchParams.get("token") ?? "")
-  ) {
+  // En la web esta ruta es solo un puente al login.
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") {
     return redirectTo(`/login?next=${encodeURIComponent(next)}`);
+  }
+
+  // En escritorio, sin token o fuera de loopback no se entra: se muestra el
+  // formulario (manual=1 evita el rebote con /login).
+  if (!isLoopback(request) || !validDesktopToken(url.searchParams.get("token") ?? "")) {
+    return redirectTo(`/login?manual=1&next=${encodeURIComponent(next)}`);
   }
 
   const user = await prisma.user.findFirst({
     orderBy: { createdAt: "asc" },
-    select: { id: true },
+    select: { id: true, twoFactorEnabledAt: true },
   });
 
   // Primera ejecución: todavía no hay cuenta; se abre el registro.
   if (!user) {
     return redirectTo("/register");
+  }
+
+  // Con el segundo factor activo no se entra solo: la app pide contraseña y
+  // código TOTP en cada arranque, igual que la web.
+  if (user.twoFactorEnabledAt) {
+    return redirectTo(
+      `/login?manual=1&next=${encodeURIComponent(next)}`,
+    );
   }
 
   const { token, expiresAt } = await issueSession(user.id);

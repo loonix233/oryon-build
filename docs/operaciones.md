@@ -127,6 +127,7 @@ si olvidas hacerlo a mano, el build lo corrige.
 | La subida del instalador falla | Blob suspendido o cuota; el script cae a GitHub. Ver `alojamiento-instaladores.md`. |
 | El cron de alertas deja alertas sin comprobar | Se agotó el presupuesto (45 s); el resto va en la siguiente pasada (`remaining` en la respuesta). |
 | Quedan procesos `python` del puente | Ya no: el puente vigila el PID de Oryon y se cierra solo. Si aparecen, son de una versión anterior. |
+| La app pide contraseña y código al abrir | Tienes 2FA activo: el acceso directo se desactiva a propósito. Se cambia en `/cuenta` → *Seguridad*. |
 | El E2E se queda en “Crear cuenta” | El aviso de cookies debe aceptarse antes; el test ya lo hace. |
 | `npm run typecheck` falla por `.next/dev/...` | Restos de `next dev`: borra `.next/dev` y repite. |
 

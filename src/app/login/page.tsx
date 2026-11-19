@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { AuthShell } from "@/components/AuthShell";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { prisma } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -16,7 +17,10 @@ export async function generateMetadata() {
 // ruta espere en vez de prerenderizar el formulario que nunca se va a ver.
 export const instant = false;
 
-type LoginSearchParams = Promise<{ next?: string | string[] }>;
+type LoginSearchParams = Promise<{
+  next?: string | string[];
+  manual?: string | string[];
+}>;
 
 const REGISTRATION_CLOSED = Boolean(
   (process.env.ORYON_ALLOWED_EMAIL ?? "").trim(),
@@ -25,16 +29,35 @@ const REGISTRATION_CLOSED = Boolean(
 /** La app de escritorio entra sola: no hay pantalla de acceso. */
 const DESKTOP_AUTOLOGIN = process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
 
+function firstValue(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: LoginSearchParams;
 }) {
-  if (DESKTOP_AUTOLOGIN) {
+  const params = await searchParams;
+  // `manual=1` lo usa la app cuando la cuenta tiene el segundo factor activo:
+  // en ese caso no se entra solo y se muestra el formulario normal.
+  const manual = firstValue(params.manual) === "1";
+
+  if (DESKTOP_AUTOLOGIN && !manual) {
     // Se resuelve en la petición: así el armazón estático no enseña el formulario.
     await connection();
     redirect("/api/auth/desktop");
   }
+
+  const initialEmail =
+    DESKTOP_AUTOLOGIN && manual
+      ? (
+          await prisma.user.findFirst({
+            orderBy: { createdAt: "asc" },
+            select: { email: true },
+          })
+        )?.email
+      : undefined;
 
   const t = await getT();
 
@@ -58,7 +81,7 @@ export default async function LoginPage({
         )
       }
     >
-      <AuthForm mode="login" />
+      <AuthForm mode="login" initialEmail={initialEmail} />
     </AuthShell>
   );
 }
