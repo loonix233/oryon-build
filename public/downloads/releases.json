@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-19T16:09:53.509Z",
+  "updatedAt": "2026-11-19T16:47:30.727Z",
   "releases": [
+    {
+      "version": "0.1.35",
+      "releasedAt": "2026-11-19T16:47:30.727Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.35/Oryon-Setup-0.1.35.exe",
+      "sizeBytes": 175441478,
+      "sha512": "q10oW4/ioFoAXs+EsjrbhctMqMsVuhThCOihGB3dt1oj8WbjasdBDFCfWT5pxcGnxlwCuw6EfaaiHjU/1X6LQA==",
+      "notes": [
+        "Oryon 0.1.35",
+        "Verificación en dos pasos (TOTP): se activa en Cuenta → Seguridad, con código de 6 dígitos y códigos de recuperación.",
+        "Con el segundo factor activo, la app de escritorio ya no entra sola: pide contraseña y código en cada arranque.",
+        "El formulario de acceso llega con el correo ya puesto en la app."
+      ]
+    },
     {
       "version": "0.1.34",
       "releasedAt": "2026-11-19T16:09:53.509Z",
@@ -12,19 +25,6 @@
         "Nuevo botón de ojo en los campos de contraseña: permite ver lo que escribes en acceso, registro, recuperación y cambio de contraseña.",
         "El texto no se pierde al mostrar u ocultar, y el botón no envía el formulario.",
         "Etiquetas accesibles traducidas al inglés, portugués, francés, alemán e italiano."
-      ]
-    },
-    {
-      "version": "0.1.33",
-      "releasedAt": "2026-11-19T12:55:19.668Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.33/Oryon-Setup-0.1.33.exe",
-      "sizeBytes": 175428283,
-      "sha512": "v0LcvZ9tAOdsBKw0WvoC1ki7acQdJFsWPQKfLCgxQtGGFMv59EVgSUjioXX6bPdpwthkXqbyUs04U/b/nFtuGQ==",
-      "notes": [
-        "Oryon 0.1.33",
-        "Arregla el bloqueo del backtest en la app: el tope diario por defecto era 1 y, tras el primero, respondía «límite diario alcanzado» hasta el día siguiente. Ahora no hay tope salvo que se configure con ORYON_DESKTOP_DAILY_BACKTESTS.",
-        "La beta ya no aplica los límites mensuales del plan (no hay cobro disponible): la pantalla de plan muestra «sin límite» mientras dure la beta.",
-        "Los límites de la cola de cálculos y de peticiones siguen igual."
       ]
     }
   ]
