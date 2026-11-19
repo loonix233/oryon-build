@@ -1223,6 +1223,13 @@ El flujo de pago:
 4. El webhook firmado activa el plan. El portal de cliente permite cambiar
    método de pago, ver facturas, actualizar datos fiscales y cancelar.
 
+**Planes:** Gratis (0 €), Pro (10 €), Equipo (20 €) y **Ultimate (25 $)**.
+Ultimate incluye todas las funciones y no aplica cuotas: estrategias,
+despliegues, backtests, carteras y llamadas de IA sin tope, más las dos plazas
+de equipo. Si no existe `STRIPE_PRICE_ULTIMATE_MONTHLY`, el servidor crea el
+precio mensual en Stripe la primera vez (producto *Oryon Ultimate*, 25 USD) y lo
+reutiliza con la clave `oryon_ultimate_monthly`.
+
 Comandos de lanzamiento:
 
 ```bash

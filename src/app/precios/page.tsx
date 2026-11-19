@@ -10,8 +10,8 @@ import {
   betaMode,
   billingConfigured,
   PLANS,
+  priceAtCheckout,
   stripeMode,
-  stripePriceId,
   type Plan,
 } from "@/lib/billing/plans";
 import { getEffectivePlan } from "@/lib/billing/subscription";
@@ -98,8 +98,8 @@ function PlanCard({
           </p>
           <p className="mt-2 font-display text-[38px] leading-none text-ink">
             {plan.priceMonthly === 0
-              ? "0 €"
-              : `${formatNumber(plan.priceMonthly, 0)} €`}
+              ? `0 ${plan.currency === "USD" ? "$" : "€"}`
+              : `${formatNumber(plan.priceMonthly, 0)} ${plan.currency === "USD" ? "$" : "€"}`}
             <span className="ml-1 font-sans text-[12px] text-muted">/mes</span>
           </p>
         </div>
@@ -149,7 +149,7 @@ function PlanCard({
         ) : configured ? (
           loggedIn ? (
             <CheckoutButton
-              plan={plan.id as "pro" | "team"}
+              plan={plan.id as "pro" | "team" | "ultimate"}
               label={t("Pasar a este plan")}
             />
           ) : (
@@ -199,7 +199,7 @@ export default async function PricingPage({
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-[13.5px] leading-[1.8] text-muted">
             {t(
-              "Empieza gratis. Cuando el laboratorio y la ejecución formen parte de tu rutina, pasa a Pro o Equipo. Las cuotas son claras y no hay permanencia.",
+              "Empieza gratis. Cuando el laboratorio y la ejecución formen parte de tu rutina, pasa a Pro, Equipo o Ultimate. Las cuotas son claras y no hay permanencia.",
             )}
           </p>
         </header>
@@ -249,16 +249,19 @@ export default async function PricingPage({
           </p>
         )}
 
-        <section className="mt-8 grid gap-4 lg:grid-cols-3">
+        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {PLANS.map((plan) => {
             const canCheckout =
               plan.id !== "free" &&
               configured &&
-              Boolean(stripePriceId(plan.id));
+              priceAtCheckout(plan.id);
+            const order = { free: 0, pro: 1, team: 2, ultimate: 3 } as const;
             const state =
               effective?.planId === plan.id
                 ? "current"
-                : effective?.planId === "team" && plan.id === "pro"
+                : effective &&
+                    plan.id !== "free" &&
+                    order[effective.planId] > order[plan.id]
                   ? "included"
                   : "available";
             return (
@@ -277,7 +280,7 @@ export default async function PricingPage({
 
         <p className="mx-auto mt-4 max-w-3xl text-center text-[10.5px] leading-relaxed text-muted/70">
           {t(
-            "Precios en euros. Stripe calcula impuestos y muestra el importe final antes de pagar. La suscripción se renueva cada mes y puedes cancelarla cuando quieras desde el portal.",
+            "Los precios se muestran en euros o dólares según el plan. Stripe calcula impuestos y muestra el importe final antes de pagar. La suscripción se renueva cada mes y puedes cancelarla cuando quieras desde el portal.",
           )}{" "}
           <Link href="/legal/terminos" className="text-accent hover:underline">
             {t("Términos")}
@@ -357,31 +360,31 @@ export default async function PricingPage({
                 label={t("estrategias")}
                 used={usage.usage.strategies}
                 limit={usage.limits.strategies}
-                unlimited={usage.beta}
+                unlimited={usage.beta || usage.unlimited}
               />
               <UsageBar
                 label={t("despliegues")}
                 used={usage.usage.deployments}
                 limit={usage.limits.deployments}
-                unlimited={usage.beta}
+                unlimited={usage.beta || usage.unlimited}
               />
               <UsageBar
                 label={t("backtests")}
                 used={usage.usage.backtests}
                 limit={usage.limits.backtestsPerMonth}
-                unlimited={usage.beta}
+                unlimited={usage.beta || usage.unlimited}
               />
               <UsageBar
                 label={t("carteras")}
                 used={usage.usage.portfolio}
                 limit={usage.limits.portfolioPerMonth}
-                unlimited={usage.beta}
+                unlimited={usage.beta || usage.unlimited}
               />
               <UsageBar
                 label={t("IA")}
                 used={usage.usage.aiCalls}
                 limit={usage.limits.aiCallsPerMonth}
-                unlimited={usage.beta}
+                unlimited={usage.beta || usage.unlimited}
               />
             </div>
             {usage.beta ? (

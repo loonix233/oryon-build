@@ -22,8 +22,9 @@ const APP_URL = (
 
 const API = "https://api.stripe.com/v1";
 const PLANS = [
-  { id: "pro", product: "Oryon Pro", amount: 1000, lookup: "oryon_pro_monthly" },
-  { id: "team", product: "Oryon Equipo", amount: 2000, lookup: "oryon_team_monthly" },
+  { id: "pro", product: "Oryon Pro", amount: 1000, currency: "eur", lookup: "oryon_pro_monthly" },
+  { id: "team", product: "Oryon Equipo", amount: 2000, currency: "eur", lookup: "oryon_team_monthly" },
+  { id: "ultimate", product: "Oryon Ultimate", amount: 2500, currency: "usd", lookup: "oryon_ultimate_monthly" },
 ];
 
 const EVENTS = [
@@ -101,9 +102,9 @@ async function findOrCreateProduct(plan, products) {
   });
 }
 
-function isMonthlyEuro(price, amount) {
+function isMonthlyPrice(price, amount, currency) {
   return (
-    price.currency === "eur" &&
+    price.currency === currency &&
     price.unit_amount === amount &&
     price.recurring?.interval === "month"
   );
@@ -115,14 +116,17 @@ async function findOrCreatePrice(productId, plan) {
   const byLookup = prices.find((price) => price.lookup_key === plan.lookup);
   if (byLookup) {
     if (byLookup.unit_amount !== plan.amount) {
+      const symbol = plan.currency === "usd" ? "$" : "€";
       console.warn(
-        `AVISO: ${plan.lookup} existe a ${byLookup.unit_amount / 100} €, no ${plan.amount / 100} €.`,
+        `AVISO: ${plan.lookup} existe a ${byLookup.unit_amount / 100} ${symbol}, no ${plan.amount / 100} ${symbol}.`,
       );
     }
     return { price: byLookup, created: false };
   }
 
-  const byAmount = prices.find((price) => isMonthlyEuro(price, plan.amount));
+  const byAmount = prices.find((price) =>
+    isMonthlyPrice(price, plan.amount, plan.currency),
+  );
   if (byAmount) {
     // Se le pone el lookup_key para que el siguiente arranque sea estable.
     try {
@@ -139,7 +143,7 @@ async function findOrCreatePrice(productId, plan) {
 
   const params = new URLSearchParams();
   params.set("product", productId);
-  params.set("currency", "eur");
+  params.set("currency", plan.currency);
   params.set("unit_amount", String(plan.amount));
   params.set("nickname", `${plan.product} mensual`);
   params.set("lookup_key", plan.lookup);
@@ -182,8 +186,9 @@ const out = [];
 for (const plan of PLANS) {
   const product = await findOrCreateProduct(plan, products);
   const { price, created } = await findOrCreatePrice(product.id, plan);
+  const symbol = plan.currency === "usd" ? "$" : "€";
   console.log(
-    `${plan.product}: ${price.id} · ${(price.unit_amount ?? 0) / 100} €/mes${created ? " (creado)" : ""}`,
+    `${plan.product}: ${price.id} · ${(price.unit_amount ?? 0) / 100} ${symbol}/mes${created ? " (creado)" : ""}`,
   );
   out.push(`STRIPE_PRICE_${plan.id.toUpperCase()}_MONTHLY=${price.id}`);
 }

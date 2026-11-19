@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   billingConfigured,
   isPaidPlan,
+  planById,
+  priceAtCheckout,
   stripePriceId,
   type PlanId,
 } from "@/lib/billing/plans";
@@ -39,23 +41,70 @@ async function stripeRequest(
   return body ?? {};
 }
 
+/** Precio mensual de Ultimate si el operador no ha configurado uno. */
+async function ensureUltimatePriceId(): Promise<string> {
+  const plan = planById("ultimate");
+  const lookup = "oryon_ultimate_monthly";
+  const find = async (): Promise<string> => {
+    const existing = await stripeRequest(
+      `prices?active=true&lookup_keys[]=${lookup}&limit=1`,
+    );
+    const rows = existing.data as Array<{ id?: string }> | undefined;
+    return rows?.[0]?.id ?? "";
+  };
+
+  const found = await find();
+  if (found) return found;
+
+  const params = new URLSearchParams();
+  params.set("currency", (plan.currency ?? "USD").toLowerCase());
+  params.set("unit_amount", String(plan.priceMonthly * 100));
+  params.set("recurring[interval]", "month");
+  params.set("lookup_key", lookup);
+  params.set("product_data[name]", "Oryon Ultimate");
+
+  try {
+    const created = await stripeRequest("prices", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
+    });
+    const id = created.id;
+    if (typeof id !== "string" || !id) {
+      throw new Error("Stripe no devolvió el precio de Ultimate.");
+    }
+    return id;
+  } catch (error) {
+    // Si otra petición lo creó a la vez, el lookup_key es único: se relee.
+    const raced = await find();
+    if (raced) return raced;
+    throw error;
+  }
+}
+
+async function resolvePriceId(
+  plan: "pro" | "team" | "ultimate",
+): Promise<string> {
+  const configured = stripePriceId(plan);
+  if (configured) return configured;
+  if (plan === "ultimate") return ensureUltimatePriceId();
+  throw new Error("Falta el precio de Stripe para este plan.");
+}
+
 export function stripeCheckoutAvailable(plan: PlanId): boolean {
   if (!billingConfigured() || !isPaidPlan(plan)) return false;
-  return Boolean(stripePriceId(plan));
+  return priceAtCheckout(plan);
 }
 
 export async function createCheckoutSession(input: {
-  plan: "pro" | "team";
+  plan: "pro" | "team" | "ultimate";
   userId: string;
   email: string;
   customerId?: string;
   origin: string;
   termsVersion?: string;
 }): Promise<string> {
-  const priceId = stripePriceId(input.plan);
-  if (!priceId) {
-    throw new Error("Falta el precio de Stripe para este plan.");
-  }
+  const priceId = await resolvePriceId(input.plan);
 
   const params = new URLSearchParams();
   params.set("mode", "subscription");
@@ -115,12 +164,9 @@ export async function createCheckoutSession(input: {
  */
 export async function changeSubscriptionPlan(
   subscriptionId: string,
-  plan: "pro" | "team",
+  plan: "pro" | "team" | "ultimate",
 ): Promise<void> {
-  const priceId = stripePriceId(plan);
-  if (!priceId) {
-    throw new Error("Falta el precio de Stripe para este plan.");
-  }
+  const priceId = await resolvePriceId(plan);
 
   const subscription = await stripeRequest(`subscriptions/${subscriptionId}`);
   const items = (

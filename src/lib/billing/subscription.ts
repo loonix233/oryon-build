@@ -69,7 +69,9 @@ async function loadEffectivePlan(userId: string): Promise<EffectivePlan> {
   }
 
   const planId: PlanId =
-    subscription.plan === "pro" || subscription.plan === "team"
+    subscription.plan === "pro" ||
+    subscription.plan === "team" ||
+    subscription.plan === "ultimate"
       ? subscription.plan
       : "free";
   return {

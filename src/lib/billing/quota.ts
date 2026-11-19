@@ -30,6 +30,8 @@ export interface UsageSummary {
   windowDays: number;
   /** En beta no se bloquea por plan: no hay forma de ampliarlo. */
   beta: boolean;
+  /** Plan sin topes (Ultimate): las cuotas no bloquean. */
+  unlimited: boolean;
 }
 
 export interface QuotaCheck {
@@ -50,11 +52,12 @@ export interface QuotaCheck {
  */
 export function allowsQuota(input: {
   beta: boolean;
+  unlimited?: boolean;
   used: number;
   extra: number;
   limit: number;
 }): boolean {
-  if (input.beta) return true;
+  if (input.beta || input.unlimited) return true;
   return input.used + Math.max(0, input.extra) <= input.limit;
 }
 
@@ -115,6 +118,7 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     limits: effective.plan.limits,
     windowDays: WINDOW_DAYS,
     beta: betaMode(),
+    unlimited: Boolean(effective.plan.unlimited),
   };
 }
 
@@ -127,7 +131,13 @@ export async function checkQuota(
   const limit = summary.limits[key];
   const used = valueFor(key, summary.usage);
   const beta = betaMode();
-  const allowed = allowsQuota({ beta, used, extra: Math.max(0, extra), limit });
+  const allowed = allowsQuota({
+    beta,
+    unlimited: summary.unlimited,
+    used,
+    extra: Math.max(0, extra),
+    limit,
+  });
 
   return {
     allowed,

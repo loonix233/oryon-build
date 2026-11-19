@@ -17,6 +17,11 @@ interface StripeObject {
   metadata?: Record<string, string>;
 }
 
+/** Plan que viaja en los metadatos de Stripe; cualquier otro valor es Pro. */
+function planFromMetadata(value: unknown): "pro" | "team" | "ultimate" {
+  return value === "team" || value === "ultimate" ? value : "pro";
+}
+
 interface StripeEvent {
   type?: string;
   livemode?: boolean;
@@ -71,7 +76,7 @@ export async function POST(request: Request) {
         object.metadata?.userId?.trim() ||
         object.client_reference_id?.trim() ||
         "";
-      const plan = object.metadata?.plan === "team" ? "team" : "pro";
+      const plan = planFromMetadata(object.metadata?.plan);
       const subscriptionId = object.subscription ?? "";
       if (userId && subscriptionId) {
         const stripeSubscription =
@@ -104,10 +109,7 @@ export async function POST(request: Request) {
       const userId =
         known?.userId ?? object.metadata?.userId?.trim() ?? "";
       if (userId && stripeSubscriptionId) {
-        const plan =
-          object.metadata?.plan === "team" || known?.plan === "team"
-            ? "team"
-            : "pro";
+        const plan = planFromMetadata(object.metadata?.plan ?? known?.plan);
         const status =
           event.type === "customer.subscription.deleted"
             ? "canceled"

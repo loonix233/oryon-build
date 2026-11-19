@@ -38,7 +38,13 @@ export async function POST(request: Request) {
     acceptTerms?: unknown;
   };
   const plan =
-    payload.plan === "team" ? "team" : payload.plan === "pro" ? "pro" : null;
+    payload.plan === "team"
+      ? "team"
+      : payload.plan === "ultimate"
+        ? "ultimate"
+        : payload.plan === "pro"
+          ? "pro"
+          : null;
   if (!plan) {
     return Response.json(
       { ok: false, error: "Elige el plan Pro o Equipo." },
@@ -89,15 +95,24 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
-    if (effective.planId === "team") {
+    if (effective.planId === "ultimate") {
       return Response.json(
         { ok: false, error: "Ya tienes el plan más alto." },
         { status: 409 },
       );
     }
 
-    // Pro → Equipo: se cambia la suscripción existente, sin crear otra.
-    if (effective.planId === "pro" && plan === "team") {
+    // Cambio a un plan superior sin crear otra suscripción: Pro/Equipo → Ultimate
+    // o Pro → Equipo.
+    const upgradeTo =
+      plan === "ultimate" &&
+      (effective.planId === "pro" || effective.planId === "team")
+        ? "ultimate"
+        : plan === "team" && effective.planId === "pro"
+          ? "team"
+          : null;
+
+    if (upgradeTo) {
       if (!effective.stripeSubscriptionId) {
         return Response.json(
           {
@@ -110,13 +125,13 @@ export async function POST(request: Request) {
       }
       await recordCheckoutConsent({
         userId: user.id,
-        plan,
+        plan: upgradeTo,
         version: LEGAL_VERSION,
       });
-      await changeSubscriptionPlan(effective.stripeSubscriptionId, "team");
+      await changeSubscriptionPlan(effective.stripeSubscriptionId, upgradeTo);
       await upsertSubscription({
         userId: user.id,
-        plan: "team",
+        plan: upgradeTo,
         status: effective.status,
         stripeCustomerId: effective.stripeCustomerId,
         stripeSubscriptionId: effective.stripeSubscriptionId,

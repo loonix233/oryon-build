@@ -9,7 +9,7 @@ export function CheckoutButton({
   plan,
   label,
 }: {
-  plan: "pro" | "team";
+  plan: "pro" | "team" | "ultimate";
   label: string;
 }) {
   const t = useT();

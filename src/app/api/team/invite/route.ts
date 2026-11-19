@@ -12,7 +12,10 @@ export async function POST(request: Request) {
   if (!user) return unauthorizedResponse();
 
   const effective = await getEffectivePlan(user.id);
-  if (effective.planId !== "team" || effective.managedByTeam) {
+  if (
+    (effective.planId !== "team" && effective.planId !== "ultimate") ||
+    effective.managedByTeam
+  ) {
     return Response.json(
       { ok: false, error: "Solo el titular del plan Equipo puede invitar." },
       { status: 403 },

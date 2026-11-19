@@ -5,8 +5,13 @@ import { verifyStripeSignature } from "@/lib/billing/stripe";
 import { CHANGELOG } from "@/lib/trust/changelog";
 
 describe("billing", () => {
-  it("define los tres planes y límites crecientes", () => {
-    expect(PLANS.map((plan) => plan.id)).toEqual(["free", "pro", "team"]);
+  it("define los cuatro planes y límites crecientes", () => {
+    expect(PLANS.map((plan) => plan.id)).toEqual([
+      "free",
+      "pro",
+      "team",
+      "ultimate",
+    ]);
     expect(planById("free").priceMonthly).toBe(0);
     expect(planById("pro").limits.strategies).toBeGreaterThan(
       planById("free").limits.strategies,
@@ -15,6 +20,8 @@ describe("billing", () => {
       planById("pro").limits.deployments,
     );
     expect(planById("pro").priceMonthly).toBeGreaterThan(0);
+    expect(planById("ultimate").priceMonthly).toBe(25);
+    expect(planById("ultimate").unlimited).toBe(true);
   });
 
   it("etiqueta las cuotas de forma legible", () => {

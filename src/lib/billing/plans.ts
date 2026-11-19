@@ -1,4 +1,4 @@
-export type PlanId = "free" | "pro" | "team";
+export type PlanId = "free" | "pro" | "team" | "ultimate";
 
 /** Secciones que desbloquea un plan de pago. */
 export type PlanFeature =
@@ -25,9 +25,13 @@ export interface Plan {
   name: string;
   tagline: string;
   priceMonthly: number;
+  /** Moneda que se muestra en la web y se usa si el precio se crea al vuelo. */
+  currency?: "EUR" | "USD";
   limits: PlanLimits;
   features: string[];
   entitlements: PlanFeature[];
+  /** Sin topes: las cuotas de plan no bloquean. */
+  unlimited?: boolean;
   highlighted?: boolean;
 }
 
@@ -89,7 +93,6 @@ export const PLANS: Plan[] = [
       "integrations",
       "export",
     ],
-    highlighted: true,
   },
   {
     id: "team",
@@ -123,19 +126,60 @@ export const PLANS: Plan[] = [
       "team",
     ],
   },
+  {
+    id: "ultimate",
+    name: "Ultimate",
+    tagline: "Todo Oryon, sin límites y con el equipo incluido.",
+    priceMonthly: 25,
+    currency: "USD",
+    // Los topes no se aplican: `unlimited` hace que las cuotas no bloqueen.
+    limits: {
+      strategies: 0,
+      deployments: 0,
+      backtestsPerMonth: 0,
+      portfolioPerMonth: 0,
+      aiCallsPerMonth: 0,
+    },
+    features: [
+      "Todo lo de Equipo, sin límites",
+      "Estrategias, backtests, carteras e IA ilimitados",
+      "Ejecución real, copy, Telegram, monitores y bot",
+      "3 cuentas: tú y 2 invitados",
+      "Exportar e importar todo",
+      "Soporte prioritario",
+    ],
+    entitlements: [
+      "app",
+      "real-execution",
+      "copy",
+      "telegram",
+      "monitors",
+      "bot",
+      "integrations",
+      "export",
+      "team",
+    ],
+    unlimited: true,
+    highlighted: true,
+  },
 ];
 
 export function planById(id: string): Plan {
   return PLANS.find((plan) => plan.id === id) ?? PLANS[0];
 }
 
-export function isPaidPlan(id: string): id is "pro" | "team" {
-  return id === "pro" || id === "team";
+export function isPaidPlan(id: string): id is "pro" | "team" | "ultimate" {
+  return id === "pro" || id === "team" || id === "ultimate";
 }
 
 export function stripePriceId(plan: Exclude<PlanId, "free">): string | null {
   const key = `STRIPE_PRICE_${plan.toUpperCase()}_MONTHLY`;
   return process.env[key]?.trim() || null;
+}
+
+/** Ultimate se puede cobrar con precio fijo si no hay ID configurado. */
+export function priceAtCheckout(plan: Exclude<PlanId, "free">): boolean {
+  return Boolean(stripePriceId(plan)) || plan === "ultimate";
 }
 
 /** Beta gratuita: bloquea cobros aunque haya claves de Stripe. */
@@ -145,10 +189,8 @@ export function betaMode(): boolean {
 
 export function billingConfigured(): boolean {
   if (betaMode()) return false;
-  return Boolean(
-    process.env.STRIPE_SECRET_KEY?.trim() &&
-      (stripePriceId("pro") || stripePriceId("team")),
-  );
+  // Ultimate puede crear su precio al vuelo; Pro y Equipo necesitan su ID.
+  return Boolean(process.env.STRIPE_SECRET_KEY?.trim());
 }
 
 /** Modo de la clave de Stripe, sin exponerla en el cliente. */
