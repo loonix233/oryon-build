@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
@@ -64,15 +65,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
           </span>
           <span className="text-[10px] text-muted/70">{t("Mínimo 8 caracteres")}</span>
         </span>
-        <input
-          type="password"
+        <PasswordInput
+          name="password"
           autoComplete="new-password"
-          required
           minLength={8}
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="••••••••"
-          className="w-full rounded-lg border border-line bg-paper/60 px-3 py-2.5 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
+          onChange={setPassword}
+          className="w-full rounded-lg border border-line bg-paper/60 py-2.5 pl-3 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
         />
       </label>
 
@@ -80,15 +79,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
           {t("repetir contraseña")}
         </span>
-        <input
-          type="password"
+        <PasswordInput
+          name="confirm"
           autoComplete="new-password"
-          required
           minLength={8}
           value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
-          placeholder="••••••••"
-          className="w-full rounded-lg border border-line bg-paper/60 px-3 py-2.5 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
+          onChange={setConfirm}
+          className="w-full rounded-lg border border-line bg-paper/60 py-2.5 pl-3 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
         />
       </label>
 

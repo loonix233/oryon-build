@@ -59,6 +59,18 @@ test("registro → verificación → laboratorio → guardar → backtest → de
   await page.locator('input[name="email"]').fill(email);
   await page.locator('input[name="password"]').fill(password);
   await page.locator('input[name="confirm"]').fill(password);
+
+  // El ojo de la contraseña alterna entre oculto y visible sin perder el texto.
+  const passwordInput = page.locator('input[name="password"]');
+  await page
+    .getByRole("button", { name: "Mostrar contraseña" })
+    .first()
+    .click();
+  await expect(passwordInput).toHaveAttribute("type", "text");
+  await expect(passwordInput).toHaveValue(password);
+  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  await expect(passwordInput).toHaveAttribute("type", "password");
+
   await page.getByRole("button", { name: "Crear cuenta" }).click();
 
   await expect(page).toHaveURL(/\/cuenta\?verificar=1/);

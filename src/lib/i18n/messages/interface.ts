@@ -94,6 +94,8 @@ const ROWS: readonly InterfaceRow[] = [
   ["Se compartirá la versión", "Version will be shared", "Será partilhada a versão", "La version sera partagée", "Version wird geteilt", "Verrà condivisa la versione"],
   ["Versión para exportar o compartir", "Version to export or share", "Versão para exportar ou partilhar", "Version à exporter ou partager", "Version zum Exportieren oder Teilen", "Versione da esportare o condividere"],
   ["12345678", "12345678", "12345678", "12345678", "12345678", "12345678"],
+  ["Mostrar contraseña", "Show password", "Mostrar palavra-passe", "Afficher le mot de passe", "Passwort anzeigen", "Mostra password"],
+  ["Ocultar contraseña", "Hide password", "Ocultar palavra-passe", "Masquer le mot de passe", "Passwort verbergen", "Nascondi password"],
 ];
 
 function build(): Record<InterfaceLocale, Record<string, string>> {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
 import { MailSettingsPanel } from "@/components/MailSettingsPanel";
 import { NotificationSettingsPanel } from "@/components/NotificationSettingsPanel";
+import { PasswordInput } from "@/components/PasswordInput";
 import { PublicProfilePanel } from "@/components/PublicProfilePanel";
 
 interface AccountPanelProps {
@@ -249,23 +250,23 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
           >
             <label className="flex flex-col gap-2 text-[12px] text-muted">
               {t("Contraseña actual")}
-              <input
-                type="password"
+              <PasswordInput
+                name="current-password"
+                autoComplete="current-password"
                 value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
-                required
+                onChange={setCurrentPassword}
+                className="rounded-lg border border-line bg-surface py-2 pl-3 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
               />
             </label>
             <label className="flex flex-col gap-2 text-[12px] text-muted">
               {t("Nueva contraseña (mínimo 8 caracteres)")}
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
+              <PasswordInput
+                name="new-password"
+                autoComplete="new-password"
                 minLength={8}
-                required
+                value={newPassword}
+                onChange={setNewPassword}
+                className="rounded-lg border border-line bg-surface py-2 pl-3 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
               />
             </label>
             {passwordError ? (
@@ -346,12 +347,12 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             </label>
             <label className="flex flex-col gap-2 text-[12px] text-muted">
               {t("Contraseña")}
-              <input
-                type="password"
+              <PasswordInput
+                name="delete-password"
+                autoComplete="current-password"
                 value={deletePassword}
-                onChange={(event) => setDeletePassword(event.target.value)}
-                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] text-ink focus:border-down/60 focus:outline-none"
-                required
+                onChange={setDeletePassword}
+                className="rounded-lg border border-line bg-surface py-2 pl-3 text-[13px] text-ink focus:border-down/60 focus:outline-none"
               />
             </label>
             {deleteError ? (
