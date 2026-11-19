@@ -16,7 +16,7 @@
 | C-06 | **CORREGIDO** | `alerts/run` declara `maxDuration=60`; `checkAllAlerts` consulta una vez por símbolo, procesa en lotes de 5 y ahora respeta un presupuesto de tiempo (45 s por defecto): si se agota, devuelve `remaining` y el resto va en la siguiente pasada en vez de morir a mitad del cron. |
 | C-07 | **CORREGIDO** | `runDueMonitors` procesa en lotes con `ORYON_MONITOR_CONCURRENCY` (2 por defecto), acepta `ORYON_MONITOR_LIMIT` y aplica el mismo presupuesto de tiempo: lo que no entra queda para la siguiente ejecución. |
 | C-08 | **CORREGIDO** | En Vercel/Postgres la cola usa `HeavyQueueSlot` como semáforo global con lease y liberación; en escritorio sigue en memoria. Si Postgres falla, cae a la cola local. |
-| C-09 | **CORREGIDO** | `desktop/schema-upgrade.cjs` aplica los 2 índices parciales y los 40 triggers de integridad; `desktop/integrity-schema.cjs` se empaqueta con la app. |
+| C-09 | **CORREGIDO** | `desktop/schema-upgrade.cjs` aplica los índices parciales y los triggers de integridad; `desktop/integrity-schema.cjs` se empaqueta con la app. |
 | C-10 | **CORREGIDO** | El buzón local usa `dataDir()` y permisos 0600; en Vercel falla de forma visible si no hay proveedor de correo. Se dejaron de imprimir destinatario/asunto. |
 | C-11 | **CORREGIDO** | `apiHash`, la sesión de GramJS y el token del bot se cifran con `encryptSecret`/`decryptSecret`; compatible con valores antiguos en claro. |
 | C-12 | **CORREGIDO** | El logger redacta claves sensibles; se quitó `textPreview`/IDs/título de Telegram y el destinatario/asunto del correo. |

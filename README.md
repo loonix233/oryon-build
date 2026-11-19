@@ -1171,7 +1171,7 @@ termina. Si eliges «Más tarde», se instala al cerrar. En desarrollo
 certificado:
 
 ```bash
-npm run desktop:release -- --installer C:\ruta\Oryon-Setup-0.1.29.exe
+npm run desktop:release -- --installer C:\ruta\Oryon-Setup-0.1.32.exe
 ```
 
 **Descarga desde la web**: `/descargar` lee `public/downloads/latest.yml` y

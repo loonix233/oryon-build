@@ -9,7 +9,7 @@ privado.**
 ## Estado actual
 
 - `electron-builder.yml` tiene `verifyUpdateCodeSignature: false` y `asar: true` con la app desempaquetada.
-- El release 0.1.31 está sin firmar.
+- El release 0.1.32 está sin firmar.
 - No se debe activar `verifyUpdateCodeSignature` hasta que el instalador esté
   firmado: electron-updater rechazaría las actualizaciones actuales.
 
@@ -29,13 +29,13 @@ npm run desktop:package
 4. Verifica:
 
 ```powershell
-Get-AuthenticodeSignature .\desktop\dist\Oryon-Setup-0.1.31.exe | Format-List
+Get-AuthenticodeSignature .\desktop\dist\Oryon-Setup-0.1.32.exe | Format-List
 ```
 
 `Status` debe ser `Valid`. Después publica con:
 
 ```powershell
-npm run desktop:release -- --installer .\desktop\dist\Oryon-Setup-0.1.31.exe
+npm run desktop:release -- --installer .\desktop\dist\Oryon-Setup-0.1.32.exe
 ```
 
 Cuando el instalador esté firmado, cambia en `electron-builder.yml`:
