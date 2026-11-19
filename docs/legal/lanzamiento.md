@@ -10,6 +10,22 @@
 - Datos del titular pendientes: el aviso legal muestra un aviso.
 - Objetivo: 5-10 usuarios, feedback y estabilidad.
 
+### Estado a 19/11/2026
+
+| Área | Situación |
+|---|---|
+| Web | Desplegada en Vercel (`oryon-six.vercel.app`), base Postgres en la misma región, migraciones automáticas en el build. |
+| Cuentas | Registro con verificación de correo, recuperación, 2FA TOTP, exportación y borrado. |
+| Escritorio | Instalador 0.1.32, autoactualización y puente de MetaTrader 5. |
+| Errores | Registro propio en `ErrorLog`, aviso por correo y página `/errores`. |
+| Idiomas | Interfaz y blog en seis idiomas; textos legales solo en español (inglés de cortesía). |
+| Pagos | Stripe en modo prueba; checkout y webhook listos, sin claves live. |
+| Firma | Pendiente de certificado: Windows sigue mostrando SmartScreen. |
+| Descargas | En GitHub Releases mientras se decide hosting propio o R2 (Blob de Vercel suspendido por cuota). |
+
+`npm run launch:check` marca lo que falta: nombre legal, dirección, NIF, dominio
+y las claves de Stripe/AdSense.
+
 ## Fase 1 · Alta fiscal y datos legales
 
 1. Decidir autónomo o sociedad.

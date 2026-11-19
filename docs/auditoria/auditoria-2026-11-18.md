@@ -5,6 +5,11 @@
 **Modo:** auditoría de solo lectura del código. El informe se escribe en `docs/auditoria/` por petición expresa; no se modificó código de la aplicación durante la auditoría.  
 **Estado:** consolidado posterior a la remediación de los hallazgos A/B. La Sesión C es nueva y sus hallazgos no están corregidos todavía.
 
+> **Aviso (19/11/2026):** este documento es la foto del 18/11 y se conserva como
+> evidencia. El estado actual de cada hallazgo, con lo corregido y lo que sigue
+> bloqueado, está en [`remediacion-2026-11-18.md`](remediacion-2026-11-18.md).
+> Los hallazgos C están cerrados salvo C-03 (firma del instalador).
+
 ---
 
 ## 1. Resumen ejecutivo

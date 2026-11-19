@@ -11,6 +11,7 @@
     "dev": "next dev",
     "build": "node scripts/vercel-build.mjs",
     "vercel:build": "node scripts/vercel-build.mjs",
+    "deploy": "npx --yes vercel@latest --prod",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

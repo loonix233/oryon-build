@@ -28,8 +28,8 @@ Fecha: 2026-11-18
 | Docs y contenido editorial | 85 | `editorial.ts` |
 | Navegación, inicio, cookies y auxiliares | 85 | `interface.ts` |
 | Blog completo | 40 | `blog.ts` |
-| Errores del servidor | 11 | `errors.ts` |
-| **Total** | **1006** | |
+| Errores del servidor | 12 | `errors.ts` |
+| **Total** | **1007** | |
 
 Cada bloque usa una fila por cadena y las seis versiones alineadas
 (es, en, pt, fr, de, it). Se integran en `src/lib/i18n/dictionaries.ts` antes del

@@ -161,8 +161,13 @@ son públicos; guardar estrategias, usar la IA, consultar la biblioteca
   emitir **una línea JSON** con `timestamp`, `level`, `service` y el mensaje.
   Así los 41 `console.*` existentes pasan a ser logs estructurados sin tocar
   cada llamada.
-- **Sentry o GlitchTip**: define `SENTRY_DSN` (servidor) y
-  `NEXT_PUBLIC_SENTRY_DSN` (navegador). Si no hay DSN, no se envía nada.
+- **Registro propio de errores** (no requiere cuentas): `onRequestError` guarda
+  cada fallo en la tabla `ErrorLog` agrupado por huella, sin rutas ni correos,
+  avisa por email al operador la primera vez y lo muestra en `/errores` (solo el
+  operador). El cron y las alertas dejan de depender de un servicio externo.
+- **Sentry o GlitchTip (opcional)**: define `SENTRY_DSN` (servidor) y
+  `NEXT_PUBLIC_SENTRY_DSN` (navegador). Si hay DSN, los errores se envían también
+  allí; si no, el registro propio sigue funcionando.
   `src/instrumentation.ts` inicializa el servidor y captura errores de rutas
   con `onRequestError`; `src/instrumentation-client.ts` hace lo mismo en el
   navegador y enlaza las transiciones del router.
@@ -1139,20 +1144,24 @@ de esa instalación; después el registro se cierra (`ORYON_SINGLE_USER=true`).
 La comprobación se hace en el servidor, no en la interfaz.
 
 **Actualizaciones automáticas**: la app empaquetada usa `electron-updater`.
-Los instaladores se publican en Vercel Blob y se anuncian con
+Los instaladores se publican fuera del repositorio y se anuncian con
 `public/downloads/latest.yml`; el código sigue en un repositorio privado y solo
-se publican el instalador y los manifiestos. Para sacar una versión:
+se publican el instalador y los manifiestos. Destinos, por orden: hosting propio
+por FTPS (`ORYON_UPLOAD_*`), S3/R2 (`ORYON_S3_*`), Vercel Blob y GitHub
+Releases. Detalle en [docs/alojamiento-instaladores.md](docs/alojamiento-instaladores.md).
+Para sacar una versión:
 
 ```bash
-# sube la versión en package.json (por ejemplo 0.1.29)
+# sube la versión en package.json (por ejemplo 0.1.32)
 npm run desktop:release -- --notes-file notas.txt
 ```
 
-El script empaqueta, sube el `.exe` a Vercel Blob y reescribe `latest.yml` y
-`releases.json`. Después:
+El script empaqueta, sube el `.exe` al primer destino disponible, reescribe
+`latest.yml` y `releases.json` y **retira las versiones antiguas** (deja las dos
+últimas). Después:
 
 ```bash
-git add public/downloads && git commit -m "release: Oryon 0.1.29"
+git add public/downloads && git commit -m "release: Oryon 0.1.32"
 npx vercel --prod
 ```
 
@@ -1273,7 +1282,16 @@ ni llaman a proveedores. Cubren:
 - benchmark de buy & hold y explicación determinista del resultado;
 - import/export de estrategias, redacción de secretos en la exportación de
   cuenta, CSP y comprobación de `Origin`;
-- formato de números, porcentajes y precios en `es-ES`.
+- formato de números, porcentajes y precios en `es-ES`;
+- tipos de dinero: los importes que se guardan o se envían al bróker son
+  `Decimal` y la lista de `Float` está congelada para revisar cualquier alta;
+- aislamiento por usuario: ninguna ruta de la API consulta un modelo con dueño
+  sin filtrar por `userId` (con las excepciones documentadas);
+- registro de errores: limpieza de rutas y correos, huellas estables y
+  agrupación de fallos repetidos;
+- firma SigV4 de las subidas a S3/R2 contra el vector oficial de AWS.
+
+Ahora mismo son **63 archivos y 335 tests**.
 
 El flujo de `.github/workflows/ci.yml` se ejecuta en cada push a `main` y en
 cada pull request: instala dependencias con `npm ci`, genera Prisma Client,
@@ -1412,10 +1430,15 @@ Configuración y detalles en [`virtual-office/README.md`](virtual-office/README.
 19. ✅ **Exportación completa de la cuenta** — incluye copy, espejo, runner, Telegram y señales, redactando credenciales y tokens.
 20. ✅ **PWA y móvil** — manifest, iconos, service worker con fallback offline y layouts usables en teléfono para dashboard y monitor.
 21. ✅ **E2E con Playwright** — flujo de registro, verificación, laboratorio, guardado, backtest y despliegue dry sobre una base aislada.
-22. ✅ **Observabilidad** — logs JSON, captura de errores con Sentry/GlitchTip y `onRequestError` en servidor y cliente.
+22. ✅ **Observabilidad** — logs JSON, registro propio de errores en `ErrorLog` con aviso por email y página `/errores`, más Sentry opcional vía `onRequestError`.
 23. ✅ **Caché persistente y cola** — velas en `Dataset`, `datasetId` en cada ejecución y semáforo para cálculos pesados con 503 si se satura.
 24. ✅ **Paridad de i18n** — test que exige todas las claves en los cinco idiomas y limpieza de scripts temporales.
-25. ✅ **Auto-update de escritorio** — `electron-updater`, publicación en Vercel Blob y aviso de reinicio.
+25. ✅ **Auto-update de escritorio** — `electron-updater`, publicación en hosting propio/R2/Blob/GitHub y aviso de reinicio.
+26. ✅ **Integridad de datos** — migración `state_guards` con `CHECK` en Postgres y triggers en SQLite para suscripciones, monitores, trabajos, Telegram y eventos; `integrity-schema.cjs` se genera desde las migraciones.
+27. ✅ **Blog multilingüe** — los cuatro artículos traducidos al inglés, portugués, francés, alemán e italiano.
+28. ⏳ **Firma del instalador** — pendiente de certificado OV/EV o Azure Trusted Signing ([docs/firma-instalador.md](docs/firma-instalador.md)).
+29. ⏳ **Alojamiento definitivo de los `.exe`** — hoy en GitHub Releases; a la espera de decidir hosting propio, R2 o plan de Vercel ([docs/alojamiento-instaladores.md](docs/alojamiento-instaladores.md)).
+30. ⏳ **Alta fiscal y cobro** — datos legales, dominio propio y Stripe en modo live ([docs/legal/lanzamiento.md](docs/legal/lanzamiento.md)).
 
 ## Licencia
 
