@@ -24,7 +24,7 @@ const API = "https://api.stripe.com/v1";
 const PLANS = [
   { id: "pro", product: "Oryon Pro", amount: 1000, currency: "eur", lookup: "oryon_pro_monthly" },
   { id: "team", product: "Oryon Equipo", amount: 2000, currency: "eur", lookup: "oryon_team_monthly" },
-  { id: "ultimate", product: "Oryon Ultimate", amount: 2500, currency: "usd", lookup: "oryon_ultimate_monthly" },
+  { id: "ultimate", product: "Oryon Ultimate", amount: 3000, currency: "eur", lookup: "oryon_ultimate_eur_monthly" },
 ];
 
 const EVENTS = [

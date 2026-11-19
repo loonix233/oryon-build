@@ -48,9 +48,9 @@ describe("checkout de Ultimate", () => {
     const created = calls.find(
       (call) => call.url.endsWith("/prices") && call.body?.includes("lookup_key"),
     );
-    expect(created?.body).toContain("unit_amount=2500");
-    expect(created?.body).toContain("currency=usd");
-    expect(created?.body).toContain("lookup_key=oryon_ultimate_monthly");
+    expect(created?.body).toContain("unit_amount=3000");
+    expect(created?.body).toContain("currency=eur");
+    expect(created?.body).toContain("lookup_key=oryon_ultimate_eur_monthly");
     expect(created?.body).toContain("recurring%5Binterval%5D=month");
 
     const session = calls.find((call) => call.url.endsWith("/checkout/sessions"));

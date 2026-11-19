@@ -44,7 +44,7 @@ async function stripeRequest(
 /** Precio mensual de Ultimate si el operador no ha configurado uno. */
 async function ensureUltimatePriceId(): Promise<string> {
   const plan = planById("ultimate");
-  const lookup = "oryon_ultimate_monthly";
+  const lookup = `oryon_ultimate_${(plan.currency ?? "EUR").toLowerCase()}_monthly`;
   const find = async (): Promise<string> => {
     const existing = await stripeRequest(
       `prices?active=true&lookup_keys[]=${lookup}&limit=1`,

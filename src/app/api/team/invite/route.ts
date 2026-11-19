@@ -4,7 +4,7 @@ import { getEffectivePlan } from "@/lib/billing/subscription";
 import { prisma } from "@/lib/db";
 import { appOrigin } from "@/lib/email/mailer";
 import { isEmail } from "@/lib/email/settings";
-import { TEAM_INVITES, listTeamSeats } from "@/lib/team/seats";
+import { inviteLimit, listTeamSeats } from "@/lib/team/seats";
 
 /** Crea una invitación de Equipo. Solo el titular con plan Equipo. */
 export async function POST(request: Request) {
@@ -47,11 +47,11 @@ export async function POST(request: Request) {
   }
 
   const seats = await listTeamSeats(user.id);
-  if (seats.length >= TEAM_INVITES) {
+  if (seats.length >= inviteLimit(effective.planId)) {
     return Response.json(
       {
         ok: false,
-        error: "Ya has usado las dos plazas del plan Equipo.",
+        error: "Ya has usado todas las plazas de tu plan.",
       },
       { status: 409 },
     );

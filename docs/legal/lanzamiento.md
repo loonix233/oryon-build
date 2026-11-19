@@ -79,7 +79,7 @@ Copia los `STRIPE_PRICE_*` que imprime el script en el entorno.
    - `STRIPE_PRICE_PRO_FOUNDER`
    - `STRIPE_PRICE_TEAM_MONTHLY`
    - `STRIPE_PRICE_TEAM_FOUNDER`
-   - `STRIPE_PRICE_ULTIMATE_MONTHLY` (25 USD; si falta, el servidor crea el precio la primera vez)
+   - `STRIPE_PRICE_ULTIMATE_MONTHLY` (30 EUR; si falta, el servidor crea el precio la primera vez)
 5. Webhook: `https://tudominio/api/billing/webhook`, eventos de checkout y
    suscripción.
 6. Portal de cliente: cancelación, facturas, métodos de pago y datos fiscales.

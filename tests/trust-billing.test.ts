@@ -20,7 +20,7 @@ describe("billing", () => {
       planById("pro").limits.deployments,
     );
     expect(planById("pro").priceMonthly).toBeGreaterThan(0);
-    expect(planById("ultimate").priceMonthly).toBe(25);
+    expect(planById("ultimate").priceMonthly).toBe(30);
     expect(planById("ultimate").unlimited).toBe(true);
   });
 

@@ -8,8 +8,7 @@ import { getEffectivePlan } from "@/lib/billing/subscription";
 import { prisma } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import {
-  TEAM_INVITES,
-  TEAM_SEATS,
+  inviteLimit,
   listTeamSeats,
   seatsUsed,
 } from "@/lib/team/seats";
@@ -170,16 +169,24 @@ export default async function TeamPage() {
               {t("Equipo")}
             </p>
             <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
-              {t("Las 3 cuentas de tu plan Equipo")}
+              {effective.planId === "ultimate"
+                ? t("Las 2 cuentas de tu plan Ultimate")
+                : t("Las 3 cuentas de tu plan Equipo")}
             </h1>
             <p className="mt-3 max-w-xl text-[13px] leading-[1.8] text-muted">
-              {t(
-                "Tu cuenta es la titular. Invita a dos personas por correo: cada una entra con su propia cuenta y su propio acceso a Oryon.",
-              )}
+              {effective.planId === "ultimate"
+                ? t(
+                    "Tu cuenta es la titular. Invita a una persona por correo: entra con su propia cuenta y su propio acceso a Oryon.",
+                  )
+                : t(
+                    "Tu cuenta es la titular. Invita a dos personas por correo: cada una entra con su propia cuenta y su propio acceso a Oryon.",
+                  )}
             </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/[0.06] px-4 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-accent">
-            {t("Plan Equipo")}
+            {effective.planId === "ultimate"
+              ? t("Plan Ultimate")
+              : t("Plan Equipo")}
           </span>
         </header>
 
@@ -212,8 +219,8 @@ export default async function TeamPage() {
         <TeamPanel
           seats={seats}
           seatsUsed={seatsUsed(members)}
-          seatsTotal={TEAM_SEATS}
-          canInvite={members.length < TEAM_INVITES}
+          seatsTotal={inviteLimit(effective.planId) + 1}
+          canInvite={members.length < inviteLimit(effective.planId)}
           ownerEmail={user.email}
         />
       </main>

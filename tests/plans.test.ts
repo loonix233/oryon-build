@@ -7,11 +7,11 @@ import {
 } from "@/lib/billing/plans";
 
 describe("plan Ultimate", () => {
-  it("cuesta 25 USD y no tiene topes", () => {
+  it("cuesta 30 EUR y no tiene topes", () => {
     const plan = planById("ultimate");
     expect(plan.id).toBe("ultimate");
-    expect(plan.priceMonthly).toBe(25);
-    expect(plan.currency).toBe("USD");
+    expect(plan.priceMonthly).toBe(30);
+    expect(plan.currency).toBe("EUR");
     expect(plan.unlimited).toBe(true);
   });
 

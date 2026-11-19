@@ -943,6 +943,46 @@ const ROWS: readonly PlanRow[] = [
     "Die Preise werden je nach Plan in Euro oder Dollar angezeigt. Stripe berechnet die Steuern und zeigt den Endbetrag vor der Zahlung. Das Abo verlängert sich monatlich und kann jederzeit im Portal gekündigt werden.",
     "I prezzi sono mostrati in euro o dollari a seconda del piano. Stripe calcola le imposte e mostra l'importo finale prima del pagamento. L'abbonamento si rinnova ogni mese e puoi annullarlo quando vuoi dal portale.",
   ],
+  [
+    "2 cuentas: tú y 1 invitado",
+    "2 accounts: you and 1 guest",
+    "2 contas: tu e 1 convidado",
+    "2 comptes : toi et 1 invité",
+    "2 Konten: du und 1 Gast",
+    "2 account: tu e 1 ospite",
+  ],
+  [
+    "Las 2 cuentas de tu plan Ultimate",
+    "The 2 accounts in your Ultimate plan",
+    "As 2 contas do teu plano Ultimate",
+    "Les 2 comptes de ton plan Ultimate",
+    "Die 2 Konten deines Ultimate-Plans",
+    "I 2 account del tuo piano Ultimate",
+  ],
+  [
+    "Tu cuenta es la titular. Invita a una persona por correo: entra con su propia cuenta y su propio acceso a Oryon.",
+    "Your account is the owner. Invite one person by email: they join with their own account and their own access to Oryon.",
+    "A tua conta é a titular. Convida uma pessoa por e-mail: entra com a sua própria conta e o seu próprio acesso ao Oryon.",
+    "Ton compte est le titulaire. Invite une personne par e-mail : elle rejoint avec son propre compte et son propre accès à Oryon.",
+    "Dein Konto ist der Inhaber. Lade eine Person per E-Mail ein: Sie tritt mit ihrem eigenen Konto und ihrem eigenen Zugang zu Oryon bei.",
+    "Il tuo account è il titolare. Invita una persona via email: entra con il proprio account e il proprio accesso a Oryon.",
+  ],
+  [
+    "Plan Ultimate",
+    "Ultimate plan",
+    "Plano Ultimate",
+    "Plan Ultimate",
+    "Ultimate-Plan",
+    "Piano Ultimate",
+  ],
+  [
+    "Ya has usado todas las plazas de tu plan.",
+    "You have used all the seats in your plan.",
+    "Já usaste todas as vagas do teu plano.",
+    "Tu as utilisé toutes les places de ton plan.",
+    "Du hast alle Plätze deines Plans verwendet.",
+    "Hai usato tutti i posti del tuo piano.",
+  ],
 ];
 
 function build(): Record<PlanLocale, Record<string, string>> {

@@ -23,3 +23,11 @@ export async function listTeamSeats(ownerId: string): Promise<TeamSeat[]> {
 export function seatsUsed(members: TeamSeat[]): number {
   return 1 + members.length;
 }
+
+/**
+ * Invitaciones del titular: Equipo incluye dos; Ultimate, una.
+ * El total de cuentas es invitaciones + 1.
+ */
+export function inviteLimit(planId: string): number {
+  return planId === "ultimate" ? 1 : TEAM_INVITES;
+}

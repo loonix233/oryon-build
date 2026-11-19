@@ -130,8 +130,8 @@ export const PLANS: Plan[] = [
     id: "ultimate",
     name: "Ultimate",
     tagline: "Todo Oryon, sin límites y con el equipo incluido.",
-    priceMonthly: 25,
-    currency: "USD",
+    priceMonthly: 30,
+    currency: "EUR",
     // Los topes no se aplican: `unlimited` hace que las cuotas no bloqueen.
     limits: {
       strategies: 0,
@@ -144,7 +144,7 @@ export const PLANS: Plan[] = [
       "Todo lo de Equipo, sin límites",
       "Estrategias, backtests, carteras e IA ilimitados",
       "Ejecución real, copy, Telegram, monitores y bot",
-      "3 cuentas: tú y 2 invitados",
+      "2 cuentas: tú y 1 invitado",
       "Exportar e importar todo",
       "Soporte prioritario",
     ],
