@@ -14,6 +14,14 @@ import {
 import { formatPrice } from "@/lib/format";
 import { formatDateTime } from "@/lib/format";
 import { useT } from "@/components/I18nProvider";
+import {
+  BellIcon,
+  BellOffIcon,
+  PauseIcon,
+  PlayIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@/components/icons";
 
 const CONDITION_TYPES: Array<{ value: AlertCondition["type"]; label: string; description: string }> = [
   { value: "price_above", label: "Precio ≥", description: "El precio supera un nivel" },
@@ -29,6 +37,9 @@ export function PriceAlerts() {
   const t = useT();
   const [alerts, setAlerts] = useState<PriceAlert[]>([]);
   const [showForm, setShowForm] = useState(false);
+  const [notification, setNotification] = useState<
+    NotificationPermission | "unsupported"
+  >("unsupported");
   const [formData, setFormData] = useState<{
     symbol: string;
     market: "crypto" | "forex";
@@ -67,6 +78,16 @@ export function PriceAlerts() {
     });
 
     return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    // El permiso de notificaciones solo existe en el navegador, después de montar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lectura del permiso del navegador
+    setNotification(
+      typeof window !== "undefined" && "Notification" in window
+        ? Notification.permission
+        : "unsupported",
+    );
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -111,35 +132,60 @@ export function PriceAlerts() {
   const requestNotificationPermission = async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission === "default") {
-      await Notification.requestPermission();
+      const permission = await Notification.requestPermission();
+      setNotification(permission);
     }
   };
 
   return (
     <div className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface flex flex-col h-full">
       <header className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-            {t("Alertas de precio")}
-          </h3>
-          <span className="font-mono text-[10px] text-muted/60">
-            {alerts.filter((a) => a.isActive).length} {t("activas")}
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent">
+            <BellIcon className="h-4 w-4" />
           </span>
+          <div>
+            <h3 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+              {t("Alertas de precio")}
+            </h3>
+            <p className="mt-0.5 font-mono text-[9.5px] text-muted/60">
+              {alerts.filter((a) => a.isActive).length} {t("activas")} ·{" "}
+              {alerts.length} {t("en total")}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={requestNotificationPermission}
-            className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition hover:text-ink"
-            title={t("Activar notificaciones")}
+            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+              notification === "granted"
+                ? "border-up/30 bg-up/10 text-up"
+                : "border-line bg-paper text-muted hover:border-accent/40 hover:text-accent"
+            }`}
+            title={
+              notification === "granted"
+                ? t("Notificaciones activadas")
+                : t("Activar notificaciones")
+            }
+            aria-label={
+              notification === "granted"
+                ? t("Notificaciones activadas")
+                : t("Activar notificaciones")
+            }
           >
-            🔔
+            {notification === "granted" ? (
+              <BellIcon className="h-4 w-4" />
+            ) : (
+              <BellOffIcon className="h-4 w-4" />
+            )}
           </button>
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="rounded-full border border-line px-3 py-1.5 text-[11px] text-muted transition hover:text-ink hover:border-accent"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-3 py-1.5 text-[11px] text-muted transition hover:border-accent/40 hover:text-accent"
           >
+            <PlusIcon className="h-3.5 w-3.5" />
             {showForm ? t("Cancelar") : t("Nueva alerta")}
           </button>
         </div>
@@ -232,8 +278,21 @@ export function PriceAlerts() {
 
       <div className="flex-1 overflow-y-auto divide-y divide-line/50">
         {alerts.length === 0 ? (
-          <div className="p-8 text-center text-[13px] text-muted">
-            {t("No hay alertas configuradas")}
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface-2 text-muted/70">
+              <BellOffIcon className="h-5 w-5" />
+            </span>
+            <p className="text-[12.5px] leading-relaxed text-muted">
+              {t("No hay alertas configuradas")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-[11.5px] font-medium text-paper transition hover:bg-accent/90"
+            >
+              <PlusIcon className="h-3.5 w-3.5" />
+              {t("Crear la primera")}
+            </button>
           </div>
         ) : (
           <>
@@ -289,12 +348,33 @@ function AlertRow({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono text-[11px] font-medium text-ink">{alert.symbol}</span>
-            <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted/70">
+            <span className="rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted/70">
               {alert.market === "crypto" ? t("Cripto") : t("Forex")}
             </span>
             <span
-              className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${alert.isActive ? "bg-up" : "bg-muted"}`}
-            />
+              className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] ${
+                alert.isActive
+                  ? "bg-up/10 text-up"
+                  : alert.triggeredAt
+                    ? "bg-accent-2/10 text-accent-2"
+                    : "bg-surface-2 text-muted"
+              }`}
+            >
+              <span
+                className={`h-1 w-1 rounded-full ${
+                  alert.isActive
+                    ? "bg-up"
+                    : alert.triggeredAt
+                      ? "bg-accent-2"
+                      : "bg-muted"
+                }`}
+              />
+              {alert.triggeredAt
+                ? t("Disparada")
+                : alert.isActive
+                  ? t("Activa")
+                  : t("Pausada")}
+            </span>
           </div>
           <div className="mt-1 font-mono text-[10px] text-muted">
             {conditionLabel}
@@ -307,38 +387,32 @@ function AlertRow({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1 flex-shrink-0">
           <button
             type="button"
             onClick={() => onToggle(alert)}
-            className={`rounded p-1.5 text-[11px] transition ${
+            className={`rounded-md p-1.5 transition ${
               alert.isActive
                 ? "text-muted hover:text-down hover:bg-down/10"
                 : "text-muted hover:text-up hover:bg-up/10"
             }`}
             title={alert.isActive ? t("Desactivar") : t("Activar")}
+            aria-label={alert.isActive ? t("Desactivar") : t("Activar")}
           >
             {alert.isActive ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="6" y="4" width="4" height="16" />
-                <rect x="14" y="4" width="4" height="16" />
-              </svg>
+              <PauseIcon className="h-3.5 w-3.5" />
             ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
+              <PlayIcon className="h-3.5 w-3.5" />
             )}
           </button>
           <button
             type="button"
             onClick={() => onDelete(alert.id)}
-            className="rounded p-1.5 text-muted hover:text-down hover:bg-down/10 transition"
+            className="rounded-md p-1.5 text-muted transition hover:bg-down/10 hover:text-down"
             title={t("Eliminar")}
+            aria-label={t("Eliminar")}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <TrashIcon className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>

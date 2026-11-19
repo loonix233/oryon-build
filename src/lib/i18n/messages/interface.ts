@@ -96,6 +96,9 @@ const ROWS: readonly InterfaceRow[] = [
   ["12345678", "12345678", "12345678", "12345678", "12345678", "12345678"],
   ["Mostrar contraseña", "Show password", "Mostrar palavra-passe", "Afficher le mot de passe", "Passwort anzeigen", "Mostra password"],
   ["Ocultar contraseña", "Hide password", "Ocultar palavra-passe", "Masquer le mot de passe", "Passwort verbergen", "Nascondi password"],
+  ["Notificaciones activadas", "Notifications enabled", "Notificações ativadas", "Notifications activées", "Benachrichtigungen aktiviert", "Notifiche attivate"],
+  ["en total", "in total", "no total", "au total", "insgesamt", "in totale"],
+  ["Crear la primera", "Create the first one", "Criar a primeira", "Créer la première", "Die erste erstellen", "Crea la prima"],
 ];
 
 function build(): Record<InterfaceLocale, Record<string, string>> {
