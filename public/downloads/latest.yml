@@ -1,8 +1,8 @@
-version: 0.1.37
+version: 0.1.38
 files:
-  - url: https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.37.exe
-    sha512: 6JOo9+1OQLmj/O+L85ns/EEcSWPxbx1jPAx6ZeO3K5dermSKMHvpjglfb8VnOQNLag6G//iIdU4yCm3uaxMxvA==
-    size: 175447288
-path: https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.37.exe
-sha512: 6JOo9+1OQLmj/O+L85ns/EEcSWPxbx1jPAx6ZeO3K5dermSKMHvpjglfb8VnOQNLag6G//iIdU4yCm3uaxMxvA==
-releaseDate: '2026-11-19T18:09:15.150Z'
+  - url: https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.38.exe
+    sha512: xtFwk9wCJkKw/mwtZSfhzzn9+YhaBFuQCo1My/tIIskled2LHBxsiMaCeNFlG18bo8mcOMpuxRjOFg1tQcTuxA==
+    size: 175447928
+path: https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.38.exe
+sha512: xtFwk9wCJkKw/mwtZSfhzzn9+YhaBFuQCo1My/tIIskled2LHBxsiMaCeNFlG18bo8mcOMpuxRjOFg1tQcTuxA==
+releaseDate: '2026-11-19T21:23:48.303Z'

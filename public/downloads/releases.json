@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-19T18:09:15.150Z",
+  "updatedAt": "2026-11-19T21:23:48.303Z",
   "releases": [
+    {
+      "version": "0.1.38",
+      "releasedAt": "2026-11-19T21:23:48.303Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.38.exe",
+      "sizeBytes": 175447928,
+      "sha512": "xtFwk9wCJkKw/mwtZSfhzzn9+YhaBFuQCo1My/tIIskled2LHBxsiMaCeNFlG18bo8mcOMpuxRjOFg1tQcTuxA==",
+      "notes": [
+        "Oryon 0.1.38",
+        "Plan Ultimate por 30 €/mes, en euros.",
+        "Ultimate mantiene todo ilimitado y da dos cuentas: la tuya y una invitación.",
+        "Equipo sigue con dos invitaciones (tres cuentas en total)."
+      ]
+    },
     {
       "version": "0.1.37",
       "releasedAt": "2026-11-19T18:09:15.150Z",
@@ -13,20 +26,6 @@
         "La página de precios muestra los cuatro planes y adapta la moneda de cada uno (€ o $).",
         "El checkout crea el precio de Ultimate en Stripe si no existe, y el webhook activa el plan.",
         "La tarjeta de plan muestra como incluidos los planes inferiores cuando tienes uno superior."
-      ]
-    },
-    {
-      "version": "0.1.36",
-      "releasedAt": "2026-11-19T17:29:41.653Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.36.exe",
-      "sizeBytes": 175444326,
-      "sha512": "J06RbjnLFCNQFToPPKhj4urbfFD7wXc8qEvzO9RZY13B/zKssJcEb78hANo8fkGEmdlcV/nMAcSBKXCL4/CC2Q==",
-      "notes": [
-        "Oryon 0.1.36",
-        "La campana del dashboard ya no es un emoji: icono de línea que además indica si las notificaciones están activadas.",
-        "La tarjeta de alertas muestra el contador, el estado de cada alerta y un estado vacío con botón para crear la primera.",
-        "La página de alertas pasa a dos columnas: formulario a la izquierda y tarjetas a la derecha, con estado, correo y acciones con iconos.",
-        "Nuevo set de iconos SVG compartido (campana, pausa, papelera, correo, refrescar...)."
       ]
     }
   ]
