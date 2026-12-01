@@ -58,13 +58,17 @@ export async function POST() {
   }
 
   try {
+    const origin =
+      config.source === "cloud"
+        ? "servidor de Oryon"
+        : `${config.provider} (${config.source})`;
     const delivery = await sendEmail({
       to,
       subject: "Prueba de correo de Oryon",
       text: [
         "Si lees esto, el correo de salida de Oryon está configurado correctamente.",
         "",
-        `Enviado por: ${config.provider} (${config.source})`,
+        `Enviado por: ${origin}`,
         `Fecha: ${new Date().toISOString()}`,
       ].join("\n"),
       html: `
@@ -77,7 +81,7 @@ export async function POST() {
             Si lees esto, el correo de salida de Oryon está configurado correctamente.
           </p>
           <p style="font-size:12px;color:#6b665c">
-            Enviado por ${config.provider} (${config.source}) · ${new Date().toISOString()}
+            Enviado por ${origin} · ${new Date().toISOString()}
           </p>
         </div>
       `.trim(),
