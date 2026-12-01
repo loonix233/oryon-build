@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
 import { pruneTelegramSignals } from "@/lib/telegram/retention";
 import { senderAllowed } from "@/lib/telegram/match";
+import { chatIsMuted } from "@/lib/telegram/mute";
 import {
   parseAiSignal,
   parseSignalText,
@@ -510,6 +511,14 @@ export async function ingestSignal(input: IngestInput): Promise<void> {
 async function ingestSignalOnce(input: IngestInput): Promise<void> {
   // Aprovecha cada mensaje nuevo para tirar los que ya caducaron.
   await pruneTelegramSignals(input.userId);
+
+  // Silenciar manda: un grupo o canal apagado en el panel no se procesa ni
+  // ejecuta, aunque el mensaje llegue por el bot o coincida con la lista
+  // blanca de remitentes.
+  if (await chatIsMuted(input.userId, input.chatId)) {
+    console.log("[telegram] Chat silenciado; mensaje ignorado.");
+    return;
+  }
 
   if (!input.trusted) {
     // Solo se leen los remitentes de la lista blanca. Sin lista no entra nada:
