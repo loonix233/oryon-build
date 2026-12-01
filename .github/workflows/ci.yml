@@ -94,7 +94,7 @@ jobs:
           Write-Host "$($exe.Name) $([math]::Round($exe.Length / 1MB, 1)) MB"
 
       - name: Subir instalador sin firmar
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: oryon-desktop-unsigned
           path: desktop/dist/Oryon-Setup-*.exe
@@ -136,7 +136,7 @@ jobs:
         run: npx electron-builder --mac --arm64
 
       - name: Subir paquetes macOS
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: oryon-macos-arm64
           path: |
