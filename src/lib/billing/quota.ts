@@ -240,7 +240,7 @@ export async function checkQuota(
   const summary = await getUsageSummary(userId);
   const limit = summary.limits[key];
   const used = valueFor(key, summary.usage);
-  const beta = betaMode();
+  const beta = summary.beta;
   // En Free todo es diario; en los planes de pago, mensual.
   const monthly = summary.planId !== "free";
   const allowed = allowsQuota({
