@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-01T15:08:54.629Z",
+  "updatedAt": "2026-12-01T15:50:09.116Z",
   "releases": [
+    {
+      "version": "0.1.59",
+      "releasedAt": "2026-12-01T15:50:09.116Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.59.exe",
+      "sizeBytes": 194422859,
+      "sha512": "gdvUg30LMhp0BKdA0nCdL/IERQWc1YHhc/rAlfRBX1bipVp1/M6VG3U64I+0+enR0xgV1jcf4mzHW0XI7XgQrw==",
+      "notes": [
+        "Cerrar sesion en la app de escritorio: al salir se desactiva el acceso automatico y se pedira la contrasena al abrir",
+        "se puede reactivar en Cuenta -> Escritorio"
+      ]
+    },
     {
       "version": "0.1.58",
       "releasedAt": "2026-12-01T15:08:54.629Z",
@@ -12,19 +23,6 @@
         "las APIs de IA guardadas se usan en orden de respaldo y si una falla por cuota, red o timeout Oryon prueba la siguiente",
         "selector de modelos del proveedor para no escribirlos a mano",
         "cada despliegue muestra la última decision (esperando vela, sin senal, filtro horario, mercado cerrado...)"
-      ]
-    },
-    {
-      "version": "0.1.57",
-      "releasedAt": "2026-11-30T22:15:19.097Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.57.exe",
-      "sizeBytes": 194398058,
-      "sha512": "MgGrUCez0LESr6J8HLzxlKo+domgeEDWOdRYTM0YzrmopU4tMBIrXSf1QbqjUkeYKQyEXp9QyAhUgrBVl/Rv8g==",
-      "notes": [
-        "Operar pasa a llamarse Despliegues",
-        "cada despliegue muestra mercado, sesión, próxima vela y filtro horario",
-        "al crear un despliegue eliges mercado (divisas, cripto, metales, índices), instrumento y destino: simulación, cuenta demo o cuenta real",
-        "la cuenta demo/real se valida contra el terminal abierto"
       ]
     }
   ]
