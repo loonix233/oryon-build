@@ -183,8 +183,8 @@ export function AccountPanel({
       <PublicProfilePanel />
 
       <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="flex flex-col gap-6">
-        <section className="card-shadow rounded-xl border border-line bg-surface">
+        <div className="flex flex-col gap-6 lg:contents">
+        <section className="card-shadow rounded-xl border border-line bg-surface lg:col-start-1 lg:row-start-1">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
               {t("perfil")}
@@ -260,7 +260,7 @@ export function AccountPanel({
           </div>
         </section>
 
-        <section className="card-shadow rounded-xl border border-line bg-surface">
+        <section className="card-shadow rounded-xl border border-line bg-surface lg:col-start-1 lg:row-start-2">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
               {t("seguridad")}
@@ -324,8 +324,8 @@ export function AccountPanel({
         </section>
       </div>
 
-      <div className="flex flex-col gap-6">
-        <section className="card-shadow rounded-xl border border-line bg-surface">
+      <div className="flex flex-col gap-6 lg:contents">
+        <section className="card-shadow rounded-xl border border-line bg-surface lg:col-start-2 lg:row-start-1">
           <header className="border-b border-line px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-accent">
               {t("datos")}
@@ -350,7 +350,7 @@ export function AccountPanel({
           </div>
         </section>
 
-        <section className="card-shadow rounded-xl border border-down/30 bg-surface">
+        <section className="card-shadow rounded-xl border border-down/30 bg-surface lg:col-start-2 lg:row-start-2">
           <header className="border-b border-down/30 px-6 py-5 sm:px-8">
             <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-down">
               {t("zona de peligro")}
