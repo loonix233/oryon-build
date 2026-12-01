@@ -122,6 +122,14 @@ function percent(value: number): string {
   return value >= 10 ? String(Math.round(value)) : value.toFixed(1);
 }
 
+/** Texto de búsqueda sin mayúsculas ni tildes: «Señales» encuentra «senales». */
+function searchKey(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export function TelegramPanel() {
   const t = useT();
   const [data, setData] = useState<StatusPayload | null>(null);
@@ -140,6 +148,7 @@ export function TelegramPanel() {
 
   const [busy, setBusy] = useState(false);
   const [chats, setChats] = useState<JoinedChat[]>([]);
+  const [chatQuery, setChatQuery] = useState("");
 
   // Tamaño elegido al abrir una operación a mano: lotes exactos o dinero a
   // arriesgar hasta el stop (los lotes se calculan con la distancia entrada-SL).
@@ -629,6 +638,16 @@ export function TelegramPanel() {
       ? (riskMoney / equity) * 100
       : null;
 
+  // Búsqueda por nombre (título, @usuario o id) sin distinguir tildes.
+  const query = searchKey(chatQuery.trim());
+  const visibleChats = query
+    ? chats.filter((chat) =>
+        searchKey(`${chat.title} ${chat.username} ${chat.chatId}`).includes(
+          query,
+        ),
+      )
+    : chats;
+
   return (
     <section className="card-shadow-sm mb-8 rounded-xl border border-line bg-surface p-5">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 pb-4">
@@ -884,8 +903,52 @@ export function TelegramPanel() {
                 <p className="text-[11px] leading-relaxed text-muted">
                   {t("Los canales y grupos donde ya estás se leen solos. Silencia los que no quieras copiar; el resto se ignora.")}
                 </p>
-                <div className="mt-3 flex max-h-64 flex-col gap-1.5 overflow-y-auto pr-1">
-                  {chats.map((chat) => (
+
+                <label className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-paper px-3 py-2 transition focus-within:border-accent/50">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5 shrink-0 text-muted"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    aria-hidden
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <input
+                    value={chatQuery}
+                    onChange={(event) => setChatQuery(event.target.value)}
+                    placeholder={t("Buscar canal o grupo…")}
+                    aria-label={t("Buscar canal o grupo…")}
+                    className="min-w-0 flex-1 bg-transparent text-[12px] text-ink outline-none placeholder:text-muted/60"
+                  />
+                  {chatQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setChatQuery("")}
+                      aria-label={t("Limpiar búsqueda")}
+                      className="shrink-0 rounded-full px-1 text-[15px] leading-none text-muted transition hover:text-ink"
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </label>
+
+                {chatQuery.trim() ? (
+                  <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/70">
+                    {visibleChats.length} / {chats.length}
+                  </p>
+                ) : null}
+
+                {visibleChats.length === 0 ? (
+                  <p className="mt-3 rounded-lg border border-line bg-paper px-3 py-3 text-[11.5px] text-muted">
+                    {t("No hay canales ni grupos que coincidan.")}
+                  </p>
+                ) : (
+                  <div className="mt-3 flex max-h-64 flex-col gap-1.5 overflow-y-auto pr-1">
+                    {visibleChats.map((chat) => (
                     <div
                       key={chat.chatId}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"
@@ -914,7 +977,8 @@ export function TelegramPanel() {
                       </button>
                     </div>
                   ))}
-                </div>
+                  </div>
+                )}
               </div>
             </details>
           ) : null}

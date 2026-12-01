@@ -343,6 +343,30 @@ const ROWS: readonly Row[] = [
     "du kannst nicht mehr als dein Guthaben riskieren",
     "non puoi rischiare più del tuo saldo",
   ],
+  [
+    "Buscar canal o grupo…",
+    "Search channel or group…",
+    "Procurar canal ou grupo…",
+    "Rechercher un canal ou groupe…",
+    "Kanal oder Gruppe suchen…",
+    "Cerca canale o gruppo…",
+  ],
+  [
+    "Limpiar búsqueda",
+    "Clear search",
+    "Limpar pesquisa",
+    "Effacer la recherche",
+    "Suche löschen",
+    "Cancella ricerca",
+  ],
+  [
+    "No hay canales ni grupos que coincidan.",
+    "No channels or groups match.",
+    "Não há canais nem grupos que correspondam.",
+    "Aucun canal ni groupe ne correspond.",
+    "Keine Kanäle oder Gruppen gefunden.",
+    "Nessun canale o gruppo corrisponde.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {
