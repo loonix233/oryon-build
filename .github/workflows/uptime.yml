@@ -1,0 +1,53 @@
+name: Uptime
+
+# Monitor externo y gratuito mientras no haya un servicio dedicado: consulta
+# /api/status desde los runners de GitHub y abre un aviso si la web o la base
+# de datos dejan de responder. GitHub puede retrasar el cron; para alertas al
+# minuto hace falta un monitor externo o Vercel Pro.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comprobar oryonai.es
+        id: check
+        continue-on-error: true
+        run: |
+          code=$(curl -sS -o /tmp/status.json -w "%{http_code}" --max-time 30 https://oryonai.es/api/status || true)
+          echo "HTTP $code"
+          cat /tmp/status.json || true
+          if [ "$code" != "200" ]; then exit 1; fi
+          overall=$(jq -r '.overall // empty' /tmp/status.json)
+          echo "overall: $overall"
+          if [ "$overall" != "operational" ]; then exit 1; fi
+
+      - name: Abrir aviso
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '[uptime] Oryon no responde in:title' --json number --jq 'length')
+          if [ "$count" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "[uptime] Oryon no responde" \
+              --body "El chequeo de https://oryonai.es/api/status ha fallado a $(date -u +%FT%TZ). Revisa Vercel, la base de datos y el correo de avisos."
+          fi
+
+      - name: Cerrar aviso
+        if: steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '[uptime] Oryon no responde in:title' --json number --jq '.[].number' | while read -r number; do
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Oryon vuelve a responder."
+          done
