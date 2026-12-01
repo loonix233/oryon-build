@@ -821,6 +821,9 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ORYON_COOKIE_SECURE: "false",
       // La app es de un solo usuario: se registra la primera cuenta y se cierra.
       ORYON_SINGLE_USER: "true",
+      // La app de escritorio verifica las cuotas contra la web: la SQLite
+      // local no es la autoridad.
+      ORYON_DESKTOP: "1",
       // Los límites del plan ya se aplican (ORYON_BETA_MODE=1 vuelve al modo
       // beta gratuito y los desactiva).
       ORYON_BETA_MODE: process.env.ORYON_BETA_MODE ?? "0",

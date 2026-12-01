@@ -69,6 +69,7 @@ const PUBLIC_FILES = new Set(["/manifest.webmanifest", "/sw.js"]);
 const RUNNER_PUBLIC = new Set([
   "/api/runner/pull",
   "/api/runner/report",
+  "/api/runner/quota",
   "/api/runner/pair/redeem",
 ]);
 const PUBLIC_API = new Set([

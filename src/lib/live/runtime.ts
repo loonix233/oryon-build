@@ -36,7 +36,7 @@ import {
   marketForBrokerSymbol,
 } from "@/lib/live/symbols";
 import { prisma } from "@/lib/db";
-import { checkQuota, recordUsage } from "@/lib/billing/quota";
+import { consumeQuota } from "@/lib/billing/quota";
 import { trustedNow } from "@/lib/time/clock";
 import type { Strategy } from "@/lib/strategy/schema";
 import { timeFilterSchema } from "@/lib/strategy/schema";
@@ -1468,13 +1468,17 @@ export async function startDeployment(deploymentId: string): Promise<void> {
     return;
   }
 
-  // La cuota de despliegues solo cuenta los que se han ejecutado. El primer
-  // «Iniciar» es el que ocupa la plaza: crear uno con MT5 apagado no gasta
-  // cuota, pero tampoco se pueden arrancar más de los que permite el plan.
-  if (!deployment.startedAt) {
-    const quota = await checkQuota(deployment.userId, "deployments", 1);
-    if (!quota.allowed) throw new Error(quota.message);
-  }
+  // La cuota de despliegues se comprueba y se consume al arrancar. En
+  // escritorio lo decide la web con el token del PC; el evento es idempotente,
+  // así que reiniciar no gasta otra plaza y tocar `startedAt` en la base local
+  // no permite saltarse el límite.
+  const quota = await consumeQuota(
+    deployment.userId,
+    "deployments",
+    1,
+    `deployment:${deploymentId}`,
+  );
+  if (!quota.allowed) throw new Error(quota.message);
 
   const health = await bridgeHealth();
   if (!health.terminal.connected) {
@@ -1512,15 +1516,6 @@ export async function startDeployment(deploymentId: string): Promise<void> {
       lastDecision: "Iniciado; esperando primera vela",
     },
   });
-
-  // La cuota de despliegues se cuenta al iniciar y queda registrada como
-  // evento: borrar el despliegue después no devuelve la plaza.
-  if (!deployment.startedAt) {
-    await recordUsage(deployment.userId, "deployment", 1, {
-      deploymentId,
-      mode: deployment.mode,
-    });
-  }
 
   await logEvent(
     deploymentId,

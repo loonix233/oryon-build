@@ -104,5 +104,18 @@ export async function ensureBillingSchema(): Promise<void> {
     );
   }
 
+  // Clave idempotente de consumo (bases de escritorio anteriores).
+  const usageColumns = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
+    `PRAGMA table_info("UsageEvent")`,
+  );
+  if (!usageColumns.some((column) => column.name === "eventKey")) {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE "UsageEvent" ADD COLUMN "eventKey" TEXT`,
+    );
+  }
+  await prisma.$executeRawUnsafe(
+    `CREATE UNIQUE INDEX IF NOT EXISTS "UsageEvent_eventKey_key" ON "UsageEvent"("eventKey")`,
+  );
+
   ensured = true;
 }

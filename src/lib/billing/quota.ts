@@ -9,6 +9,12 @@ import {
   type PlanLimits,
 } from "@/lib/billing/plans";
 import { getEffectivePlan } from "@/lib/billing/subscription";
+import {
+  isDesktopRuntime,
+  remoteCheckQuota,
+  remoteConsumeQuota,
+  remoteUsageSummary,
+} from "@/lib/billing/remote";
 import { trustedNow } from "@/lib/time/clock";
 import {
   madridDayStart,
@@ -87,7 +93,16 @@ export interface QuotaCheck {
   remainingMs: number | null;
   beta: boolean;
   message: string;
+  /** No se pudo verificar con la web (escritorio sin conexión o sin emparejar). */
+  offline?: boolean;
 }
+
+export type UsageKind =
+  | "backtest"
+  | "portfolio"
+  | "ai"
+  | "deployment"
+  | "other";
 
 /** Formatea una espera en días, horas y minutos (sin depender del idioma). */
 export function formatRemainingTime(ms: number): string {
@@ -132,6 +147,20 @@ function valueFor(key: keyof PlanLimits, usage: UsageTotals): number {
 }
 
 export async function getUsageSummary(userId: string): Promise<UsageSummary> {
+  // En escritorio manda la web: la copia local de la cuota es solo caché.
+  if (isDesktopRuntime()) {
+    const remote = await remoteUsageSummary();
+    if (remote) {
+      // Las estrategias guardadas viven en el PC: su recuento es local. Los
+      // límites y el plan siguen viniendo de la web.
+      const strategies = await prisma.strategy.count({ where: { userId } });
+      return { ...remote, usage: { ...remote.usage, strategies } };
+    }
+  }
+  return getLocalUsageSummary(userId);
+}
+
+async function getLocalUsageSummary(userId: string): Promise<UsageSummary> {
   await ensureBillingSchema();
   const effective = await getEffectivePlan(userId);
   const now = await trustedNow();
@@ -199,6 +228,15 @@ export async function checkQuota(
   key: keyof PlanLimits,
   extra = 0,
 ): Promise<QuotaCheck> {
+  // Escritorio: la decisión la toma la web con el token del PC. Si no se puede
+  // preguntar, no se concede: desconectar el cable no puede dar cuota infinita.
+  // Las estrategias se cuentan en local (viven en el PC); el resto, en la web.
+  if (isDesktopRuntime() && key !== "strategies") {
+    const remote = await remoteCheckQuota(key, extra);
+    if (remote) return remote;
+    return offlineCheck(key, await getLocalUsageSummary(userId));
+  }
+
   const summary = await getUsageSummary(userId);
   const limit = summary.limits[key];
   const used = valueFor(key, summary.usage);
@@ -256,13 +294,126 @@ export async function checkQuota(
   };
 }
 
+/** Respuesta sin conexión: nunca se concede por la cara. */
+function offlineCheck(
+  key: keyof PlanLimits,
+  summary: UsageSummary,
+): QuotaCheck {
+  return {
+    allowed: false,
+    planId: summary.planId,
+    plan: summary.plan,
+    key,
+    limit: summary.limits[key],
+    used: valueFor(key, summary.usage),
+    resetAt: null,
+    remainingMs: null,
+    beta: summary.beta,
+    offline: true,
+    message:
+      "No se pudo verificar tu plan con Oryon (sin conexión o PC sin emparejar). Conéctate a internet y empareja este PC desde la web para seguir.",
+  };
+}
+
+/** Cuota que corresponde a cada tipo de consumo. */
+export function usageKeyForKind(kind: UsageKind): keyof PlanLimits | null {
+  switch (kind) {
+    case "deployment":
+      return "deployments";
+    case "backtest":
+      return "backtestsPerMonth";
+    case "portfolio":
+      return "portfolioPerMonth";
+    case "ai":
+      return "aiCallsPerMonth";
+    default:
+      return null;
+  }
+}
+
+export function usageKindFor(key: keyof PlanLimits): UsageKind {
+  switch (key) {
+    case "deployments":
+      return "deployment";
+    case "backtestsPerMonth":
+      return "backtest";
+    case "portfolioPerMonth":
+      return "portfolio";
+    case "aiCallsPerMonth":
+      return "ai";
+    default:
+      return "other";
+  }
+}
+
+/**
+ * Clave idempotente de un consumo. Incluye usuario y tipo para que dos cosas
+ * distintas no choquen y para que nadie pueda reutilizar el evento de otro.
+ */
+export function scopedUsageKey(
+  userId: string,
+  kind: string,
+  eventKey: string,
+): string {
+  return `${userId}:${kind}:${eventKey}`;
+}
+
+/**
+ * Comprueba y consume en una sola operación, antes de ejecutar la acción.
+ *
+ * En escritorio lo hace el servidor: si el PC cae justo después, la cuota ya
+ * está contada. En la web, comprueba y registra con la hora fiable.
+ */
+export async function consumeQuota(
+  userId: string,
+  key: keyof PlanLimits,
+  amount = 1,
+  eventKey?: string,
+): Promise<QuotaCheck> {
+  if (isDesktopRuntime() && key !== "strategies") {
+    const remote = await remoteConsumeQuota(key, amount, eventKey);
+    if (remote) return remote;
+    return offlineCheck(key, await getLocalUsageSummary(userId));
+  }
+
+  // Si este consumo ya se contó (mismo evento), se permite repetirlo sin
+  // gastar otra plaza: reiniciar un despliegue sigue funcionando con el tope
+  // lleno. El evento vive en la base, no en la fila del despliegue.
+  if (eventKey) {
+    await ensureBillingSchema();
+    const existing = await prisma.usageEvent.findUnique({
+      where: {
+        eventKey: scopedUsageKey(userId, usageKindFor(key), eventKey),
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      const quota = await checkQuota(userId, key, 0);
+      return { ...quota, allowed: true };
+    }
+  }
+
+  const quota = await checkQuota(userId, key, amount);
+  if (quota.allowed && amount > 0 && key !== "strategies") {
+    await recordUsage(
+      userId,
+      usageKindFor(key),
+      amount,
+      eventKey ? { eventKey } : undefined,
+      eventKey,
+    );
+  }
+  return quota;
+}
+
 export function quotaResponse(check: QuotaCheck): Response {
   return Response.json(
     {
       ok: false,
       error: check.message,
-      code: "quota_exceeded",
-      upgrade: true,
+      code: check.offline ? "quota_unverified" : "quota_exceeded",
+      upgrade: check.planId === "free",
+      offline: check.offline === true,
       plan: check.planId,
       quota: {
         key: check.key,
@@ -278,11 +429,20 @@ export function quotaResponse(check: QuotaCheck): Response {
 
 export async function recordUsage(
   userId: string,
-  kind: "backtest" | "portfolio" | "ai" | "deployment" | "other",
+  kind: UsageKind,
   amount = 1,
   metadata?: Record<string, unknown>,
+  eventKey?: string,
 ): Promise<void> {
   if (amount <= 0) return;
+
+  // En escritorio el consumo se registra en la web: la SQLite local no manda.
+  if (isDesktopRuntime()) {
+    const key = usageKeyForKind(kind);
+    if (key) await remoteConsumeQuota(key, amount, eventKey);
+    return;
+  }
+
   try {
     await ensureBillingSchema();
     // Sello de tiempo fiable: si se retrasa el reloj del PC, el evento no cae
@@ -294,13 +454,17 @@ export async function recordUsage(
         kind,
         amount: Math.max(1, Math.trunc(amount)),
         createdAt,
+        eventKey: eventKey
+          ? scopedUsageKey(userId, kind, eventKey)
+          : undefined,
         metadata: metadata
           ? (metadata as Prisma.InputJsonValue)
           : undefined,
       },
     });
   } catch {
-    // El consumo no puede romper la operación principal.
+    // El consumo no puede romper la operación principal. Si choca con la clave
+    // idempotente, es que ya estaba contado: no hay nada que hacer.
   }
 }
 

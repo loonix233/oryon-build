@@ -849,9 +849,12 @@ model Subscription {
 model UsageEvent {
   id        String   @id @default(cuid())
   userId    String
-  /// backtest | portfolio | ai | other
+  /// backtest | portfolio | ai | deployment | other
   kind      String
   amount    Int      @default(1)
+  /// Clave idempotente (usuario + tipo + evento). Evita contar dos veces el
+  /// mismo arranque o backtest y permite reconocer consumos ya hechos.
+  eventKey  String?  @unique
   metadata  Json?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
