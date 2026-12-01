@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-01T15:50:09.116Z",
+  "updatedAt": "2026-12-01T16:11:23.520Z",
   "releases": [
+    {
+      "version": "0.1.60",
+      "releasedAt": "2026-12-01T16:11:23.520Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.60.exe",
+      "sizeBytes": 194431375,
+      "sha512": "yeKGS2lFtNfY2HMF59pdFHOD3NDZbNFoKomxGl1GILDGMmLTbizVnIP79sMoT2jbFOo55YCo58IqWohy/fe5XQ==",
+      "notes": [
+        "El detalle del despliegue es interactivo: pulsa Mercado para cambiar el activo, Evaluacion para la temporalidad y Sesion o Filtro horario para elegir dias, horas y sesiones",
+        "si esta en marcha hay que detenerlo para editar"
+      ]
+    },
     {
       "version": "0.1.59",
       "releasedAt": "2026-12-01T15:50:09.116Z",
@@ -10,19 +21,6 @@
       "notes": [
         "Cerrar sesion en la app de escritorio: al salir se desactiva el acceso automatico y se pedira la contrasena al abrir",
         "se puede reactivar en Cuenta -> Escritorio"
-      ]
-    },
-    {
-      "version": "0.1.58",
-      "releasedAt": "2026-12-01T15:08:54.629Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.58.exe",
-      "sizeBytes": 194421779,
-      "sha512": "O/pQHwvgOrZBL1CYiX20tM3jBQLH3r03BURlDEEWtxe8rh9ospYcakKQcGGt9gTaPtnsgZM/w/wrHOcr2kesyg==",
-      "notes": [
-        "Cambia la cuenta demo/real de MetaTrader 5 desde Oryon sin guardar la contraseña",
-        "las APIs de IA guardadas se usan en orden de respaldo y si una falla por cuota, red o timeout Oryon prueba la siguiente",
-        "selector de modelos del proveedor para no escribirlos a mano",
-        "cada despliegue muestra la última decision (esperando vela, sin senal, filtro horario, mercado cerrado...)"
       ]
     }
   ]
