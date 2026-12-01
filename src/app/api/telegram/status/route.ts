@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
+import { accountSnapshot } from "@/lib/telegram/account-snapshot";
 import {
   hasTelegramSession,
   telegramAvailable,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/telegram/client";
 import { telegramBotStatus } from "@/lib/telegram/bot";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
+import { parseSignalText, validatePrices } from "@/lib/telegram/parse";
 import { pruneTelegramSignals } from "@/lib/telegram/retention";
 
 /** Estado del apartado de Telegram: cuenta, remitentes y últimas señales. */
@@ -30,7 +32,7 @@ export async function GET() {
   // Los mensajes viejos desaparecen al abrir el panel, según la retención.
   await pruneTelegramSignals(user.id);
 
-  const [account, senders, signals, runtime, hasUserSession] =
+  const [account, senders, rawSignals, runtime, hasUserSession, mt5] =
     await Promise.all([
       prisma.telegramAccount.findUnique({ where: { userId: user.id } }),
       prisma.telegramSender.findMany({
@@ -40,11 +42,75 @@ export async function GET() {
       prisma.signal.findMany({
         where: { userId: user.id },
         orderBy: { createdAt: "desc" },
-        take: 30,
+        // Se leen de más para poder reparar y luego quedarse solo con órdenes.
+        take: 60,
       }),
       telegramStatus(),
       hasTelegramSession(),
+      accountSnapshot(),
     ]);
+
+  // Repara señales antiguas descartadas por un símbolo que ahora sí se
+  // reconoce (XAU/USD, GOLD/USD…). Se recalcula al abrir el panel.
+  const healed = await Promise.all(
+    rawSignals.map(async (signal) => {
+      // Las señales viejas marcadas como «error» pasan a «no ejecutada»: el
+      // estado habla de la operación, no de un fallo interno.
+      if (signal.status === "error") {
+        try {
+          return await prisma.signal.update({
+            where: { id: signal.id, userId: user.id },
+            data: {
+              status: "rejected",
+              reason: signal.reason
+                .replace(/^Error al ejecutar:\s*/i, "No ejecutada: ")
+                .slice(0, 300),
+            },
+          });
+        } catch {
+          return signal;
+        }
+      }
+      if (signal.symbol || signal.action !== "none") return signal;
+      if (!signal.reason.startsWith("No se reconoce")) return signal;
+      const parsed = parseSignalText(signal.text);
+      if (!parsed.symbol) return signal;
+      const rejected = Boolean(validatePrices(parsed));
+      try {
+        return await prisma.signal.update({
+          where: { id: signal.id, userId: user.id },
+          data: {
+            action: parsed.action,
+            symbol: parsed.symbol,
+            side: parsed.side,
+            entry: parsed.entry,
+            sl: parsed.sl,
+            tp: parsed.tp,
+            confidence: parsed.confidence,
+            status:
+              parsed.action === "none"
+                ? signal.status
+                : rejected
+                  ? "rejected"
+                  : "parsed",
+            reason: parsed.reason.slice(0, 300),
+          },
+        });
+      } catch {
+        return signal;
+      }
+    }),
+  );
+
+  // La bandeja solo muestra operaciones: la charla y las promos se descartan.
+  const signals = healed
+    .filter(
+      (signal) =>
+        signal.action === "open" ||
+        signal.action === "close" ||
+        signal.action === "modify",
+    )
+    .slice(0, 30);
 
   const bot = telegramBotStatus();
   const userConnected = runtime.connected;
@@ -65,6 +131,7 @@ export async function GET() {
     mode: account?.mode === "bot" ? "bot" : "user",
     hasUserSession,
     retentionDays: account?.signalRetentionDays ?? 0,
+    mt5,
     bot: bot.active
       ? {
           active: bot.active,

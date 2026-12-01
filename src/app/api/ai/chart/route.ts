@@ -1,4 +1,4 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { getVerifiedApiUser } from "@/lib/auth/api";
 import {
   aiNotConfiguredResponse,
   requestAiJson,
@@ -89,8 +89,9 @@ function readMetrics(value: unknown) {
 }
 
 export async function POST(request: Request) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
+  const auth = await getVerifiedApiUser();
+  if (!auth.ok) return auth.response;
+  const user = auth.user;
 
   const limited = await limitUserAction(
     user.id,
@@ -202,7 +203,6 @@ export async function POST(request: Request) {
     0.1,
     config,
   );
-  await recordUsage(user.id, "ai", 1, { route: "ai-chart" });
 
   if (!ai.ok) {
     return Response.json(
@@ -251,6 +251,11 @@ export async function POST(request: Request) {
       );
     }
   }
+
+  // Solo se descuenta cuando la llamada ha producido una propuesta válida y
+  // coherente con el precio. Un fallo del proveedor, un timeout o una
+  // respuesta inservible no consume cuota.
+  await recordUsage(user.id, "ai", 1, { route: "ai-chart" });
 
   const lastBarTime = loaded.candles[loaded.candles.length - 1].time;
 

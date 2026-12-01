@@ -7,9 +7,11 @@ import { getLocale } from "@/lib/i18n/server";
  * Next. No incluye barra final.
  */
 export function siteUrl(): string {
+  // El dominio público canónico manda, aunque la petición llegue por el alias
+  // de Vercel o por la app de escritorio.
   const configured =
-    process.env.ORYON_APP_URL?.trim() ||
-    process.env.NEXT_PUBLIC_APP_URL?.trim();
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.ORYON_APP_URL?.trim();
   if (configured) return configured.replace(/\/$/, "");
   if (process.env.VERCEL_URL?.trim()) {
     return `https://${process.env.VERCEL_URL.trim()}`;

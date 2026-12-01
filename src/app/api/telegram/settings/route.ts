@@ -1,6 +1,7 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { MAX_RISK_PCT, MIN_RISK_PCT } from "@/lib/risk/limits";
+import { availableEquity } from "@/lib/telegram/account-snapshot";
 import { ensureTelegramSchema } from "@/lib/telegram/schema";
 
 /** Obtiene la configuración de auto-ejecución de señales de Telegram. */
@@ -16,6 +17,9 @@ export async function GET(): Promise<Response> {
       autoExecuteEnabled: true,
       autoExecuteMinConfidence: true,
       autoExecuteRiskPct: true,
+      autoExecuteSizeMode: true,
+      autoExecuteLots: true,
+      autoExecuteMoney: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
       signalRetentionDays: true,
@@ -29,8 +33,11 @@ export async function GET(): Promise<Response> {
       ok: true,
       settings: {
         autoExecuteEnabled: false,
-        autoExecuteMinConfidence: 0.5,
+        autoExecuteMinConfidence: 0.7,
         autoExecuteRiskPct: 1,
+        autoExecuteSizeMode: "risk",
+        autoExecuteLots: 0.01,
+        autoExecuteMoney: 50,
         autoExecuteMaxPositions: 3,
         autoExecuteAllowReal: false,
         signalRetentionDays: 7,
@@ -60,6 +67,9 @@ export async function POST(request: Request): Promise<Response> {
     autoExecuteEnabled?: unknown;
     autoExecuteMinConfidence?: unknown;
     autoExecuteRiskPct?: unknown;
+    autoExecuteSizeMode?: unknown;
+    autoExecuteLots?: unknown;
+    autoExecuteMoney?: unknown;
     autoExecuteMaxPositions?: unknown;
     autoExecuteAllowReal?: unknown;
     signalRetentionDays?: unknown;
@@ -89,6 +99,29 @@ export async function POST(request: Request): Promise<Response> {
       Math.min(MAX_RISK_PCT, body.autoExecuteRiskPct),
     );
     data.autoExecuteRiskPct = val;
+  }
+
+  // Riesgo porcentual, lotes fijos o importe arriesgado hasta el stop.
+  if (
+    body.autoExecuteSizeMode === "risk" ||
+    body.autoExecuteSizeMode === "lots" ||
+    body.autoExecuteSizeMode === "money"
+  ) {
+    data.autoExecuteSizeMode = body.autoExecuteSizeMode;
+  }
+
+  if (typeof body.autoExecuteLots === "number") {
+    data.autoExecuteLots = Math.max(0.01, Math.min(1000, body.autoExecuteLots));
+  }
+
+  if (typeof body.autoExecuteMoney === "number") {
+    let value = Math.max(1, Math.min(10_000_000, body.autoExecuteMoney));
+    // Nunca más que el saldo: el bróker rechazaría la orden por falta de
+    // dinero. Si el puente no responde, se guarda tal cual y la ejecución lo
+    // recorta al margen real.
+    const equity = await availableEquity();
+    if (equity !== null) value = Math.min(value, Math.floor(equity));
+    data.autoExecuteMoney = Math.max(1, value);
   }
 
   if (typeof body.autoExecuteMaxPositions === "number") {
@@ -121,6 +154,9 @@ export async function POST(request: Request): Promise<Response> {
       autoExecuteEnabled: true,
       autoExecuteMinConfidence: true,
       autoExecuteRiskPct: true,
+      autoExecuteSizeMode: true,
+      autoExecuteLots: true,
+      autoExecuteMoney: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
       signalRetentionDays: true,

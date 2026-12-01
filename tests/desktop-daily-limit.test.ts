@@ -55,7 +55,10 @@ describe("límite diario de la app", () => {
     expect(result.limited).toBe(true);
     expect(result.limit).toBe(1);
     expect(result.used).toBe(1);
-    expect(result.message).toContain("Límite diario");
+    expect(result.message).toContain("Has completado los usos diarios");
+    expect(result.message).toContain("Podrás volver a usarlo en");
+    expect(result.resetAt).toBeTruthy();
+    expect(result.remainingMs).toBeGreaterThan(0);
   });
 
   it("deja pasar el primero", async () => {

@@ -250,7 +250,7 @@ export function TeamPanel({
         </section>
       ) : (
         <p className="rounded-xl border border-line bg-surface-2/40 px-4 py-3 text-[11.5px] leading-relaxed text-muted">
-          {t("Has usado las dos plazas del plan Equipo.")}
+          {t("Has usado las dos plazas del plan Team.")}
         </p>
       )}
     </div>

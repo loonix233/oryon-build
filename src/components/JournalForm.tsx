@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/I18nProvider";
 
 export interface JournalEntryFormValue {
@@ -47,6 +47,43 @@ function numberOrNull(value: string): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+const MAX_SCREENSHOT_SIDE = 1_600;
+
+/** Reduce la captura y la guarda como WebP para que ocupe mucho menos. */
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      try {
+        const scale = Math.min(
+          1,
+          MAX_SCREENSHOT_SIDE / Math.max(image.width, image.height),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Sin contexto 2D");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/webp", 0.82));
+      } catch (error) {
+        reject(error);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Imagen no válida"));
+    };
+
+    image.src = url;
+  });
+}
+
 export function JournalForm({
   entry,
   defaults,
@@ -83,23 +120,37 @@ export function JournalForm({
   const [error, setError] = useState<string | null>(null);
   const [okMessage, setOkMessage] = useState<string | null>(null);
 
+  // Al pulsar «Editar» el formulario se remonta con los datos de la entrada:
+  // se lleva la vista hasta él para que se vea lo que se está editando.
+  useEffect(() => {
+    if (!editing) return;
+    const form = document.getElementById("journal-form");
+    form?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [editing]);
+
   async function pickFile(file: File | null): Promise<void> {
     setError(null);
     if (!file) return;
-    if (file.size > 420_000) {
-      setError(t("La captura debe pesar menos de 420 KB."));
+    if (!file.type.startsWith("image/")) {
+      setError(t("El archivo no es una imagen."));
       if (fileRef.current) fileRef.current.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setScreenshotUrl(reader.result);
-        if (!screenshotAlt) setScreenshotAlt(file.name);
+
+    try {
+      // Se reduce y se convierte a WebP antes de guardarla: la captura viaja
+      // y se almacena mucho más pequeña, y la lista del diario pesa menos.
+      const compressed = await compressImage(file);
+      if (compressed.length > 420_000) {
+        setError(t("La captura debe pesar menos de 420 KB."));
+        if (fileRef.current) fileRef.current.value = "";
+        return;
       }
-    };
-    reader.onerror = () => setError(t("No se pudo leer la captura."));
-    reader.readAsDataURL(file);
+      setScreenshotUrl(compressed);
+      if (!screenshotAlt) setScreenshotAlt(file.name);
+    } catch {
+      setError(t("No se pudo leer la captura."));
+    }
   }
 
   async function submit(event: React.FormEvent) {

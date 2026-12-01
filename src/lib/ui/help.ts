@@ -72,7 +72,7 @@ export const HELP = {
     version:
       "Versión guardada de la estrategia que se va a ejecutar. «última» es la más reciente.",
     mode:
-      "Simulación calcula y registra las órdenes sin enviarlas al bróker. Órdenes reales las manda a MetaTrader 5.",
+      "Simulación calcula y registra las órdenes sin enviarlas al bróker. Cuenta demo las envía a la cuenta demo de MetaTrader 5. Cuenta real las envía a una cuenta real y exige una autorización extra.",
     symbol:
       "Nombre del símbolo tal y como lo llama tu bróker; puede llevar sufijo (por ejemplo XAUUSD.a). Debe corresponder al símbolo del backtest.",
     risk:

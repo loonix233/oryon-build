@@ -1,5 +1,6 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import net from "node:net";
 import {
   mkdir,
   readFile,
@@ -111,6 +112,48 @@ function runProcess(
 
 async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** ¿Hay algo escuchando en ese puerto de loopback? */
+function portInUse(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port });
+    const finish = (value: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(value);
+    };
+    socket.setTimeout(800);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+  });
+}
+
+function runTool(command: string, args: string[]): Promise<string> {
+  return new Promise((resolve) => {
+    execFile(command, args, { windowsHide: true }, (error, stdout) => {
+      resolve(error ? "" : String(stdout));
+    });
+  });
+}
+
+/** Nombre del proceso que escucha en un puerto (vacío si no se sabe). */
+async function portOwner(port: number): Promise<string> {
+  const netstat = await runTool("netstat", ["-ano"]);
+  const line = netstat
+    .split(/\r?\n/)
+    .find((entry) => entry.includes(`:${port}`) && /LISTENING/i.test(entry));
+  const pid = line?.trim().split(/\s+/).pop();
+  if (!pid) return "";
+  const list = await runTool("tasklist", [
+    "/FI",
+    `PID eq ${pid}`,
+    "/FO",
+    "CSV",
+    "/NH",
+  ]);
+  return (list.match(/"([^"]+)"/)?.[1] ?? "").toLowerCase();
 }
 
 async function readTail(file: string, max = 2_000): Promise<string> {
@@ -240,6 +283,24 @@ export async function runTesterJob(
       report: null,
       reportHtml: "",
     };
+  }
+
+  // El agente local del Strategy Tester usa el puerto 3000. Si otro programa
+  // (un servidor de desarrollo, por ejemplo) lo ocupa, MT5 no puede
+  // autenticarlo: acaba con «authorization error» y un informe vacío.
+  if (await portInUse(3000)) {
+    const owner = await portOwner(3000);
+    if (!owner.includes("metatester")) {
+      return {
+        ok: false,
+        error:
+          `El puerto 3000 está ocupado${owner ? ` por ${owner}` : ""}. ` +
+          "MetaTrader lo necesita para el agente del Strategy Tester: " +
+          "cierra ese programa y vuelve a lanzar la prueba.",
+        report: null,
+        reportHtml: "",
+      };
+    }
   }
 
   const strategy = validation.strategy;

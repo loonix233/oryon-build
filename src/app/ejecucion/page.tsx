@@ -80,7 +80,7 @@ export default async function ExecutionPage({
             href="/operar"
             className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"
           >
-            {t("Ir a Operar")}
+            {t("Ir a Despliegues")}
           </Link>
         </header>
 

@@ -358,6 +358,8 @@ export function NotificationSettingsPanel() {
         >
           <input
             type="email"
+            name="oryon-notification-email"
+            autoComplete="off"
             value={form.emailTo}
             onChange={(event) => update("emailTo", event.target.value)}
             placeholder={t("Vacío = correo de la cuenta")}
@@ -376,6 +378,8 @@ export function NotificationSettingsPanel() {
         >
           <input
             type="text"
+            name="oryon-telegram-chat"
+            autoComplete="off"
             value={form.telegramChatId}
             onChange={(event) => update("telegramChatId", event.target.value)}
             placeholder={t("ID, @usuario o grupo (-100…)")}
@@ -394,6 +398,9 @@ export function NotificationSettingsPanel() {
         >
           <input
             type="url"
+            name="oryon-webhook-url"
+            autoComplete="off"
+            spellCheck={false}
             value={form.webhookUrl}
             onChange={(event) => update("webhookUrl", event.target.value)}
             placeholder="https://tu-servidor/hook"
@@ -401,6 +408,8 @@ export function NotificationSettingsPanel() {
           />
           <input
             type="password"
+            name="oryon-webhook-secret"
+            autoComplete="new-password"
             value={webhookSecret}
             onChange={(event) => setWebhookSecret(event.target.value)}
             placeholder={

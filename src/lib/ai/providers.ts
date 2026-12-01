@@ -128,6 +128,8 @@ export function buildChatBody(input: {
   temperature: number;
   imageDataUrl?: string;
   maxTokens?: number;
+  /** La prueba de conexión pide texto plano; el resto, JSON estricto. */
+  json?: boolean;
 }): Record<string, unknown> {
   const {
     protocol,
@@ -137,6 +139,7 @@ export function buildChatBody(input: {
     temperature,
     imageDataUrl,
     maxTokens = 4096,
+    json = true,
   } = input;
 
   if (protocol === "anthropic") {
@@ -182,11 +185,16 @@ export function buildChatBody(input: {
       generationConfig: {
         temperature,
         maxOutputTokens: maxTokens,
-        // Gemini 3.x gasta los tokens de salida "pensando"; para respuestas
-        // JSON y pruebas de conexión se desactiva.
-        ...(/^gemini-[3-9]/i.test(model)
-          ? { thinkingConfig: { thinkingBudget: 0 } }
-          : {}),
+        // JSON nativo: menos tokens, respuestas completas y menos reintentos.
+        ...(json ? { responseMimeType: "application/json" } : {}),
+        // Gemini 2.5 Flash y 3.x gastan segundos "pensando" antes de
+        // contestar; con presupuesto 0 responden en segundos y no agotan el
+        // tiempo de espera. 2.5 Pro exige un mínimo de 128.
+        ...(/^gemini-2\.5-pro/i.test(model)
+          ? { thinkingConfig: { thinkingBudget: 128 } }
+          : /^gemini-(?:2\.5-flash(?:-lite)?|[3-9])/i.test(model)
+            ? { thinkingConfig: { thinkingBudget: 0 } }
+            : {}),
       },
     };
   }

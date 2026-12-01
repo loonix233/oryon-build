@@ -22,6 +22,119 @@ html {
   color-scheme: light;
 }
 
+/* Checkbox, radios y sliders con el color de marca (verde oscuro en claro y
+   verde claro en oscuro). */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--color-accent);
+}
+
+/* Chevron único para todos los desplegables (claro y oscuro). */
+:root {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236f6a60' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] {
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a4aa9f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Mismo aspecto para cualquier <select> de la app, use o no clases utilitarias:
+   sin flecha nativa, chevron propio, esquinas y foco coherentes. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 12px 12px;
+  padding-right: 2rem !important;
+  border-radius: 8px !important;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+select:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-line));
+}
+
+select:focus-visible,
+select:focus {
+  outline: none;
+  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 12%, transparent);
+}
+
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+select option,
+select optgroup {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* Desplegables con el panel de «Más»: el select real queda transparente y el
+   botón que se pinta encima es el que se ve y se pulsa. */
+select.oryon-select-native {
+  background-image: none !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+}
+
+.oryon-select-trigger {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  margin: 0;
+  cursor: pointer;
+  text-align: left;
+  outline: none;
+  background-clip: padding-box;
+}
+
+.oryon-select-trigger:focus-visible,
+.oryon-select-trigger[aria-expanded="true"] {
+  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 12%, transparent);
+}
+
+.oryon-select-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.oryon-select-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oryon-select-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.oryon-select-option {
+  outline: none;
+}
+
+.oryon-select-option:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+  outline-offset: -2px;
+}
+
 /* Tema oscuro: se activa con data-theme="dark" en <html>. */
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -82,6 +195,12 @@ body {
 /* Móvil/PWA: menos retardo en toques y tablas que se desplazan sin romper. */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Listas largas: el navegador no pinta lo que está fuera de pantalla. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 150px;
 }
 
 button,
@@ -193,16 +312,13 @@ html[data-theme="dark"] .field-sm:hover {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 12%, transparent);
 }
 
-select.field {
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #8a8377 50%),
-    linear-gradient(135deg, #8a8377 50%, transparent 50%);
-  background-position:
-    calc(100% - 15px) 52%,
-    calc(100% - 10px) 52%;
-  background-size: 5px 5px, 5px 5px;
+select.field,
+select.field-sm {
+  background-image: var(--select-chevron);
+  background-position: right 0.6rem center;
+  background-size: 12px 12px;
   background-repeat: no-repeat;
-  padding-right: 1.85rem;
+  padding-right: 2rem;
 }
 
 select.field option {
@@ -233,14 +349,10 @@ select.field option {
 }
 
 select.field-sm {
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #8a8377 50%),
-    linear-gradient(135deg, #8a8377 50%, transparent 50%);
-  background-position:
-    calc(100% - 12px) 52%,
-    calc(100% - 8px) 52%;
-  background-size: 4px 4px, 4px 4px;
+  background-image: var(--select-chevron);
+  background-position: right 0.55rem center;
+  background-size: 11px 11px;
   background-repeat: no-repeat;
-  padding-right: 1.4rem;
+  padding-right: 1.9rem;
 }
 

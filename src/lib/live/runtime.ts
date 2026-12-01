@@ -36,6 +36,7 @@ import {
   marketForBrokerSymbol,
 } from "@/lib/live/symbols";
 import { prisma } from "@/lib/db";
+import { checkQuota } from "@/lib/billing/quota";
 import type { Strategy } from "@/lib/strategy/schema";
 import {
   atrAt,
@@ -1417,6 +1418,14 @@ export async function startDeployment(deploymentId: string): Promise<void> {
     // Puede que el proceso se haya reiniciado y el temporizador se perdiera.
     ensureTimer(deploymentId);
     return;
+  }
+
+  // La cuota de despliegues solo cuenta los que se han ejecutado. El primer
+  // «Iniciar» es el que ocupa la plaza: crear uno con MT5 apagado no gasta
+  // cuota, pero tampoco se pueden arrancar más de los que permite el plan.
+  if (!deployment.startedAt) {
+    const quota = await checkQuota(deployment.userId, "deployments", 1);
+    if (!quota.allowed) throw new Error(quota.message);
   }
 
   const health = await bridgeHealth();

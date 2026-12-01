@@ -8,6 +8,8 @@ import {
 } from "@/lib/ai/auto";
 import { testAiConnection } from "@/lib/ai/client";
 import { encryptSecret } from "@/lib/ai/secrets";
+import { saveAiProvider } from "@/lib/ai/store";
+import { VERIFICATION_REQUIRED_ERROR } from "@/lib/auth/api";
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { limitUserAction } from "@/lib/rate-limit";
@@ -22,6 +24,13 @@ export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) {
     return Response.json({ ok: false, code: "unauthorized" }, { status: 401 });
+  }
+
+  if (!user.emailVerifiedAt && process.env.ORYON_SINGLE_USER !== "true") {
+    return Response.json(
+      { ok: false, code: "verification_required", error: VERIFICATION_REQUIRED_ERROR },
+      { status: 403 },
+    );
   }
 
   const limited = await limitUserAction(
@@ -103,15 +112,28 @@ export async function POST(request: Request) {
 
     if (!model) continue;
 
-    await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        aiBaseUrl: candidate.baseUrl,
-        aiModel: model,
-        aiProtocol: candidate.protocol,
-        aiApiKey: encryptSecret(apiKey),
-      },
+    const saved = await saveAiProvider(user.id, {
+      label: `${candidate.label} · ${model}`,
+      providerId: candidate.id,
+      protocol: candidate.protocol,
+      baseUrl: candidate.baseUrl,
+      model,
+      apiKey,
+      activate: true,
     });
+
+    if (!saved.ok) {
+      // Base antigua sin tabla de APIs: al menos deja la configuración activa.
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          aiBaseUrl: candidate.baseUrl,
+          aiModel: model,
+          aiProtocol: candidate.protocol,
+          aiApiKey: encryptSecret(apiKey),
+        },
+      });
+    }
 
     return Response.json({
       ok: true,

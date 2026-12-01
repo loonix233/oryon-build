@@ -1,4 +1,4 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { getVerifiedApiUser } from "@/lib/auth/api";
 import {
   aiNotConfiguredResponse,
   requestAiJson,
@@ -108,8 +108,9 @@ function normalizeProposal(value: unknown): unknown {
 }
 
 export async function POST(request: Request) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
+  const auth = await getVerifiedApiUser();
+  if (!auth.ok) return auth.response;
+  const user = auth.user;
 
   const limited = await limitUserAction(
     user.id,
@@ -159,7 +160,6 @@ export async function POST(request: Request) {
     : `Petición del usuario:\n${prompt}\n\nNo hay estrategia base: crea una desde cero.`;
 
   const ai = await requestAiJson(SYSTEM_PROMPT, userContent, 0.2, config);
-  await recordUsage(user.id, "ai", 1, { route: "ai-strategy" });
 
   if (!ai.ok) {
     return Response.json(
@@ -186,6 +186,10 @@ export async function POST(request: Request) {
       { status: 422 },
     );
   }
+
+  // Solo se descuenta cuando la llamada ha producido una propuesta válida.
+  // Un fallo del proveedor o una respuesta inservible no consume cuota.
+  await recordUsage(user.id, "ai", 1, { route: "ai-strategy" });
 
   const notes =
     parsed &&

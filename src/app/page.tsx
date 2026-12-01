@@ -5,6 +5,7 @@ import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { HeroPreview } from "@/components/HeroPreview";
 import { DemoServer } from "@/components/demo/DemoServer";
+import { APP_VERSION } from "@/lib/app-version";
 import { getT } from "@/lib/i18n/server";
 import { seoMetadata } from "@/lib/seo/metadata";
 
@@ -142,7 +143,7 @@ async function HomeContent() {
             items={[
               { title: t("Laboratorio"), body: t("Construye la estrategia, pásale un backtest con costes y comprueba su robustez con walk-forward y sensibilidad.") },
               { title: t("Biblioteca"), body: t("Cada guardado crea una versión inmutable. Compara dos versiones y despliega la que aguante los datos.") },
-              { title: t("Operar"), body: t("Conecta MetaTrader 5 por el puente local y deja que el motor abra y cierre por ti, en demo o en real con permiso explícito.") },
+              { title: t("Despliegues"), body: t("Conecta MetaTrader 5 por el puente local y deja que el motor abra y cierre por ti, en demo o en real con permiso explícito.") },
               { title: t("Copy trading"), body: t("Ordena señales públicas de MQL5 o replica una cuenta origen con su contraseña de inversor. Los límites de riesgo son tuyos.") },
             ]}
             note={t("Oryon no promete rentabilidad: mide, ejecuta lo que le pides y deja rastro de cada decisión. Empieza siempre en demo.")}
@@ -267,7 +268,7 @@ async function HomeContent() {
       <footer className="border-t border-line/70">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-10 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono uppercase tracking-[0.14em]">
-            <span>Oryon · v0.1.14</span>
+            <span>Oryon · v{APP_VERSION}</span>
             {[
               { href: "/aprender", label: "Aprender" },
               { href: "/glosario", label: "Glosario" },
@@ -278,6 +279,7 @@ async function HomeContent() {
               { href: "/seguridad", label: "Seguridad" },
               { href: "/docs", label: "Docs" },
               { href: "/legal", label: "Legal" },
+              { href: "/contacto", label: "Contacto" },
             ].map((link) => (
               <Link
                 key={link.href}

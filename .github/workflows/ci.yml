@@ -40,6 +40,9 @@ jobs:
       - name: Tests
         run: npm test
 
+      - name: Auditar dependencias de producción
+        run: npm audit --audit-level=high --omit=dev
+
       - name: Build
         run: npm run build
 
@@ -97,3 +100,47 @@ jobs:
           path: desktop/dist/Oryon-Setup-*.exe
           if-no-files-found: error
           retention-days: 3
+
+  mac:
+    # macOS solo se puede empaquetar en macOS. El runner es Apple Silicon:
+    # el paquete es arm64 (M1 en adelante).
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    env:
+      DATABASE_URL: "file:./dev.db"
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Preparar SQLite
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - name: Compilar escritorio
+        run: npm run desktop:build
+
+      - name: Empaquetar dmg y zip (sin firmar)
+        run: npx electron-builder --mac --arm64
+
+      - name: Subir paquetes macOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: oryon-macos-arm64
+          path: |
+            desktop/dist/Oryon-*-mac-*.dmg
+            desktop/dist/Oryon-*-mac-*.zip
+          if-no-files-found: error
+          retention-days: 7

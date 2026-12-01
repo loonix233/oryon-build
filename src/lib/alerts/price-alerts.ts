@@ -135,7 +135,7 @@ function formatPrice(value: number): string {
 }
 
 function appUrl(): string {
-  return (process.env.ORYON_APP_URL ?? "https://oryon-six.vercel.app").replace(
+  return (process.env.ORYON_APP_URL ?? "https://oryonai.es").replace(
     /\/$/,
     "",
   );
@@ -165,7 +165,7 @@ export async function sendAlertEmail(
     "Aviso automático de Oryon. No es una recomendación de inversión.",
   ].join("\n");
 
-  await sendEmail({
+  const delivery = await sendEmail({
     to: alert.email,
     subject,
     text,
@@ -177,22 +177,14 @@ export async function sendAlertEmail(
       <p style="color:#777;font-size:12px">Aviso automático de Oryon. No es una recomendación de inversión.</p>
     `,
   });
-}
 
-export async function sendTestAlertEmail(to: string): Promise<void> {
-  await sendEmail({
-    to,
-    subject: "Oryon · prueba de alertas de precio",
-    text: [
-      "Si ves este correo, Oryon puede enviarte avisos cuando el precio toque tu take profit o stop loss.",
-      "",
-      `Configura tus alertas en ${appUrl()}/alertas`,
-    ].join("\n"),
-    html: `
-      <p>Si ves este correo, Oryon puede enviarte avisos cuando el precio toque tu take profit o stop loss.</p>
-      <p><a href="${appUrl()}/alertas">Configurar mis alertas</a></p>
-    `,
-  });
+  // Sin SMTP ni Resend el mensaje solo caería en el buzón local y la alerta
+  // parecería enviada. Mejor dejar el error visible y que la alerta siga viva.
+  if (delivery === "outbox") {
+    throw new Error(
+      "El correo no está configurado. Guárdalo en Cuenta → Correo y vuelve a comprobar.",
+    );
+  }
 }
 
 export async function listPriceAlerts(userId: string) {
@@ -460,4 +452,33 @@ export async function checkAllAlerts(
     errors,
     remaining: alerts.length - processed,
   };
+}
+
+/**
+ * Comprobación automática en la app de escritorio.
+ *
+ * En Vercel lo hace el cron; en el PC no hay cron, así que este bucle revisa
+ * las alertas activas cada minuto mientras Oryon está abierto. Sin esto el
+ * usuario tendría que pulsar «Comprobar» a mano para recibir el aviso.
+ */
+export function ensurePriceAlertRuntime(): void {
+  if (process.env.ORYON_DESKTOP_AUTOLOGIN !== "true") return;
+
+  const globalForAlerts = globalThis as unknown as {
+    __oryonAlertTimer?: ReturnType<typeof setInterval>;
+    __oryonAlertRunning?: boolean;
+  };
+  if (globalForAlerts.__oryonAlertTimer) return;
+
+  const timer = setInterval(() => {
+    if (globalForAlerts.__oryonAlertRunning) return;
+    globalForAlerts.__oryonAlertRunning = true;
+    void checkAllAlerts(200, { budgetMs: 20_000 })
+      .catch(() => undefined)
+      .finally(() => {
+        globalForAlerts.__oryonAlertRunning = false;
+      });
+  }, 60_000);
+  timer.unref?.();
+  globalForAlerts.__oryonAlertTimer = timer;
 }

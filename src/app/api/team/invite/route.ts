@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     effective.managedByTeam
   ) {
     return Response.json(
-      { ok: false, error: "Solo el titular del plan Equipo puede invitar." },
+      { ok: false, error: "Solo el titular del plan Team puede invitar." },
       { status: 403 },
     );
   }

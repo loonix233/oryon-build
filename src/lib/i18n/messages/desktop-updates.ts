@@ -113,6 +113,14 @@ const ROWS: readonly UpdateRow[] = [
     "Riavvia e installa",
   ],
   [
+    "Reiniciando…",
+    "Restarting…",
+    "A reiniciar…",
+    "Redémarrage…",
+    "Neustart…",
+    "Riavvio…",
+  ],
+  [
     "No se pudo comprobar la actualización.",
     "Couldn't check for updates.",
     "Não foi possível verificar a atualização.",
@@ -137,12 +145,12 @@ const ROWS: readonly UpdateRow[] = [
     "Ultima disponibile",
   ],
   [
-    "La comprobación solo funciona en la app instalada.",
-    "Update checks only work in the installed app.",
-    "A verificação só funciona na app instalada.",
-    "La vérification ne fonctionne que dans l'application installée.",
-    "Die Prüfung funktioniert nur in der installierten App.",
-    "Il controllo funziona solo nell'app installata.",
+    "La actualización automática solo está disponible en la app instalada de Windows.",
+    "Automatic updates are only available in the installed Windows app.",
+    "A atualização automática só está disponível na app instalada do Windows.",
+    "La mise à jour automatique n'est disponible que dans l'application Windows installée.",
+    "Automatische Updates sind nur in der installierten Windows-App verfügbar.",
+    "L'aggiornamento automatico è disponibile solo nell'app Windows installata.",
   ],
   [
     "Reintentar",

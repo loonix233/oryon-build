@@ -6,12 +6,12 @@ import { PublicStrategyCard } from "@/components/PublicStrategyCard";
 import { PublishStrategyList } from "@/components/PublishStrategyList";
 import { getSessionUser } from "@/lib/auth/session";
 import { getT } from "@/lib/i18n/server";
-import { getPublicationState } from "@/lib/library/publish";
+import { getPublicationFlags } from "@/lib/library/publish";
 import {
   listPublicStrategies,
   type LibrarySort,
 } from "@/lib/library/strategies";
-import { getStrategySummaries } from "@/lib/persistence/queries";
+import { getStrategyPublishCandidates } from "@/lib/persistence/queries";
 import { seoMetadata } from "@/lib/seo/metadata";
 
 export const instant = false;
@@ -73,8 +73,6 @@ export default async function LibraryPage({
 
   const user = await getSessionUser();
   const publishEnabled = !desktop;
-  const myStrategies =
-    user && publishEnabled ? await getStrategySummaries(user.id) : [];
 
   let myStrategyItems: Array<{
     id: string;
@@ -84,21 +82,21 @@ export default async function LibraryPage({
   }> = [];
 
   if (user && publishEnabled) {
-    const userId = user.id;
-    myStrategyItems = await Promise.all(
-      myStrategies.map(async (strategy) => {
-        const versionId = strategy.latestVersion?.id ?? null;
-        const publication = versionId
-          ? await getPublicationState(userId, strategy.id, versionId)
-          : null;
-        return {
-          id: strategy.id,
-          name: strategy.name,
-          versionId,
-          isPublic: publication?.isPublic ?? false,
-        };
-      }),
+    const candidates = await getStrategyPublishCandidates(user.id);
+    const flags = await getPublicationFlags(
+      user.id,
+      candidates
+        .map((strategy) => strategy.versionId)
+        .filter((id): id is string => Boolean(id)),
     );
+    myStrategyItems = candidates.map((strategy) => ({
+      id: strategy.id,
+      name: strategy.name,
+      versionId: strategy.versionId,
+      isPublic: strategy.versionId
+        ? flags.get(strategy.versionId) === true
+        : false,
+    }));
   }
 
   const tagCounts = new Map<string, number>();
@@ -134,7 +132,7 @@ export default async function LibraryPage({
           <Link
             href={
               desktop
-                ? "https://oryon-six.vercel.app/biblioteca"
+                ? "https://oryonai.es/biblioteca"
                 : "#publicar"
             }
             className="self-start rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent sm:self-auto"

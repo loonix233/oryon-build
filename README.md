@@ -1110,8 +1110,10 @@ Qué hace al arrancar:
 - Copia una base vacía a `%APPDATA%\Oryon\oryon.db` la primera vez. Ahí viven
   tus estrategias, despliegues y operaciones.
 - Arranca el servidor en `127.0.0.1` con un puerto libre y abre la ventana.
-- Lanza el puente de MT5 con Python si está disponible (`pip install
-  MetaTrader5`). Si no, la app funciona igual y las páginas lo avisan.
+- Lanza el puente de MT5 con el Python embebido en el paquete (incluye
+  MetaTrader5 y numpy). No hace falta tener Python instalado ni ejecutar pip.
+  Si el build se hizo con `ORYON_SKIP_BUNDLED_PYTHON=1`, usa el Python del
+  sistema (`pip install MetaTrader5`).
 - Entra directo: al abrir, crea la sesión de la única cuenta de la instalación
   y no pide contraseña (`ORYON_DESKTOP_AUTOLOGIN=true`). La primera vez, si no
   hay ninguna cuenta, abre el registro.

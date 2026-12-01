@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { PasswordInput } from "@/components/PasswordInput";
+import { PasswordStrength } from "@/components/PasswordStrength";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { needsWeakAcceptance } from "@/lib/auth/password-policy";
 import { safeNextPath } from "@/lib/auth/next-path";
+
+const TURNSTILE_SITE_KEY =
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
 type Mode = "login" | "register";
 
@@ -21,7 +27,8 @@ const COPY: Record<
   register: {
     submit: "Crear cuenta",
     busy: "Creando cuenta…",
-    passwordHint: "Mínimo 8 caracteres.",
+    passwordHint:
+      "Recomendado: 8 caracteres, una mayúscula, una minúscula y un número.",
   },
 };
 
@@ -40,12 +47,20 @@ export function AuthForm({
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [weakAccepted, setWeakAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Segundo paso: reto temporal emitido tras validar correo y contraseña.
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState("");
+
+  // Captcha opcional: solo se exige si hay clave de sitio configurada.
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const onTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,8 +71,26 @@ export function AuthForm({
       return;
     }
 
-    if (mode === "register" && password.length < 8) {
-      setError(t("La contraseña necesita al menos 8 caracteres."));
+    if (mode === "register" && password.length === 0) {
+      setError(t("Escribe una contraseña."));
+      return;
+    }
+
+    if (
+      mode === "register" &&
+      needsWeakAcceptance(password) &&
+      !weakAccepted
+    ) {
+      setError(
+        t(
+          "Marca la casilla para usar una contraseña débil o elige una más fuerte.",
+        ),
+      );
+      return;
+    }
+
+    if (mode === "register" && TURNSTILE_SITE_KEY && !turnstileToken) {
+      setError(t("Confirma que no eres un robot."));
       return;
     }
 
@@ -69,7 +102,13 @@ export function AuthForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           mode === "register"
-            ? { name, email, password }
+            ? {
+                name,
+                email,
+                password,
+                acceptWeakPassword: weakAccepted && needsWeakAcceptance(password),
+                turnstileToken,
+              }
             : { email, password },
         ),
       });
@@ -87,6 +126,10 @@ export function AuthForm({
             ? t(payload.error)
             : t("No se pudo completar la operación."),
         );
+        if (TURNSTILE_SITE_KEY) {
+          setTurnstileToken("");
+          setCaptchaKey((value) => value + 1);
+        }
         return;
       }
 
@@ -271,12 +314,19 @@ export function AuthForm({
         <PasswordInput
           name="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
-          minLength={mode === "register" ? 8 : undefined}
           value={password}
           onChange={setPassword}
           className="w-full rounded-lg border border-line bg-paper/60 py-2.5 pl-3 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
         />
       </label>
+
+      {mode === "register" && (
+        <PasswordStrength
+          value={password}
+          accepted={weakAccepted}
+          onAcceptedChange={setWeakAccepted}
+        />
+      )}
 
       {mode === "register" && (
         <label className="flex flex-col gap-1.5">
@@ -286,12 +336,19 @@ export function AuthForm({
           <PasswordInput
             name="confirm"
             autoComplete="new-password"
-            minLength={8}
             value={confirm}
             onChange={setConfirm}
             className="w-full rounded-lg border border-line bg-paper/60 py-2.5 pl-3 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
           />
         </label>
+      )}
+
+      {mode === "register" && TURNSTILE_SITE_KEY && (
+        <TurnstileWidget
+          key={captchaKey}
+          siteKey={TURNSTILE_SITE_KEY}
+          onToken={onTurnstileToken}
+        />
       )}
 
       {error && (
@@ -305,7 +362,12 @@ export function AuthForm({
 
       <button
         type="submit"
-        disabled={busy}
+        disabled={
+          busy ||
+          (mode === "register" &&
+            needsWeakAcceptance(password) &&
+            !weakAccepted)
+        }
         className="mt-1 rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? t(copy.busy) : t(copy.submit)}

@@ -54,8 +54,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <header className="mt-5 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-muted">
-            {deployment.mode === "live" ? t("órdenes reales") : t("simulación")} ·{" "}
-            {deployment.symbol} · {deployment.timeframe}
+            {deployment.mode === "live"
+              ? deployment.allowReal
+                ? t("órdenes reales")
+                : t("cuenta demo")
+              : t("simulación")}{" "}
+            · {deployment.symbol} · {deployment.timeframe}
           </p>
           <h1 className="mt-2 font-display text-[34px] leading-none tracking-tight text-ink">
             {t(deployment.strategyName)}

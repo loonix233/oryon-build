@@ -44,7 +44,27 @@ export default async function JournalPage({
     where: { userId: user.id },
     orderBy: [{ closedAt: "desc" }, { createdAt: "desc" }],
     take: 200,
-    include: {
+    // La captura es un data URL de hasta 420 KB por entrada: no se trae para
+    // la lista. Solo se carga la entrada completa cuando se va a editar.
+    select: {
+      id: true,
+      symbol: true,
+      side: true,
+      setup: true,
+      tags: true,
+      notes: true,
+      lesson: true,
+      screenshotAlt: true,
+      pnl: true,
+      pnlPct: true,
+      openedAt: true,
+      closedAt: true,
+      createdAt: true,
+      rating: true,
+      deploymentId: true,
+      orderId: true,
+      strategyId: true,
+      versionId: true,
       strategy: { select: { id: true, name: true } },
       version: { select: { version: true } },
       deployment: { select: { id: true, symbol: true, mode: true } },
@@ -52,7 +72,14 @@ export default async function JournalPage({
   });
 
   const editing = query.edit
-    ? entries.find((entry) => entry.id === query.edit) ?? null
+    ? await prisma.tradeJournalEntry.findFirst({
+        where: { id: query.edit, userId: user.id },
+        include: {
+          strategy: { select: { id: true, name: true } },
+          version: { select: { version: true } },
+          deployment: { select: { id: true, symbol: true, mode: true } },
+        },
+      })
     : null;
 
   const editValue: JournalEntryFormValue | null = editing
@@ -200,7 +227,11 @@ export default async function JournalPage({
         />
 
         <div className="mt-8">
-          <JournalForm entry={editValue} defaults={defaults} />
+          <JournalForm
+            key={editValue?.id ?? "new"}
+            entry={editValue}
+            defaults={defaults}
+          />
         </div>
 
         <section className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -253,7 +284,7 @@ export default async function JournalPage({
             {entries.map((entry) => (
               <article
                 key={entry.id}
-                className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface"
+                className="cv-auto card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface"
               >
                 <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line/70 px-5 py-3.5">
                   <div className="min-w-0">
@@ -359,14 +390,11 @@ export default async function JournalPage({
                     </div>
                   </div>
 
-                  {entry.screenshotUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={entry.screenshotUrl}
-                      alt={entry.screenshotAlt || t("Captura de la operación")}
-                      className="max-h-36 max-w-[220px] rounded-lg border border-line object-contain"
-                    />
-                  )}
+                  {entry.screenshotAlt ? (
+                    <span className="self-start rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                      {t("captura")}
+                    </span>
+                  ) : null}
                 </div>
               </article>
             ))}

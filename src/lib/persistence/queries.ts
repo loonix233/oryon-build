@@ -75,6 +75,8 @@ export interface StrategySummary {
   timeframe: string;
   versionCount: number;
   latestVersion: VersionSummary | null;
+  /** Definición de la última versión: permite iniciarla desde la tarjeta. */
+  latestStrategy?: Strategy | null;
 }
 
 export interface StrategyDetail extends StrategySummary {
@@ -185,8 +187,39 @@ export async function getStrategySummaries(
             changes: [],
           }
         : null,
+      latestStrategy: (latest?.definition as unknown as Strategy) ?? null,
     };
   });
+}
+
+/**
+ * Solo lo necesario para publicar: nombre y última versión. Evita cargar todas
+ * las versiones, sus definiciones y sus backtests en la biblioteca.
+ */
+export async function getStrategyPublishCandidates(
+  userId: string,
+): Promise<
+  Array<{ id: string; name: string; versionId: string | null }>
+> {
+  const rows = await prisma.strategy.findMany({
+    where: { userId },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      versions: {
+        orderBy: { version: "desc" },
+        take: 1,
+        select: { id: true },
+      },
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    versionId: row.versions[0]?.id ?? null,
+  }));
 }
 
 export interface PortfolioVersionOption {

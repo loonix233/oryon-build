@@ -4,9 +4,12 @@ import { CookieNotice } from "@/components/CookieNotice";
 import { GoogleAdsense } from "@/components/GoogleAdsense";
 import { I18nProvider } from "@/components/I18nProvider";
 import { PwaRegister } from "@/components/PwaRegister";
+import { SelectMenu } from "@/components/SelectMenu";
+import { UpdateBanner } from "@/components/UpdateBanner";
 import { dictionaryFor } from "@/lib/i18n/dictionaries";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/seo/metadata";
+import { jsonLd as jsonLdScript } from "@/lib/seo/json-ld";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -51,11 +54,14 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     icons: {
       icon: [
-        { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-        { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+        { url: "/favicon.ico?v=2", sizes: "any" },
+        { url: "/icon-192.png?v=2", sizes: "192x192", type: "image/png" },
+        { url: "/icon-512.png?v=2", sizes: "512x512", type: "image/png" },
       ],
-      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
-      shortcut: "/icon-192.png",
+      apple: [
+        { url: "/apple-icon.png?v=2", sizes: "180x180", type: "image/png" },
+      ],
+      shortcut: "/icon-192.png?v=2",
     },
     appleWebApp: {
       capable: true,
@@ -76,6 +82,24 @@ export default async function RootLayout({
 }) {
   const locale = await getLocale();
   const messages = dictionaryFor(locale);
+  const origin = siteUrl();
+  const siteStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "Oryon",
+        url: origin,
+        logo: `${origin}/icon-512.png`,
+      },
+      {
+        "@type": "WebSite",
+        name: "Oryon",
+        url: origin,
+        inLanguage: locale,
+      },
+    ],
+  };
 
   return (
     <html
@@ -85,13 +109,21 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(siteStructuredData),
+          }}
+        />
       </head>
       <body className="min-h-[100dvh] flex flex-col bg-paper font-sans text-ink">
         <PwaRegister />
         <I18nProvider locale={locale} messages={messages}>
           {children}
+          <SelectMenu />
           <GoogleAdsense />
           <CookieNotice />
+          <UpdateBanner />
         </I18nProvider>
       </body>
     </html>

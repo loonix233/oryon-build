@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { sqlIdentifier } from "@/lib/db-sql";
 
 /**
  * Esquema de la biblioteca pública.
@@ -28,20 +29,21 @@ async function addMissingColumns(
   table: string,
   columns: Array<{ name: string; ddl: string }>,
 ): Promise<void> {
+  const safeTable = sqlIdentifier(table);
   const found = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
-    `SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${table}'`,
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${safeTable}'`,
   );
   if (found.length === 0) return;
 
   const existing = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
-    `PRAGMA table_info("${table}")`,
+    `PRAGMA table_info("${safeTable}")`,
   );
   const names = new Set(existing.map((column) => column.name));
   for (const column of columns) {
     if (names.has(column.name)) continue;
     try {
       await prisma.$executeRawUnsafe(
-        `ALTER TABLE "${table}" ADD COLUMN "${column.name}" ${column.ddl}`,
+        `ALTER TABLE "${safeTable}" ADD COLUMN "${sqlIdentifier(column.name)}" ${column.ddl}`,
       );
     } catch (error) {
       if (!/duplicate column name/i.test(String(error))) throw error;

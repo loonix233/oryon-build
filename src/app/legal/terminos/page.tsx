@@ -88,7 +88,7 @@ export default function TermsPage() {
             <a href="/precios" className="text-accent hover:underline">
               /precios
             </a>
-            . El plan Gratis no caduca; los planes Pro y Equipo se renuevan
+            . El plan Free no caduca; los planes Pro y Team se renuevan
             mensualmente hasta que los canceles.
           </li>
           <li>
@@ -213,7 +213,7 @@ export default function TermsPage() {
           <li>
             El servicio se ofrece “tal cual” y puede cambiar, mejorar o
             interrumpirse por mantenimiento. No prometemos disponibilidad
-            ininterrumpida ni un SLA, salvo acuerdo escrito para Equipo.
+            ininterrumpida ni un SLA, salvo acuerdo escrito para Team.
           </li>
           <li>
             Podemos actualizar estos términos por cambios legales, técnicos o

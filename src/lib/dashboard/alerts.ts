@@ -189,16 +189,12 @@ function checkAndCleanupSubscription(symbol: string) {
 
 function initializeSubscriptions() {
   const alerts = loadAlerts();
-  const activeSymbols = new Set(
-    alerts.filter((a) => a.isActive).map((a) => a.symbol)
-  );
+  const active = alerts.filter((a) => a.isActive);
 
-  activeSymbols.forEach((symbol) => {
-    // We need to know the market - for now, infer from symbol format
-    const market = symbol.includes("USDT") || symbol.includes("BTC") || symbol.includes("ETH")
-      ? "crypto"
-      : "forex";
-    ensureSubscription(symbol, market);
+  // Se usa el mercado guardado con la alerta: inferirlo del nombre fallaba con
+  // símbolos como BTCUSD y dejaba las suscripciones sin datos.
+  active.forEach((alert) => {
+    ensureSubscription(alert.symbol, alert.market);
   });
 }
 

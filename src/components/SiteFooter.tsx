@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CookiePreferencesButton } from "@/components/CookiePreferencesButton";
+import { APP_VERSION } from "@/lib/app-version";
 import { getT } from "@/lib/i18n/server";
 
 export async function SiteFooter() {
@@ -16,6 +17,7 @@ export async function SiteFooter() {
     { href: "/seguridad", label: "Seguridad" },
     { href: "/docs", label: "Documentación" },
     { href: "/descargar", label: "Descargar" },
+    { href: "/contacto", label: "Contacto" },
   ];
   const legal = [
     { href: "/legal/terminos", label: "Términos" },
@@ -37,7 +39,7 @@ export async function SiteFooter() {
               height={16}
               className="h-4 w-4 rounded-full"
             />
-            <span>Oryon · v0.1.14</span>
+            <span>Oryon · v{APP_VERSION}</span>
           </span>
           {links
             .filter((link) => !(desktop && link.href === "/descargar"))

@@ -9,6 +9,7 @@ import {
 } from "@/components/BotPanel";
 import { Nav } from "@/components/Nav";
 import { AppOnlySection } from "@/components/AppOnlySection";
+import { Mt5Notice } from "@/components/Mt5Notice";
 import { PairDevicePanel } from "@/components/PairDevicePanel";
 import { RunnerPanel } from "@/components/RunnerPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -43,6 +44,7 @@ export default async function BotPage() {
       <Nav />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
+        <Mt5Notice />
         <header className="mb-8 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">

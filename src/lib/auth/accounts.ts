@@ -1,6 +1,13 @@
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { passwordError } from "@/lib/auth/password-policy";
+import {
+  normalizeUsername,
+  USERNAME_TAKEN_ERROR,
+  usernameTaken,
+} from "@/lib/auth/username";
 import type { SessionUser } from "@/lib/auth/session";
+import { breachedPasswordError } from "@/lib/security/breached-password";
 
 /** Cuenta histórica de un solo usuario, anterior al registro. */
 const LEGACY_USER_EMAIL = "local@oryon.local";
@@ -10,6 +17,16 @@ export type AuthOutcome =
   | { ok: false; error: string; status: number };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Hash de relleno con los mismos parámetros que los reales.
+ *
+ * Cuando el correo no existe no hay hash contra el que comparar, y responder
+ * al instante delataría qué cuentas están registradas. Verificar contra este
+ * hash cuesta lo mismo que una comprobación real.
+ */
+const TIMING_DUMMY_HASH =
+  "scrypt$16384$8$1$7161254468f68d9692be5f6a09ae2d9d$0509cfa9e60f8118da3b5dc7e1604d2b97e1a657f089db91d1c4791b88ee4bf69985c2c52227d98e69eeca0c4114d1363c311df8d52dca1bbfeb77d724e4927f";
 
 /**
  * Modo de un solo usuario. Si `ORYON_ALLOWED_EMAIL` está definido, solo ese
@@ -38,19 +55,6 @@ export function normalizeEmail(value: unknown): string | null {
   if (email.length < 5 || email.length > 190) return null;
   if (!EMAIL_RE.test(email)) return null;
   return email;
-}
-
-export function passwordError(value: unknown): string | null {
-  if (typeof value !== "string") return "Escribe una contraseña.";
-  if (value.length < 8) return "La contraseña necesita al menos 8 caracteres.";
-  if (value.length > 200) return "La contraseña es demasiado larga.";
-  return null;
-}
-
-export function cleanName(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const name = value.trim().slice(0, 80);
-  return name.length > 0 ? name : null;
 }
 
 /**
@@ -83,6 +87,8 @@ export async function registerAccount(input: {
   email?: unknown;
   password?: unknown;
   name?: unknown;
+  /** El usuario marca la casilla de contraseña débil. */
+  acceptWeakPassword?: unknown;
 }): Promise<AuthOutcome> {
   const email = normalizeEmail(input.email);
   if (!email) {
@@ -105,9 +111,16 @@ export async function registerAccount(input: {
     };
   }
 
-  const invalidPassword = passwordError(input.password);
+  const invalidPassword = passwordError(input.password, {
+    acceptWeak: input.acceptWeakPassword === true,
+  });
   if (invalidPassword) {
     return { ok: false, error: invalidPassword, status: 422 };
+  }
+
+  const breached = await breachedPasswordError(input.password as string);
+  if (breached) {
+    return { ok: false, error: breached, status: 422 };
   }
 
   const existing = await prisma.user.findUnique({
@@ -122,9 +135,21 @@ export async function registerAccount(input: {
     };
   }
 
+  const name = normalizeUsername(input.name);
+  if (name && (await usernameTaken(name))) {
+    return { ok: false, error: USERNAME_TAKEN_ERROR, status: 409 };
+  }
+
   const passwordHash = await hashPassword(input.password as string);
   const user = await prisma.user.create({
-    data: { email, name: cleanName(input.name), passwordHash },
+    data: {
+      email,
+      name,
+      passwordHash,
+      // En escritorio la cuenta es local y no hay buzón real al que verificar:
+      // se da por verificada para no bloquear las funciones que lo exigen.
+      emailVerifiedAt: SINGLE_USER ? new Date() : null,
+    },
     select: {
       id: true,
       email: true,
@@ -168,7 +193,11 @@ export async function authenticateAccount(input: {
     },
   });
 
-  if (!user || !user.passwordHash) return failure;
+  if (!user || !user.passwordHash) {
+    // Se gasta el mismo tiempo que una verificación real antes de fallar.
+    await verifyPassword(password, TIMING_DUMMY_HASH);
+    return failure;
+  }
 
   const valid = await verifyPassword(password, user.passwordHash);
   if (!valid) return failure;

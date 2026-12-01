@@ -53,6 +53,10 @@ export function buildCsp({ dev = false, https = false }: CspOptions = {}): strin
   );
   const ads =
     !betaMode && Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim());
+  // El captcha solo se carga si hay clave de sitio configurada.
+  const turnstile = Boolean(
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim(),
+  );
   const scriptSrc = [
     dev ? "'self' 'unsafe-inline' 'unsafe-eval'" : "'self' 'unsafe-inline'",
     ...(ads
@@ -63,6 +67,7 @@ export function buildCsp({ dev = false, https = false }: CspOptions = {}): strin
           "https://adservice.google.com",
         ]
       : []),
+    ...(turnstile ? ["https://challenges.cloudflare.com"] : []),
   ].join(" ");
   const connectSrc = [
     dev ? "'self' ws: wss:" : "'self' wss://stream.binance.com:9443",
@@ -74,6 +79,7 @@ export function buildCsp({ dev = false, https = false }: CspOptions = {}): strin
           "https://www.google.com",
         ]
       : []),
+    ...(turnstile ? ["https://challenges.cloudflare.com"] : []),
   ].join(" ");
   const imgSrc = [
     "'self' data: blob:",
@@ -86,11 +92,22 @@ export function buildCsp({ dev = false, https = false }: CspOptions = {}): strin
         ]
       : []),
   ].join(" ");
-  const frameSrc = ads
-    ? "'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com"
-    : dev
-      ? "'self'"
-      : "'none'";
+  const frameHosts = [
+    ...(ads
+      ? [
+          "https://googleads.g.doubleclick.net",
+          "https://tpc.googlesyndication.com",
+          "https://www.google.com",
+        ]
+      : []),
+    ...(turnstile ? ["https://challenges.cloudflare.com"] : []),
+  ];
+  const frameSrc =
+    frameHosts.length > 0
+      ? ["'self'", ...frameHosts].join(" ")
+      : dev
+        ? "'self'"
+        : "'none'";
 
   return [
     "default-src 'self'",

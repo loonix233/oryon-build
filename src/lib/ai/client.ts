@@ -20,7 +20,15 @@ import {
  * repiten URL, clave, modelo ni manejo de tiempos de espera.
  */
 
-const TIMEOUT_MS = 45_000;
+/**
+ * Tiempo máximo de una petición JSON. Gemini 2.5 Flash puede tardar si entra
+ * en modo "pensando"; el cuerpo desactiva ese modo, y este margen cubre redes
+ * lentas o prompts grandes. Se puede ajustar con ORYON_AI_TIMEOUT_MS.
+ */
+const TIMEOUT_MS = (() => {
+  const value = Number(process.env.ORYON_AI_TIMEOUT_MS);
+  return Number.isFinite(value) && value >= 10_000 ? value : 60_000;
+})();
 
 export type AiJsonResult =
   | { ok: true; data: unknown; model: string }
@@ -123,6 +131,7 @@ export async function testAiConnection(
           user: "Reply with OK.",
           temperature: 0,
           maxTokens: 16,
+          json: false,
         }),
       ),
       redirect: "manual",
@@ -211,6 +220,23 @@ interface ProviderFailure {
   suggestedModel?: string;
 }
 
+/** Nombre legible del proveedor según la URL, para mensajes accionables. */
+function providerLabel(url: string): string {
+  let host = "";
+  try {
+    host = new URL(url).host;
+  } catch {
+    host = "";
+  }
+  if (host.includes("openai.com")) return "OpenAI";
+  if (host.includes("googleapis.com")) return "Google Gemini";
+  if (host.includes("anthropic.com")) return "Anthropic";
+  if (host.includes("groq.com")) return "Groq";
+  if (host.includes("deepseek.com")) return "DeepSeek";
+  if (host.includes("openrouter.ai")) return "OpenRouter";
+  return "";
+}
+
 /**
  * Traduce el error del proveedor a algo accionable. Un 429 no siempre es lo
  * mismo: puede ser un límite temporal (se reintenta) o falta de saldo/cuota
@@ -257,25 +283,15 @@ async function readProviderFailure(
   console.error(`[ai] proveedor ${response.status}: ${raw.slice(0, 300)}`);
 
   if (response.status === 429 && quota) {
-    let host = "";
-    try {
-      host = new URL(url).host;
-    } catch {
-      host = "";
+    const provider = providerLabel(url);
+    if (provider === "Google Gemini") {
+      return {
+        message:
+          "Gemini ha agotado la cuota gratuita de ese modelo. El plan gratis limita las peticiones por día y modelo (por ejemplo, 20/día en gemini-2.5-flash) y se reinicia a medianoche del Pacífico (~09:00 en España). Cambia a otro modelo en Operador → IA (por ejemplo gemini-2.5-flash-lite) o activa la facturación en Google AI Studio.",
+        code: "insufficient_quota",
+        detail: providerMessage || raw.slice(0, 300),
+      };
     }
-    const provider = host.includes("openai.com")
-      ? "OpenAI"
-      : host.includes("googleapis.com")
-        ? "Google Gemini"
-        : host.includes("anthropic.com")
-          ? "Anthropic"
-          : host.includes("groq.com")
-            ? "Groq"
-            : host.includes("deepseek.com")
-              ? "DeepSeek"
-              : host.includes("openrouter.ai")
-                ? "OpenRouter"
-                : "";
     return {
       message: provider === "OpenAI"
         ? "Tu cuenta de OpenAI no tiene saldo. Añade créditos en platform.openai.com/settings/organization/billing o conecta otra clave."
@@ -300,9 +316,16 @@ async function readProviderFailure(
   }
 
   if (response.status === 401 || response.status === 403) {
+    const provider = providerLabel(url);
+    const accessToken =
+      /access_token_type_unsupported|api key not valid|api_key_invalid/i.test(
+        haystack,
+      );
     return {
       message:
-        "La clave de API no es válida o no tiene permisos para ese modelo. Revísala o conecta otra clave.",
+        provider === "Google Gemini" && accessToken
+          ? "Esa clave de Gemini no es válida. Crea una API key en https://aistudio.google.com/app/apikey (empieza por AIza…) y pégala en Operador → IA. No uses un token OAuth de Google."
+          : "La clave de API no es válida o no tiene permisos para ese modelo. Revísala o conecta otra clave.",
       code: "unauthorized",
       detail: providerMessage || raw.slice(0, 300),
     };
@@ -471,7 +494,9 @@ async function requestAiJsonOnce(
       return {
         ok: false,
         status: 504,
-        error: "La IA tardó demasiado en responder. Inténtalo de nuevo.",
+        code: "timeout",
+        error:
+          "La IA tardó demasiado en responder. Prueba un modelo más rápido en Operador → IA o vuelve a intentarlo.",
       };
     }
 
@@ -515,6 +540,26 @@ export async function requestAiJson(
       ...resolved,
       model: result.suggestedModel,
     });
+  }
+
+  // La cuota gratuita de Gemini es por modelo. Si el modelo configurado se
+  // quedó sin cupo, se prueba el "lite" (suele tener más margen) para que el
+  // operador siga funcionando en vez de dejar al usuario sin análisis.
+  const GEMINI_LIGHT_FALLBACK = "gemini-2.5-flash-lite";
+  if (
+    !result.ok &&
+    resolved.protocol === "gemini" &&
+    result.code === "insufficient_quota" &&
+    resolved.model !== GEMINI_LIGHT_FALLBACK
+  ) {
+    console.info(
+      `[ai] cuota agotada en ${resolved.model}; probando ${GEMINI_LIGHT_FALLBACK}`,
+    );
+    const fallback = await requestAiJsonOnce(system, user, temperature, {
+      ...resolved,
+      model: GEMINI_LIGHT_FALLBACK,
+    });
+    if (fallback.ok) return fallback;
   }
 
   return result;
@@ -613,6 +658,7 @@ export async function requestAiVisionJson(
       return {
         ok: false,
         status: 504,
+        code: "timeout",
         error: "La IA tardó demasiado en leer la imagen.",
       };
     }

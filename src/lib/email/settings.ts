@@ -159,6 +159,25 @@ export async function resolveMailConfig(): Promise<ResolvedMailConfig> {
     clean(process.env.ORYON_CONTACT_TO) || DEFAULT_CONTACT_RECIPIENT;
   const envFrom = clean(process.env.ORYON_MAIL_FROM);
 
+  // Resend con dominio propio manda sobre Gmail/SMTP: así el remitente es del
+  // dominio de la marca y nunca la cuenta personal de nadie. Hasta que el
+  // dominio no esté verificado no se activa (el sandbox de Resend solo entrega
+  // al dueño de la cuenta), y entonces Gmail sigue funcionando como hasta hoy.
+  const envResend = clean(process.env.RESEND_API_KEY);
+  const resendDomainReady =
+    envResend.length > 0 &&
+    envFrom.length > 0 &&
+    !/@resend\.dev\b/i.test(envFrom);
+  if (resendDomainReady) {
+    return {
+      provider: "resend",
+      source: "env",
+      from: envFrom,
+      recipient,
+      resendKey: envResend,
+    };
+  }
+
   const envGmailUser = clean(process.env.GMAIL_USER);
   const envGmailPass = clean(process.env.GMAIL_APP_PASSWORD);
   if (envGmailUser && envGmailPass) {
@@ -194,7 +213,6 @@ export async function resolveMailConfig(): Promise<ResolvedMailConfig> {
     };
   }
 
-  const envResend = clean(process.env.RESEND_API_KEY);
   if (envResend) {
     return {
       provider: "resend",

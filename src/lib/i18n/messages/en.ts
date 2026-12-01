@@ -35,6 +35,7 @@ const messages: Record<string, string> = {
   "Abrir editor": "Open editor",
   "Menú": "Menu",
   "Las contraseñas no coinciden.": "Passwords do not match.",
+  "Confirma que no eres un robot.": "Please confirm you are not a robot.",
   "La contraseña necesita al menos 8 caracteres.": "Password must be at least 8 characters.",
   "No se pudo completar la operación.": "Operation could not be completed.",
   "next": "next",

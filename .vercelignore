@@ -18,3 +18,6 @@
 *.tsbuildinfo
 .e2e-mail.jsonl
 .mail-outbox.jsonl
+
+# Material de la Microsoft Store (no se publica en la web)
+/store

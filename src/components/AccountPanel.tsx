@@ -6,7 +6,9 @@ import { useT } from "@/components/I18nProvider";
 import { MailSettingsPanel } from "@/components/MailSettingsPanel";
 import { NotificationSettingsPanel } from "@/components/NotificationSettingsPanel";
 import { PasswordInput } from "@/components/PasswordInput";
+import { PasswordStrength } from "@/components/PasswordStrength";
 import { PublicProfilePanel } from "@/components/PublicProfilePanel";
+import { needsWeakAcceptance } from "@/lib/auth/password-policy";
 
 interface AccountPanelProps {
   user: {
@@ -16,19 +18,26 @@ interface AccountPanelProps {
     emailVerifiedAt: Date | null;
   };
   stats: { strategies: number; deployments: number; aiProposals: number };
+  /** El correo de salida es del operador: el resto no ve ni toca esa tarjeta. */
+  canManageMail?: boolean;
 }
 
-export function AccountPanel({ user, stats }: AccountPanelProps) {
+export function AccountPanel({
+  user,
+  stats,
+  canManageMail = false,
+}: AccountPanelProps) {
   const router = useRouter();
   const t = useT();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [weakAccepted, setWeakAccepted] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordOk, setPasswordOk] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
 
-  const [deleteEmail, setDeleteEmail] = useState("");
+  const [deleteEmail, setDeleteEmail] = useState(user.email);
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -67,13 +76,28 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
     event.preventDefault();
     setPasswordError(null);
     setPasswordOk(false);
+
+    if (needsWeakAcceptance(newPassword) && !weakAccepted) {
+      setPasswordError(
+        t(
+          "Marca la casilla para usar una contraseña débil o elige una más fuerte.",
+        ),
+      );
+      return;
+    }
+
     setPasswordLoading(true);
 
     try {
       const response = await fetch("/api/auth/password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          acceptWeakPassword:
+            weakAccepted && needsWeakAcceptance(newPassword),
+        }),
       });
 
       const data = await response.json();
@@ -89,6 +113,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
       setPasswordOk(true);
       setCurrentPassword("");
       setNewPassword("");
+      setWeakAccepted(false);
     } catch {
       setPasswordError(t("Fallo de red al cambiar la contraseña."));
     } finally {
@@ -151,7 +176,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
 
   return (
     <>
-      <MailSettingsPanel defaultEmail={user.email} />
+      {canManageMail ? <MailSettingsPanel defaultEmail={user.email} /> : null}
 
       <NotificationSettingsPanel />
 
@@ -259,16 +284,22 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               />
             </label>
             <label className="flex flex-col gap-2 text-[12px] text-muted">
-              {t("Nueva contraseña (mínimo 8 caracteres)")}
+              {t(
+                "Nueva contraseña (recomendado: 8 caracteres, una mayúscula, una minúscula y un número)",
+              )}
               <PasswordInput
                 name="new-password"
                 autoComplete="new-password"
-                minLength={8}
                 value={newPassword}
                 onChange={setNewPassword}
                 className="rounded-lg border border-line bg-surface py-2 pl-3 text-[13px] text-ink focus:border-accent/60 focus:outline-none"
               />
             </label>
+            <PasswordStrength
+              value={newPassword}
+              accepted={weakAccepted}
+              onAcceptedChange={setWeakAccepted}
+            />
             {passwordError ? (
               <p className="text-[12px] text-down">{passwordError}</p>
             ) : null}
@@ -281,7 +312,10 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
             ) : null}
             <button
               type="submit"
-              disabled={passwordLoading}
+              disabled={
+                passwordLoading ||
+                (needsWeakAcceptance(newPassword) && !weakAccepted)
+              }
               className="self-start rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
             >
               {passwordLoading ? t("Guardando…") : t("Actualizar contraseña")}
@@ -338,6 +372,8 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               {t("Confirma tu correo")}
               <input
                 type="email"
+                name="oryon-confirm-email"
+                autoComplete="off"
                 value={deleteEmail}
                 onChange={(event) => setDeleteEmail(event.target.value)}
                 placeholder={user.email}
@@ -349,7 +385,7 @@ export function AccountPanel({ user, stats }: AccountPanelProps) {
               {t("Contraseña")}
               <PasswordInput
                 name="delete-password"
-                autoComplete="current-password"
+                autoComplete="new-password"
                 value={deletePassword}
                 onChange={setDeletePassword}
                 className="rounded-lg border border-line bg-surface py-2 pl-3 text-[13px] text-ink focus:border-down/60 focus:outline-none"

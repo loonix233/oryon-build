@@ -2,6 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
+import { AutoRefresh } from "@/components/AutoRefresh";
+import {
+  ALERT_CRYPTO_SYMBOLS,
+  ALERT_FOREX_SYMBOLS,
+} from "@/lib/market/alert-symbols";
 import {
   BellOffIcon,
   MailIcon,
@@ -35,6 +40,18 @@ function money(value: number | null): string {
   return new Intl.NumberFormat("es-ES", {
     maximumFractionDigits: 8,
   }).format(value);
+}
+
+/** Distancia porcentual del precio actual al nivel, en valor absoluto. */
+function levelDistance(price: number | null, level: number | null): string | null {
+  if (price === null || level === null) return null;
+  if (!Number.isFinite(price) || !Number.isFinite(level) || price <= 0) {
+    return null;
+  }
+  const pct = Math.abs(((level - price) / price) * 100);
+  return `${new Intl.NumberFormat("es-ES", {
+    maximumFractionDigits: 2,
+  }).format(pct)} %`;
 }
 
 function when(value: string | null): string {
@@ -113,31 +130,6 @@ export function PriceAlertsPanel({
       setMessage({ kind: "ok", text: t("Alerta creada.") });
     } catch {
       setMessage({ kind: "error", text: t("No se pudo crear la alerta.") });
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function testEmail() {
-    setBusy("test");
-    setMessage(null);
-    try {
-      const response = await fetch("/api/alerts/test-email", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = (await response.json()) as { ok?: boolean; error?: string };
-      setMessage(
-        response.ok && data.ok
-          ? { kind: "ok", text: t("Correo de prueba enviado.") }
-          : {
-              kind: "error",
-              text: data.error ?? t("No se pudo enviar el correo."),
-            },
-      );
-    } catch {
-      setMessage({ kind: "error", text: t("No se pudo enviar el correo.") });
     } finally {
       setBusy("");
     }
@@ -270,7 +262,7 @@ export function PriceAlertsPanel({
     <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
       <form
         onSubmit={createAlert}
-        className="card-shadow-sm h-fit rounded-2xl border border-line bg-surface p-5"
+        className="card-shadow-sm h-fit rounded-2xl border border-line bg-surface p-5 lg:sticky lg:top-20"
       >
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
@@ -306,11 +298,20 @@ export function PriceAlertsPanel({
           {t("Símbolo")}
           <input
             required
+            list="alert-symbol-suggestions"
             value={symbol}
             onChange={(event) => setSymbol(event.target.value.toUpperCase())}
             placeholder="BTCUSDT / EURUSD / XAUUSD"
             className="mt-1.5 w-full rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[13px] text-ink outline-none focus:border-accent/50"
           />
+          <datalist id="alert-symbol-suggestions">
+            {ALERT_CRYPTO_SYMBOLS.map((item) => (
+              <option key={item} value={item} />
+            ))}
+            {ALERT_FOREX_SYMBOLS.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
         </label>
 
         <label className="mt-3 block text-[11px] text-muted">
@@ -371,15 +372,6 @@ export function PriceAlertsPanel({
           <PlusIcon className="h-3.5 w-3.5" />
           {busy === "create" ? t("Guardando.") : t("Crear alerta")}
         </button>
-        <button
-          type="button"
-          onClick={testEmail}
-          disabled={busy === "test"}
-          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-line bg-paper px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
-        >
-          <MailIcon className="h-3.5 w-3.5" />
-          {busy === "test" ? t("Enviando.") : t("Probar correo")}
-        </button>
         {message && (
           <p
             className={`mt-3 text-[11.5px] leading-relaxed ${
@@ -393,18 +385,29 @@ export function PriceAlertsPanel({
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-[22px] leading-tight text-ink">
-            {t("Tus alertas")}
-          </h2>
-          <button
-            type="button"
-            onClick={checkAll}
-            disabled={busy === "all" || alerts.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
-          >
-            <RefreshIcon className="h-3.5 w-3.5" />
-            {busy === "all" ? t("Comprobando.") : t("Comprobar todas")}
-          </button>
+          <div>
+            <h2 className="font-display text-[22px] leading-tight text-ink">
+              {t("Tus alertas")}
+            </h2>
+            <p className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted/60">
+              {alerts.filter((alert) => alert.status === "active").length}{" "}
+              {t("activas")} ·{" "}
+              {alerts.filter((alert) => alert.status === "triggered").length}{" "}
+              {t("disparadas")} · {alerts.length} {t("en total")}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <AutoRefresh title={t("Las alertas se refrescan solas cada 30 segundos")} />
+            <button
+              type="button"
+              onClick={checkAll}
+              disabled={busy === "all" || alerts.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+            >
+              <RefreshIcon className="h-3.5 w-3.5" />
+              {busy === "all" ? t("Comprobando.") : t("Comprobar todas")}
+            </button>
+          </div>
         </div>
 
         {alerts.length === 0 ? (
@@ -415,6 +418,11 @@ export function PriceAlertsPanel({
             <p className="max-w-sm text-[12px] leading-relaxed text-muted">
               {t(
                 "Sin alertas todavía. Crea una para vigilar tu take profit o stop loss.",
+              )}
+            </p>
+            <p className="max-w-md text-[11px] leading-relaxed text-muted/70">
+              {t(
+                "Rellena el formulario de la izquierda: símbolo, dirección y al menos TP o SL. Cada minuto se comprueba el precio y recibes un correo cuando se toca.",
               )}
             </p>
           </div>
@@ -518,6 +526,31 @@ export function PriceAlertsPanel({
                     <dd className="text-ink/85">{when(alert.lastCheckedAt)}</dd>
                   </div>
                 </dl>
+
+                {(alert.takeProfit !== null || alert.stopLoss !== null) &&
+                  alert.lastPrice !== null && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[9.5px]">
+                      {alert.takeProfit !== null && (
+                        <span className="rounded-md border border-up/25 bg-up/[0.06] px-1.5 py-0.5 text-up">
+                          TP {money(alert.takeProfit)}
+                          {levelDistance(alert.lastPrice, alert.takeProfit)
+                            ? ` · ${levelDistance(alert.lastPrice, alert.takeProfit)}`
+                            : ""}
+                        </span>
+                      )}
+                      {alert.stopLoss !== null && (
+                        <span className="rounded-md border border-down/25 bg-down/[0.06] px-1.5 py-0.5 text-down">
+                          SL {money(alert.stopLoss)}
+                          {levelDistance(alert.lastPrice, alert.stopLoss)
+                            ? ` · ${levelDistance(alert.lastPrice, alert.stopLoss)}`
+                            : ""}
+                        </span>
+                      )}
+                      <span className="text-muted/60">
+                        {t("distancia al precio actual")}
+                      </span>
+                    </div>
+                  )}
 
                 {alert.status === "triggered" && alert.triggeredKind && (
                   <p className="mt-2 text-[11px] text-amber-700">

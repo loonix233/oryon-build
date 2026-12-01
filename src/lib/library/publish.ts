@@ -128,6 +128,26 @@ export async function getPublicationState(
   };
 }
 
+/**
+ * Estado público de varias versiones en una sola consulta. Evita el N+1 de
+ * la biblioteca, que pedía la publicación de cada estrategia por separado.
+ */
+export async function getPublicationFlags(
+  userId: string,
+  versionIds: string[],
+): Promise<Map<string, boolean>> {
+  if (versionIds.length === 0) return new Map();
+  await ensurePublicLibrarySchema();
+  const shares = await prisma.strategyShare.findMany({
+    where: {
+      versionId: { in: versionIds },
+      version: { strategy: { userId } },
+    },
+    select: { versionId: true, isPublic: true },
+  });
+  return new Map(shares.map((share) => [share.versionId, share.isPublic]));
+}
+
 export async function publishStrategy(
   userId: string,
   strategyId: string,

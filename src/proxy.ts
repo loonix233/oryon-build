@@ -94,6 +94,9 @@ const PUBLIC_API = new Set([
   "/api/optimize/sensitivity",
   "/api/contact",
   "/api/library",
+  // Reloj del servidor: lo consulta la app de escritorio sin sesión para anclar
+  // las cuotas. Solo devuelve la hora, no hay datos de usuarios.
+  "/api/time",
 ]);
 /**
  * La oficina virtual es una app aparte (Vite, otro puerto). Sus rutas se
@@ -106,6 +109,41 @@ const PUBLIC_API_PREFIXES = [
   "/api/shares/",
   "/api/library/",
 ];
+
+/**
+ * Freno global por IP para toda la API.
+ *
+ * Es una ventana fija en memoria: cada instancia lleva su propia cuenta y sirve
+ * como primera barrera contra floods. Los límites finos por acción (login,
+ * backtests, IA…) siguen usando Redis/Postgres compartidos.
+ */
+const API_FLOOD_LIMIT = 300;
+const API_FLOOD_WINDOW_MS = 60_000;
+const apiFlood = new Map<string, { count: number; resetAt: number }>();
+
+function apiFloodBlocked(request: NextRequest): { retryAfter: number } | null {
+  const ip = (
+    request.headers.get("x-forwarded-for")?.split(",")[0] ??
+    request.headers.get("x-real-ip") ??
+    "local"
+  ).trim();
+  const now = Date.now();
+  const entry = apiFlood.get(ip);
+
+  if (!entry || entry.resetAt <= now) {
+    apiFlood.set(ip, { count: 1, resetAt: now + API_FLOOD_WINDOW_MS });
+    if (apiFlood.size > 5_000) {
+      for (const [key, value] of apiFlood) {
+        if (value.resetAt <= now) apiFlood.delete(key);
+      }
+    }
+    return null;
+  }
+
+  entry.count += 1;
+  if (entry.count <= API_FLOOD_LIMIT) return null;
+  return { retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+}
 
 export function proxy(request: NextRequest) {
   return withSecurityHeaders(request, routeRequest(request));
@@ -146,6 +184,23 @@ function routeRequest(request: NextRequest): NextResponse {
       return NextResponse.json(
         { ok: false, error: "Origen no permitido." },
         { status: 403 },
+      );
+    }
+
+    const flood = apiFloodBlocked(request);
+    if (flood) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Demasiadas peticiones seguidas. Espera un momento.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(flood.retryAfter),
+            "Cache-Control": "no-store",
+          },
+        },
       );
     }
 

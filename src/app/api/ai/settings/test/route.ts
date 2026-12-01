@@ -2,6 +2,7 @@ import { testAiConnection } from "@/lib/ai/client";
 import { normalizeBaseUrl } from "@/lib/ai/config";
 import { normalizeProtocol } from "@/lib/ai/providers";
 import { decryptSecret } from "@/lib/ai/secrets";
+import { VERIFICATION_REQUIRED_ERROR } from "@/lib/auth/api";
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { limitUserAction } from "@/lib/rate-limit";
@@ -18,6 +19,13 @@ export async function POST(request: Request) {
     return Response.json(
       { ok: false, code: "unauthorized" },
       { status: 401 },
+    );
+  }
+
+  if (!user.emailVerifiedAt && process.env.ORYON_SINGLE_USER !== "true") {
+    return Response.json(
+      { ok: false, code: "verification_required", error: VERIFICATION_REQUIRED_ERROR },
+      { status: 403 },
     );
   }
 

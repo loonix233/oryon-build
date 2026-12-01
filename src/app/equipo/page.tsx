@@ -104,9 +104,9 @@ export default async function TeamPage() {
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                 {[
                   "3 cuentas: tú y 2 invitados",
-                  "100 estrategias y 50 despliegues",
-                  "5.000 backtests al mes",
-                  "2.000 llamadas de IA al mes",
+                  "90 estrategias y 50 despliegues",
+                  "2.400 backtests al mes",
+                  "1.200 llamadas de IA al mes",
                 ].map((feature) => (
                   <li
                     key={feature}

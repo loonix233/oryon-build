@@ -101,8 +101,6 @@ const FOLD_OPTIONS = Array.from(
   (_, index) => MIN_WF_OPT_FOLDS + index,
 );
 
-const DEFAULT_OPEN = false;
-
 function riskStep(value: number): number {
   if (value >= 2) return 0.5;
   if (value >= 1) return 0.25;
@@ -226,7 +224,6 @@ export function OptimizePanel({
     [strategy, bars, dataSource],
   );
 
-  const [open, setOpen] = useState(DEFAULT_OPEN);
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
   const [ranges, setRanges] = useState<Record<string, AxisRange>>({});
   const [objective, setObjective] = useState<OptimizeObjective>("balanced");
@@ -525,17 +522,9 @@ export function OptimizePanel({
             {t("Prueba combinaciones de periodos y riesgo sobre la muestra actual. El ranking es in-sample: usa «Validar walk-forward» para comprobar si el ganador se mantiene fuera de los datos donde se eligió.")}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen((current) => !current)}
-          className="rounded-full border border-line bg-surface px-4 py-1.5 text-[11px] text-ink transition hover:border-accent/40 hover:text-accent"
-        >
-          {open ? t("Cerrar") : t("Abrir")}
-        </button>
       </header>
 
-      {open ? (
-        <div className="p-5">
+      <div className="p-5">
           {axes.length === 0 ? (
             <p className="text-[12px] leading-relaxed text-muted">
               {t("Añade un indicador o define stop, objetivo o velas máximas para tener algo que optimizar.")}
@@ -884,7 +873,6 @@ export function OptimizePanel({
             )}
           </div>
         </div>
-      ) : null}
     </section>
   );
 }

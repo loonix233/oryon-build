@@ -38,24 +38,24 @@ export interface Plan {
 export const PLANS: Plan[] = [
   {
     id: "free",
-    name: "Gratis",
+    name: "Free",
     tagline: "Para probar el motor y construir tus primeras estrategias.",
     priceMonthly: 0,
     limits: {
       strategies: 3,
       deployments: 2,
-      backtestsPerMonth: 30,
+      backtestsPerMonth: 15,
       portfolioPerMonth: 5,
-      aiCallsPerMonth: 20,
+      aiCallsPerMonth: 10,
     },
     features: [
       "Web: laboratorio, biblioteca y avisos",
-      "App de escritorio (1 backtest y 1 IA al día)",
+      "App de escritorio incluida",
       "3 estrategias guardadas",
       "2 despliegues en demo",
-      "30 backtests al mes",
-      "5 carteras al mes",
-      "20 llamadas de IA al mes",
+      "15 backtests al día",
+      "5 carteras al día",
+      "10 llamadas de IA al día",
       "Avisos de precio (3 activos)",
     ],
     entitlements: [],
@@ -66,20 +66,20 @@ export const PLANS: Plan[] = [
     tagline: "Para operar en real, automatizar y escalar.",
     priceMonthly: 10,
     limits: {
-      strategies: 25,
-      deployments: 10,
-      backtestsPerMonth: 1_000,
+      strategies: 30,
+      deployments: 20,
+      backtestsPerMonth: 1_200,
       portfolioPerMonth: 100,
-      aiCallsPerMonth: 500,
+      aiCallsPerMonth: 600,
     },
     features: [
       "Descargar la app de escritorio",
       "Ejecución en cuenta real",
       "Telegram con ejecución automática",
       "Monitor de estrategias",
-      "25 estrategias y 10 despliegues",
-      "1.000 backtests al mes",
-      "500 llamadas de IA al mes",
+      "30 estrategias y 20 despliegues",
+      "1.200 backtests al mes",
+      "600 llamadas de IA al mes",
       "Exportar e importar todo",
       "Soporte por correo",
     ],
@@ -96,22 +96,22 @@ export const PLANS: Plan[] = [
   },
   {
     id: "team",
-    name: "Equipo",
+    name: "Team",
     tagline: "Para mesas pequeñas que comparten método y capital.",
     priceMonthly: 20,
     limits: {
-      strategies: 100,
+      strategies: 90,
       deployments: 50,
-      backtestsPerMonth: 5_000,
+      backtestsPerMonth: 2_400,
       portfolioPerMonth: 500,
-      aiCallsPerMonth: 2_000,
+      aiCallsPerMonth: 1_200,
     },
     features: [
       "Todo lo de Pro",
       "3 cuentas: tú y 2 invitados",
-      "100 estrategias y 50 despliegues",
-      "5.000 backtests al mes",
-      "2.000 llamadas de IA al mes",
+      "90 estrategias y 50 despliegues",
+      "2.400 backtests al mes",
+      "1.200 llamadas de IA al mes",
       "Soporte prioritario",
     ],
     entitlements: [
@@ -141,7 +141,7 @@ export const PLANS: Plan[] = [
       aiCallsPerMonth: 0,
     },
     features: [
-      "Todo lo de Equipo, sin límites",
+      "Todo lo de Team, sin límites",
       "Estrategias, backtests, carteras e IA ilimitados",
       "Ejecución real, copy, Telegram, monitores y bot",
       "2 cuentas: tú y 1 invitado",
@@ -201,17 +201,21 @@ export function stripeMode(): "live" | "test" | null {
   return null;
 }
 
-export function quotaLabel(key: keyof PlanLimits): string {
+export function quotaLabel(
+  key: keyof PlanLimits,
+  period: "day" | "month" = "day",
+): string {
+  const today = period === "day";
   switch (key) {
     case "strategies":
       return "estrategias guardadas";
     case "deployments":
       return "despliegues";
     case "backtestsPerMonth":
-      return "backtests este mes";
+      return today ? "backtests hoy" : "backtests este mes";
     case "portfolioPerMonth":
-      return "carteras este mes";
+      return today ? "carteras hoy" : "carteras este mes";
     case "aiCallsPerMonth":
-      return "llamadas de IA este mes";
+      return today ? "llamadas de IA hoy" : "llamadas de IA este mes";
   }
 }

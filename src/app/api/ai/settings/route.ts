@@ -1,3 +1,4 @@
+import { VERIFICATION_REQUIRED_ERROR } from "@/lib/auth/api";
 import { getSessionUser } from "@/lib/auth/session";
 import { aiSettingsView, normalizeBaseUrl } from "@/lib/ai/config";
 import { normalizeProtocol } from "@/lib/ai/providers";
@@ -25,6 +26,13 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
+
+  if (!user.emailVerifiedAt && process.env.ORYON_SINGLE_USER !== "true") {
+    return Response.json(
+      { ok: false, error: VERIFICATION_REQUIRED_ERROR },
+      { status: 403 },
+    );
+  }
 
   let body: unknown;
   try {

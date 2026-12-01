@@ -4,6 +4,7 @@ import {
   updateJournalEntry,
 } from "@/lib/journal/store";
 import { journalEntryUpdateSchema } from "@/lib/journal/schema";
+import { limitUserAction } from "@/lib/rate-limit";
 
 export async function PATCH(
   request: Request,
@@ -12,6 +13,15 @@ export async function PATCH(
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
   const { id } = await context.params;
+
+  const limited = await limitUserAction(
+    user.id,
+    "journal-update",
+    240,
+    60 * 60_000,
+    "Has cambiado demasiadas entradas seguidas. Espera un rato.",
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {

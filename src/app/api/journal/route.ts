@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { createJournalEntry } from "@/lib/journal/store";
 import { journalEntrySchema } from "@/lib/journal/schema";
 import { ensureTradingFeatureSchema } from "@/lib/persistence/feature-schema";
+import { limitUserAction } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
   const user = await getApiUser();
@@ -29,6 +30,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+
+  const limited = await limitUserAction(
+    user.id,
+    "journal-create",
+    120,
+    60 * 60_000,
+    "Has guardado demasiadas entradas seguidas. Espera un rato.",
+  );
+  if (limited) return limited;
 
   let body: unknown;
   try {

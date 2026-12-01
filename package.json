@@ -1,6 +1,6 @@
 {
   "name": "oryon-build",
-  "version": "0.1.38",
+  "version": "0.1.57",
   "private": true,
   "license": "UNLICENSED",
   "repository": {
@@ -40,6 +40,8 @@
     "desktop": "electron .",
     "desktop:dev": "node scripts/desktop-dev.mjs",
     "desktop:package": "npm run desktop:build && electron-builder --win --x64",
+    "desktop:package:mac": "npm run desktop:build && electron-builder --mac --arm64",
+    "desktop:icon": "node scripts/desktop-icon.mjs",
     "desktop:release": "npm run desktop:package && node scripts/desktop-release.mjs"
   },
   "dependencies": {
@@ -74,11 +76,22 @@
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",
+    "effect": "3.22.5",
     "app-builder-lib": {
       "minimatch": "^11.0.9"
     }
   },
   "main": "desktop/main.cjs",
   "description": "Constructor de estrategias, backtest y ejecucion local con MetaTrader 5.",
-  "author": "Hugo"
+  "author": "Hugo",
+  "allowScripts": {
+    "bufferutil": true,
+    "electron-winstaller": true,
+    "es5-ext": true,
+    "prisma": true,
+    "unrs-resolver": true,
+    "utf-8-validate": true,
+    "@prisma/client": true,
+    "@prisma/engines": true
+  }
 }

@@ -7,6 +7,10 @@ import {
   type AiProtocol,
 } from "@/lib/ai/providers";
 import { prisma } from "@/lib/db";
+import {
+  listAiProviders,
+  type AiProviderView,
+} from "@/lib/ai/store";
 
 /**
  * Configuración de IA por usuario.
@@ -133,6 +137,9 @@ export interface AiSettingsView {
   userModel: string;
   userProtocol: AiProtocol | "";
   userHasKey: boolean;
+  /** APIs guardadas por el usuario, la activa incluida. */
+  providers: AiProviderView[];
+  activeProviderId: string;
 }
 
 export const DEFAULT_AI_BASE_URL = DEFAULT_BASE_URLS.openai;
@@ -303,6 +310,7 @@ export async function resolveAiConfig(
 export async function aiSettingsView(userId: string): Promise<AiSettingsView> {
   const env = envAiConfig();
   const config = await resolveAiConfig(userId);
+  const providers = await listAiProviders(userId);
 
   let user: {
     aiBaseUrl: string;
@@ -340,5 +348,7 @@ export async function aiSettingsView(userId: string): Promise<AiSettingsView> {
     userModel: user?.aiModel ?? "",
     userProtocol: user?.aiBaseUrl ? normalizeProtocol(user.aiProtocol) : "",
     userHasKey: Boolean(user?.aiApiKey),
+    providers,
+    activeProviderId: providers.find((item) => item.active)?.id ?? "",
   };
 }

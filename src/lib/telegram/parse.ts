@@ -46,15 +46,59 @@ const KNOWN = new Set<string>([
 const ALIASES: Record<string, string> = {
   GOLD: "XAUUSD",
   ORO: "XAUUSD",
+  XAU: "XAUUSD",
   SILVER: "XAGUSD",
   PLATA: "XAGUSD",
+  XAG: "XAGUSD",
   NASDAQ: "NAS100",
+  NASDAQ100: "NAS100",
   NAS: "NAS100",
+  US100: "NAS100",
   DAX: "GER40",
+  DAX30: "GER40",
+  DAX40: "GER40",
+  GER30: "GER40",
   DOW: "US30",
+  DOWJONES: "US30",
+  DJI: "US30",
   SP500: "SPX500",
   SPX: "SPX500",
+  US500: "SPX500",
+  NIKKEI: "JP225",
+  NIKKEI225: "JP225",
+  FTSE: "UK100",
+  FTSE100: "UK100",
+  CAC: "FRA40",
+  CAC40: "FRA40",
 };
+
+/** Divisas de cotización que cierran un par. */
+const QUOTES = "USDT|USD|EUR|GBP|JPY|CHF|CAD|AUD|NZD";
+const PAIR_SEPARATOR_RE = new RegExp(
+  `\\b([A-Z]{2,6})\\s*[/\\-_.]\\s*(${QUOTES})\\b`,
+  "g",
+);
+const PAIR_RE = new RegExp(`^[A-Z]{2,6}(?:${QUOTES})$`);
+
+/** Índices: US30, NAS100, GER40, FRA40, EU50, HK50, AUS200… */
+const INDEX_RE =
+  /^(?:US|NAS|GER|UK|JP|FRA|CAC|EU|HK|AUS|DE|ES|FTSE|SPX|DAX|NIKKEI)(?:[0-9]{2,3})$/;
+
+/** Materias primas que no llevan divisa en el ticker. */
+const COMMODITIES = new Set([
+  "WTI",
+  "BRENT",
+  "USOIL",
+  "UKOIL",
+  "NGAS",
+  "NATGAS",
+  "COPPER",
+  "COCOA",
+  "COFFEE",
+  "SUGAR",
+  "WHEAT",
+  "CORN",
+]);
 
 const BUY_RE = /\b(buy|long|largo|compra|comprar|compramos|compr\u00e9)\b/i;
 const SELL_RE = /\b(sell|short|corto|venta|vender|vendemos)\b/i;
@@ -69,6 +113,9 @@ const ENTRY_RE =
   /(?:@|ENTRY|ENTRADA|PRECIO)\s*[:=\-]?\s*([0-9]+(?:[.,][0-9]+)?)/i;
 // «en 1.0850» o «en 2345»; pero no «en 5 minutos».
 const ENTRY_ES_RE = /\b(?:en|at)\s+([0-9]+[.,][0-9]+|[0-9]{3,})/i;
+// Rango de entrada en su propia línea: «3565.0-3568.0».
+const ENTRY_RANGE_RE =
+  /^[ \t]*([0-9]+(?:[.,][0-9]+)?)[ \t]*[-–][ \t]*([0-9]+(?:[.,][0-9]+)?)[ \t]*$/m;
 
 function toNumber(raw: string | undefined): number | null {
   if (!raw) return null;
@@ -77,8 +124,28 @@ function toNumber(raw: string | undefined): number | null {
 }
 
 function extractSymbol(text: string): string {
-  const upper = text.toUpperCase();
-  const tokens = upper.match(/\b[A-Z]{2,10}\b/g) ?? [];
+  // «S&P 500» → SPX 500 y «US 30» → US30 antes de trocear.
+  const upper = text
+    .toUpperCase()
+    .replace(/S\s*&\s*P/g, "SPX")
+    .replace(
+      /\b(US|NASDAQ|NAS|GER|DAX|SPX|UK|JP|FRA|CAC|EU|HK|AUS|FTSE)\s+(\d{2,3})\b/g,
+      "$1$2",
+    );
+  // «XAU/USD», «XAU-USD», «EUR.USD» y «XAU_USD» son el mismo par.
+  const joined = upper.replace(
+    PAIR_SEPARATOR_RE,
+    (_match: string, base: string, quote: string) => {
+      const alias = ALIASES[base];
+      if (alias && (quote === "USD" || quote === "USDT")) return alias;
+      return `${base}${quote}`;
+    },
+  );
+  // Los tickers pueden llevar números (US30, NAS100): se admiten, pero se
+  // descartan los tokens que son solo cifras (precios, cantidades…).
+  const tokens = (joined.match(/\b[A-Z0-9]{2,12}\b/g) ?? []).filter((token) =>
+    /[A-Z]/.test(token),
+  );
 
   for (const token of tokens) {
     const alias = ALIASES[token];
@@ -87,11 +154,15 @@ function extractSymbol(text: string): string {
   for (const token of tokens) {
     if (KNOWN.has(token)) return token;
   }
+  for (const token of tokens) {
+    if (INDEX_RE.test(token)) return token;
+  }
+  for (const token of tokens) {
+    if (COMMODITIES.has(token)) return token;
+  }
   // Cualquier par con pinta de divisa o cripto (EURUSD, BTCUSDT, XAUUSD.a).
   for (const token of tokens) {
-    if (/^[A-Z]{2,6}(USD|USDT|EUR|GBP|JPY|CHF|CAD|AUD|NZD)$/.test(token)) {
-      return token;
-    }
+    if (PAIR_RE.test(token)) return token;
   }
   return "";
 }
@@ -176,8 +247,15 @@ export function parseSignalText(raw: string): ParsedSignal {
     return { ...EMPTY, symbol, reason: !symbol ? "No se reconoce el símbolo." : "No se reconoce si es compra o venta." };
   }
 
+  const entryRange = text.match(ENTRY_RANGE_RE);
+  const rangeLow = toNumber(entryRange?.[1]);
+  const rangeHigh = toNumber(entryRange?.[2]);
   const entry =
-    toNumber(text.match(ENTRY_RE)?.[1]) ?? toNumber(text.match(ENTRY_ES_RE)?.[1]);
+    toNumber(text.match(ENTRY_RE)?.[1]) ??
+    toNumber(text.match(ENTRY_ES_RE)?.[1]) ??
+    (rangeLow !== null && rangeHigh !== null
+      ? Math.round(((rangeLow + rangeHigh) / 2) * 100000) / 100000
+      : null);
   const sl = toNumber(text.match(SL_RE)?.[1]);
   const tp = toNumber(text.match(TP_RE)?.[1]);
 

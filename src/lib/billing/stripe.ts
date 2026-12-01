@@ -61,6 +61,9 @@ async function ensureUltimatePriceId(): Promise<string> {
   params.set("unit_amount", String(plan.priceMonthly * 100));
   params.set("recurring[interval]", "month");
   params.set("lookup_key", lookup);
+  // Los precios de Oryon se muestran con IVA incluido; Stripe Tax necesita
+  // saberlo para calcular el desglose en el checkout.
+  params.set("tax_behavior", "inclusive");
   params.set("product_data[name]", "Oryon Ultimate");
 
   try {

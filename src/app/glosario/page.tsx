@@ -3,6 +3,7 @@ import { Nav } from "@/components/Nav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getT } from "@/lib/i18n/server";
 import { GLOSSARY } from "@/lib/seo/content";
+import { jsonLd as jsonLdScript } from "@/lib/seo/json-ld";
 import { seoMetadata } from "@/lib/seo/metadata";
 
 export async function generateMetadata() {
@@ -55,7 +56,7 @@ export default async function GlossaryPage() {
       <Nav />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
         <header className="border-b border-line pb-6">

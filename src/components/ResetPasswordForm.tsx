@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useT } from "@/components/I18nProvider";
 import { PasswordInput } from "@/components/PasswordInput";
+import { PasswordStrength } from "@/components/PasswordStrength";
+import { needsWeakAcceptance } from "@/lib/auth/password-policy";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
   const t = useT();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [weakAccepted, setWeakAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -23,8 +26,17 @@ export function ResetPasswordForm({ token }: { token: string }) {
       return;
     }
 
-    if (password.length < 8) {
-      setError(t("La contraseña necesita al menos 8 caracteres."));
+    if (password.length === 0) {
+      setError(t("Escribe una contraseña."));
+      return;
+    }
+
+    if (needsWeakAcceptance(password) && !weakAccepted) {
+      setError(
+        t(
+          "Marca la casilla para usar una contraseña débil o elige una más fuerte.",
+        ),
+      );
       return;
     }
 
@@ -34,7 +46,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
       const response = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({
+          token,
+          password,
+          acceptWeakPassword: weakAccepted && needsWeakAcceptance(password),
+        }),
       });
 
       const data = await response.json();
@@ -63,17 +79,26 @@ export function ResetPasswordForm({ token }: { token: string }) {
           <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
             {t("nueva contraseña")}
           </span>
-          <span className="text-[10px] text-muted/70">{t("Mínimo 8 caracteres")}</span>
+          <span className="text-[10px] text-muted/70">
+            {t(
+              "Recomendado: 8 caracteres, una mayúscula, una minúscula y un número",
+            )}
+          </span>
         </span>
         <PasswordInput
           name="password"
           autoComplete="new-password"
-          minLength={8}
           value={password}
           onChange={setPassword}
           className="w-full rounded-lg border border-line bg-paper/60 py-2.5 pl-3 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
         />
       </label>
+
+      <PasswordStrength
+        value={password}
+        accepted={weakAccepted}
+        onAcceptedChange={setWeakAccepted}
+      />
 
       <label className="flex flex-col gap-1.5">
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
@@ -82,7 +107,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <PasswordInput
           name="confirm"
           autoComplete="new-password"
-          minLength={8}
           value={confirm}
           onChange={setConfirm}
           className="w-full rounded-lg border border-line bg-paper/60 py-2.5 pl-3 text-[13px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
@@ -100,7 +124,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
       <button
         type="submit"
-        disabled={busy}
+        disabled={
+          busy || (needsWeakAcceptance(password) && !weakAccepted)
+        }
         className="mt-1 rounded-full bg-accent px-5 py-2.5 text-[13px] font-medium text-paper transition hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy ? t("Guardando…") : t("Cambiar contraseña y entrar")}

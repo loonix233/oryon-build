@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DeleteAllStrategiesButton } from "@/components/DeleteAllStrategiesButton";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
+import { DeployDialog } from "@/components/DeployDialog";
 import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { ImportStrategyButton } from "@/components/ImportStrategyButton";
 import { Nav } from "@/components/Nav";
@@ -141,7 +142,13 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
 
   return (
     <div className="relative">
-      <article className="card-shadow-sm group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30">
+      <article className="card-shadow-sm group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition duration-200 hover:-translate-y-0.5 hover:border-accent/30">
+      {/* Toda la tarjeta abre la ficha de versiones. */}
+      <Link
+        href={`/strategies/${strategy.id}`}
+        aria-label={`${t("versiones")} · ${t(strategy.name)}`}
+        className="absolute inset-0 z-0"
+      />
       <div className="flex items-start justify-between gap-4 p-6">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
@@ -196,7 +203,7 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
         </p>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/70 px-6 py-3.5">
+      <div className="relative z-10 mt-auto flex items-center justify-between gap-3 border-t border-line/70 px-6 py-3.5">
         <span className="font-mono text-[10px] tracking-wide text-muted">
           {run
             ? `${run.symbol} · ${run.timeframe} · ${
@@ -205,6 +212,20 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
             : `actualizada ${formatDate(strategy.updatedAt)}`}
         </span>
         <div className="flex shrink-0 items-center gap-3">
+          {strategy.latestVersion && strategy.latestStrategy ? (
+            <DeployDialog
+              versions={[
+                {
+                  id: strategy.latestVersion.id,
+                  version: strategy.latestVersion.version,
+                },
+              ]}
+              defaultVersionId={strategy.latestVersion.id}
+              defaultSymbol={strategy.latestStrategy.symbol}
+              defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
+              strategyName={t(strategy.name)}
+            />
+          ) : null}
           <Link
             href={`/strategies/${strategy.id}`}
             className="text-[12px] text-muted transition hover:text-accent"

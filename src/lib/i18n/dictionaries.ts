@@ -1,11 +1,14 @@
 import type { Locale } from "@/lib/i18n/config";
 import { AI_SETTINGS_MESSAGES } from "@/lib/i18n/messages/ai-settings";
 import { ALERT_MESSAGES } from "@/lib/i18n/messages/alerts";
+import { AUTH_PASSWORD_MESSAGES } from "@/lib/i18n/messages/auth-password";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import { COOKIE_MESSAGES } from "@/lib/i18n/messages/cookies";
 import { DASHBOARD_MESSAGES } from "@/lib/i18n/messages/dashboard";
 import { DESKTOP_UPDATE_MESSAGES } from "@/lib/i18n/messages/desktop-updates";
 import { PLAN_GATE_MESSAGES } from "@/lib/i18n/messages/plans";
+import { STRATEGY_MT5_MESSAGES } from "@/lib/i18n/messages/strategy-mt5";
+import { TELEGRAM_EXEC_MESSAGES } from "@/lib/i18n/messages/telegram-exec";
 import de from "@/lib/i18n/messages/de";
 import en from "@/lib/i18n/messages/en";
 import { EDITORIAL_MESSAGES } from "@/lib/i18n/messages/editorial";
@@ -47,10 +50,13 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXECUTION_LIBRARY_MESSAGES.en,
     ...PUBLIC_PAGES_MESSAGES.en,
     ...RISK_PROFILE_MESSAGES.en,
+    ...AUTH_PASSWORD_MESSAGES.en,
     ...INTERFACE_MESSAGES.en,
     ...TWO_FACTOR_MESSAGES.en,
     ...DESKTOP_UPDATE_MESSAGES.en,
     ...PLAN_GATE_MESSAGES.en,
+    ...TELEGRAM_EXEC_MESSAGES.en,
+    ...STRATEGY_MT5_MESSAGES.en,
     ...ERROR_MESSAGES.en,
     ...BLOG_MESSAGES.en,
     ...GLOSSARY.en,
@@ -71,10 +77,13 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXECUTION_LIBRARY_MESSAGES.pt,
     ...PUBLIC_PAGES_MESSAGES.pt,
     ...RISK_PROFILE_MESSAGES.pt,
+    ...AUTH_PASSWORD_MESSAGES.pt,
     ...INTERFACE_MESSAGES.pt,
     ...TWO_FACTOR_MESSAGES.pt,
     ...DESKTOP_UPDATE_MESSAGES.pt,
     ...PLAN_GATE_MESSAGES.pt,
+    ...TELEGRAM_EXEC_MESSAGES.pt,
+    ...STRATEGY_MT5_MESSAGES.pt,
     ...ERROR_MESSAGES.pt,
     ...BLOG_MESSAGES.pt,
     ...GLOSSARY.pt,
@@ -95,10 +104,13 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXECUTION_LIBRARY_MESSAGES.fr,
     ...PUBLIC_PAGES_MESSAGES.fr,
     ...RISK_PROFILE_MESSAGES.fr,
+    ...AUTH_PASSWORD_MESSAGES.fr,
     ...INTERFACE_MESSAGES.fr,
     ...TWO_FACTOR_MESSAGES.fr,
     ...DESKTOP_UPDATE_MESSAGES.fr,
     ...PLAN_GATE_MESSAGES.fr,
+    ...TELEGRAM_EXEC_MESSAGES.fr,
+    ...STRATEGY_MT5_MESSAGES.fr,
     ...ERROR_MESSAGES.fr,
     ...BLOG_MESSAGES.fr,
     ...GLOSSARY.fr,
@@ -119,10 +131,13 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXECUTION_LIBRARY_MESSAGES.de,
     ...PUBLIC_PAGES_MESSAGES.de,
     ...RISK_PROFILE_MESSAGES.de,
+    ...AUTH_PASSWORD_MESSAGES.de,
     ...INTERFACE_MESSAGES.de,
     ...TWO_FACTOR_MESSAGES.de,
     ...DESKTOP_UPDATE_MESSAGES.de,
     ...PLAN_GATE_MESSAGES.de,
+    ...TELEGRAM_EXEC_MESSAGES.de,
+    ...STRATEGY_MT5_MESSAGES.de,
     ...ERROR_MESSAGES.de,
     ...BLOG_MESSAGES.de,
     ...GLOSSARY.de,
@@ -143,10 +158,13 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...EXECUTION_LIBRARY_MESSAGES.it,
     ...PUBLIC_PAGES_MESSAGES.it,
     ...RISK_PROFILE_MESSAGES.it,
+    ...AUTH_PASSWORD_MESSAGES.it,
     ...INTERFACE_MESSAGES.it,
     ...TWO_FACTOR_MESSAGES.it,
     ...DESKTOP_UPDATE_MESSAGES.it,
     ...PLAN_GATE_MESSAGES.it,
+    ...TELEGRAM_EXEC_MESSAGES.it,
+    ...STRATEGY_MT5_MESSAGES.it,
     ...ERROR_MESSAGES.it,
     ...BLOG_MESSAGES.it,
     ...GLOSSARY.it,

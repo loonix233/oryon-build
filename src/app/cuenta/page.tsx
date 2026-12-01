@@ -3,6 +3,7 @@ import { Nav } from "@/components/Nav";
 import { LogoutButton } from "@/components/LogoutButton";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
+import { isOperatorUser } from "@/lib/auth/operator";
 import { prisma } from "@/lib/db";
 import { AccountPanel } from "@/components/AccountPanel";
 import { TwoFactorPanel } from "@/components/TwoFactorPanel";
@@ -152,6 +153,10 @@ async function VerificationNotice({
 
 async function Account() {
   const user = await requireUser();
+  // El correo de salida es del operador del despliegue (la web). En la app de
+  // escritorio esa tarjeta no se muestra, igual que a un usuario de la web.
+  const canManageMail =
+    process.env.ORYON_SINGLE_USER !== "true" && (await isOperatorUser(user));
 
   const counts = await prisma.user.findUnique({
     where: { id: user.id },
@@ -192,6 +197,7 @@ async function Account() {
           emailVerifiedAt: user.emailVerifiedAt,
         }}
         stats={stats}
+        canManageMail={canManageMail}
       />
     </>
   );

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeleteStrategyButton } from "@/components/DeleteStrategyButton";
 import { DeployDialog } from "@/components/DeployDialog";
+import { InstallInMt5Button } from "@/components/InstallInMt5Button";
 import { Nav } from "@/components/Nav";
 import { PublicLibraryPanel } from "@/components/PublicLibraryPanel";
 import { StrategyTransferActions } from "@/components/StrategyTransferActions";
@@ -64,57 +65,62 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         {t("← biblioteca")}
       </Link>
 
-      <header className="mt-5 flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
-            {strategy.market} · {strategy.symbol} · {strategy.timeframe}
-          </p>
-          <h1 className="mt-2 font-display text-[36px] leading-none tracking-tight text-ink">
-            {t(strategy.name)}
-          </h1>
-          <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
-            {t(strategy.description)}
-          </p>
+      <header className="mt-5 border-b border-line pb-6">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
+              {strategy.market} · {strategy.symbol} · {strategy.timeframe}
+            </p>
+            <h1 className="mt-2 font-display text-[36px] leading-none tracking-tight text-ink">
+              {t(strategy.name)}
+            </h1>
+            <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
+              {t(strategy.description)}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+            {latestVersion && (
+              <Link
+                href={`/lab?v=${latestVersion.id}`}
+                className="rounded-full border border-accent bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
+              >
+                {t("Abrir v")}{latestVersion.version}
+              </Link>
+            )}
+            {latestVersion && strategy.latestStrategy && (
+              <DeployDialog
+                versions={strategy.versions.map((version) => ({
+                  id: version.id,
+                  version: version.version,
+                }))}
+                defaultVersionId={latestVersion.id}
+                defaultSymbol={strategy.latestStrategy.symbol}
+                defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
+                strategyName={t(strategy.name)}
+              />
+            )}
+          </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          {latestVersion && (
-            <Link
-              href={`/lab?v=${latestVersion.id}`}
-              className="rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
-            >
-              {t("Abrir v")}{latestVersion.version}
-            </Link>
-          )}
-          {latestVersion && strategy.latestStrategy && (
-            <DeployDialog
-              versions={strategy.versions.map((version) => ({
-                id: version.id,
-                version: version.version,
-              }))}
-              defaultVersionId={latestVersion.id}
-              defaultSymbol={strategy.latestStrategy.symbol}
-              defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
-              strategyName={t(strategy.name)}
-            />
-          )}
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:justify-end">
           {totalRuns > 0 && (
             <Link
               href={`/strategies/${strategy.id}/comparar`}
-              className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+              className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
             >
               {t("Comparar ejecuciones")}
             </Link>
           )}
           <Link
             href={`/monitor?strategy=${strategy.id}`}
-            className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+            className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
           >
             {t("Vigilar cada día")}
           </Link>
           <Link
             href={`/diario?strategy=${strategy.id}`}
-            className="rounded-full border border-line bg-surface px-5 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+            className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
           >
             {t("Diario de operaciones")}
           </Link>
@@ -132,6 +138,35 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           />
         </div>
       </header>
+
+      {latestVersion ? (
+        <section className="mt-4 rounded-xl border border-accent/25 bg-accent/[0.04] px-4 py-3.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
+                {t("Usar en MetaTrader 5")}
+              </p>
+              <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-muted">
+                {t(
+                  "Copia el EA en tu MetaTrader 5 y lo compila. Aparecerá en el Navegador, dentro de Expert Advisors → Oryon.",
+                )}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <InstallInMt5Button
+                strategyId={strategy.id}
+                versionId={latestVersion.id}
+              />
+              <a
+                href={`/api/strategies/${strategy.id}/export?version=${latestVersion.id}&format=mq5`}
+                className="rounded-full border border-line bg-surface px-4 py-1.5 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+              >
+                {t("Descargar .mq5")}
+              </a>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted sm:grid-cols-4">
         <div>

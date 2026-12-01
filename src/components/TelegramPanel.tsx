@@ -61,33 +61,71 @@ interface StatusPayload {
   account: Account | null;
   senders: Sender[];
   signals: SignalRow[];
+  mt5?: {
+    login: number;
+    balance: number;
+    equity: number;
+    currency: string;
+    tradeMode: number;
+  } | null;
+}
+
+interface AutoSettings {
+  autoExecuteEnabled: boolean;
+  autoExecuteMinConfidence: number;
+  autoExecuteRiskPct: number;
+  autoExecuteSizeMode: "risk" | "lots" | "money" | string;
+  autoExecuteLots: number;
+  autoExecuteMoney: number;
+  autoExecuteMaxPositions: number;
+  autoExecuteAllowReal: boolean;
+  signalRetentionDays: number;
 }
 
 const STATUS_LABEL: Record<string, string> = {
   parsed: "orden leída",
-  rejected: "rechazada",
+  rejected: "no ejecutada",
   ignored: "no es orden",
   executed: "ejecutada",
-  error: "error",
+  error: "no ejecutada",
   received: "recibida",
 };
 
 const STATUS_CLASS: Record<string, string> = {
   parsed: "border-accent/40 bg-accent/5 text-accent",
-  rejected: "border-down/40 bg-down/5 text-down",
+  rejected: "border-accent/40 bg-accent/5 text-accent",
   ignored: "border-line bg-surface-2 text-muted",
   executed: "border-up/40 bg-up/10 text-up",
-  error: "border-down/40 bg-down/5 text-down",
+  error: "border-accent/40 bg-accent/5 text-accent",
   received: "border-line bg-surface-2 text-muted",
 };
+
+const SECTION =
+  "group overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent/30";
+const SECTION_HEADER =
+  "flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4";
+const SECTION_TITLE =
+  "flex items-center gap-2.5 text-[12px] font-medium tracking-tight text-ink";
+const SECTION_BADGE =
+  "rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-accent";
+const SECTION_CHEVRON =
+  "grid h-6 w-6 place-items-center rounded-full border border-line text-[10px] text-muted transition group-open:rotate-180";
+const SECTION_ICON =
+  "grid h-7 w-7 place-items-center rounded-lg bg-accent/10 text-[13px] text-accent";
 
 function money(value: number | null): string {
   return value === null ? "—" : value.toLocaleString("es-ES");
 }
 
+/** Porcentaje legible: 500 y 1,2 en vez de 500.00 y 1.20. */
+function percent(value: number): string {
+  return value >= 10 ? String(Math.round(value)) : value.toFixed(1);
+}
+
 export function TelegramPanel() {
   const t = useT();
   const [data, setData] = useState<StatusPayload | null>(null);
+  const [settings, setSettings] = useState<AutoSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -103,8 +141,42 @@ export function TelegramPanel() {
   const [busy, setBusy] = useState(false);
   const [chats, setChats] = useState<JoinedChat[]>([]);
 
+  // Tamaño elegido al abrir una operación a mano: lotes exactos o dinero a
+  // arriesgar hasta el stop (los lotes se calculan con la distancia entrada-SL).
+  // Se recuerda el último usado; solo se pinta dentro del diálogo, así que
+  // leerlo en el estado inicial no rompe la hidratación.
+  const [sizing, setSizing] = useState<{
+    mode: "lots" | "money";
+    lots: string;
+    money: string;
+  }>(() => {
+    const fallback = { mode: "lots" as const, lots: "0.01", money: "50" };
+    if (typeof window === "undefined") return fallback;
+    try {
+      const raw = window.localStorage.getItem("oryon.telegram.sizing");
+      if (!raw) return fallback;
+      const saved = JSON.parse(raw) as {
+        mode?: string;
+        lots?: unknown;
+        money?: unknown;
+      };
+      return {
+        mode: saved.mode === "money" ? "money" : "lots",
+        lots: typeof saved.lots === "string" && saved.lots ? saved.lots : fallback.lots,
+        money:
+          typeof saved.money === "string" && saved.money ? saved.money : fallback.money,
+      };
+    } catch {
+      return fallback;
+    }
+  });
+  const [execTarget, setExecTarget] = useState<SignalRow | null>(null);
+
+
   const chatsLoaded = useRef(false);
   const caughtUp = useRef(false);
+  const settingsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSettings = useRef<Partial<AutoSettings>>({});
 
   const loadChats = useCallback(async () => {
     try {
@@ -123,11 +195,20 @@ export function TelegramPanel() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/telegram/status", {
-        cache: "no-store",
-      });
+      const [response, settingsResponse] = await Promise.all([
+        fetch("/api/telegram/status", { cache: "no-store" }),
+        fetch("/api/telegram/settings", { cache: "no-store" }),
+      ]);
       const payload = (await response.json()) as StatusPayload;
       if (!payload.ok) throw new Error("No se pudo leer el estado.");
+      const settingsPayload = (await settingsResponse
+        .json()
+        .catch(() => null)) as
+        | { ok?: boolean; settings?: AutoSettings }
+        | null;
+      if (settingsPayload?.ok && settingsPayload.settings) {
+        setSettings(settingsPayload.settings);
+      }
       setData(payload);
       setError("");
       // La lista de chats se pide al conectar (o al pulsar «Leer ahora»), no
@@ -182,6 +263,119 @@ export function TelegramPanel() {
       );
     }
     return payload;
+  };
+
+  // Los controles (slider, número) guardan solos, con 400 ms de respiro para no
+  // lanzar una petición por cada píxel que se arrastra.
+  const saveAutoSettings = (patch: Partial<AutoSettings>) => {
+    setSettings((current) => (current ? { ...current, ...patch } : current));
+    pendingSettings.current = { ...pendingSettings.current, ...patch };
+    if (settingsTimer.current) clearTimeout(settingsTimer.current);
+    settingsTimer.current = setTimeout(() => {
+      const body = pendingSettings.current;
+      pendingSettings.current = {};
+      void (async () => {
+        try {
+          const payload = await request("/api/telegram/settings", body);
+          if (payload.settings) setSettings(payload.settings as AutoSettings);
+          setError("");
+        } catch (saveError) {
+          setError(
+            saveError instanceof Error
+              ? saveError.message
+              : "No se pudo guardar el ajuste.",
+          );
+        }
+      })();
+    }, 400);
+  };
+
+  const executeOne = async (
+    id: string,
+    size?: { mode: "lots" | "money"; value: number },
+  ) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = await request(
+        `/api/telegram/signals/${id}/execute`,
+        size ? { mode: size.mode, value: size.value } : undefined,
+      );
+      setNotice(String(payload.message ?? "Ejecutada."));
+    } catch (executeError) {
+      // Un rechazo del bróker no es un fallo de la app: se informa sin rojo.
+      const message =
+        executeError instanceof Error
+          ? executeError.message
+          : t("No se pudo ejecutar la señal.");
+      setNotice(
+        /puente|bridge|MT5|MetaTrader|ECONNREFUSED|no está escuchando/i.test(
+          message,
+        )
+          ? t("No ejecutada: MetaTrader 5 no está conectado.")
+          : message,
+      );
+    } finally {
+      setBusy(false);
+      await load();
+    }
+  };
+
+  // El botón ▶ de una apertura abre el selector de tamaño; cerrar o ajustar no
+  // necesitan tamaño y se lanzan directamente.
+  const confirmExecute = async () => {
+    if (!execTarget) return;
+    const raw =
+      sizing.mode === "lots" ? sizing.lots : sizing.money;
+    const value = Number(raw.replace(",", "."));
+    if (!Number.isFinite(value) || value <= 0) {
+      setError(t("Indica un tamaño mayor que cero."));
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        "oryon.telegram.sizing",
+        JSON.stringify(
+          sizing.mode === "lots"
+            ? { ...sizing, lots: raw }
+            : { ...sizing, money: raw },
+        ),
+      );
+    } catch {
+      // Sin almacenamiento local se ejecuta igual.
+    }
+    const target = execTarget;
+    setExecTarget(null);
+    await executeOne(target.id, { mode: sizing.mode, value });
+  };
+
+  const executeAll = async () => {
+    if (
+      !window.confirm(
+        t("¿Ejecutar todas las órdenes pendientes en MetaTrader?"),
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = await request("/api/telegram/signals/execute", {
+        all: true,
+      });
+      setNotice(String(payload.message ?? "Hecho."));
+    } catch (executeError) {
+      setError(
+        executeError instanceof Error
+          ? executeError.message
+          : "No se pudieron ejecutar las señales.",
+      );
+    } finally {
+      setBusy(false);
+      await load();
+    }
   };
 
   // Al abrir el panel, recupera lo publicado mientras estaba cerrado. El aviso
@@ -404,6 +598,36 @@ export function TelegramPanel() {
   const account = data?.account ?? null;
   const userConnected = Boolean(data?.userConnected);
   const userStatus = data?.userStatus ?? "disconnected";
+  const sizeMode =
+    settings?.autoExecuteSizeMode === "lots"
+      ? "lots"
+      : settings?.autoExecuteSizeMode === "money"
+        ? "money"
+        : "risk";
+
+  // Cuánto dinero hay y cuánto se arriesga en cada operación según el tamaño
+  // elegido: el importe sale del saldo/equity que informa MetaTrader.
+  const equity = data?.mt5?.equity ?? null;
+  const balance = data?.mt5?.balance ?? null;
+  const currency = data?.mt5?.currency ?? "";
+  // El dinero a arriesgar nunca puede superar el saldo de la cuenta.
+  const moneyCap = equity !== null && equity > 0 ? Math.floor(equity) : null;
+  const moneyValue =
+    moneyCap !== null
+      ? Math.min(settings?.autoExecuteMoney ?? 50, moneyCap)
+      : (settings?.autoExecuteMoney ?? 50);
+  const riskMoney =
+    sizeMode === "risk"
+      ? equity !== null
+        ? (equity * (settings?.autoExecuteRiskPct ?? 1)) / 100
+        : null
+      : sizeMode === "money"
+        ? moneyValue
+        : null;
+  const riskOverEquityPct =
+    riskMoney !== null && equity !== null && equity > 0
+      ? (riskMoney / equity) * 100
+      : null;
 
   return (
     <section className="card-shadow-sm mb-8 rounded-xl border border-line bg-surface p-5">
@@ -631,22 +855,32 @@ export function TelegramPanel() {
           )}
 
           {userConnected && chats.length > 0 ? (
-            <details className="group rounded-lg border border-line bg-surface-2/30">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
-                <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                  {t("canales y grupos privados")}
-                  <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-[9px] text-muted/80">
-                    {chats.length}
+            <details className={SECTION}>
+              <summary className={SECTION_HEADER}>
+                <span className={SECTION_TITLE}>
+                  <span aria-hidden className={SECTION_ICON}>
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M4 11a9 9 0 0 1 9 9" />
+                      <path d="M4 4a16 16 0 0 1 16 16" />
+                      <circle cx="5" cy="19" r="1" />
+                    </svg>
                   </span>
+                  {t("canales y grupos privados")}
+                  <span className={SECTION_BADGE}>{chats.length}</span>
                 </span>
-                <span
-                  aria-hidden
-                  className="text-[10px] text-muted transition group-open:rotate-180"
-                >
+                <span aria-hidden className={SECTION_CHEVRON}>
                   ▾
                 </span>
               </summary>
-              <div className="border-t border-line/70 px-4 py-3">
+              <div className="border-t border-line/70 px-4 py-4">
                 <p className="text-[11px] leading-relaxed text-muted">
                   {t("Los canales y grupos donde ya estás se leen solos. Silencia los que no quieras copiar; el resto se ignora.")}
                 </p>
@@ -685,23 +919,334 @@ export function TelegramPanel() {
             </details>
           ) : null}
 
-          <details className="group rounded-lg border border-line bg-surface-2/20">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5">
-              <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <details className={SECTION}>
+            <summary className={SECTION_HEADER}>
+              <span className={SECTION_TITLE}>
+                <span aria-hidden className={SECTION_ICON}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
+                    <path d="M1 14h6M9 8h6M17 16h6" />
+                  </svg>
+                </span>
+                {t("ejecución automática")}
+                <span className={SECTION_BADGE}>
+                  {settings?.autoExecuteEnabled
+                    ? `${t("Automático")} · ${Math.round((settings.autoExecuteMinConfidence ?? 0.7) * 100)}%`
+                    : t("Manual")}
+                </span>
+              </span>
+              <span aria-hidden className={SECTION_CHEVRON}>
+                ▾
+              </span>
+            </summary>
+            <div className="border-t border-line/70 px-4 py-4">
+              <p className="text-[11px] leading-relaxed text-muted">
+                {t(
+                  "Oryon lee el mensaje, lo clasifica con un % de confianza y, si llega al mínimo, envía la orden a MetaTrader. También puedes ejecutar una o todas a mano desde la bandeja.",
+                )}
+              </p>
+
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => saveAutoSettings({ autoExecuteEnabled: true })}
+                  disabled={busy || !settings}
+                  className={`rounded-lg border px-3 py-2 text-[12px] transition disabled:opacity-40 ${
+                    settings?.autoExecuteEnabled
+                      ? "border-accent/50 bg-accent/10 text-accent"
+                      : "border-line text-muted hover:border-accent/30 hover:text-ink"
+                  }`}
+                >
+                  {t("Automático")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveAutoSettings({ autoExecuteEnabled: false })}
+                  disabled={busy || !settings}
+                  className={`rounded-lg border px-3 py-2 text-[12px] transition disabled:opacity-40 ${
+                    settings && !settings.autoExecuteEnabled
+                      ? "border-accent/50 bg-accent/10 text-accent"
+                      : "border-line text-muted hover:border-accent/30 hover:text-ink"
+                  }`}
+                >
+                  {t("Manual")}
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                {settings?.autoExecuteEnabled
+                  ? t(
+                      "Cada señal se ejecuta en cuanto llega si supera la confianza mínima.",
+                    )
+                  : t(
+                      "Las señales se quedan en la bandeja. Pulsa ▶ en la que quieras lanzar.",
+                    )}
+              </p>
+
+              {settings?.autoExecuteEnabled ? (
+                <label className="mt-4 block font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  {t("Confianza mínima")} ·{" "}
+                  {Math.round((settings?.autoExecuteMinConfidence ?? 0.7) * 100)}%
+                  <input
+                    type="range"
+                    min={50}
+                    max={100}
+                    step={5}
+                    value={Math.round(
+                      (settings?.autoExecuteMinConfidence ?? 0.7) * 100,
+                    )}
+                    onChange={(event) =>
+                      saveAutoSettings({
+                        autoExecuteMinConfidence:
+                          Number(event.target.value) / 100,
+                      })
+                    }
+                    disabled={busy || !settings}
+                    className="mt-1 w-full disabled:opacity-40"
+                  />
+                </label>
+              ) : null}
+
+              <div className="mt-4">
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+                  {t("Tamaño por operación")}
+                </p>
+                <div className="mt-1.5 grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface-2 p-1">
+                  {(["risk", "lots", "money"] as const).map((mode) => {
+                    const active =
+                      (settings?.autoExecuteSizeMode ?? "risk") === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() =>
+                          saveAutoSettings({ autoExecuteSizeMode: mode })
+                        }
+                        disabled={busy || !settings}
+                        aria-pressed={active}
+                        className={
+                          active
+                            ? "rounded-md bg-accent px-2 py-1.5 text-[11.5px] font-medium text-paper"
+                            : "rounded-md px-2 py-1.5 text-[11.5px] text-muted transition hover:text-ink"
+                        }
+                      >
+                        {mode === "risk"
+                          ? t("Riesgo %")
+                          : mode === "lots"
+                            ? t("Lotes")
+                            : t("Dinero")}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-[11px] text-muted">
+                    {sizeMode === "risk"
+                      ? t("Riesgo por operación (%)")
+                      : sizeMode === "lots"
+                        ? t("Volumen en lotes")
+                        : t("Dinero a arriesgar")}
+                    {sizeMode === "risk" ? (
+                      <input
+                        type="number"
+                        min={0.1}
+                        max={10}
+                        step={0.1}
+                        value={settings?.autoExecuteRiskPct ?? 1}
+                        onChange={(event) =>
+                          saveAutoSettings({
+                            autoExecuteRiskPct: Number(event.target.value),
+                          })
+                        }
+                        disabled={busy || !settings}
+                        className="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/50 disabled:opacity-40"
+                      />
+                    ) : sizeMode === "lots" ? (
+                      <input
+                        type="number"
+                        min={0.01}
+                        max={1000}
+                        step={0.01}
+                        value={settings?.autoExecuteLots ?? 0.01}
+                        onChange={(event) =>
+                          saveAutoSettings({
+                            autoExecuteLots: Number(event.target.value),
+                          })
+                        }
+                        disabled={busy || !settings}
+                        className="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/50 disabled:opacity-40"
+                      />
+                    ) : (
+                      <input
+                        type="number"
+                        min={1}
+                        max={
+                          equity !== null && equity > 0
+                            ? Math.floor(equity)
+                            : undefined
+                        }
+                        step={1}
+                        value={moneyValue}
+                        onChange={(event) => {
+                          const raw = Number(event.target.value);
+                          const next =
+                            moneyCap !== null &&
+                            Number.isFinite(raw) &&
+                            raw > moneyCap
+                              ? moneyCap
+                              : raw;
+                          saveAutoSettings({ autoExecuteMoney: next });
+                        }}
+                        disabled={busy || !settings}
+                        className="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/50 disabled:opacity-40"
+                      />
+                    )}
+                  </label>
+                  <label className="flex flex-col gap-1 text-[11px] text-muted">
+                    {t("Máximo de posiciones")}
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      step={1}
+                      value={settings?.autoExecuteMaxPositions ?? 3}
+                      onChange={(event) =>
+                        saveAutoSettings({
+                          autoExecuteMaxPositions: Number(event.target.value),
+                        })
+                      }
+                      disabled={busy || !settings}
+                      className="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/50 disabled:opacity-40"
+                    />
+                  </label>
+                </div>
+
+                <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+                  {sizeMode === "risk"
+                    ? t(
+                        "Se arriesga ese % del saldo hasta el stop; los lotes salen solos.",
+                      )
+                    : sizeMode === "lots"
+                      ? t(
+                          "Cada operación automática usa exactamente ese volumen.",
+                        )
+                      : t(
+                          "Cada operación arriesga ese importe hasta el stop; los lotes se calculan solos.",
+                        )}
+                </p>
+
+                {sizeMode === "money" && equity !== null && equity > 0 ? (
+                  <p className="mt-1 text-[10px] text-muted/70">
+                    {t("Máximo")}: {money(Math.floor(equity))} {currency} ·{" "}
+                    {t("no puedes arriesgar más de tu saldo")}
+                  </p>
+                ) : null}
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line/70 bg-surface-2/40 px-3 py-2 text-[11px] text-muted">
+                  {balance !== null || equity !== null ? (
+                    <span>
+                      {t("Cuenta")}:{" "}
+                      <strong className="font-mono text-[11.5px] text-ink/85">
+                        {money(equity ?? balance ?? 0)} {currency}
+                      </strong>
+                    </span>
+                  ) : (
+                    <span>{t("Puente de MT5 sin conexión.")}</span>
+                  )}
+
+                  {riskMoney !== null ? (
+                    <span
+                      className={
+                        riskOverEquityPct !== null && riskOverEquityPct >= 100
+                          ? "text-down"
+                          : riskOverEquityPct !== null && riskOverEquityPct > 5
+                            ? "text-accent"
+                            : undefined
+                      }
+                    >
+                      {t("Riesgo por operación")}:{" "}
+                      <strong className="font-mono text-[11.5px]">
+                        {money(Math.round(riskMoney))} {currency}
+                      </strong>
+                      {riskOverEquityPct !== null
+                        ? ` · ${percent(riskOverEquityPct)} ${t("% del saldo")}`
+                        : ""}
+                    </span>
+                  ) : sizeMode === "lots" ? (
+                    <span>
+                      {t("lotes por operación")}:{" "}
+                      <strong className="font-mono text-[11.5px] text-ink/85">
+                        {settings?.autoExecuteLots ?? 0.01}
+                      </strong>{" "}
+                      · {t("el riesgo depende del stop de cada señal")}
+                    </span>
+                  ) : null}
+                </div>
+
+                {riskOverEquityPct !== null && riskOverEquityPct >= 100 ? (
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-down">
+                    {t(
+                      "Estás arriesgando más que el saldo de la cuenta en cada operación.",
+                    )}
+                  </p>
+                ) : null}
+              </div>
+
+              <label className="mt-3 flex items-center justify-between gap-3 text-[12px] text-ink">
+                <span>{t("Permitir cuenta real")}</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings?.autoExecuteAllowReal)}
+                  onChange={(event) =>
+                    saveAutoSettings({
+                      autoExecuteAllowReal: event.target.checked,
+                    })
+                  }
+                  disabled={busy || !settings}
+                  className="h-4 w-4 disabled:opacity-40"
+                />
+              </label>
+            </div>
+          </details>
+
+          {/* La bandeja arranca abierta: las operaciones y su botón ▶ son lo
+              primero que se quiere ver al entrar. */}
+          <details className={SECTION} open>
+            <summary className={SECTION_HEADER}>
+              <span className={SECTION_TITLE}>
+                <span aria-hidden className={SECTION_ICON}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M8 6h13M8 12h13M8 18h13" />
+                    <path d="M3 6h.01M3 12h.01M3 18h.01" />
+                  </svg>
+                </span>
                 {t("bandeja · últimos mensajes")}
-                <span className="rounded-full border border-line bg-surface px-1.5 py-0.5 text-[9px] text-muted/80">
+                <span className={SECTION_BADGE}>
                   {(data?.signals ?? []).length}
                 </span>
               </span>
-              <span
-                aria-hidden
-                className="text-[10px] text-muted transition group-open:rotate-180"
-              >
+              <span aria-hidden className={SECTION_CHEVRON}>
                 ▾
               </span>
             </summary>
 
-            <div className="border-t border-line/70 px-3 py-3">
+            <div className="border-t border-line/70 px-4 py-4">
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <label className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
                   {t("borrar tras")}
@@ -719,6 +1264,18 @@ export function TelegramPanel() {
                     <option value={30}>{t("30 días")}</option>
                   </select>
                 </label>
+                {(data?.signals ?? []).some(
+                  (row) => row.action !== "none" && row.status !== "executed",
+                ) ? (
+                  <button
+                    type="button"
+                    onClick={() => void executeAll()}
+                    disabled={busy}
+                    className="rounded-full border border-up/40 bg-up/10 px-3 py-1 text-[10.5px] text-up transition hover:bg-up/15 disabled:opacity-50"
+                  >
+                    {t("Ejecutar todas")}
+                  </button>
+                ) : null}
                 {(data?.signals ?? []).length > 0 ? (
                   <button
                     type="button"
@@ -732,16 +1289,17 @@ export function TelegramPanel() {
               </div>
             {(data?.signals ?? []).length === 0 ? (
               <p className="mt-2 text-[11.5px] text-muted">
-                {t("Aún no ha llegado nada. En cuanto el trader escriba, aparecerá aquí con lo que Oryon entendió y el motivo si se descartó.")}
+                {t("Aquí solo aparecen operaciones. Cuando el trader envíe una orden verás el activo, la entrada, el SL/TP y su % de confianza.")}
               </p>
             ) : (
               <div className="mt-2 max-h-80 overflow-auto rounded-lg border border-line">
-                <table className="w-full text-left text-[11.5px]">
+                <table className="w-full text-left text-[12px]">
                   <thead className="sticky top-0 z-10 bg-surface-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
                     <tr>
                       <th className="px-3 py-2">{t("hora")}</th>
                       <th className="px-3 py-2">{t("remitente")}</th>
                       <th className="px-3 py-2">{t("lectura")}</th>
+                      <th className="px-3 py-2">{t("conf.")}</th>
                       <th className="px-3 py-2">{t("estado")}</th>
                       <th className="px-2 py-2">
                         <span className="sr-only">{t("eliminar")}</span>
@@ -752,7 +1310,7 @@ export function TelegramPanel() {
                     {data?.signals.map((row) => (
                       <tr
                         key={row.id}
-                        className="border-t border-line/60 align-top"
+                        className="border-t border-line/60 align-top even:bg-surface-2/20"
                       >
                         <td className="px-3 py-2 font-mono text-[10px] text-muted">
                           {new Date(row.createdAt).toLocaleTimeString("es-ES", {
@@ -789,6 +1347,18 @@ export function TelegramPanel() {
                             {row.reason}
                           </p>
                         </td>
+                        <td className="px-3 py-2 font-mono text-[10px]">
+                          <span
+                            className={
+                              row.confidence >=
+                              (settings?.autoExecuteMinConfidence ?? 0.7)
+                                ? "text-up"
+                                : "text-muted"
+                            }
+                          >
+                            {Math.round(row.confidence * 100)}%
+                          </span>
+                        </td>
                         <td className="px-3 py-2">
                           <span
                             className={`inline-block rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] ${
@@ -799,6 +1369,29 @@ export function TelegramPanel() {
                           </span>
                         </td>
                         <td className="px-2 py-2 text-right">
+                          {row.action !== "none" && row.status !== "executed" ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                row.action === "open"
+                                  ? setExecTarget(row)
+                                  : void executeOne(row.id)
+                              }
+                              disabled={busy}
+                              title={t("Ejecutar en MetaTrader")}
+                              aria-label={t("Ejecutar en MetaTrader")}
+                              className="mr-1 rounded-full border border-up/40 bg-up/10 px-1.5 py-1 leading-none text-up transition hover:bg-up/15 disabled:opacity-40"
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                className="h-3 w-3"
+                                fill="currentColor"
+                                aria-hidden
+                              >
+                                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                              </svg>
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => void removeSignal(row.id)}
@@ -818,6 +1411,127 @@ export function TelegramPanel() {
             )}
             </div>
           </details>
+
+          {execTarget ? (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4 backdrop-blur-sm"
+              onClick={() => setExecTarget(null)}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("Ejecutar en MetaTrader")}
+                className="card-shadow-sm w-full max-w-sm rounded-xl border border-line bg-surface"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3 border-b border-line/70 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
+                      {t("Ejecutar en MetaTrader")}
+                    </p>
+                    <p className="mt-1 truncate font-mono text-[11.5px] text-ink">
+                      {execTarget.side === "sell" ? "venta" : "compra"}{" "}
+                      {execTarget.symbol}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExecTarget(null)}
+                    aria-label={t("cerrar")}
+                    className="rounded-full px-1.5 text-[16px] leading-none text-muted transition hover:text-ink"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="px-4 py-4">
+                  <p className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted/70">
+                    {t("Tamaño de la operación")}
+                  </p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSizing((current) => ({ ...current, mode: "lots" }))
+                      }
+                      aria-pressed={sizing.mode === "lots"}
+                      className={
+                        sizing.mode === "lots"
+                          ? "rounded-md bg-accent px-3 py-1.5 text-[11.5px] font-medium text-paper"
+                          : "rounded-md px-3 py-1.5 text-[11.5px] text-muted transition hover:text-ink"
+                      }
+                    >
+                      {t("Lotes")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSizing((current) => ({ ...current, mode: "money" }))
+                      }
+                      aria-pressed={sizing.mode === "money"}
+                      className={
+                        sizing.mode === "money"
+                          ? "rounded-md bg-accent px-3 py-1.5 text-[11.5px] font-medium text-paper"
+                          : "rounded-md px-3 py-1.5 text-[11.5px] text-muted transition hover:text-ink"
+                      }
+                    >
+                      {t("Dinero")}
+                    </button>
+                  </div>
+
+                  <label className="mt-3 flex flex-col gap-1.5">
+                    <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-muted/70">
+                      {sizing.mode === "lots"
+                        ? t("Volumen en lotes")
+                        : t("Dinero a arriesgar")}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step={sizing.mode === "lots" ? "0.01" : "1"}
+                      value={
+                        sizing.mode === "lots" ? sizing.lots : sizing.money
+                      }
+                      onChange={(event) =>
+                        setSizing((current) =>
+                          current.mode === "lots"
+                            ? { ...current, lots: event.target.value }
+                            : { ...current, money: event.target.value },
+                        )
+                      }
+                      className="w-full rounded-lg border border-line bg-paper/60 px-3 py-2 text-[12.5px] text-ink outline-none transition focus:border-accent/60 focus:bg-surface"
+                    />
+                  </label>
+                  <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+                    {sizing.mode === "lots"
+                      ? t("Se envía ese volumen exacto a MetaTrader.")
+                      : t(
+                          "Calculamos los lotes con la distancia entre la entrada y el stop.",
+                        )}
+                  </p>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-line/70 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setExecTarget(null)}
+                    className="rounded-full border border-line px-4 py-2 text-[11.5px] text-muted transition hover:border-accent/40 hover:text-accent"
+                  >
+                    {t("Cancelar")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void confirmExecute()}
+                    disabled={busy}
+                    className="rounded-full bg-accent px-4 py-2 text-[11.5px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-60"
+                  >
+                    {busy ? t("Ejecutando…") : t("Ejecutar")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           {error ? (
             <p className="rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[11.5px] text-down">

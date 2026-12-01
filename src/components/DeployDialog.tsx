@@ -1,10 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
+import {
+  MARKET_UNIVERSE,
+  dataSymbolFor,
+  marketForBrokerSymbol,
+  normalizeSymbol,
+} from "@/lib/live/symbols";
 import { useRouter } from "next/navigation";
 import { formatNumber } from "@/lib/format";
 import { FieldHelp } from "@/components/FieldHelp";
+import { Mt5HelpDialog } from "@/components/Mt5HelpDialog";
 import { HELP } from "@/lib/ui/help";
 import { useT } from "@/components/I18nProvider";
 
@@ -28,6 +36,7 @@ interface AccountInfo {
   balance: number;
   equity: number;
   trade_mode: number;
+  leverage?: number;
 }
 
 interface DeployDialogProps {
@@ -39,6 +48,24 @@ interface DeployDialogProps {
 }
 
 type Mode = "dry" | "live";
+type Destination = "dry" | "demo" | "real";
+
+const MARKET_GROUPS = ["Divisas", "Cripto", "Metales", "Índices"] as const;
+
+/** Grupo de mercado al que pertenece el símbolo de la estrategia. */
+function marketGroupFor(symbol: string): string {
+  const data = dataSymbolFor(symbol);
+  const choice = MARKET_UNIVERSE.find(
+    (item) => normalizeSymbol(item.data) === normalizeSymbol(data),
+  );
+  if (choice) return choice.group;
+  return marketForBrokerSymbol(symbol) === "crypto" ? "Cripto" : "Divisas";
+}
+
+/** Los brókeres de cripto suelen llamar BTCUSD (sin la T) al par de datos. */
+function brokerHint(data: string): string {
+  return data.endsWith("USDT") ? data.slice(0, -1) : data;
+}
 
 export function DeployDialog({
   versions,
@@ -51,7 +78,10 @@ export function DeployDialog({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [versionId, setVersionId] = useState(defaultVersionId);
-  const [mode, setMode] = useState<Mode>("dry");
+  const [destination, setDestination] = useState<Destination>("dry");
+  const [marketGroup, setMarketGroup] = useState(() =>
+    marketGroupFor(defaultSymbol),
+  );
   const [symbol, setSymbol] = useState(defaultSymbol);
   const [query, setQuery] = useState(defaultSymbol);
   const [riskPct, setRiskPct] = useState(
@@ -64,6 +94,7 @@ export function DeployDialog({
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [bridgeError, setBridgeError] = useState("");
   const [error, setError] = useState("");
+  const [mt5Help, setMt5Help] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -73,16 +104,16 @@ export function DeployDialog({
       const payload = await response.json();
       if (!response.ok || !payload.ok) {
         setAccount(null);
-        setBridgeError(payload.error ?? "El puente de MT5 no responde.");
+        setBridgeError(t("MetaTrader 5 no está conectado"));
         return;
       }
       setAccount(payload.health.account as AccountInfo);
       setBridgeError("");
     } catch {
       setAccount(null);
-      setBridgeError("No se pudo contactar con el puente de MT5.");
+      setBridgeError(t("MetaTrader 5 no está conectado"));
     }
-  }, []);
+  }, [t]);
 
   const searchSymbols = useCallback(async (value: string) => {
     try {
@@ -93,12 +124,12 @@ export function DeployDialog({
       const payload = await response.json();
       setSymbols(response.ok && payload.ok ? (payload.symbols as SymbolRow[]) : []);
       if (!response.ok) {
-        setBridgeError(payload.error ?? "El puente de MT5 no responde.");
+        setBridgeError(t("MetaTrader 5 no está conectado"));
       }
     } catch {
       setSymbols([]);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,15 +147,29 @@ export function DeployDialog({
     [symbols, symbol],
   );
 
+  const instruments = useMemo(
+    () => MARKET_UNIVERSE.filter((item) => item.group === marketGroup),
+    [marketGroup],
+  );
+
   const isRealAccount = account !== null && account.trade_mode !== 0;
+  const destinationAllowed =
+    destination === "dry" ||
+    (destination === "demo" && account !== null && account.trade_mode === 0) ||
+    (destination === "real" && account !== null && account.trade_mode !== 0);
+  const effectiveDestination: Destination = destinationAllowed ? destination : "dry";
+  const mode: Mode = effectiveDestination === "dry" ? "dry" : "live";
   const symbolMismatch =
     symbol.trim().length > 0 && !symbolMatchesStrategy(defaultSymbol, symbol);
   const canSubmit =
     !submitting &&
     !symbolMismatch &&
     symbol.trim().length > 0 &&
-    (mode === "dry" ||
-      (!bridgeError && accepted && (!isRealAccount || allowReal)));
+    (effectiveDestination === "dry" ||
+      (!bridgeError &&
+        accepted &&
+        (effectiveDestination !== "real" || allowReal)));
+
 
   if (!open) {
     return (
@@ -157,12 +202,22 @@ export function DeployDialog({
           symbol: symbol.trim(),
           riskPct: Number(riskPct.replace(",", ".")),
           maxDailyLossPct: Number(maxDailyLossPct.replace(",", ".")),
-          allowReal: mode === "live" && allowReal,
+          allowReal: effectiveDestination === "real" && allowReal,
         }),
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) {
-        setError(payload.error ?? "No se pudo crear el despliegue.");
+        const message = String(payload.error ?? "");
+        if (
+          /puente|bridge|MT5|MetaTrader|ECONNREFUSED|no está escuchando/i.test(
+            message,
+          )
+        ) {
+          setBridgeError(t("MetaTrader 5 no está conectado"));
+          setMt5Help(true);
+          return;
+        }
+        setError(message || t("No se pudo crear el despliegue."));
         return;
       }
       setOpen(false);
@@ -174,7 +229,10 @@ export function DeployDialog({
     }
   };
 
-  return (
+  // El diálogo se monta en <body>: las tarjetas de estrategia usan transform y
+  // overflow-hidden al pasar el ratón, y eso rompería el `position: fixed`
+  // (el modal quedaba recortado dentro de la tarjeta).
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -217,34 +275,49 @@ export function DeployDialog({
 
         <div className="flex flex-col gap-5 px-6 py-5">
           {bridgeError ? (
-            <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
-              {bridgeError} {t("Arranca el puente con")}{" "}
-              <code className="font-mono text-[11px]">{t("npm run mt5:bridge")}</code> {t("y abre MetaTrader 5.")}
-              {mode === "dry" && (
-                <span className="mt-1 block text-muted">
-                  {t(
-                    "Puedes crear el despliegue igualmente en simulación; se activará cuando arranques el puente.",
-                  )}
-                </span>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/[0.04] px-4 py-3 text-[12px] leading-relaxed text-muted">
+              <span>{t("MetaTrader 5 no está conectado")}.</span>
+              <button
+                type="button"
+                onClick={() => setMt5Help(true)}
+                className="rounded-full border border-accent/40 bg-accent/5 px-3 py-1 text-[11px] text-accent transition hover:bg-accent/10"
+              >
+                {t("Cómo conectarlo")}
+              </button>
             </div>
           ) : account ? (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-line bg-surface-2/40 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-              <span>{t("cuenta")} {account.login}</span>
-              <span>{account.server}</span>
-              <span className={isRealAccount ? "text-down" : "text-accent"}>
-                {isRealAccount ? t("cuenta real") : t("cuenta demo")}
-              </span>
-              <span>
-                {formatNumber(account.balance)} {account.currency}
-              </span>
+            <div className="rounded-lg border border-line bg-surface-2/40 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[9px] ${
+                    isRealAccount
+                      ? "border-down/35 bg-down/10 text-down"
+                      : "border-accent/35 bg-accent/10 text-accent"
+                  }`}
+                >
+                  {isRealAccount ? t("Cuenta real") : t("Cuenta demo")}
+                </span>
+                <span>{t("cuenta")} {account.login}</span>
+                <span>{account.server}</span>
+                <span>
+                  {formatNumber(account.balance)} {account.currency}
+                </span>
+                {account.leverage ? (
+                  <span>{t("Apalancamiento")} 1:{account.leverage}</span>
+                ) : null}
+              </div>
+              <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted/80">
+                {t(
+                  "Oryon usa la cuenta que tengas abierta en MetaTrader 5. Para cambiar de demo a real, cambia de cuenta en el terminal.",
+                )}
+              </p>
             </div>
           ) : (
-            <div className="h-10 animate-pulse rounded-lg bg-surface-2" />
+            <div className="h-14 animate-pulse rounded-lg bg-surface-2" />
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-1.5 sm:col-span-2">
               <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
                 {t("versión")}
                 <FieldHelp
@@ -265,39 +338,130 @@ export function DeployDialog({
                 ))}
               </select>
             </label>
+          </div>
 
-            <div className="flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                {t("modo")}
-                <FieldHelp
-                  text={HELP.deploy.mode}
-                  label={t("Diferencia entre simulación y órdenes reales")}
-                />
-              </span>
-              <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Destino")}
+              <FieldHelp
+                text={HELP.deploy.mode}
+                label={t("Diferencia entre simulación, demo y cuenta real")}
+              />
+            </span>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setDestination("dry")}
+                className={`rounded-lg border px-3 py-2 text-left transition ${
+                  effectiveDestination === "dry"
+                    ? "border-accent/50 bg-accent/10 text-accent"
+                    : "border-line bg-paper text-muted hover:text-ink"
+                }`}
+              >
+                <span className="block text-[12px] font-medium">
+                  {t("Simulación")}
+                </span>
+                <span className="mt-0.5 block text-[10px] opacity-80">
+                  {t("No envía órdenes")}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDestination("demo")}
+                disabled={!account || isRealAccount}
+                className={`rounded-lg border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  effectiveDestination === "demo"
+                    ? "border-accent/50 bg-accent/10 text-accent"
+                    : "border-line bg-paper text-muted hover:text-ink"
+                }`}
+              >
+                <span className="block text-[12px] font-medium">
+                  {t("Cuenta demo")}
+                </span>
+                <span className="mt-0.5 block text-[10px] opacity-80">
+                  {t("Órdenes en demo, sin dinero real")}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDestination("real")}
+                disabled={!account || !isRealAccount}
+                className={`rounded-lg border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  effectiveDestination === "real"
+                    ? "border-down/50 bg-down/10 text-down"
+                    : "border-line bg-paper text-muted hover:text-ink"
+                }`}
+              >
+                <span className="block text-[12px] font-medium">
+                  {t("Cuenta real")}
+                </span>
+                <span className="mt-0.5 block text-[10px] opacity-80">
+                  {t("Órdenes con dinero real")}
+                </span>
+              </button>
+            </div>
+            <p className="text-[10.5px] leading-relaxed text-muted">
+              {!account
+                ? t("Conecta MetaTrader 5 para elegir demo o real.")
+                : isRealAccount
+                  ? t(
+                      "La cuenta conectada es real. Para probar sin dinero, elige Simulación.",
+                    )
+                  : t(
+                      "La cuenta conectada es demo. Para operar en real, cambia de cuenta en MetaTrader 5.",
+                    )}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Mercado")}
+              <FieldHelp
+                text={HELP.deploy.symbol}
+                label={t("Qué símbolo del bróker elegir")}
+              />
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {MARKET_GROUPS.map((group) => (
                 <button
+                  key={group}
                   type="button"
-                  onClick={() => setMode("dry")}
-                  className={`rounded-lg border px-3 py-2 text-[12px] transition ${
-                    mode === "dry"
+                  onClick={() => setMarketGroup(group)}
+                  className={`rounded-full border px-3 py-1 text-[11px] transition ${
+                    marketGroup === group
                       ? "border-accent/50 bg-accent/10 text-accent"
                       : "border-line bg-paper text-muted hover:text-ink"
                   }`}
                 >
-                  {t("Simulación")}
+                  {t(group)}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("live")}
-                  className={`rounded-lg border px-3 py-2 text-[12px] transition ${
-                    mode === "live"
-                      ? "border-down/50 bg-down/10 text-down"
-                      : "border-line bg-paper text-muted hover:text-ink"
-                  }`}
-                >
-                  {t("Órdenes reales")}
-                </button>
-              </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {instruments.map((item) => {
+                const hint = brokerHint(item.data);
+                const active =
+                  normalizeSymbol(symbol) === normalizeSymbol(hint) ||
+                  normalizeSymbol(symbol).startsWith(normalizeSymbol(hint));
+                return (
+                  <button
+                    key={item.data}
+                    type="button"
+                    title={item.label}
+                    onClick={() => {
+                      setSymbol(hint);
+                      setQuery(hint);
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 font-mono text-[10px] transition ${
+                      active
+                        ? "border-accent/50 bg-accent/10 text-accent"
+                        : "border-line/70 bg-paper text-ink/80 hover:border-accent/40 hover:text-accent"
+                    }`}
+                  >
+                    {hint}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -398,12 +562,28 @@ export function DeployDialog({
             </label>
           </div>
 
-          {mode === "live" && (
-            <div className="flex flex-col gap-2 rounded-lg border border-down/30 bg-down/5 px-4 py-3">
-              <p className="text-[12px] leading-relaxed text-down">
-                {t("En modo real Oryon enviará órdenes a mercado al bróker. Si la cuenta no es demo, además debes autorizarla explícitamente.")}
+          {effectiveDestination !== "dry" && (
+            <div
+              className={`flex flex-col gap-2 rounded-lg border px-4 py-3 ${
+                effectiveDestination === "real"
+                  ? "border-down/30 bg-down/5"
+                  : "border-accent/30 bg-accent/[0.04]"
+              }`}
+            >
+              <p
+                className={`text-[12px] leading-relaxed ${
+                  effectiveDestination === "real" ? "text-down" : "text-accent"
+                }`}
+              >
+                {effectiveDestination === "real"
+                  ? t(
+                      "En cuenta real Oryon enviará órdenes a mercado al bróker con dinero real. Debes autorizarlo explícitamente.",
+                    )
+                  : t(
+                      "En cuenta demo Oryon enviará órdenes a la cuenta demo del bróker. No se arriesga dinero real.",
+                    )}
               </p>
-              {isRealAccount && (
+              {effectiveDestination === "real" && isRealAccount && (
                 <label className="flex items-start gap-2 text-[11px] text-down">
                   <input
                     type="checkbox"
@@ -414,14 +594,24 @@ export function DeployDialog({
                   {t("Permito operar en esta cuenta real bajo mi responsabilidad.")}
                 </label>
               )}
-              <label className="flex items-start gap-2 text-[11px] text-down">
+              <label
+                className={`flex items-start gap-2 text-[11px] ${
+                  effectiveDestination === "real" ? "text-down" : "text-accent"
+                }`}
+              >
                 <input
                   type="checkbox"
                   checked={accepted}
                   onChange={(event) => setAccepted(event.target.checked)}
                   className="mt-0.5"
                 />
-                {t("Entiendo que las órdenes llegarán al bróker y que puedo perder dinero.")}
+                {effectiveDestination === "real"
+                  ? t(
+                      "Entiendo que las órdenes llegarán al bróker y que puedo perder dinero.",
+                    )
+                  : t(
+                      "Entiendo que las órdenes llegarán a la cuenta demo del bróker.",
+                    )}
               </label>
             </div>
           )}
@@ -434,13 +624,17 @@ export function DeployDialog({
 
           <div className="flex items-center justify-between gap-3 border-t border-line/70 pt-4">
             <p className="max-w-sm text-[10px] leading-relaxed text-muted/80">
-              {mode === "dry"
+              {effectiveDestination === "dry"
                 ? t(
                     "La simulación usa precios y especificaciones reales del bróker, pero no envía órdenes.",
                   )
-                : t(
-                    "Las órdenes saldrán al bróker en cuanto haya señal en una vela cerrada.",
-                  )}
+                : effectiveDestination === "demo"
+                  ? t(
+                      "Las órdenes saldrán a tu cuenta demo en cuanto haya señal en una vela cerrada.",
+                    )
+                  : t(
+                      "Las órdenes saldrán a tu cuenta real en cuanto haya señal en una vela cerrada.",
+                    )}
             </p>
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -456,7 +650,7 @@ export function DeployDialog({
                 disabled={!canSubmit}
                 data-testid="deploy-submit"
                 className={`rounded-full px-5 py-2 text-[12px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  mode === "live"
+                  effectiveDestination === "real"
                     ? "bg-down text-paper hover:bg-down/90"
                     : "bg-accent text-paper hover:bg-accent/90"
                 }`}
@@ -466,7 +660,14 @@ export function DeployDialog({
             </div>
           </div>
         </div>
+
+        <Mt5HelpDialog
+          open={mt5Help}
+          onClose={() => setMt5Help(false)}
+          onReady={() => void loadStatus()}
+        />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

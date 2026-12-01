@@ -250,7 +250,9 @@ export function DesktopPanel() {
             : updateStatus === "error"
               ? t("No se pudo comprobar la actualización.")
               : updateStatus === "unsupported"
-                ? t("La comprobación solo funciona en la app instalada.")
+                ? t(
+                    "La actualización automática solo está disponible en la app instalada de Windows.",
+                  )
                 : hasNewerVersion
                   ? t("Hay una versión nueva disponible.")
                   : "";

@@ -47,7 +47,7 @@ export async function POST(request: Request) {
           : null;
   if (!plan) {
     return Response.json(
-      { ok: false, error: "Elige el plan Pro o Equipo." },
+      { ok: false, error: "Elige el plan Pro o Team." },
       { status: 400 },
     );
   }

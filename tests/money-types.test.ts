@@ -98,6 +98,10 @@ const FLOAT_ANALYTICS = [
   "StrategyShare.winRatePct",
   "TelegramAccount.autoExecuteMinConfidence",
   "TelegramAccount.autoExecuteRiskPct",
+  // Presupuesto de tamaño elegido por el usuario (lotes o importe a arriesgar):
+  // son umbrales de configuración, no movimientos de dinero registrados.
+  "TelegramAccount.autoExecuteLots",
+  "TelegramAccount.autoExecuteMoney",
   "TesterRun.maxDrawdownPct",
   "TesterRun.netProfitPct",
   "TesterRun.winRatePct",

@@ -29,13 +29,9 @@ function storedTheme(): ThemeChoice {
 /** Botón compacto de la cabecera: alterna claro y oscuro. */
 export function ThemeToggle() {
   const t = useT();
-  const [choice, setChoice] = useState<ThemeChoice>("system");
 
   useEffect(() => {
     const saved = storedTheme();
-    // El tema guardado solo existe en el navegador: se aplica al montar.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setChoice(saved);
     applyTheme(saved);
 
     if (saved !== "system") return;
@@ -47,9 +43,7 @@ export function ThemeToggle() {
 
   const toggle = () => {
     const current = document.documentElement.dataset.theme === "dark";
-    const next: ThemeChoice = current ? "light" : "dark";
-    setChoice(next);
-    applyTheme(next);
+    applyTheme(current ? "light" : "dark");
   };
 
   return (
@@ -60,9 +54,8 @@ export function ThemeToggle() {
       aria-label={t("Cambiar entre tema claro y oscuro")}
       className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-[13px] text-muted transition hover:border-accent/40 hover:text-ink"
     >
-      <span aria-hidden>
-        {choice === "dark" ? "☾" : choice === "light" ? "☀" : "◐"}
-      </span>
+      {/* Icono fijo: no cambia con el tema elegido. */}
+      <span aria-hidden>◐</span>
     </button>
   );
 }

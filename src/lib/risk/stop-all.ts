@@ -1,14 +1,30 @@
 import { stopMirror } from "@/lib/copy/mirror";
 import { prisma } from "@/lib/db";
-import { bridgeClose } from "@/lib/live/bridge";
+import { bridgeClose, bridgePositions } from "@/lib/live/bridge";
 import { MIRROR_MAGIC, TELEGRAM_MAGIC } from "@/lib/live/magics";
 import { stopDeployment } from "@/lib/live/runtime";
 import { fireNotification } from "@/lib/notifications";
 import { logInfo } from "@/lib/observability/logger";
 
+/** Qué posiciones se cierran al lanzar la parada global. */
+export type StopScope = "oryon" | "manual" | "all";
+
+export interface StopAllOptions {
+  /**
+   * `oryon`: solo posiciones con magic de Oryon (comportamiento clásico).
+   * `manual`: solo las operaciones abiertas a mano por el usuario.
+   * `all`: ambas.
+   */
+  scope?: StopScope;
+  reason?: string;
+}
+
 export interface StopAllResult {
+  scope: StopScope;
   stoppedDeployments: number;
   closedPositions: number;
+  closedOryon: number;
+  closedManual: number;
   disabledRemote: boolean;
   disabledMirror: boolean;
   disabledTelegram: boolean;
@@ -20,19 +36,24 @@ const MAX_ERRORS = 8;
 /**
  * Parada global de riesgo.
  *
- * - Detiene todos los despliegues activos y cierra sus posiciones.
- * - Cierra las posiciones que sigan abiertas con los magics de Oryon
- *   (despliegues, espejo y señales de Telegram). Nunca toca las operaciones
- *   manuales del usuario, que tienen otro magic.
- * - Desactiva el piloto remoto, el espejo y la ejecución automática de
- *   Telegram para que no vuelvan a arrancar solos.
+ * - Si el alcance incluye a Oryon, detiene los despliegues activos, cierra
+ *   sus posiciones (despliegues, espejo y señales de Telegram) y desactiva el
+ *   piloto remoto, el espejo y la ejecución automática de Telegram para que no
+ *   vuelvan a arrancar solos.
+ * - Si el alcance incluye las operaciones manuales, cierra las posiciones que
+ *   no llevan un magic de Oryon, es decir, las que abrió el usuario a mano.
  *
  * No borra estrategias, despliegues ni historial.
  */
 export async function stopAllForUser(
   userId: string,
-  reason = "parada global de riesgo",
+  options: StopAllOptions = {},
 ): Promise<StopAllResult> {
+  const scope: StopScope = options.scope ?? "oryon";
+  const reason = options.reason ?? "parada global de riesgo";
+  const closeOryon = scope === "oryon" || scope === "all";
+  const closeManual = scope === "manual" || scope === "all";
+
   const errors: string[] = [];
   const addError = (message: string) => {
     if (!message || errors.includes(message) || errors.length >= MAX_ERRORS) {
@@ -57,31 +78,34 @@ export async function stopAllForUser(
   );
 
   let stoppedDeployments = 0;
-  for (const deployment of active) {
-    try {
-      await stopDeployment(deployment.id, {
-        closePosition: true,
-        reason,
-        notify: false,
-      });
-      stoppedDeployments += 1;
-    } catch (error) {
-      addError(
-        `Detener despliegue: ${
-          error instanceof Error ? error.message : "error desconocido"
-        }`,
-      );
+  if (closeOryon) {
+    for (const deployment of active) {
+      try {
+        await stopDeployment(deployment.id, {
+          closePosition: true,
+          reason,
+          notify: false,
+        });
+        stoppedDeployments += 1;
+      } catch (error) {
+        addError(
+          `Detener despliegue: ${
+            error instanceof Error ? error.message : "error desconocido"
+          }`,
+        );
+      }
     }
   }
 
-  let closedPositions = 0;
+  let closedOryon = 0;
+  let closedManual = 0;
 
   const closeMagic = async (magic: number, label: string) => {
     try {
       const result = await bridgeClose({ magic });
       for (const closed of result.closed) {
         if (closed.ok) {
-          closedPositions += 1;
+          closedOryon += 1;
         } else {
           addError(
             `${label} ${closed.ticket}: ${
@@ -99,70 +123,122 @@ export async function stopAllForUser(
     }
   };
 
-  // Posiciones vivas restantes de cada despliegue (incluye despliegues ya
-  // parados que hubieran dejado una posición huérfana).
-  const liveMagics = [
-    ...new Set(
-      deployments
-        .filter((deployment) => deployment.mode === "live")
-        .map((deployment) => deployment.magic),
-    ),
-  ];
-  for (const magic of liveMagics) {
-    await closeMagic(magic, `despliegue ${magic}`);
-  }
-
-  // Espejo
   let disabledMirror = false;
-  try {
-    const mirror = await stopMirror(userId, reason);
-    disabledMirror = mirror.disabled;
-    closedPositions += mirror.closed;
-    for (const error of mirror.errors) addError(`Espejo: ${error}`);
-  } catch (error) {
-    addError(
-      `Espejo: ${error instanceof Error ? error.message : "error desconocido"}`,
-    );
-  }
-  await closeMagic(MIRROR_MAGIC, "espejo");
-
-  // Señales de Telegram
   let disabledTelegram = false;
-  try {
-    const result = await prisma.telegramAccount.updateMany({
-      where: { userId, autoExecuteEnabled: true },
-      data: { autoExecuteEnabled: false },
-    });
-    disabledTelegram = result.count > 0;
-  } catch (error) {
-    addError(
-      `Telegram: ${
-        error instanceof Error ? error.message : "error desconocido"
-      }`,
-    );
-  }
-  await closeMagic(TELEGRAM_MAGIC, "Telegram");
-
-  // Piloto remoto: que el PC no lo vuelva a arrancar al consultar la web.
   let disabledRemote = false;
-  try {
-    const result = await prisma.remoteBot.updateMany({
-      where: { userId, enabled: true },
-      data: { enabled: false },
-    });
-    disabledRemote = result.count > 0;
-  } catch (error) {
-    addError(
-      `Piloto remoto: ${
-        error instanceof Error ? error.message : "error desconocido"
-      }`,
-    );
+
+  if (closeOryon) {
+    // Posiciones vivas restantes de cada despliegue (incluye despliegues ya
+    // parados que hubieran dejado una posición huérfana).
+    const liveMagics = [
+      ...new Set(
+        deployments
+          .filter((deployment) => deployment.mode === "live")
+          .map((deployment) => deployment.magic),
+      ),
+    ];
+    for (const magic of liveMagics) {
+      await closeMagic(magic, `despliegue ${magic}`);
+    }
+
+    // Espejo
+    try {
+      const mirror = await stopMirror(userId, reason);
+      disabledMirror = mirror.disabled;
+      closedOryon += mirror.closed;
+      for (const error of mirror.errors) addError(`Espejo: ${error}`);
+    } catch (error) {
+      addError(
+        `Espejo: ${error instanceof Error ? error.message : "error desconocido"}`,
+      );
+    }
+    await closeMagic(MIRROR_MAGIC, "espejo");
+
+    // Señales de Telegram
+    try {
+      const result = await prisma.telegramAccount.updateMany({
+        where: { userId, autoExecuteEnabled: true },
+        data: { autoExecuteEnabled: false },
+      });
+      disabledTelegram = result.count > 0;
+    } catch (error) {
+      addError(
+        `Telegram: ${
+          error instanceof Error ? error.message : "error desconocido"
+        }`,
+      );
+    }
+    await closeMagic(TELEGRAM_MAGIC, "Telegram");
+
+    // Piloto remoto: que el PC no lo vuelva a arrancar al consultar la web.
+    try {
+      const result = await prisma.remoteBot.updateMany({
+        where: { userId, enabled: true },
+        data: { enabled: false },
+      });
+      disabledRemote = result.count > 0;
+    } catch (error) {
+      addError(
+        `Piloto remoto: ${
+          error instanceof Error ? error.message : "error desconocido"
+        }`,
+      );
+    }
   }
+
+  if (closeManual) {
+    // Todo lo que no lleva un magic de Oryon se considera del usuario: sus
+    // operaciones manuales y las de cualquier otro experto del terminal.
+    const oryonMagics = new Set<number>([
+      ...deployments.map((deployment) => deployment.magic),
+      MIRROR_MAGIC,
+      TELEGRAM_MAGIC,
+    ]);
+
+    try {
+      const { positions } = await bridgePositions({});
+      const manualPositions = positions.filter(
+        (position) => !oryonMagics.has(position.magic),
+      );
+
+      for (const position of manualPositions) {
+        try {
+          const result = await bridgeClose({ ticket: position.ticket });
+          const closed = result.closed[0];
+          if (closed?.ok) {
+            closedManual += 1;
+          } else {
+            addError(
+              `Manual ${position.ticket}: ${
+                closed?.comment || "cierre rechazado"
+              }`,
+            );
+          }
+        } catch (error) {
+          addError(
+            `Cerrar manual ${position.ticket}: ${
+              error instanceof Error ? error.message : "cierre fallido"
+            }`,
+          );
+        }
+      }
+    } catch (error) {
+      addError(
+        `Leer posiciones manuales: ${
+          error instanceof Error ? error.message : "puente no disponible"
+        }`,
+      );
+    }
+  }
+
+  const closedPositions = closedOryon + closedManual;
 
   logInfo("risk/stop-all", {
     userId,
+    scope,
     stoppedDeployments,
-    closedPositions,
+    closedOryon,
+    closedManual,
     disabledRemote,
     disabledMirror,
     disabledTelegram,
@@ -171,10 +247,18 @@ export async function stopAllForUser(
 
   fireNotification(userId, {
     type: "bot_stopped",
-    title: "Parada global completada",
+    title:
+      scope === "manual"
+        ? "Operaciones manuales cerradas"
+        : "Parada global completada",
     body: [
-      `${stoppedDeployments} despliegue(s) detenido(s).`,
-      `${closedPositions} posición(es) cerrada(s).`,
+      closeOryon
+        ? `${stoppedDeployments} despliegue(s) detenido(s).`
+        : "",
+      closeOryon ? `${closedOryon} posición(es) de Oryon cerrada(s).` : "",
+      closeManual
+        ? `${closedManual} operación(es) manual(es) cerrada(s).`
+        : "",
       disabledRemote ? "Piloto remoto desactivado." : "",
       disabledMirror ? "Espejo desactivado." : "",
       disabledTelegram ? "Telegram desactivado." : "",
@@ -185,8 +269,10 @@ export async function stopAllForUser(
     severity: errors.length > 0 ? "critical" : "warning",
     url: "/riesgo",
     data: {
+      scope,
       stoppedDeployments,
-      closedPositions,
+      closedOryon,
+      closedManual,
       disabledRemote,
       disabledMirror,
       disabledTelegram,
@@ -195,8 +281,11 @@ export async function stopAllForUser(
   });
 
   return {
+    scope,
     stoppedDeployments,
     closedPositions,
+    closedOryon,
+    closedManual,
     disabledRemote,
     disabledMirror,
     disabledTelegram,

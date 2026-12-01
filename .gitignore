@@ -77,8 +77,10 @@ bridge.log
 # app de escritorio: se regenera con `npm run desktop:build`
 /desktop/app/
 /desktop/dist/
+/desktop/python/
 /desktop/build/*
-# El icono sí se versiona: electron-builder lo necesita al empaquetar.
+# Los iconos sí se versionan: electron-builder los necesita al empaquetar.
+!/desktop/build/icon.png
 !/desktop/build/icon.ico
 
 # herramientas de agentes (no forman parte de la app)
@@ -101,3 +103,7 @@ bridge.log
 /.e2e-data/
 
 apagar.bat
+
+# logs de builds locales
+/*.log
+

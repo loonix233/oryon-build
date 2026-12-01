@@ -1,4 +1,9 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import {
+  normalizeUsername,
+  USERNAME_TAKEN_ERROR,
+  usernameTaken,
+} from "@/lib/auth/username";
 import { prisma } from "@/lib/db";
 import { ensurePublicLibrarySchema } from "@/lib/library/schema";
 
@@ -57,8 +62,15 @@ export async function PATCH(request: Request) {
 
   const payload =
     body && typeof body === "object" ? (body as Record<string, unknown>) : {};
-  const name = text(payload.name, 80);
+  const name = normalizeUsername(payload.name);
   const bio = text(payload.bio, 500);
+
+  if (name && (await usernameTaken(name, user.id))) {
+    return Response.json(
+      { ok: false, error: USERNAME_TAKEN_ERROR },
+      { status: 409 },
+    );
+  }
 
   const profile = await prisma.user.update({
     where: { id: user.id },

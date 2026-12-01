@@ -2,8 +2,9 @@ import { normalizeEmail, registerAccount } from "@/lib/auth/accounts";
 import { createEmailToken, pruneEmailTokens } from "@/lib/auth/email-tokens";
 import { createSession } from "@/lib/auth/session";
 import { appOrigin, sendVerificationEmail } from "@/lib/email/mailer";
-import { tooManyResponse } from "@/lib/rate-limit";
+import { clientKey, tooManyResponse } from "@/lib/rate-limit";
 import { checkRegisterAttempt } from "@/lib/security/auth-rate-limit";
+import { turnstileConfigured, verifyTurnstile } from "@/lib/security/turnstile";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -21,9 +22,27 @@ export async function POST(request: Request) {
     email?: unknown;
     password?: unknown;
     name?: unknown;
+    acceptWeakPassword?: unknown;
+    turnstileToken?: unknown;
   };
 
   const email = normalizeEmail(payload.email) ?? "";
+
+  if (turnstileConfigured()) {
+    const token =
+      typeof payload.turnstileToken === "string" ? payload.turnstileToken : "";
+    if (!(await verifyTurnstile(token, clientKey(request)))) {
+      return Response.json(
+        {
+          ok: false,
+          error:
+            "No hemos podido comprobar que no eres un robot. Vuelve a intentarlo.",
+        },
+        { status: 403 },
+      );
+    }
+  }
+
   const limit = await checkRegisterAttempt(request, email);
   if (!limit.allowed) {
     return tooManyResponse(

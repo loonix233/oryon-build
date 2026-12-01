@@ -1,31 +1,30 @@
 {
-  "updatedAt": "2026-11-19T21:23:48.303Z",
+  "updatedAt": "2026-11-30T22:15:19.097Z",
   "releases": [
     {
-      "version": "0.1.38",
-      "releasedAt": "2026-11-19T21:23:48.303Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.38.exe",
-      "sizeBytes": 175447928,
-      "sha512": "xtFwk9wCJkKw/mwtZSfhzzn9+YhaBFuQCo1My/tIIskled2LHBxsiMaCeNFlG18bo8mcOMpuxRjOFg1tQcTuxA==",
+      "version": "0.1.57",
+      "releasedAt": "2026-11-30T22:15:19.097Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.57.exe",
+      "sizeBytes": 194398058,
+      "sha512": "MgGrUCez0LESr6J8HLzxlKo+domgeEDWOdRYTM0YzrmopU4tMBIrXSf1QbqjUkeYKQyEXp9QyAhUgrBVl/Rv8g==",
       "notes": [
-        "Oryon 0.1.38",
-        "Plan Ultimate por 30 €/mes, en euros.",
-        "Ultimate mantiene todo ilimitado y da dos cuentas: la tuya y una invitación.",
-        "Equipo sigue con dos invitaciones (tres cuentas en total)."
+        "Operar pasa a llamarse Despliegues",
+        "cada despliegue muestra mercado, sesión, próxima vela y filtro horario",
+        "al crear un despliegue eliges mercado (divisas, cripto, metales, índices), instrumento y destino: simulación, cuenta demo o cuenta real",
+        "la cuenta demo/real se valida contra el terminal abierto"
       ]
     },
     {
-      "version": "0.1.37",
-      "releasedAt": "2026-11-19T18:09:15.150Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.37.exe",
-      "sizeBytes": 175447288,
-      "sha512": "6JOo9+1OQLmj/O+L85ns/EEcSWPxbx1jPAx6ZeO3K5dermSKMHvpjglfb8VnOQNLag6G//iIdU4yCm3uaxMxvA==",
+      "version": "0.1.56",
+      "releasedAt": "2026-11-30T21:33:11.945Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.56.exe",
+      "sizeBytes": 194415370,
+      "sha512": "MGn/+fkQd5ZmjoMZhOqd3b3/REaSCrhkUxi8zxX6B8KavI47tjbi9pTqjYquQSi6IWR03c1lDLgf84puHjcseg==",
       "notes": [
-        "Oryon 0.1.37",
-        "Nuevo plan Ultimate por 25 $/mes: incluye todo (ejecución real, copy, Telegram, monitores, bot, integraciones, exportación y las dos plazas de equipo) y no aplica límites de estrategias, backtests, carteras ni IA.",
-        "La página de precios muestra los cuatro planes y adapta la moneda de cada uno (€ o $).",
-        "El checkout crea el precio de Ultimate en Stripe si no existe, y el webhook activa el plan.",
-        "La tarjeta de plan muestra como incluidos los planes inferiores cuando tienes uno superior."
+        "Gestiona varias APIs de IA: guárdalas, actívalas, pruébalas, edítalas y elimínalas por separado",
+        "Gemini 2.5 Flash responde sin el modo pensando que agotaba el tiempo y salta al modelo lite si se llena la cuota",
+        "el puente de MT5 lleva Python embebido y detecta instalaciones de brókeres",
+        "los despliegues solo consumen cuota al iniciarse y se muestra cuándo se reinician los usos diarios"
       ]
     }
   ]

@@ -3,12 +3,15 @@ import { Suspense } from "react";
 import { AlgoTradingButton } from "@/components/AlgoTradingButton";
 import { DeleteAllDeploymentsButton } from "@/components/DeleteAllDeploymentsButton";
 import { DeploymentDeleteButton } from "@/components/DeploymentDeleteButton";
+import { DeploymentStartButton } from "@/components/DeploymentStartButton";
+import { Mt5SetupCard } from "@/components/Mt5SetupCard";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { bridgeHealth, type BridgeHealth } from "@/lib/live/bridge";
+import { deploymentTiming } from "@/lib/live/schedule";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { listLiveDeployments } from "@/lib/persistence/live";
 import { runnerViews } from "@/lib/runner/view";
@@ -16,7 +19,7 @@ import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
   const t = await getT();
-  return { title: t("Operar") };
+  return { title: t("Despliegues") };
 }
 
 async function loadBridge(): Promise<
@@ -78,10 +81,10 @@ export default async function OperatePage() {
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">
               <span className="h-px w-6 bg-accent/40" />
-              {t("operar")}
+              {t("despliegues")}
             </p>
             <h1 className="mt-3 font-display text-[38px] leading-none tracking-tight text-ink">
-              {t("Cuenta y despliegues")}
+              {t("Despliegues")}
             </h1>
             <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
               {t("Órdenes enviadas a MetaTrader 5 a través del puente local. Empieza siempre en simulación: usa precios reales sin arriesgar dinero.")}
@@ -142,6 +145,8 @@ async function Operate() {
         <RemoteCard remote={remote} />
       )}
 
+      {!bridge.ok ? <Mt5SetupCard /> : null}
+
       <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
           {t("Despliegues")}
@@ -156,20 +161,44 @@ async function Operate() {
           <EmptyLocal />
         ) : (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {deployments.map((deployment) => (
+            {deployments.map((deployment) => {
+              const timing = deploymentTiming({
+                symbol: deployment.symbol,
+                timeframe: deployment.timeframe,
+              });
+              return (
               <div key={deployment.id} className="relative">
+                <div className="card-shadow-sm relative flex flex-col rounded-xl border border-line bg-surface p-5 transition hover:border-accent/40">
+                {/* La tarjeta entera abre el detalle; los botones de abajo
+                    quedan por encima para iniciar o detener sin navegar. */}
                 <Link
                   href={`/operar/${deployment.id}`}
-                  className="card-shadow-sm group flex flex-col rounded-xl border border-line bg-surface p-5 transition hover:border-accent/40"
-                >
+                  aria-label={`${t("Ver detalle")} · ${t(deployment.strategyName)}`}
+                  className="absolute inset-0 z-0"
+                />
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-display text-[22px] leading-none text-ink">
-                      {t(deployment.strategyName)}
+                      <Link
+                        href={`/operar/${deployment.id}`}
+                        className="transition hover:text-accent"
+                      >
+                        {t(deployment.strategyName)}
+                      </Link>
                     </p>
                     <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                       {t("v")}{deployment.version} · {deployment.symbol} ·{" "}
                       {deployment.timeframe}
+                    </p>
+                    <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted/70">
+                      {t(timing.marketLabel)} ·{" "}
+                      {timing.market === "crypto"
+                        ? t("24/7")
+                        : timing.open
+                          ? t("Mercado abierto")
+                          : t("Mercado cerrado")}{" "}
+                      · {t("Cada vela de")}{" "}
+                      {deployment.timeframe.toUpperCase()}
                     </p>
                     {deployment.botName && (
                       <p className="mt-1.5 inline-flex rounded-full border border-accent/30 bg-accent/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
@@ -187,10 +216,18 @@ async function Operate() {
                     </span>
                     <span
                       className={`font-mono text-[9px] uppercase tracking-[0.14em] ${
-                        deployment.mode === "live" ? "text-down" : "text-muted/80"
+                        deployment.mode === "live"
+                          ? deployment.allowReal
+                            ? "text-down"
+                            : "text-accent"
+                          : "text-muted/80"
                       }`}
                     >
-                      {deployment.mode === "live" ? t("real") : t("simulación")}
+                      {deployment.mode === "live"
+                        ? deployment.allowReal
+                          ? t("real")
+                          : t("demo")
+                        : t("simulación")}
                     </span>
                   </div>
                 </div>
@@ -247,14 +284,29 @@ async function Operate() {
                     {deployment.lastError}
                   </p>
                 )}
-                </Link>
+
+                <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
+                  <DeploymentStartButton
+                    id={deployment.id}
+                    status={deployment.status}
+                    mode={deployment.mode}
+                  />
+                  <Link
+                    href={`/operar/${deployment.id}`}
+                    className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-accent transition hover:underline"
+                  >
+                    {t("Ver detalle")}
+                  </Link>
+                </div>
+                </div>
                 <DeploymentDeleteButton
                   id={deployment.id}
                   name={deployment.strategyName}
                   status={deployment.status}
                 />
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : (

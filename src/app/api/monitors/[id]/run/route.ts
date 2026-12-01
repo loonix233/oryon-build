@@ -30,15 +30,14 @@ export async function POST(
     });
     return Response.json({ ok: true, result });
   } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "No se pudo ejecutar el monitor.";
+
+    // Un monitor de otra cuenta se trata como inexistente, no como un fallo
+    // del servidor: ni 500 ni pistas sobre si el id existe.
     return Response.json(
-      {
-        ok: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "No se pudo ejecutar el monitor.",
-      },
-      { status: 500 },
+      { ok: false, error: message },
+      { status: message === "El monitor no existe." ? 404 : 500 },
     );
   }
 }

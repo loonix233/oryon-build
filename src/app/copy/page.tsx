@@ -8,6 +8,7 @@ import { CopySyncButton } from "@/components/CopySyncButton";
 import { ExternalPositions } from "@/components/ExternalPositions";
 import { FieldHelp } from "@/components/FieldHelp";
 import { FollowSignalButton } from "@/components/FollowSignalButton";
+import { Mt5Notice } from "@/components/Mt5Notice";
 import { PageHelp } from "@/components/PageHelp";
 import { TelegramPanel } from "@/components/TelegramPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -105,6 +106,8 @@ export default async function CopyPage({
           ]}
           note={t("Muchas señales son gratis; las de pago se cobran en MQL5. Un buen historial no elimina el riesgo de ruina: prueba siempre en demo.")}
         />
+
+        <Mt5Notice />
 
         <TelegramPanel />
 
@@ -466,18 +469,15 @@ async function CopyContent({
         {matched > signals.length ? ` · mostrando ${signals.length}` : ""}
       </p>
 
-      <details
-        open={activeFilters > 0}
-        className="mt-3 rounded-xl border border-line bg-surface"
-      >
-        <summary className="cursor-pointer list-none px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted transition hover:text-ink">
+      <section className="mt-3 rounded-xl border border-line bg-surface">
+        <p className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
           {t("Filtrar por riesgo y rentabilidad")}
           <span className="ml-2 normal-case tracking-normal text-[10.5px] text-muted/60">
             {activeFilters > 0
               ? `${activeFilters} ${activeFilters === 1 ? t("activo") : t("activos")}`
               : t("opcional")}
           </span>
-        </summary>
+        </p>
 
         <form
           method="get"
@@ -614,7 +614,7 @@ async function CopyContent({
             </Link>
           </div>
         </form>
-      </details>
+      </section>
 
       {signals.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-line bg-surface px-8 py-14 text-center">

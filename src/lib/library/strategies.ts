@@ -91,9 +91,10 @@ let preferredBase: string | null = null;
 function remoteBases(): string[] {
   const values = [
     process.env.ORYON_WEB_URL?.trim(),
-    "https://oryon-six.vercel.app",
-    process.env.ORYON_APP_URL?.trim(),
     "https://oryonai.es",
+    process.env.ORYON_APP_URL?.trim(),
+    // Último recurso si el dominio no responde desde esta red.
+    "https://oryon-six.vercel.app",
   ].filter(
     (value): value is string =>
       typeof value === "string" &&

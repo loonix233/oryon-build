@@ -1,4 +1,8 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import {
+  getApiUser,
+  getVerifiedApiUser,
+  unauthorizedResponse,
+} from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { appOrigin } from "@/lib/email/mailer";
 import { ensurePublicLibrarySchema } from "@/lib/library/schema";
@@ -70,8 +74,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
+  const auth = await getVerifiedApiUser();
+  if (!auth.ok) return auth.response;
+  const user = auth.user;
 
   const limited = await limitUserAction(
     user.id,

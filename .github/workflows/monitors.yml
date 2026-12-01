@@ -20,5 +20,5 @@ jobs:
           ORYON_CRON_SECRET: ${{ secrets.ORYON_CRON_SECRET }}
         run: |
           curl --fail --silent --show-error --max-time 120 \
-            -X POST "https://oryon-six.vercel.app/api/monitors/run" \
+            -X POST "https://oryonai.es/api/monitors/run" \
             -H "Authorization: Bearer ${ORYON_CRON_SECRET}"

@@ -44,6 +44,11 @@ export async function register() {
     const watchdog = await import("./lib/runner/watchdog");
     watchdog.ensureRunnerWatchdog();
 
+    // En el PC no hay cron: revisa las alertas de precio cada minuto para que
+    // el correo salga solo cuando se toque el take profit o el stop loss.
+    const alerts = await import("./lib/alerts/price-alerts");
+    alerts.ensurePriceAlertRuntime();
+
     // La cuenta personal es la que lee los canales privados donde ya estás:
     // no hace falta meter ningún bot como administrador. Si además hay token
     // de bot, se retoma también; los mensajes repetidos se descartan solos.

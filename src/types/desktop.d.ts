@@ -45,6 +45,11 @@ interface OryonDesktopUpdatesApi {
   ): () => void;
 }
 
+interface OryonDesktopMt5Status {
+  installed: boolean;
+  path: string;
+}
+
 interface OryonDesktopApi {
   platform: string;
   getSettings(): Promise<OryonDesktopSettings>;
@@ -57,6 +62,9 @@ interface OryonDesktopApi {
   openLogs(): Promise<string>;
   relaunch(): Promise<void>;
   updates: OryonDesktopUpdatesApi;
+  mt5?: {
+    status(): Promise<OryonDesktopMt5Status>;
+  };
 }
 
 interface Window {

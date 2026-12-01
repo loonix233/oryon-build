@@ -97,7 +97,7 @@ async function RiskContent() {
             {
               title: t("Qué se cierra"),
               body: t(
-                "Solo posiciones con un magic de Oryon: despliegues, espejo y señales de Telegram. Tus operaciones manuales no se tocan.",
+                "Tú decides: solo las posiciones de Oryon (despliegues, espejo y señales de Telegram), solo tus operaciones manuales o ambas.",
               ),
             },
             {
@@ -175,17 +175,26 @@ async function RiskContent() {
               {t("Parada global")}
             </p>
             <h2 className="mt-1 font-display text-[22px] text-ink">
-              {t("Detener todo y cerrar posiciones de Oryon")}
+              {t("Detener todo y cerrar posiciones")}
             </h2>
             <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted">
               {t(
                 "No borra estrategias ni despliegues. Desactiva el piloto remoto, el espejo y la auto-ejecución de Telegram para que no vuelvan a arrancar solos.",
               )}
             </p>
+            <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted">
+              {t(
+                "Puedes cerrar solo las posiciones de Oryon, solo tus operaciones manuales o ambas.",
+              )}
+            </p>
           </div>
           <RiskStopButton
             runningDeployments={risk.runningDeployments}
             openPositions={risk.positions.length}
+            oryonOpen={risk.positions.filter((position) => position.managed).length}
+            manualOpen={
+              risk.positions.filter((position) => !position.managed).length
+            }
             mirrorOpen={risk.mirror?.openOrders ?? 0}
             telegramAuto={risk.telegram?.autoExecuteEnabled ?? false}
           />

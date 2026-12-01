@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { MonitorActions } from "@/components/MonitorActions";
+import { AutoRefresh } from "@/components/AutoRefresh";
 import { MonitorForm, type MonitorStrategyOption } from "@/components/MonitorForm";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
@@ -178,9 +179,14 @@ async function MonitorContent({
         />
       </div>
 
-      <h2 className="mt-10 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-        {t("Monitores activos")}
-      </h2>
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+          {t("Monitores activos")}
+        </h2>
+        <AutoRefresh
+          title={t("Los monitores se actualizan solos cada 30 segundos")}
+        />
+      </div>
 
       {monitors.length === 0 ? (
         <p className="mt-3 rounded-xl border border-dashed border-line bg-surface px-6 py-10 text-center text-[12px] leading-relaxed text-muted">

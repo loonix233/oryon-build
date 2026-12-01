@@ -1,4 +1,5 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { getApiUser, getVerifiedApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { isOperatorUser, OPERATOR_ONLY_ERROR } from "@/lib/auth/operator";
 import {
   clearStoredMailSettings,
   isEmail,
@@ -16,6 +17,13 @@ function text(value: unknown): string {
 export async function GET() {
   const user = await getApiUser();
   if (!user) return unauthorizedResponse();
+  // El remitente del sistema es un dato del operador, no de cada usuario.
+  if (!(await isOperatorUser(user))) {
+    return NextResponse.json(
+      { ok: false, error: OPERATOR_ONLY_ERROR },
+      { status: 403 },
+    );
+  }
 
   return NextResponse.json({
     ok: true,
@@ -24,8 +32,14 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
+  const auth = await getVerifiedApiUser();
+  if (!auth.ok) return auth.response;
+  if (!(await isOperatorUser(auth.user))) {
+    return NextResponse.json(
+      { ok: false, error: OPERATOR_ONLY_ERROR },
+      { status: 403 },
+    );
+  }
 
   let body: unknown;
   try {

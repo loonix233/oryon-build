@@ -1,6 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { checkQuota, quotaResponse } from "@/lib/billing/quota";
-import { bridgeSymbol } from "@/lib/live/bridge";
+import { bridgeHealth, bridgeSymbol } from "@/lib/live/bridge";
 import { removeDeployments } from "@/lib/live/cleanup";
 import { ensureRuntime } from "@/lib/live/runtime";
 import {
@@ -100,6 +100,43 @@ export async function POST(request: Request) {
         ? `El bróker no tiene el símbolo ${symbol}. Comprueba el nombre en tu terminal; las cuentas demo de MetaQuotes no ofrecen CFD de cripto.`
         : raw;
       return Response.json({ ok: false, error: message }, { status: 503 });
+    }
+  }
+
+  // La cuenta de destino la decide el terminal abierto. Se valida aquí para no
+  // crear un despliegue real/demo que luego no pueda arrancar.
+  if (mode === "live") {
+    try {
+      const health = await bridgeHealth();
+      const real = health.account.trade_mode !== 0;
+      if (real && payload.allowReal !== true) {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              "La cuenta conectada es real. Marca «Permitir cuenta real» para crear el despliegue.",
+          },
+          { status: 422 },
+        );
+      }
+      if (!real && payload.allowReal === true) {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              "La cuenta conectada es demo; no se puede autorizar como cuenta real.",
+          },
+          { status: 422 },
+        );
+      }
+    } catch {
+      return Response.json(
+        {
+          ok: false,
+          error: "No se pudo comprobar la cuenta de MetaTrader 5.",
+        },
+        { status: 503 },
+      );
     }
   }
 

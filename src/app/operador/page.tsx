@@ -229,7 +229,7 @@ async function AiStatus({
 
       <div>
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          {t("Cambiar proveedor de IA")}
+          {t("Tus APIs de IA")}
         </p>
         <AiSettingsPanel initial={settings} />
       </div>

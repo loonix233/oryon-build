@@ -87,7 +87,7 @@ export function DeleteStrategyButton({
         className={
           variant === "inline"
             ? "font-mono text-[10px] uppercase tracking-[0.14em] text-muted/70 transition hover:text-down disabled:opacity-50"
-            : "rounded-full border border-line px-4 py-2 text-[12px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
+            : "rounded-full border border-line px-4 py-1.5 text-[12px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
         }
       >
         {busy ? t("Eliminando…") : t("Eliminar")}

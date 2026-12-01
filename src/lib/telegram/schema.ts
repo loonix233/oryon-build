@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { sqlIdentifier } from "@/lib/db-sql";
 
 /**
  * Tablas del apartado de Telegram.
@@ -28,6 +29,9 @@ const TABLES = [
     "autoExecuteEnabled" BOOLEAN NOT NULL DEFAULT false,
     "autoExecuteMinConfidence" REAL NOT NULL DEFAULT 0.5,
     "autoExecuteRiskPct" REAL NOT NULL DEFAULT 1,
+    "autoExecuteSizeMode" TEXT NOT NULL DEFAULT 'risk',
+    "autoExecuteLots" REAL NOT NULL DEFAULT 0.01,
+    "autoExecuteMoney" REAL NOT NULL DEFAULT 50,
     "autoExecuteMaxPositions" INTEGER NOT NULL DEFAULT 3,
     "autoExecuteAllowReal" BOOLEAN NOT NULL DEFAULT false,
     CONSTRAINT "TelegramAccount_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
@@ -116,6 +120,9 @@ const MISSING_COLUMNS: Array<{
       { name: "autoExecuteEnabled", ddl: "BOOLEAN NOT NULL DEFAULT false" },
       { name: "autoExecuteMinConfidence", ddl: "REAL NOT NULL DEFAULT 0.5" },
       { name: "autoExecuteRiskPct", ddl: "REAL NOT NULL DEFAULT 1" },
+      { name: "autoExecuteSizeMode", ddl: "TEXT NOT NULL DEFAULT 'risk'" },
+      { name: "autoExecuteLots", ddl: "REAL NOT NULL DEFAULT 0.01" },
+      { name: "autoExecuteMoney", ddl: "REAL NOT NULL DEFAULT 50" },
       { name: "autoExecuteMaxPositions", ddl: "INTEGER NOT NULL DEFAULT 3" },
       { name: "autoExecuteAllowReal", ddl: "BOOLEAN NOT NULL DEFAULT false" },
       { name: "mode", ddl: "TEXT NOT NULL DEFAULT 'user'" },
@@ -132,8 +139,9 @@ async function addMissingColumns(
   table: string,
   columns: Array<{ name: string; ddl: string }>,
 ): Promise<void> {
+  const safeTable = sqlIdentifier(table);
   const existing = await prisma.$queryRawUnsafe<Array<{ name: string }>>(
-    `PRAGMA table_info("${table}")`,
+    `PRAGMA table_info("${safeTable}")`,
   );
   const names = new Set(existing.map((column) => column.name));
 
@@ -141,7 +149,7 @@ async function addMissingColumns(
     if (names.has(column.name)) continue;
     try {
       await prisma.$executeRawUnsafe(
-        `ALTER TABLE "${table}" ADD COLUMN "${column.name}" ${column.ddl}`,
+        `ALTER TABLE "${safeTable}" ADD COLUMN "${sqlIdentifier(column.name)}" ${column.ddl}`,
       );
     } catch (error) {
       // Otra petición pudo añadirla al mismo tiempo: no es un problema.

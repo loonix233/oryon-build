@@ -78,7 +78,7 @@ export default async function AcceptInvitePage({
             <>
               <p className="mt-4 max-w-lg text-[13px] leading-relaxed text-muted">
                 {t(
-                  "Al aceptar entrarás en el plan Equipo con tu propia cuenta. No compartes contraseña ni datos con el titular.",
+                  "Al aceptar entrarás en el plan Team con tu propia cuenta. No compartes contraseña ni datos con el titular.",
                 )}
               </p>
               <div className="mt-6">

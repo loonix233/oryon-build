@@ -2,48 +2,19 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Nav } from "@/components/Nav";
-import { requireUser, type SessionUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
+import { isOperatorUser } from "@/lib/auth/operator";
 import { formatDateTime } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
-import { prisma } from "@/lib/db";
 import { listRecentErrors } from "@/lib/observability/error-store";
 
 export const instant = false;
 
 /**
- * Solo el operador ve esta página: el correo configurado como contacto del
- * proyecto (`ORYON_CONTACT_TO`) y nadie más. En la app de escritorio, donde no
- * hay esa variable, la ve la cuenta de la instalación.
+ * Solo el operador ve esta página (ver `isOperatorUser`): el correo
+ * configurado en el entorno o la cuenta más antigua. En la app de escritorio,
+ * la cuenta de la instalación.
  */
-/** Correos con acceso a esta página: `ORYON_ADMIN_EMAILS` o el contacto legal. */
-function operatorEmails(): string[] {
-  const raw = [
-    process.env.ORYON_ADMIN_EMAILS ?? "",
-    process.env.ORYON_CONTACT_TO ?? "",
-    process.env.ORYON_LEGAL_EMAIL ?? "",
-  ]
-    .join(",")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return [...new Set(raw)];
-}
-
-function isOperator(user: SessionUser): Promise<boolean> | boolean {
-  const emails = operatorEmails();
-  const email = user.email.trim().toLowerCase();
-  if (emails.includes(email)) return true;
-
-  // Sin correo configurado (app de escritorio) la ve la cuenta de la instalación.
-  if (emails.length === 0) return process.env.ORYON_DESKTOP_AUTOLOGIN === "true";
-
-  // La cuenta más antigua es la del operador, aunque use otro correo para
-  // entrar que el de contacto público.
-  return prisma.user
-    .findFirst({ orderBy: { createdAt: "asc" }, select: { id: true } })
-    .then((first) => first?.id === user.id)
-    .catch(() => false);
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -57,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ErrorsPage() {
   await connection();
   const user = await requireUser();
-  if (!isOperator(user)) notFound();
+  if (!(await isOperatorUser(user))) notFound();
 
   const t = await getT();
   const errors = await listRecentErrors();

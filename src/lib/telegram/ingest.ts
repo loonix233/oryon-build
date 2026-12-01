@@ -49,31 +49,92 @@ function rejected(parsed: ParsedSignal): boolean {
   );
 }
 
-async function getTelegramAccountSettings(userId: string) {
+/**
+ * Tamaño elegido a mano para una operación concreta.
+ *
+ * `lots`: volumen exacto en lotes. `money`: importe que se quiere arriesgar
+ * hasta el stop; los lotes se calculan con la distancia entrada-SL.
+ */
+export type TradeSizing =
+  | { mode: "lots"; lots: number }
+  | { mode: "money"; money: number };
+
+export interface TradeResult {
+  ok: boolean;
+  error?: string;
+  ticket?: string;
+  rejected?: boolean;
+  volume?: number;
+}
+
+/** Redondea a la baja al paso de volumen del bróker (0.01, 0.1…). */
+export function roundVolume(value: number, step: number): number {
+  if (!(value > 0)) return 0;
+  const safeStep = step > 0 ? step : 0.01;
+  const steps = Math.floor(value / safeStep + 1e-9);
+  return Math.round(steps * safeStep * 100) / 100;
+}
+
+/** Lotes que corresponden a un importe arriesgado hasta el stop. */
+export function lotsForMoney(
+  money: number,
+  stopDistance: number,
+  contractSize: number,
+  step: number,
+): number {
+  if (!(money > 0) || !(stopDistance > 0) || !(contractSize > 0)) return 0;
+  return roundVolume(money / (stopDistance * contractSize), step);
+}
+
+export async function getTelegramAccountSettings(userId: string) {
   const account = await prisma.telegramAccount.findUnique({
     where: { userId },
     select: {
       autoExecuteEnabled: true,
       autoExecuteMinConfidence: true,
       autoExecuteRiskPct: true,
+      autoExecuteSizeMode: true,
+      autoExecuteLots: true,
+      autoExecuteMoney: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
     },
   });
   return account ?? {
     autoExecuteEnabled: false,
-    autoExecuteMinConfidence: 0.5,
+    autoExecuteMinConfidence: 0.7,
     autoExecuteRiskPct: 1,
+    autoExecuteSizeMode: "risk",
+    autoExecuteLots: 0.01,
+    autoExecuteMoney: 50,
     autoExecuteMaxPositions: 3,
     autoExecuteAllowReal: false,
   };
 }
 
-async function executeSignalTrade(
+/** Traduce el modo guardado en los ajustes al tamaño de una operación. */
+export function sizingFromSettings(settings: {
+  autoExecuteSizeMode?: string;
+  autoExecuteLots?: number;
+  autoExecuteMoney?: number;
+}): TradeSizing | null {
+  if (settings.autoExecuteSizeMode === "lots") {
+    const lots = Number(settings.autoExecuteLots);
+    if (Number.isFinite(lots) && lots > 0) return { mode: "lots", lots };
+  }
+  if (settings.autoExecuteSizeMode === "money") {
+    const money = Number(settings.autoExecuteMoney);
+    if (Number.isFinite(money) && money > 0) return { mode: "money", money };
+  }
+  return null;
+}
+
+export async function executeSignalTrade(
   userId: string,
   parsed: ParsedSignal,
-  settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>
-): Promise<{ ok: boolean; error?: string; ticket?: string }> {
+  settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>,
+  sizing?: TradeSizing | null,
+): Promise<TradeResult> {
   const { autoExecuteAllowReal, autoExecuteRiskPct, autoExecuteMaxPositions } = settings;
 
   // Verificar cuenta destino
@@ -88,28 +149,185 @@ async function executeSignalTrade(
     return { ok: false, error: `Límite de ${autoExecuteMaxPositions} posiciones simultáneas alcanzado.` };
   }
 
-  // Obtener info del símbolo para calcular volumen
-  let contractSize = 100_000; // default forex
+  // Datos del símbolo: contrato, tick actual y distancia mínima de stops.
+  let symbolInfo: Awaited<ReturnType<typeof bridgeSymbol>> | null = null;
   try {
-    const symbolInfo = await bridgeSymbol(parsed.symbol);
-    contractSize = symbolInfo.symbol.contract_size;
+    symbolInfo = await bridgeSymbol(parsed.symbol);
   } catch {
-    // Usar default si no se puede obtener
+    // Sin datos del símbolo se sigue con valores genéricos.
+  }
+
+  const contractSize = symbolInfo?.symbol.contract_size ?? 100_000;
+  const digits = symbolInfo?.symbol.digits ?? 5;
+  const point = symbolInfo?.symbol.point ?? 0;
+  const stopsLevel = symbolInfo?.symbol.trade_stops_level ?? 0;
+  const minDistance = stopsLevel > 0 && point > 0 ? stopsLevel * point : 0;
+  const market =
+    parsed.side === "buy" ? symbolInfo?.tick?.ask : symbolInfo?.tick?.bid;
+
+  const factor = 10 ** Math.min(8, Math.max(0, digits));
+  const round = (value: number) => Math.round(value * factor) / factor;
+  const sl = parsed.sl ?? 0;
+  const tp = parsed.tp;
+
+  // El bróker responde «Invalid stops» cuando el stop o el objetivo quedan en
+  // el lado contrario al precio actual (señal vieja) o demasiado cerca. Se
+  // detecta antes de enviar y se marca como rechazada, no como error.
+  if (market && market > 0) {
+    const now = round(market);
+    if (sl > 0) {
+      if (parsed.side === "buy" && sl >= now) {
+        return {
+          ok: false,
+          rejected: true,
+          error: `Stop ${sl} por encima del precio actual ${now}: la señal está desactualizada.`,
+        };
+      }
+      if (parsed.side === "sell" && sl <= now) {
+        return {
+          ok: false,
+          rejected: true,
+          error: `Stop ${sl} por debajo del precio actual ${now}: la señal está desactualizada.`,
+        };
+      }
+      if (minDistance > 0 && Math.abs(now - sl) < minDistance) {
+        return {
+          ok: false,
+          rejected: true,
+          error: `Stop demasiado cerca del precio actual (mínimo ${round(minDistance)}).`,
+        };
+      }
+    }
+    if (tp !== null) {
+      if (parsed.side === "buy" && tp <= now) {
+        return {
+          ok: false,
+          rejected: true,
+          error: `Objetivo ${tp} por debajo del precio actual ${now}: la señal está desactualizada.`,
+        };
+      }
+      if (parsed.side === "sell" && tp >= now) {
+        return {
+          ok: false,
+          rejected: true,
+          error: `Objetivo ${tp} por encima del precio actual ${now}: la señal está desactualizada.`,
+        };
+      }
+      if (minDistance > 0 && Math.abs(tp - now) < minDistance) {
+        return {
+          ok: false,
+          rejected: true,
+          error: `Objetivo demasiado cerca del precio actual (mínimo ${round(minDistance)}).`,
+        };
+      }
+    }
   }
 
   const destEquity = dest.account.equity;
-  const price = parsed.entry ?? (parsed.side === "buy" ? (await bridgeSymbol(parsed.symbol)).tick?.ask : (await bridgeSymbol(parsed.symbol)).tick?.bid) ?? 0;
-  const sl = parsed.sl ?? 0;
+  const price = parsed.entry ?? market ?? 0;
 
-  // Calcular volumen basado en riesgo
-  let volume = 0.01;
-  if (price > 0 && sl > 0 && destEquity > 0 && contractSize > 0) {
-    const distance = Math.abs(price - sl);
-    if (distance > 0) {
-      volume = Math.floor((destEquity * autoExecuteRiskPct / 100) / (distance * contractSize) * 100) / 100;
+  // Volumen: si el usuario eligió lotes o un importe a arriesgar se respeta su
+  // elección; si no, se calcula con el % de riesgo de los ajustes.
+  const minVolume = symbolInfo?.symbol.volume_min ?? 0.01;
+  const maxVolume = symbolInfo?.symbol.volume_max ?? 100;
+  const volumeStep = symbolInfo?.symbol.volume_step ?? 0.01;
+  // Distancia real hasta el stop desde el precio al que se entrará.
+  const stopDistance = Math.abs((market ?? price) - sl);
+  let volume = 0;
+
+  if (sizing?.mode === "lots") {
+    if (!(sizing.lots > 0)) {
+      return { ok: false, rejected: true, error: "El volumen en lotes debe ser mayor que cero." };
+    }
+    volume = roundVolume(sizing.lots, volumeStep);
+    if (!(volume > 0)) {
+      return {
+        ok: false,
+        rejected: true,
+        error: `El bróker exige un mínimo de ${minVolume} lotes en ${parsed.symbol}.`,
+      };
+    }
+    if (volume > maxVolume) {
+      return {
+        ok: false,
+        rejected: true,
+        error: `El máximo por orden es ${maxVolume} lotes en ${parsed.symbol}.`,
+      };
+    }
+  } else if (sizing?.mode === "money") {
+    if (!(sizing.money > 0)) {
+      return { ok: false, rejected: true, error: "El importe a arriesgar debe ser mayor que cero." };
+    }
+    // Sin los datos del símbolo no se sabe cuánto vale un lote: mejor pedir
+    // lotes que enviar un volumen calculado con un contrato inventado.
+    if (!symbolInfo) {
+      return {
+        ok: false,
+        rejected: true,
+        error: "No se pudo leer el contrato del símbolo: elige lotes en vez de dinero.",
+      };
+    }
+    if (!(stopDistance > 0) || !(contractSize > 0)) {
+      return {
+        ok: false,
+        rejected: true,
+        error: "La señal no trae un stop válido: elige lotes en vez de dinero.",
+      };
+    }
+    // Nunca se arriesga más de lo que hay en la cuenta: el bróker rechazaría
+    // la orden por falta de dinero.
+    const budget =
+      destEquity > 0 ? Math.min(sizing.money, destEquity) : sizing.money;
+    volume = lotsForMoney(budget, stopDistance, contractSize, volumeStep);
+    if (!(volume > 0)) {
+      return {
+        ok: false,
+        rejected: true,
+        error: `Ese importe no llega al mínimo de ${minVolume} lotes en ${parsed.symbol}.`,
+      };
+    }
+    if (volume > maxVolume) volume = maxVolume;
+  } else {
+    if (price > 0 && sl > 0 && destEquity > 0 && contractSize > 0) {
+      const distance = Math.abs(price - sl);
+      if (distance > 0) {
+        volume = roundVolume((destEquity * autoExecuteRiskPct) / 100 / (distance * contractSize), volumeStep);
+      }
+    }
+    if (!(volume > 0)) volume = minVolume;
+    if (volume < minVolume) volume = minVolume;
+    if (volume > maxVolume) volume = maxVolume;
+  }
+
+  // El bróker responde «No money» si el volumen no cabe en el margen libre.
+  // Se recorta al 90 % del margen disponible; si ni el mínimo cabe, se marca
+  // como no ejecutada con un motivo claro en vez de dejar que falle MT5.
+  const entryPrice = market ?? price;
+  const leverage = dest.account.leverage;
+  const freeMargin = dest.account.margin_free;
+  if (leverage > 0 && freeMargin > 0 && entryPrice > 0 && contractSize > 0) {
+    const marginPerLot = (contractSize * entryPrice) / leverage;
+    if (marginPerLot > 0) {
+      const affordable = roundVolume((freeMargin * 0.9) / marginPerLot, volumeStep);
+      if (affordable < minVolume) {
+        return {
+          ok: false,
+          rejected: true,
+          error: "No hay margen libre suficiente para abrir esa operación.",
+        };
+      }
+      if (volume > affordable) {
+        if (sizing?.mode === "lots") {
+          return {
+            ok: false,
+            rejected: true,
+            error: `Con ${sizing.lots} lotes no hay margen libre suficiente (máximo ${affordable} lotes).`,
+          };
+        }
+        volume = affordable;
+      }
     }
   }
-  if (volume < 0.01) volume = 0.01;
 
   // Ejecutar orden
   try {
@@ -128,7 +346,7 @@ async function executeSignalTrade(
       return { ok: false, error: result.comment || "Orden rechazada por el bróker" };
     }
 
-    return { ok: true, ticket: result.ticket };
+    return { ok: true, ticket: result.ticket, volume };
   } catch (error) {
     if (error instanceof BridgeError) {
       return { ok: false, error: error.message };
@@ -137,7 +355,7 @@ async function executeSignalTrade(
   }
 }
 
-async function executeSignalClose(
+export async function executeSignalClose(
   userId: string,
   parsed: ParsedSignal,
   settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>
@@ -178,7 +396,7 @@ async function executeSignalClose(
   }
 }
 
-async function executeSignalModify(
+export async function executeSignalModify(
   userId: string,
   parsed: ParsedSignal,
   settings: Awaited<ReturnType<typeof getTelegramAccountSettings>>
@@ -444,7 +662,12 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
       : "parsed";
 
   // Auto-ejecución si está activada y la confianza supera el umbral
-  let executionResult: { ok: boolean; error?: string; ticket?: string } | null = null;
+  let executionResult: {
+    ok: boolean;
+    error?: string;
+    ticket?: string;
+    rejected?: boolean;
+  } | null = null;
   let finalStatus = status;
 
   if (autoExecSettings.autoExecuteEnabled && isOrder(parsed) && !rejected(parsed)) {
@@ -455,8 +678,8 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
       meetsThreshold: parsed.confidence >= autoExecSettings.autoExecuteMinConfidence,
     });
     const meetsThreshold = parsed.confidence >= autoExecSettings.autoExecuteMinConfidence;
-    const hasRequiredData = parsed.action === "open" 
-      ? (parsed.symbol && parsed.side && parsed.entry !== null)
+    const hasRequiredData = parsed.action === "open"
+      ? Boolean(parsed.symbol && parsed.side)
       : parsed.action === "close"
         ? true // close puede no tener símbolo (cerrar todo)
         : parsed.symbol !== ""; // modify requiere símbolo
@@ -465,7 +688,12 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
       try {
         switch (parsed.action) {
           case "open":
-            executionResult = await executeSignalTrade(input.userId, parsed, autoExecSettings);
+            executionResult = await executeSignalTrade(
+              input.userId,
+              parsed,
+              autoExecSettings,
+              sizingFromSettings(autoExecSettings),
+            );
             break;
           case "close":
             executionResult = await executeSignalClose(input.userId, parsed, autoExecSettings);
@@ -482,13 +710,17 @@ async function ingestSignalOnce(input: IngestInput): Promise<void> {
             : `Ejecutado automáticamente. ${parsed.reason}`;
           console.log("[telegram] ✅ Auto-ejecución EXITOSA:", { action: parsed.action, symbol: parsed.symbol, ticket: executionResult.ticket });
         } else {
-          finalStatus = "error";
-          parsed.reason = `Error en auto-ejecución: ${executionResult?.error}. ${parsed.reason}`;
-          console.log("[telegram] ❌ Auto-ejecución FALLÓ:", { action: parsed.action, symbol: parsed.symbol, error: executionResult?.error });
+          // «No ejecutada» cubre también los fallos de red o del bróker: la
+          // bandeja habla de la operación, no de un error interno.
+          finalStatus = "rejected";
+          parsed.reason = executionResult?.error
+            ? `No ejecutada: ${executionResult.error}. ${parsed.reason}`
+            : `No ejecutada: motivo desconocido. ${parsed.reason}`;
+          console.log("[telegram] ❌ Auto-ejecución FALLÓ:", { action: parsed.action, symbol: parsed.symbol, error: executionResult?.error, rejected: executionResult?.rejected });
         }
       } catch (error) {
-        finalStatus = "error";
-        parsed.reason = `Excepción en auto-ejecución: ${error instanceof Error ? error.message : "desconocido"}. ${parsed.reason}`;
+        finalStatus = "rejected";
+        parsed.reason = `No ejecutada: ${error instanceof Error ? error.message : "desconocido"}. ${parsed.reason}`;
         console.log("[telegram] 💥 Auto-ejecución EXCEPCIÓN:", { action: parsed.action, symbol: parsed.symbol, error: error instanceof Error ? error.message : "desconocido" });
       }
     } else {

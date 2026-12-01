@@ -33,6 +33,8 @@ model User {
   aiApiKey            String               @default("")
   aiModel             String               @default("")
   aiProtocol          String               @default("openai")
+  /// Id de la API guardada que está activa (vacío = configuración suelta).
+  aiProviderId        String               @default("")
   /// Secreto TOTP cifrado. Vacío mientras 2FA esté desactivado.
   twoFactorSecret     String               @default("")
   twoFactorEnabledAt  DateTime?
@@ -44,6 +46,7 @@ model User {
   sessions            Session[]
   twoFactorChallenges TwoFactorChallenge[]
   aiProposals         AiProposal[]
+  aiProviders         AiProvider[]
   emailTokens         EmailToken[]
   copyFollows         CopyFollow[]
   mirrorLink          MirrorLink?
@@ -659,6 +662,12 @@ model TelegramAccount {
   autoExecuteMinConfidence Float     @default(0.5)
   /// Riesgo por operación en % del equity (similar al espejo)
   autoExecuteRiskPct       Float     @default(1)
+  /// Tamaño de la operación automática: risk (% de equity) | lots | money
+  autoExecuteSizeMode      String    @default("risk")
+  /// Volumen fijo en lotes cuando autoExecuteSizeMode = "lots"
+  autoExecuteLots          Float     @default(0.01)
+  /// Importe arriesgado hasta el stop cuando autoExecuteSizeMode = "money"
+  autoExecuteMoney         Float     @default(50)
   /// Máximo de posiciones abiertas simultáneas por señales de Telegram
   autoExecuteMaxPositions  Int       @default(3)
   /// Permitir operar en cuenta real (sin esto solo dry-run)
@@ -1124,4 +1133,29 @@ model ErrorLog {
   lastSeenAt  DateTime @default(now())
 
   @@index([lastSeenAt])
+}
+
+/// Una API de IA guardada por el usuario. El id activo vive en User.aiProviderId.
+///
+/// Se pueden guardar varias (OpenAI, Gemini, un proxy local…) y cambiar entre
+/// ellas sin volver a pegar la clave. `apiKey` va cifrada; `keyHint` solo
+/// conserva los últimos caracteres para poder identificarla en la interfaz.
+model AiProvider {
+  id         String    @id @default(cuid())
+  userId     String
+  /// Nombre editable; si está vacío se deriva del proveedor y del modelo.
+  label      String    @default("")
+  /// Preset de proveedor: openai, gemini, anthropic, custom…
+  providerId String    @default("custom")
+  protocol   String    @default("openai")
+  baseUrl    String    @default("")
+  model      String    @default("")
+  apiKey     String    @default("")
+  keyHint    String    @default("")
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
 }

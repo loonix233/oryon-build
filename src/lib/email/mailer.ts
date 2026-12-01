@@ -30,6 +30,49 @@ const OUTBOX_FILE = process.env.ORYON_MAIL_OUTBOX?.trim()
   ? path.resolve(process.env.ORYON_MAIL_OUTBOX.trim())
   : path.join(dataDir(), "mail-outbox.jsonl");
 
+/**
+ * Cabecera `From` alineada con la cuenta autenticada.
+ *
+ * Gmail (y la mayoría de SMTP) firma con el dominio de la cuenta: si el `From`
+ * lleva otra dirección, SPF/DMARC fallan y el correo acaba en spam o se
+ * reescribe. Se conserva el nombre visible ("Oryon") y se usa siempre la
+ * dirección real desde la que se envía.
+ */
+export function formatFrom(
+  configured: string,
+  account: string,
+  fallbackName = "Oryon",
+): string {
+  const address = account.trim();
+  if (!address) return configured.trim();
+
+  const match = /^\s*"?([^"<]+?)"?\s*</.exec(configured ?? "");
+  const name = match?.[1]?.trim();
+  const display = name && !name.includes("@") ? name : fallbackName;
+
+  return `"${display}" <${address}>`;
+}
+
+/**
+ * DKIM propio opcional para SMTP: si el dominio está verificado en el DNS,
+ * firmar los mensajes mejora mucho la entrega en bandeja.
+ */
+function dkimOptions():
+  | { domainName: string; keySelector: string; privateKey: string }
+  | undefined {
+  const domainName = process.env.ORYON_DKIM_DOMAIN?.trim();
+  const privateKey = process.env.ORYON_DKIM_PRIVATE_KEY?.replace(
+    /\\n/g,
+    "\n",
+  ).trim();
+  if (!domainName || !privateKey) return undefined;
+  return {
+    domainName,
+    keySelector: process.env.ORYON_DKIM_SELECTOR?.trim() || "oryon",
+    privateKey,
+  };
+}
+
 export async function emailDelivery(): Promise<EmailDelivery> {
   const config = await resolveMailConfig();
   if (config.provider === "none") return "outbox";
@@ -42,11 +85,19 @@ export async function sendsRealEmail(): Promise<boolean> {
 }
 
 /**
- * Origen público de la app para construir enlaces. `ORYON_APP_URL` manda
- * (útil detrás de un proxy); si no, se toma el de la petición.
+ * Origen público de la app para construir enlaces.
+ *
+ * `NEXT_PUBLIC_APP_URL` es el dominio canónico (oryonai.es) y manda siempre:
+ * así un pago hecho desde el alias de Vercel vuelve al dominio bueno y no a
+ * `*.vercel.app`. Después `ORYON_APP_URL` (lo usa la app de escritorio con
+ * 127.0.0.1) y, si no hay nada, el host de la petición.
  */
 export function appOrigin(request: Request): string {
-  const configured = process.env.ORYON_APP_URL?.replace(/\/$/, "");
+  const configured = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.ORYON_APP_URL ||
+    ""
+  ).replace(/\/$/, "");
   if (configured) return configured;
 
   // `request.url` puede venir normalizada como localhost aunque entres por
@@ -72,6 +123,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
   const config = await resolveMailConfig();
 
   if (config.gmail) {
+    const from = formatFrom(config.from, config.gmail.user);
     const transporter = nodemailer.createTransport({
       host: "smtp.gmail.com",
       port: 465,
@@ -83,9 +135,9 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
     });
 
     await transporter.sendMail({
-      from: config.from || config.gmail.user,
+      from,
       to: message.to,
-      replyTo: message.replyTo,
+      replyTo: message.replyTo ?? from,
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -95,6 +147,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
   }
 
   if (config.smtp) {
+    const from = formatFrom(config.from, config.smtp.user);
     const transporter = nodemailer.createTransport({
       host: config.smtp.host,
       port: config.smtp.port,
@@ -103,12 +156,13 @@ export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
+      ...(dkimOptions() ? { dkim: dkimOptions() } : {}),
     });
 
     await transporter.sendMail({
-      from: config.from || config.smtp.user,
+      from,
       to: message.to,
-      replyTo: message.replyTo,
+      replyTo: message.replyTo ?? from,
       subject: message.subject,
       text: message.text,
       html: message.html,

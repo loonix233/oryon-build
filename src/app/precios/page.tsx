@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { BillingPortalButton } from "@/components/BillingPortalButton";
 import { CheckoutButton } from "@/components/CheckoutButton";
 import { Nav } from "@/components/Nav";
+import {
+  PricingConsentCheckbox,
+  PricingConsentProvider,
+} from "@/components/PricingConsent";
 import { SiteFooter } from "@/components/SiteFooter";
+import { UsageResetCountdown } from "@/components/UsageResetCountdown";
 import { getSessionUser } from "@/lib/auth/session";
 import { getUsageSummary } from "@/lib/billing/quota";
 import {
@@ -27,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/precios",
     title: t("Precios"),
     description: t(
-      "Planes de Oryon: gratis para probar, Pro para operar y Equipo para mesas pequeñas.",
+      "Planes de Oryon: gratis para probar, Pro para operar y Team para mesas pequeñas.",
     ),
     eyebrow: "precios",
   });
@@ -47,19 +52,30 @@ function UsageBar({
   const pct =
     !unlimited && limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2 font-mono text-[10px]">
-        <span className="text-muted">{label}</span>
-        <span className="text-ink/80">
-          {used} {unlimited ? "/ sin límite" : `/ ${limit}`}
+    <div className="rounded-xl border border-line/70 bg-paper/50 p-3.5 transition hover:border-accent/30">
+      <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+        {label}
+      </p>
+      <div className="mt-2 flex items-baseline justify-between gap-2">
+        <span className="font-display text-[26px] leading-none text-ink">
+          {used}
+        </span>
+        <span className="font-mono text-[9.5px] text-muted/60">
+          {unlimited ? "∞" : `/ ${limit}`}
         </span>
       </div>
-      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-surface-2">
         <div
           className={`h-full rounded-full ${
-            pct >= 90 ? "bg-down" : pct >= 70 ? "bg-accent-2" : "bg-accent"
+            unlimited
+              ? "bg-accent/30"
+              : pct >= 90
+                ? "bg-down"
+                : pct >= 70
+                  ? "bg-accent-2"
+                  : "bg-accent"
           }`}
-          style={{ width: `${pct}%` }}
+          style={{ width: unlimited ? "100%" : `${pct}%` }}
         />
       </div>
     </div>
@@ -94,13 +110,15 @@ function PlanCard({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
-            {t(plan.name)}
+            {plan.name}
           </p>
           <p className="mt-2 font-display text-[38px] leading-none text-ink">
             {plan.priceMonthly === 0
               ? `0 ${plan.currency === "USD" ? "$" : "€"}`
               : `${formatNumber(plan.priceMonthly, 0)} ${plan.currency === "USD" ? "$" : "€"}`}
-            <span className="ml-1 font-sans text-[12px] text-muted">/mes</span>
+            <span className="ml-1 font-sans text-[12px] text-muted">
+              {t("/mes")}
+            </span>
           </p>
         </div>
         {plan.highlighted && (
@@ -141,7 +159,7 @@ function PlanCard({
           </Link>
         ) : desktop ? (
           <Link
-            href="https://oryon-six.vercel.app/precios"
+            href="https://oryonai.es/precios"
             className="inline-flex rounded-full bg-accent px-5 py-2 text-[12px] font-medium text-paper transition hover:bg-accent/90"
           >
             {t("Pagar en la web")}
@@ -199,7 +217,7 @@ export default async function PricingPage({
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-[13.5px] leading-[1.8] text-muted">
             {t(
-              "Empieza gratis. Cuando el laboratorio y la ejecución formen parte de tu rutina, pasa a Pro, Equipo o Ultimate. Las cuotas son claras y no hay permanencia.",
+              "Empieza gratis. Cuando el laboratorio y la ejecución formen parte de tu rutina, pasa a Pro, Team o Ultimate. Las cuotas son claras y no hay permanencia.",
             )}
           </p>
         </header>
@@ -249,34 +267,38 @@ export default async function PricingPage({
           </p>
         )}
 
-        <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((plan) => {
-            const canCheckout =
-              plan.id !== "free" &&
-              configured &&
-              priceAtCheckout(plan.id);
-            const order = { free: 0, pro: 1, team: 2, ultimate: 3 } as const;
-            const state =
-              effective?.planId === plan.id
-                ? "current"
-                : effective &&
-                    plan.id !== "free" &&
-                    order[effective.planId] > order[plan.id]
-                  ? "included"
-                  : "available";
-            return (
-              <PlanCard
-                key={plan.id}
-                plan={plan}
-                t={t}
-                loggedIn={Boolean(user)}
-                configured={canCheckout}
-                desktop={desktop}
-                state={state}
-              />
-            );
-          })}
-        </section>
+        <PricingConsentProvider>
+          <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {PLANS.map((plan) => {
+              const canCheckout =
+                plan.id !== "free" &&
+                configured &&
+                priceAtCheckout(plan.id);
+              const order = { free: 0, pro: 1, team: 2, ultimate: 3 } as const;
+              const state =
+                effective?.planId === plan.id
+                  ? "current"
+                  : effective &&
+                      plan.id !== "free" &&
+                      order[effective.planId] > order[plan.id]
+                    ? "included"
+                    : "available";
+              return (
+                <PlanCard
+                  key={plan.id}
+                  plan={plan}
+                  t={t}
+                  loggedIn={Boolean(user)}
+                  configured={canCheckout}
+                  desktop={desktop}
+                  state={state}
+                />
+              );
+            })}
+          </section>
+
+          {user && !desktop && configured && <PricingConsentCheckbox />}
+        </PricingConsentProvider>
 
         <p className="mx-auto mt-4 max-w-3xl text-center text-[10.5px] leading-relaxed text-muted/70">
           {t(
@@ -305,7 +327,7 @@ export default async function PricingPage({
                     {t("Tu suscripción")}
                   </h2>
                   <p className="mt-1 text-[13px] text-ink">
-                    {t("Plan")} {t(effective.plan.name)} ·{" "}
+                    {t("Plan")} {effective.plan.name} ·{" "}
                     <span className="text-muted">{t(effective.status)}</span>
                     {effective.currentPeriodEnd
                       ? ` · ${
@@ -336,26 +358,37 @@ export default async function PricingPage({
           )}
 
         {usage && (
-          <section className="card-shadow-sm mt-6 rounded-2xl border border-line bg-surface p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div>
-                <h2 className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-                  {t("tu plan y consumo")}
+          <section className="card-shadow-sm mt-6 overflow-hidden rounded-2xl border border-line bg-surface">
+            <div className="hero-glow border-b border-line/70 px-6 py-5">
+              <p className="flex items-center gap-2.5 font-mono text-[9.5px] uppercase tracking-[0.24em] text-accent">
+                <span className="h-px w-5 bg-accent/40" />
+                {t("tu plan y consumo")}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-[28px] leading-none tracking-tight text-ink">
+                  {usage.plan.name}
                 </h2>
-                <p className="mt-1 text-[12px] text-muted">
-                  {t("Plan actual")}:{" "}
-                  <span className="text-ink">{t(usage.plan.name)}</span> ·{" "}
-                  {t("ventana de 30 días")}
-                </p>
+                <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                  {usage.planId === "free"
+                    ? t("reinicio diario a las 00:00 (hora peninsular)")
+                    : t("reinicio mensual el día 1 (hora peninsular)")}
+                </span>
+                {usage.beta && (
+                  <span className="rounded-full border border-accent-2/30 bg-accent-2/[0.07] px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-accent-2">
+                    Beta
+                  </span>
+                )}
               </div>
-              <Link
-                href="/api/billing/usage"
-                className="font-mono text-[9px] uppercase tracking-[0.12em] text-accent hover:underline"
-              >
-                {t("ver JSON")}
-              </Link>
+              {!usage.unlimited && (
+                <UsageResetCountdown
+                  resetAt={usage.resets.backtests}
+                  serverNow={usage.now}
+                  daily={usage.planId === "free"}
+                />
+              )}
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+
+            <div className="grid gap-3 px-6 py-5 sm:grid-cols-2 lg:grid-cols-5">
               <UsageBar
                 label={t("estrategias")}
                 used={usage.usage.strategies}
@@ -387,12 +420,21 @@ export default async function PricingPage({
                 unlimited={usage.beta || usage.unlimited}
               />
             </div>
+            <p className="px-6 pb-1 text-[10px] leading-relaxed text-muted/80">
+              {t("Los despliegues solo cuentan cuando se han iniciado.")}
+            </p>
+
             {usage.beta ? (
-              <p className="mt-3 text-[11px] leading-relaxed text-muted">
-                {t(
-                  "Beta gratuita: durante esta fase no se aplican los límites del plan. Se activarán cuando abra el cobro.",
-                )}
-              </p>
+              <div className="px-6 pb-5">
+                <p className="flex gap-2.5 rounded-xl border border-accent-2/25 bg-accent-2/[0.05] px-3.5 py-2.5 text-[11px] leading-relaxed text-accent-2">
+                  <span aria-hidden="true" className="font-mono">
+                    ⓘ
+                  </span>
+                  {t(
+                    "Beta gratuita: durante esta fase no se aplican los límites del plan. Se activarán cuando abra el cobro.",
+                  )}
+                </p>
+              </div>
             ) : null}
           </section>
         )}

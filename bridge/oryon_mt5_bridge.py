@@ -750,6 +750,11 @@ def main() -> None:
 
     watch_parent()
 
+    # La app puede hacer varias peticiones a la vez (panel, despliegues,
+    # Telegram). El backlog por defecto de ThreadingHTTPServer es 5 y con
+    # ráfagas devolvía ECONNREFUSED; se amplía para que nunca «no escuche».
+    ThreadingHTTPServer.request_queue_size = 128
+    ThreadingHTTPServer.allow_reuse_address = True
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     try:
         server.serve_forever()

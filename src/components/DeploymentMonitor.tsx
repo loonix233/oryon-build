@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { useT } from "@/components/I18nProvider";
+import { Mt5HelpDialog } from "@/components/Mt5HelpDialog";
+import { DeploymentTimingCard } from "@/components/DeploymentTimingCard";
+import type { Strategy } from "@/lib/strategy/schema";
 
 export interface DeploymentView {
   id: string;
@@ -62,6 +65,13 @@ export interface DeploymentView {
 }
 
 const POLL_MS = 5_000;
+
+/**
+ * Fallos que se resuelven conectando MetaTrader 5. Cuando aparecen, además del
+ * aviso se abre la guía con la descarga y el botón de reinicio.
+ */
+const MT5_CONNECTION_ERROR =
+  /puente|bridge|ECONNREFUSED|no está escuchando|MetaTrader|MT5/i;
 
 function money(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
@@ -136,7 +146,11 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [auto, setAuto] = useState(true);
+  const [mt5Help, setMt5Help] = useState(false);
   const inFlight = useRef(false);
+  const retry = useRef<{ action: string; body: Record<string, unknown> } | null>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
@@ -165,6 +179,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   const act = async (action: string, body: Record<string, unknown>) => {
     setBusy(action);
     setError("");
+    retry.current = null;
     try {
       const path =
         action === "tick"
@@ -177,7 +192,13 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       });
       const payload = await response.json();
       if (!response.ok || !payload.ok) {
-        setError(payload.error ?? "La acción no se pudo completar.");
+        const message = String(payload.error ?? t("La acción no se pudo completar."));
+        setError(message);
+        // Sin MT5 no hay nada que iniciar: se ofrece la guía de conexión.
+        if (MT5_CONNECTION_ERROR.test(message)) {
+          retry.current = { action, body };
+          setMt5Help(true);
+        }
         return;
       }
       if (payload.deployment) setData(payload.deployment as DeploymentView);
@@ -186,6 +207,18 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
     } finally {
       setBusy(null);
     }
+  };
+
+  const handleMt5Ready = () => {
+    setError("");
+    const pending = retry.current;
+    retry.current = null;
+    if (pending) {
+      // Ya hay conexión: repetimos lo que el usuario intentaba hacer.
+      void act(pending.action, pending.body);
+      return;
+    }
+    void refresh();
   };
 
   const remove = async () => {
@@ -210,6 +243,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   };
 
   const open = data.orders.find((order) => order.status === "open") ?? null;
+  const connectionError = MT5_CONNECTION_ERROR.test(error || data.lastError);
 
   return (
     <div className="flex flex-col gap-6">
@@ -224,11 +258,17 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         <span
           className={`rounded-full border px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] ${
             data.mode === "live"
-              ? "border-down/40 bg-down/10 text-down"
+              ? data.allowReal
+                ? "border-down/40 bg-down/10 text-down"
+                : "border-accent/40 bg-accent/10 text-accent"
               : "border-line bg-surface-2 text-muted"
           }`}
         >
-          {data.mode === "live" ? t("órdenes reales") : t("simulación")}
+          {data.mode === "live"
+            ? data.allowReal
+              ? t("órdenes reales")
+              : t("cuenta demo")
+            : t("simulación")}
         </span>
         <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
           {data.symbol} · {data.timeframe} {t("· magic")} {data.magic}
@@ -295,9 +335,33 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         )}
       </div>
 
+      <DeploymentTimingCard
+        symbol={data.symbol}
+        timeframe={data.timeframe}
+        timeFilter={
+          (
+            data as unknown as {
+              version?: {
+                definition?: { timeFilter?: Strategy["timeFilter"] };
+              };
+            }
+          ).version?.definition?.timeFilter ?? null
+        }
+        status={data.status}
+      />
+
       {(error || data.lastError) && (
-        <div className="rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
-          {error || data.lastError}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">
+          <span className="min-w-0 flex-1">{error || data.lastError}</span>
+          {connectionError && (
+            <button
+              type="button"
+              onClick={() => setMt5Help(true)}
+              className="shrink-0 rounded-full border border-down/40 bg-surface px-3 py-1 text-[11px] text-down transition hover:bg-down/10"
+            >
+              {t("Cómo conectarlo")}
+            </button>
+          )}
         </div>
       )}
 
@@ -523,6 +587,12 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </Link>
         .
       </p>
+
+      <Mt5HelpDialog
+        open={mt5Help}
+        onClose={() => setMt5Help(false)}
+        onReady={handleMt5Ready}
+      />
     </div>
   );
 }

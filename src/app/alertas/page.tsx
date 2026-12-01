@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Nav } from "@/components/Nav";
 import {
   PriceAlertsPanel,
@@ -5,6 +6,7 @@ import {
 } from "@/components/PriceAlertsPanel";
 import { listPriceAlerts } from "@/lib/alerts/price-alerts";
 import { requireUser } from "@/lib/auth/session";
+import { publicMailSettings } from "@/lib/email/settings";
 import { getT } from "@/lib/i18n/server";
 import { toNumberOrNull } from "@/lib/money";
 
@@ -19,6 +21,7 @@ export default async function PriceAlertsPage() {
   const t = await getT();
   const user = await requireUser();
   const alerts = await listPriceAlerts(user.id);
+  const mail = await publicMailSettings();
 
   const initialAlerts: AlertView[] = alerts.map((alert) => ({
     id: alert.id,
@@ -54,10 +57,27 @@ export default async function PriceAlertsPage() {
           </h1>
           <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
             {t(
-              "Te enviamos un correo cuando el precio alcanza tu take profit o tu stop loss. Se comprueba al pulsar «Comprobar ahora» o desde el cron.",
+              "Te enviamos un correo cuando el precio alcanza tu take profit o tu stop loss. Las alertas se revisan solas cada minuto en la app (y con el cron en la web); «Comprobar ahora» solo fuerza una revisión.",
             )}
           </p>
         </header>
+
+        {mail.delivery === "outbox" && (
+          <div className="mb-6 rounded-xl border border-accent-2/30 bg-accent-2/[0.05] px-4 py-3 text-[12px] leading-relaxed text-accent-2">
+            <p className="font-medium">{t("El correo no está configurado")}</p>
+            <p className="mt-1 text-muted">
+              {t(
+                "Sin un remitente Gmail o SMTP las alertas no pueden avisarte. Guárdalo en Cuenta → Correo y la siguiente comprobación ya enviará el aviso.",
+              )}
+            </p>
+            <Link
+              href="/cuenta"
+              className="mt-1 inline-block text-accent hover:underline"
+            >
+              {t("Configurar el correo")}
+            </Link>
+          </div>
+        )}
 
         <PriceAlertsPanel
           initialAlerts={initialAlerts}

@@ -53,7 +53,7 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
   const [resendKey, setResendKey] = useState("");
   const [recipient, setRecipient] = useState(defaultEmail);
   const [from, setFrom] = useState("");
-  const [testTo, setTestTo] = useState("");
+
   const [busy, setBusy] = useState<"save" | "test" | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -78,7 +78,6 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
         if (data.settings.user) setGmailUser(data.settings.user);
         setRecipient(data.settings.recipient || defaultEmail);
         setFrom(data.settings.from || "");
-        setTestTo(data.settings.recipient || defaultEmail);
       } catch {
         // Sin conexión: el panel queda con los valores por defecto.
       }
@@ -168,10 +167,11 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
     try {
       if (!(await persist())) return;
 
+      // La prueba se envía siempre a la dirección de la propia cuenta.
       const response = await fetch("/api/mail/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: testTo || recipient }),
+        body: JSON.stringify({}),
       });
       const data = (await response.json()) as {
         ok?: boolean;
@@ -290,11 +290,11 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
               "En este servidor la configuración se hace con variables de entorno:",
             )}
             <code className="mx-1 font-mono text-[10.5px]">
-              GMAIL_USER
+              RESEND_API_KEY
             </code>
             {t("y")}
             <code className="mx-1 font-mono text-[10.5px]">
-              GMAIL_APP_PASSWORD
+              ORYON_MAIL_FROM
             </code>
             .
           </p>
@@ -303,8 +303,8 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
         {settings?.source === "env" ? (
           <p className="rounded-lg border border-line bg-paper/50 px-4 py-3 text-[11.5px] leading-relaxed text-muted">
             {t("Ahora mismo manda la configuración del sistema (")}
-            <code className="font-mono text-[10.5px]">GMAIL_USER</code> /{" "}
-            <code className="font-mono text-[10.5px]">ORYON_SMTP_*</code>
+            <code className="font-mono text-[10.5px]">RESEND_API_KEY</code> /{" "}
+            <code className="font-mono text-[10.5px]">ORYON_MAIL_FROM</code>
             {t(
               "). Para editar desde aquí, quita esas variables de entorno y reinicia.",
             )}
@@ -510,19 +510,7 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
           </label>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-end sm:justify-between">
-          <label className="flex flex-col gap-1.5 text-[11px] text-muted">
-            {t("Enviar prueba a")}
-            <input
-              type="email"
-              value={testTo}
-              onChange={(event) => setTestTo(event.target.value)}
-              className="field"
-              placeholder={recipient || defaultEmail}
-              disabled={!editable}
-            />
-          </label>
-
+        <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

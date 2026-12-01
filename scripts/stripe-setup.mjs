@@ -5,7 +5,14 @@
  * Uso:
  *   STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup
  *
- * Idempotente: primero busca por `lookup_key`, luego por importe (10 € y 20 €)
+ * Si los productos ya existen en Stripe, se pueden indicar sus IDs y el script
+ * trabaja sobre ellos en vez de crear unos nuevos:
+ *
+ *   STRIPE_PRODUCT_PRO=prod_...
+ *   STRIPE_PRODUCT_TEAM=prod_...
+ *   STRIPE_PRODUCT_ULTIMATE=prod_...
+ *
+ * Idempotente: primero busca por `lookup_key`, luego por importe (10, 20 y 30 €)
  * y solo crea si no existe nada válido.
  */
 const key = process.env.STRIPE_SECRET_KEY?.trim();
@@ -22,9 +29,30 @@ const APP_URL = (
 
 const API = "https://api.stripe.com/v1";
 const PLANS = [
-  { id: "pro", product: "Oryon Pro", amount: 1000, currency: "eur", lookup: "oryon_pro_monthly" },
-  { id: "team", product: "Oryon Equipo", amount: 2000, currency: "eur", lookup: "oryon_team_monthly" },
-  { id: "ultimate", product: "Oryon Ultimate", amount: 3000, currency: "eur", lookup: "oryon_ultimate_eur_monthly" },
+  {
+    id: "pro",
+    product: "Oryon Pro",
+    amount: 1000,
+    currency: "eur",
+    lookup: "oryon_pro_monthly",
+    productId: process.env.STRIPE_PRODUCT_PRO?.trim() || "",
+  },
+  {
+    id: "team",
+    product: "Oryon Team",
+    amount: 2000,
+    currency: "eur",
+    lookup: "oryon_team_monthly",
+    productId: process.env.STRIPE_PRODUCT_TEAM?.trim() || "",
+  },
+  {
+    id: "ultimate",
+    product: "Oryon Ultimate",
+    amount: 3000,
+    currency: "eur",
+    lookup: "oryon_ultimate_eur_monthly",
+    productId: process.env.STRIPE_PRODUCT_ULTIMATE?.trim() || "",
+  },
 ];
 
 const EVENTS = [
@@ -84,6 +112,15 @@ async function allPrices(productId) {
 }
 
 async function findOrCreateProduct(plan, products) {
+  if (plan.productId) {
+    // Producto indicado a mano: se valida que exista y esté activo.
+    const existing = await stripe(`products/${plan.productId}`);
+    if (!existing || existing.deleted) {
+      throw new Error(`El producto ${plan.productId} de ${plan.product} no existe.`);
+    }
+    return existing;
+  }
+
   const byMeta = products.find((item) => item.metadata?.oryon_plan === plan.id);
   if (byMeta) return byMeta;
   const byName = products.find(
@@ -106,7 +143,10 @@ function isMonthlyPrice(price, amount, currency) {
   return (
     price.currency === currency &&
     price.unit_amount === amount &&
-    price.recurring?.interval === "month"
+    price.recurring?.interval === "month" &&
+    // Con Stripe Tax activo, el precio debe declarar si el IVA va incluido.
+    // Un precio "unspecified" no vale para el checkout automático.
+    price.tax_behavior === "inclusive"
   );
 }
 

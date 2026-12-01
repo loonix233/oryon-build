@@ -22,6 +22,11 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@/components/icons";
+import {
+  ALERT_CRYPTO_SYMBOLS,
+  ALERT_FOREX_SYMBOLS,
+  alertMarketFor,
+} from "@/lib/market/alert-symbols";
 
 const CONDITION_TYPES: Array<{ value: AlertCondition["type"]; label: string; description: string }> = [
   { value: "price_above", label: "Precio ≥", description: "El precio supera un nivel" },
@@ -29,9 +34,6 @@ const CONDITION_TYPES: Array<{ value: AlertCondition["type"]; label: string; des
   { value: "change_pct_above", label: "Cambio 24h ≥", description: "Subida porcentual supera %" },
   { value: "change_pct_below", label: "Cambio 24h ≤", description: "Bajada porcentual supera %" },
 ];
-
-const CRYPTO_SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT"] as const;
-const FOREX_SYMBOLS = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "XAUUSD", "NAS100"] as const;
 
 export function PriceAlerts() {
   const t = useT();
@@ -193,33 +195,41 @@ export function PriceAlerts() {
 
       {showForm && (
         <form onSubmit={handleSubmit} className="px-4 pb-3 border-b border-line/70 space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              value={formData.market}
-              onChange={(e) => setFormData({ ...formData, market: e.target.value as "crypto" | "forex", symbol: "" })}
-              className="field-sm bg-surface border-line text-ink"
-            >
-              <option value="crypto">{t("Cripto")}</option>
-              <option value="forex">{t("Forex")}</option>
-            </select>
-            <select
-              value={formData.symbol}
-              onChange={(e) => setFormData({ ...formData, symbol: e.target.value })}
-              className="field-sm bg-surface border-line text-ink"
-              required
-            >
-              <option value="">{t("Seleccionar símbolo")}</option>
-              {(formData.market === "crypto" ? CRYPTO_SYMBOLS : FOREX_SYMBOLS).map((s) => (
+          <select
+            value={formData.symbol}
+            onChange={(e) => {
+              const symbol = e.target.value;
+              setFormData((current) => ({
+                ...current,
+                symbol,
+                market: alertMarketFor(symbol),
+              }));
+            }}
+            className="field-sm w-full bg-surface border-line text-ink"
+            aria-label={t("Símbolo")}
+            required
+          >
+            <option value="">{t("Seleccionar símbolo")}</option>
+            <optgroup label={t("Cripto")}>
+              {ALERT_CRYPTO_SYMBOLS.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
-            </select>
-          </div>
+            </optgroup>
+            <optgroup label={t("Forex")}>
+              {ALERT_FOREX_SYMBOLS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </optgroup>
+          </select>
 
           <div className="grid grid-cols-2 gap-2">
             <select
               value={formData.conditionType}
               onChange={(e) => setFormData({ ...formData, conditionType: e.target.value as AlertCondition["type"] })}
               className="field-sm bg-surface border-line text-ink"
+              aria-label={t("Condición")}
             >
               {CONDITION_TYPES.map((c) => (
                 <option key={c.value} value={c.value}>{t(c.label)}</option>

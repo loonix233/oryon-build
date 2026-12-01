@@ -167,6 +167,21 @@ export function AiOperatorPanel({
               )}
             </p>
           ) : null}
+          {code &&
+          ["insufficient_quota", "unauthorized", "rate_limited", "model_not_found", "timeout"].includes(
+            code,
+          ) ? (
+            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+              {t("Revisa la clave y el modelo en")}{" "}
+              <Link
+                href="/operador"
+                className="font-medium text-accent underline decoration-accent/30 underline-offset-2"
+              >
+                {t("Operador → IA")}
+              </Link>
+              .
+            </p>
+          ) : null}
         </div>
       ) : null}
 

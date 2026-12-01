@@ -40,3 +40,33 @@ export function unauthorizedResponse(): Response {
     { status: 401 },
   );
 }
+
+export const VERIFICATION_REQUIRED_ERROR =
+  "Verifica tu correo para usar esta función. Te enviamos un enlace al crear la cuenta; si no llegó, pide otro desde Cuenta.";
+
+/**
+ * Usuario con el correo verificado.
+ *
+ * Algunas funciones (IA, correo saliente, publicar en la biblioteca) se
+ * reservan a cuentas verificadas para que crear correos en masa no sirva para
+ * abusar del plan gratuito. La app de escritorio no tiene buzón real: su
+ * cuenta es local y se considera verificada.
+ */
+export async function getVerifiedApiUser(): Promise<
+  { ok: true; user: SessionUser } | { ok: false; response: Response }
+> {
+  const user = await getApiUser();
+  if (!user) return { ok: false, response: unauthorizedResponse() };
+
+  if (user.emailVerifiedAt || process.env.ORYON_SINGLE_USER === "true") {
+    return { ok: true, user };
+  }
+
+  return {
+    ok: false,
+    response: Response.json(
+      { ok: false, error: VERIFICATION_REQUIRED_ERROR },
+      { status: 403 },
+    ),
+  };
+}

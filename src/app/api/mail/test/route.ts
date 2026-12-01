@@ -1,12 +1,29 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { getVerifiedApiUser } from "@/lib/auth/api";
+import { isOperatorUser, OPERATOR_ONLY_ERROR } from "@/lib/auth/operator";
 import { sendEmail } from "@/lib/email/mailer";
 import { isEmail, resolveMailConfig } from "@/lib/email/settings";
 import { limitUserAction } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 
-export async function POST(request: Request) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
+/**
+ * Envía una prueba solo a la dirección de la propia cuenta y solo al operador.
+ *
+ * Antes se podía indicar cualquier destinatario, lo que convertía el correo
+ * saliente de Oryon en un relay para spam o phishing y ponía en riesgo la
+ * cuenta del proveedor. Además, como el remitente es del operador, un usuario
+ * cualquiera no debe poder pedir correos desde esa cuenta.
+ */
+export async function POST() {
+  const auth = await getVerifiedApiUser();
+  if (!auth.ok) return auth.response;
+  const user = auth.user;
+
+  if (!(await isOperatorUser(user))) {
+    return NextResponse.json(
+      { ok: false, error: OPERATOR_ONLY_ERROR },
+      { status: 403 },
+    );
+  }
 
   const limited = await limitUserAction(
     user.id,
@@ -16,18 +33,6 @@ export async function POST(request: Request) {
     "Has enviado demasiados correos de prueba. Espera una hora.",
   );
   if (limited) return limited;
-
-  let body: unknown = {};
-  try {
-    body = await request.json();
-  } catch {
-    body = {};
-  }
-
-  const payload =
-    body && typeof body === "object"
-      ? (body as Record<string, unknown>)
-      : ({} as Record<string, unknown>);
 
   const config = await resolveMailConfig();
   if (config.provider === "none") {
@@ -42,9 +47,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const to =
-    (typeof payload.to === "string" ? payload.to.trim() : "") ||
-    config.recipient;
+  const to = user.email;
   if (!isEmail(to)) {
     return NextResponse.json(
       { error: "El correo de prueba no es válido." },
@@ -88,12 +91,11 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("[mail/test]", error);
-    const detail =
-      error instanceof Error ? error.message.slice(0, 300) : "Error desconocido";
     return NextResponse.json(
       {
         ok: false,
-        error: `No se pudo enviar el correo de prueba: ${detail}`,
+        error:
+          "No se pudo enviar el correo de prueba. Revisa el remitente y la contraseña de aplicación.",
       },
       { status: 502 },
     );

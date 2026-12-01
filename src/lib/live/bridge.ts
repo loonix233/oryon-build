@@ -57,6 +57,9 @@ export interface BridgeSymbol {
   contract_size: number;
   digits: number;
   spread: number;
+  /** Tamaño del punto y distancia mínima de stop/objetivo que exige el bróker. */
+  point?: number;
+  trade_stops_level?: number;
 }
 
 export interface BridgeTick {
@@ -163,7 +166,29 @@ function describeFetchError(error: unknown): string {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  return serialize(() => callOnce<T>(path, init));
+  // Una ráfaga de peticiones puede coincidir con el arranque del puente o con
+  // su backlog lleno. Se reintenta un par de veces antes de dar error.
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await serialize(() => callOnce<T>(path, init));
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2 || !isConnectionRefused(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
+/** ¿El fallo es un «no hay nadie escuchando» (transitorio al arrancar)? */
+function isConnectionRefused(error: unknown): boolean {
+  const value = error as {
+    message?: string;
+    cause?: { code?: string; cause?: { code?: string } };
+  };
+  const code = value?.cause?.cause?.code ?? value?.cause?.code;
+  return code === "ECONNREFUSED" || /no está escuchando/i.test(value?.message ?? "");
 }
 
 async function callOnce<T>(path: string, init: RequestInit = {}): Promise<T> {

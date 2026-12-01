@@ -4,6 +4,7 @@ copyright: Oryon
 directories:
   output: desktop/dist
   buildResources: desktop/build
+# Icono base: 1024×1024. electron-builder deriva .ico y .icns de aquí.
 
 # La app de Next viaja ya compilada dentro de desktop/app. No hace falta el
 # node_modules de la raíz: dentro de standalone va solo lo que se usa.
@@ -43,7 +44,7 @@ publish:
   # Los instaladores y latest.yml viven en nuestra propia web y en Vercel Blob:
   # nada de GitHub. `npm run desktop:release` sube el .exe y actualiza el yml.
   provider: generic
-  url: https://oryon-six.vercel.app/downloads
+  url: https://oryonai.es/downloads
 
 # `normal` comprime el instalador (unos 200 MB a ~80 MB) sin el coste de
 # `maximum`; con `store` el archivo se generaba en minutos pero pesaba el
@@ -67,6 +68,7 @@ protocols:
 npmRebuild: false
 
 win:
+  icon: desktop/build/icon.png
   target:
     - target: nsis
       arch:
@@ -87,11 +89,55 @@ win:
     signingHashAlgorithms:
       - sha256
 
+mac:
+  icon: desktop/build/icon.png
+  target:
+    # dmg para instalar a mano; zip para el actualizador de macOS.
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+    - target: zip
+      arch:
+        - x64
+        - arm64
+  category: public.app-category.finance
+  artifactName: Oryon-${version}-mac-${arch}.${ext}
+  darkModeSupport: true
+  # Sin certificado de Apple no hay notarización. Se firma en modo ad-hoc
+  # (`-`), que Apple Silicon exige para ejecutar binarios arm64, y macOS pedirá
+  # confirmación manual la primera vez.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+
+# Identidad del producto MSIX en Microsoft Store (Partner Center).
+# Solo se usa al compilar el target `appx`.
+appx:
+  applicationId: Oryon
+  identityName: Oryon.Oryon
+  publisher: CN=CC552CD6-08D8-4E9F-B55C-4904CC0350FB
+  publisherDisplayName: Oryon
+  displayName: Oryon
+  backgroundColor: "#f7f4ee"
+  showNameOnTiles: true
+  # La Store rechaza paquetes con MinVersion <= 10.0.17134.0.
+  # Electron 45 ya no arranca en builds tan antiguos: fijamos Windows 10 2004
+  # (19041) como mínimo real y Win11 24H2 como máximo probado.
+  minVersion: 10.0.19041.0
+  maxVersionTested: 10.0.26100.0
+  languages:
+    - en-US
+    - es-ES
+
 nsis:
   artifactName: Oryon-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+  # Cierra la app antes de copiar/desinstalar: permite actualizar encima sin
+  # desinstalar y evita el bloqueo de ficheros (servidor Next y puente MT5).
+  include: desktop/build/installer.nsh
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Oryon

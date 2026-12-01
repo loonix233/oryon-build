@@ -15,7 +15,7 @@ const LINKS = [
   { href: "/cartera", label: "Cartera" },
   { href: "/operador", label: "Operador" },
   { href: "/copy", label: "Copy" },
-  { href: "/operar", label: "Operar" },
+  { href: "/operar", label: "Despliegues" },
   { href: "/ejecucion", label: "Ejecución" },
   { href: "/bot", label: "Piloto" },
 ];

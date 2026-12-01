@@ -1,4 +1,4 @@
-import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
+import { getVerifiedApiUser } from "@/lib/auth/api";
 import { testNotificationChannel } from "@/lib/notifications";
 import type { NotificationChannel } from "@/lib/notifications/types";
 import { limitUserAction } from "@/lib/rate-limit";
@@ -11,8 +11,9 @@ const CHANNELS = new Set<NotificationChannel>([
 ]);
 
 export async function POST(request: Request) {
-  const user = await getApiUser();
-  if (!user) return unauthorizedResponse();
+  const auth = await getVerifiedApiUser();
+  if (!auth.ok) return auth.response;
+  const user = auth.user;
 
   const limited = await limitUserAction(
     user.id,

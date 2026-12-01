@@ -1,0 +1,302 @@
+/**
+ * Instalación de estrategias dentro de MetaTrader 5.
+ *
+ * Cada fila mantiene las seis versiones alineadas. El español es la fuente.
+ */
+type Locale = "en" | "pt" | "fr" | "de" | "it";
+type Row = readonly [string, string, string, string, string, string];
+
+const ROWS: readonly Row[] = [
+  [
+    "Instalar en MT5",
+    "Install in MT5",
+    "Instalar no MT5",
+    "Installer dans MT5",
+    "In MT5 installieren",
+    "Installa in MT5",
+  ],
+  [
+    "Instalando…",
+    "Installing…",
+    "A instalar…",
+    "Installation…",
+    "Wird installiert…",
+    "Installazione…",
+  ],
+  [
+    "No se pudo instalar en MT5.",
+    "Couldn't install in MT5.",
+    "Não foi possível instalar no MT5.",
+    "Impossible d'installer dans MT5.",
+    "Installation in MT5 fehlgeschlagen.",
+    "Impossibile installare in MT5.",
+  ],
+  [
+    "Fallo de red al instalar en MT5.",
+    "Network error while installing in MT5.",
+    "Falha de rede ao instalar no MT5.",
+    "Échec réseau lors de l'installation dans MT5.",
+    "Netzwerkfehler bei der Installation in MT5.",
+    "Errore di rete durante l'installazione in MT5.",
+  ],
+  [
+    "Descargar .mq5",
+    "Download .mq5",
+    "Descarregar .mq5",
+    "Télécharger .mq5",
+    ".mq5 herunterladen",
+    "Scarica .mq5",
+  ],
+  [
+    "Copia el EA en tu MetaTrader 5 y lo compila. Aparecerá en el Navegador, dentro de Expert Advisors → Oryon.",
+    "Copies the EA into your MetaTrader 5 and compiles it. It will appear in the Navigator under Expert Advisors → Oryon.",
+    "Copia o EA para o teu MetaTrader 5 e compila-o. Aparecerá no Navegador, em Expert Advisors → Oryon.",
+    "Copie l'EA dans votre MetaTrader 5 et le compile. Il apparaîtra dans le Navigateur, sous Expert Advisors → Oryon.",
+    "Kopiert den EA in dein MetaTrader 5 und kompiliert ihn. Er erscheint im Navigator unter Expert Advisors → Oryon.",
+    "Copia l'EA nel tuo MetaTrader 5 e lo compila. Comparirà nel Navigatore, in Expert Advisors → Oryon.",
+  ],
+  [
+    "Usar en MetaTrader 5",
+    "Use in MetaTrader 5",
+    "Usar no MetaTrader 5",
+    "Utiliser dans MetaTrader 5",
+    "In MetaTrader 5 verwenden",
+    "Usa in MetaTrader 5",
+  ],
+  [
+    "Conecta MetaTrader 5",
+    "Connect MetaTrader 5",
+    "Liga o MetaTrader 5",
+    "Connectez MetaTrader 5",
+    "MetaTrader 5 verbinden",
+    "Collega MetaTrader 5",
+  ],
+  [
+    "No hemos detectado MetaTrader 5 en este PC.",
+    "We couldn't find MetaTrader 5 on this PC.",
+    "Não detetámos o MetaTrader 5 neste PC.",
+    "Nous n'avons pas trouvé MetaTrader 5 sur ce PC.",
+    "Wir haben MetaTrader 5 auf diesem PC nicht gefunden.",
+    "Non abbiamo trovato MetaTrader 5 su questo PC.",
+  ],
+  [
+    "Oryon envía las órdenes a MetaTrader 5 en tu propio PC. Sigue estos pasos y se conectará solo.",
+    "Oryon sends orders to MetaTrader 5 on your own PC. Follow these steps and it will connect by itself.",
+    "O Oryon envia as ordens para o MetaTrader 5 no teu próprio PC. Segue estes passos e liga-se sozinho.",
+    "Oryon envoie les ordres à MetaTrader 5 sur votre propre PC. Suivez ces étapes et il se connectera seul.",
+    "Oryon sendet die Orders an MetaTrader 5 auf deinem PC. Folge diesen Schritten und es verbindet sich selbst.",
+    "Oryon invia gli ordini a MetaTrader 5 sul tuo PC. Segui questi passaggi e si collegherà da solo.",
+  ],
+  [
+    "Instala MetaTrader 5",
+    "Install MetaTrader 5",
+    "Instala o MetaTrader 5",
+    "Installez MetaTrader 5",
+    "Installiere MetaTrader 5",
+    "Installa MetaTrader 5",
+  ],
+  [
+    "Descargar MetaTrader 5",
+    "Download MetaTrader 5",
+    "Descarregar MetaTrader 5",
+    "Télécharger MetaTrader 5",
+    "MetaTrader 5 herunterladen",
+    "Scarica MetaTrader 5",
+  ],
+  [
+    "Ábrelo e inicia sesión con tu cuenta del bróker (mejor demo).",
+    "Open it and log in with your broker account (demo preferred).",
+    "Abre-o e inicia sessão com a tua conta do corretor (de preferência demo).",
+    "Ouvrez-le et connectez-vous avec votre compte courtier (démo de préférence).",
+    "Öffne es und melde dich mit deinem Broker-Konto an (am besten Demo).",
+    "Aprilo e accedi con il tuo conto broker (meglio demo).",
+  ],
+  [
+    "Déjalo abierto: Oryon se conecta al terminal y ya puede operar.",
+    "Leave it open: Oryon connects to the terminal and can trade.",
+    "Deixa-o aberto: o Oryon liga-se ao terminal e já pode operar.",
+    "Laissez-le ouvert : Oryon se connecte au terminal et peut trader.",
+    "Lass es offen: Oryon verbindet sich mit dem Terminal und kann handeln.",
+    "Lascialo aperto: Oryon si collega al terminale e può operare.",
+  ],
+  [
+    "Sigue sin conectar. Abre MetaTrader 5, inicia sesión y vuelve a comprobar.",
+    "Still not connected. Open MetaTrader 5, log in and check again.",
+    "Continua sem ligar. Abre o MetaTrader 5, inicia sessão e verifica de novo.",
+    "Toujours pas connecté. Ouvrez MetaTrader 5, connectez-vous et vérifiez à nouveau.",
+    "Immer noch nicht verbunden. Öffne MetaTrader 5, melde dich an und prüfe erneut.",
+    "Ancora non connesso. Apri MetaTrader 5, accedi e controlla di nuovo.",
+  ],
+  [
+    "Comprobando…",
+    "Checking…",
+    "A verificar…",
+    "Vérification…",
+    "Wird geprüft…",
+    "Verifica…",
+  ],
+  [
+    "Comprobar conexión",
+    "Check connection",
+    "Verificar ligação",
+    "Vérifier la connexion",
+    "Verbindung prüfen",
+    "Verifica connessione",
+  ],
+  [
+    "MetaTrader 5 no detectado",
+    "MetaTrader 5 not found",
+    "MetaTrader 5 não detetado",
+    "MetaTrader 5 introuvable",
+    "MetaTrader 5 nicht gefunden",
+    "MetaTrader 5 non trovato",
+  ],
+  [
+    "MetaTrader 5 no conectado",
+    "MetaTrader 5 not connected",
+    "MetaTrader 5 sem ligação",
+    "MetaTrader 5 non connecté",
+    "MetaTrader 5 nicht verbunden",
+    "MetaTrader 5 non connesso",
+  ],
+  [
+    "Instálalo para que Oryon pueda enviar órdenes a tu bróker.",
+    "Install it so Oryon can send orders to your broker.",
+    "Instala-o para que o Oryon possa enviar ordens ao teu corretor.",
+    "Installez-le pour qu'Oryon puisse envoyer des ordres à votre courtier.",
+    "Installiere es, damit Oryon Orders an deinen Broker senden kann.",
+    "Installalo per far inviare gli ordini a Oryon al tuo broker.",
+  ],
+  [
+    "Abre el terminal e inicia sesión; Oryon se conecta solo en unos segundos.",
+    "Open the terminal and log in; Oryon connects by itself in a few seconds.",
+    "Abre o terminal e inicia sessão; o Oryon liga-se sozinho em segundos.",
+    "Ouvrez le terminal et connectez-vous ; Oryon se connecte seul en quelques secondes.",
+    "Öffne das Terminal und melde dich an; Oryon verbindet sich in wenigen Sekunden.",
+    "Apri il terminale e accedi; Oryon si collega da solo in pochi secondi.",
+  ],
+  [
+    "Descargar MT5",
+    "Download MT5",
+    "Descarregar MT5",
+    "Télécharger MT5",
+    "MT5 herunterladen",
+    "Scarica MT5",
+  ],
+  [
+    "Cómo conectarlo",
+    "How to connect it",
+    "Como ligar",
+    "Comment le connecter",
+    "So verbindest du es",
+    "Come collegarlo",
+  ],
+  [
+    "Necesitas MetaTrader 5",
+    "You need MetaTrader 5",
+    "Precisas do MetaTrader 5",
+    "Vous avez besoin de MetaTrader 5",
+    "Du brauchst MetaTrader 5",
+    "Ti serve MetaTrader 5",
+  ],
+  [
+    "MetaTrader 5 está cerrado",
+    "MetaTrader 5 is closed",
+    "O MetaTrader 5 está fechado",
+    "MetaTrader 5 est fermé",
+    "MetaTrader 5 ist geschlossen",
+    "MetaTrader 5 è chiuso",
+  ],
+  [
+    "Sin MetaTrader 5 no se pueden enviar órdenes. Descárgalo, instálalo y reinicia Oryon para que lo detecte.",
+    "Without MetaTrader 5 no orders can be sent. Download it, install it and restart Oryon so it gets detected.",
+    "Sem o MetaTrader 5 não é possível enviar ordens. Descarrega-o, instala-o e reinicia o Oryon para o detetar.",
+    "Sans MetaTrader 5, aucun ordre ne peut être envoyé. Téléchargez-le, installez-le et redémarrez Oryon pour qu'il le détecte.",
+    "Ohne MetaTrader 5 können keine Orders gesendet werden. Lade es herunter, installiere es und starte Oryon neu, damit es erkannt wird.",
+    "Senza MetaTrader 5 non si possono inviare ordini. Scaricalo, installalo e riavvia Oryon per rilevarlo.",
+  ],
+  [
+    "Ábrelo e inicia sesión con tu cuenta del bróker; Oryon se conecta solo en unos segundos.",
+    "Open it and log in with your broker account; Oryon connects by itself in a few seconds.",
+    "Abre-o e inicia sessão com a tua conta do corretor; o Oryon liga-se sozinho em segundos.",
+    "Ouvrez-le et connectez-vous avec votre compte courtier ; Oryon se connecte seul en quelques secondes.",
+    "Öffne es und melde dich mit deinem Broker-Konto an; Oryon verbindet sich in wenigen Sekunden.",
+    "Aprilo e accedi con il tuo conto broker; Oryon si collega da solo in pochi secondi.",
+  ],
+  [
+    "Ya lo he instalado: reiniciar Oryon",
+    "I've installed it: restart Oryon",
+    "Já instalei: reiniciar o Oryon",
+    "Je l'ai installé : redémarrer Oryon",
+    "Ich habe es installiert: Oryon neu starten",
+    "L'ho installato: riavvia Oryon",
+  ],
+  [
+    "Reiniciar Oryon",
+    "Restart Oryon",
+    "Reiniciar o Oryon",
+    "Redémarrer Oryon",
+    "Oryon neu starten",
+    "Riavvia Oryon",
+  ],
+  [
+    "MetaTrader 5",
+    "MetaTrader 5",
+    "MetaTrader 5",
+    "MetaTrader 5",
+    "MetaTrader 5",
+    "MetaTrader 5",
+  ],
+  [
+    "No hemos detectado MetaTrader 5 en este PC. Instálalo y reinicia Oryon para poder operar.",
+    "We couldn't find MetaTrader 5 on this PC. Install it and restart Oryon to trade.",
+    "Não detetámos o MetaTrader 5 neste PC. Instala-o e reinicia o Oryon para poder operar.",
+    "Nous n'avons pas trouvé MetaTrader 5 sur ce PC. Installez-le et redémarrez Oryon pour trader.",
+    "Wir haben MetaTrader 5 auf diesem PC nicht gefunden. Installiere es und starte Oryon neu, um zu handeln.",
+    "Non abbiamo trovato MetaTrader 5 su questo PC. Installalo e riavvia Oryon per operare.",
+  ],
+  [
+    "No ejecutada: MetaTrader 5 no está conectado.",
+    "Not executed: MetaTrader 5 is not connected.",
+    "Não executada: MetaTrader 5 sem ligação.",
+    "Non exécutée : MetaTrader 5 n'est pas connecté.",
+    "Nicht ausgeführt: MetaTrader 5 ist nicht verbunden.",
+    "Non eseguita: MetaTrader 5 non è connesso.",
+  ],
+  [
+    "MetaTrader 5 no está conectado",
+    "MetaTrader 5 is not connected",
+    "MetaTrader 5 sem ligação",
+    "MetaTrader 5 n'est pas connecté",
+    "MetaTrader 5 ist nicht verbunden",
+    "MetaTrader 5 non è connesso",
+  ],
+  [
+    "No se pudo ejecutar la señal.",
+    "Couldn't execute the signal.",
+    "Não foi possível executar o sinal.",
+    "Impossible d'exécuter le signal.",
+    "Das Signal konnte nicht ausgeführt werden.",
+    "Impossibile eseguire il segnale.",
+  ],
+];
+
+function build(): Record<Locale, Record<string, string>> {
+  const result = {
+    en: {},
+    pt: {},
+    fr: {},
+    de: {},
+    it: {},
+  } as Record<Locale, Record<string, string>>;
+  for (const [es, en, pt, fr, de, it] of ROWS) {
+    result.en[es] = en;
+    result.pt[es] = pt;
+    result.fr[es] = fr;
+    result.de[es] = de;
+    result.it[es] = it;
+  }
+  return result;
+}
+
+export const STRATEGY_MT5_MESSAGES = build();

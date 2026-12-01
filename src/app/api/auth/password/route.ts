@@ -1,10 +1,11 @@
 import { createSession, destroyUserSessions } from "@/lib/auth/session";
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
-import { passwordError } from "@/lib/auth/accounts";
+import { passwordError } from "@/lib/auth/password-policy";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { tooManyResponse } from "@/lib/rate-limit";
 import { checkUserActionAttempt } from "@/lib/security/auth-rate-limit";
+import { breachedPasswordError } from "@/lib/security/breached-password";
 
 export async function POST(request: Request) {
   const user = await getApiUser();
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
   const payload = body as {
     currentPassword?: unknown;
     newPassword?: unknown;
+    acceptWeakPassword?: unknown;
   };
 
   const currentPassword =
@@ -50,9 +52,16 @@ export async function POST(request: Request) {
     );
   }
 
-  const invalid = passwordError(newPassword);
+  const invalid = passwordError(newPassword, {
+    acceptWeak: payload.acceptWeakPassword === true,
+  });
   if (invalid) {
     return Response.json({ ok: false, error: invalid }, { status: 422 });
+  }
+
+  const breached = await breachedPasswordError(newPassword);
+  if (breached) {
+    return Response.json({ ok: false, error: breached }, { status: 422 });
   }
 
   const account = await prisma.user.findUnique({

@@ -201,7 +201,10 @@ export function TesterPanel({
       </div>
 
       {tester?.status === "error" && tester.lastError && (
-        <p className="mt-2 text-[11px] leading-[1.6] text-down/90">
+        <p
+          className="mt-2 line-clamp-3 text-[11px] leading-[1.6] text-down/90"
+          title={tester.lastError}
+        >
           {tester.lastError}
         </p>
       )}

@@ -102,7 +102,7 @@ export function StrategyTransferActions({
   )}`;
 
   return (
-    <div className="flex w-full max-w-sm flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {versions.length > 1 && (
           <select
@@ -139,16 +139,16 @@ export function StrategyTransferActions({
         >
           {busy ? t("Creando…") : t("Compartir enlace")}
         </button>
+
+        {selected && versions.length > 1 && (
+          <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted/60">
+            {t("Se compartirá la versión")} v{selected.version}
+          </span>
+        )}
       </div>
 
-      {selected && (
-        <p className="font-mono text-[10px] text-muted/60">
-          {t("Se compartirá la versión")} v{selected.version}
-        </p>
-      )}
-
       {shareUrl && (
-        <div className="rounded-xl border border-accent/30 bg-accent/[0.04] p-3">
+        <div className="w-[min(100%,22rem)] rounded-xl border border-accent/30 bg-accent/[0.04] p-3">
           <p className="text-[11px] leading-relaxed text-muted">
             {t(
               "Cualquiera con este enlace puede ver la estrategia y descargarla. No incluye tu cuenta.",

@@ -95,7 +95,7 @@ async function notifyOwner(input: {
         `<p><strong>Huella:</strong> <code>${input.fingerprint}</code></p>`,
         `<pre>${escapeHtml(input.message)}</pre>`,
         `<p><a href="${escapeHtml(
-          `${(process.env.ORYON_APP_URL ?? "https://oryon-six.vercel.app").replace(/\/$/, "")}/errores`,
+          `${(process.env.ORYON_APP_URL ?? "https://oryonai.es").replace(/\/$/, "")}/errores`,
         )}">Ver el resto de errores</a></p>`,
       ].join(""),
     });

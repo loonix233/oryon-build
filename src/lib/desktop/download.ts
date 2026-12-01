@@ -48,7 +48,7 @@ const SOURCE = (releasesFile as ReleaseFile).releases ?? [];
  */
 const LIVE_URL =
   process.env.ORYON_DESKTOP_RELEASES_URL?.trim() ||
-  "https://oryon-six.vercel.app/downloads/releases.json";
+  "https://oryonai.es/downloads/releases.json";
 
 let liveCache: { at: number; releases: ReleaseFileEntry[] } | null = null;
 const LIVE_TTL_MS = 5 * 60_000;

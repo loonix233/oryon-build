@@ -123,4 +123,46 @@ describe("errores del proveedor de IA", () => {
     expect(urls.length).toBe(4);
     expect(urls[3]).toContain("gemini-3.8-flash");
   });
+
+  it("si Gemini agota la cuota diaria, prueba el modelo lite", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        urls.push(String(input));
+        if (urls.length === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 429,
+                message:
+                  "You exceeded your current quota, please check your plan. Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash",
+              },
+            }),
+            { status: 429 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const gemini: AiConfig = {
+      ...config,
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-2.5-flash",
+    };
+
+    const result = await requestAiJson("sistema", "usuario", 0.1, gemini);
+    expect(result.ok).toBe(true);
+    expect(urls).toHaveLength(2);
+    expect(urls[1]).toContain("gemini-2.5-flash-lite");
+  });
 });

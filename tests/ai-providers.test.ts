@@ -101,7 +101,32 @@ describe("protocolos de IA", () => {
     expect(gemini.generationConfig).toEqual({
       temperature: 0.2,
       maxOutputTokens: 4096,
+      responseMimeType: "application/json",
       thinkingConfig: { thinkingBudget: 0 },
+    });
+
+    // 2.5 Flash también piensa por defecto: se le corta igual que a 3.x.
+    const flash = buildChatBody({
+      protocol: "gemini",
+      model: "gemini-2.5-flash",
+      system: "sistema",
+      user: "usuario",
+      temperature: 0.2,
+    });
+    expect(flash.generationConfig).toMatchObject({
+      thinkingConfig: { thinkingBudget: 0 },
+    });
+
+    // 2.5 Pro no permite desactivar el pensamiento: se deja en el mínimo.
+    const pro = buildChatBody({
+      protocol: "gemini",
+      model: "gemini-2.5-pro",
+      system: "sistema",
+      user: "usuario",
+      temperature: 0.2,
+    });
+    expect(pro.generationConfig).toMatchObject({
+      thinkingConfig: { thinkingBudget: 128 },
     });
   });
 

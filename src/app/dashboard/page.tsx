@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { AppOnlySection } from "@/components/AppOnlySection";
+import { Mt5Notice } from "@/components/Mt5Notice";
 import { DashboardClient } from "@/components/dashboard/DashboardClient";
 import { getSessionUser } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
@@ -28,6 +29,7 @@ export default async function DashboardPage() {
     <>
       <Nav />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-12">
+        <Mt5Notice />
         <header className="mb-10 flex flex-col gap-4 border-b border-line pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-accent">

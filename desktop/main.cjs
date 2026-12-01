@@ -1,13 +1,14 @@
 /**
- * Oryon para Windows.
+ * Oryon para escritorio: Windows y macOS.
  *
  * La app es un caparazón de Electron que arranca el servidor Next.js ya
  * compilado (`.next/standalone`) en 127.0.0.1, con su propia base SQLite en la
  * carpeta de datos del usuario, y abre la ventana. Así no hay Vercel, ni
  * límites de tiempo, ni base de datos remota: todo vive en este PC.
  *
- * El puente de MetaTrader 5 se lanza solo si existe Python. Si no, la app
- * funciona igual y las páginas que lo necesitan lo dicen.
+ * El puente de MetaTrader 5 se lanza solo en Windows con el Python embebido en
+ * el paquete (o uno del sistema como respaldo). Si no, la app funciona igual y
+ * las páginas que lo necesitan lo dicen.
  */
 const {
   app,
@@ -23,7 +24,7 @@ const {
 } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const { upgradeDatabase } = require("./schema-upgrade.cjs");
-const { spawn } = require("node:child_process");
+const { execFileSync, spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -35,6 +36,19 @@ const APP_DIR = app.isPackaged
   : path.join(__dirname, "app");
 const DEV_URL = process.env.ORYON_DESKTOP_URL || "";
 const IS_DEV_URL = DEV_URL.length > 0;
+
+/**
+ * Arranque oculto desde el login de Windows: el servidor y la ventana quedan
+ * calientes en segundo plano y, al abrir desde la bandeja, aparece al instante.
+ */
+let hiddenStart = process.argv.includes("--hidden");
+
+/**
+ * Puerto estable para el servidor local. Al no cambiar entre arranques, el
+ * navegador conserva la caché de JS/CSS y el tema guardado, así que la segunda
+ * apertura carga bastante más rápido. Si está ocupado se usa uno libre.
+ */
+const PREFERRED_PORT = Number(process.env.ORYON_DESKTOP_PORT || 47823);
 
 // Nombre y carpeta de datos estables, aunque el paquete se llame oryon-build.
 app.setName("Oryon");
@@ -161,7 +175,9 @@ function applyLoginItem() {
     app.setLoginItemSettings({
       openAtLogin: settings.launchAtLogin === true,
       path: process.execPath,
-      args: [],
+      // Al arrancar con Windows no se abre la ventana: queda en la bandeja
+      // con el servidor ya caliente para que el primer clic sea instantáneo.
+      args: ["--hidden"],
     });
     log(`Arranque con Windows: ${settings.launchAtLogin ? "activado" : "desactivado"}`);
   } catch (error) {
@@ -292,6 +308,52 @@ process.on("unhandledRejection", (reason) => {
 
 function backupsDir() {
   return path.join(dataDir(), "backups");
+}
+
+/**
+ * Copia de seguridad automática de la base local.
+ *
+ * `VACUUM INTO` produce un archivo consistente con el servidor en marcha.
+ * Se hace como mucho una cada 20 h y se conservan las 7 más recientes.
+ */
+function automaticBackup() {
+  try {
+    if (!currentDbPath || !fs.existsSync(currentDbPath)) return;
+    const dir = backupsDir();
+    fs.mkdirSync(dir, { recursive: true });
+
+    const list = () =>
+      fs
+        .readdirSync(dir)
+        .filter((name) => /^oryon-backup-.*\.db$/.test(name))
+        .map((name) => ({
+          name,
+          time: fs.statSync(path.join(dir, name)).mtimeMs,
+        }))
+        .sort((left, right) => right.time - left.time);
+
+    const newest = list()[0];
+    if (newest && Date.now() - newest.time < 20 * 60 * 60_000) return;
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const target = path.join(dir, `oryon-backup-${stamp}.db`);
+    const { DatabaseSync } = require("node:sqlite");
+    const db = new DatabaseSync(currentDbPath);
+    try {
+      db.exec(
+        `VACUUM INTO '${target.replace(/\\/g, "/").replace(/'/g, "''")}'`,
+      );
+    } finally {
+      db.close();
+    }
+
+    for (const old of list().slice(7)) {
+      fs.rmSync(path.join(dir, old.name), { force: true });
+    }
+    log(`Copia de seguridad automática: ${path.basename(target)}`);
+  } catch (error) {
+    log(`No se pudo crear la copia automática: ${error.message}`);
+  }
 }
 
 function showMainWindow() {
@@ -487,7 +549,7 @@ function runnerSettings() {
   const url = (
     process.env.ORYON_RUNNER_URL ||
     config.runnerUrl ||
-    "https://oryon-six.vercel.app"
+    "https://oryonai.es"
   ).replace(/\/+$/, "");
 
   // El token llega del emparejamiento con la web (runner.json). No se genera
@@ -495,6 +557,107 @@ function runnerSettings() {
   const token = process.env.ORYON_RUNNER_TOKEN || config.runnerToken || "";
 
   return { url, token };
+}
+
+/**
+ * ¿Hay MetaTrader 5 instalado en este PC?
+ *
+ * Sirve para que la app avise y guíe si el usuario todavía no lo tiene. Se
+ * miran las rutas habituales, las carpetas de datos de cada terminal
+ * (origin.txt apunta a la carpeta desde la que se instaló), las entradas de
+ * desinstalación del registro (capta instalaciones de brókeres con otro
+ * nombre) y se aceptan tanto terminal64.exe como terminal.exe.
+ */
+function detectMt5() {
+  const programFiles =
+    process.env["ProgramFiles"] || "C:\\Program Files";
+  const programFilesX86 =
+    process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+  const localPrograms = path.join(
+    process.env["LOCALAPPDATA"] || path.join(app.getPath("appData"), "..", "Local"),
+    "Programs",
+  );
+
+  const dirs = new Set([
+    path.join(programFiles, "MetaTrader 5"),
+    path.join(programFilesX86, "MetaTrader 5"),
+    path.join(localPrograms, "MetaTrader 5"),
+  ]);
+
+  // Instalaciones de brókeres: "MetaTrader 5 EXNESS", "MetaTrader 5 ICMarkets"…
+  for (const base of [programFiles, programFilesX86, localPrograms]) {
+    try {
+      for (const entry of fs.readdirSync(base)) {
+        if (/^metatrader\s*5/i.test(entry)) {
+          dirs.add(path.join(base, entry));
+        }
+      }
+    } catch {
+      // Carpeta inexistente o sin permisos: se sigue con las demás fuentes.
+    }
+  }
+
+  // El registro guarda la ruta aunque el instalador use una carpeta propia.
+  const uninstallKeys = [
+    "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+    "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+    "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
+  ];
+  for (const key of uninstallKeys) {
+    try {
+      const output = execFileSync(
+        "reg",
+        ["query", key, "/s", "/f", "MetaTrader 5", "/d"],
+        {
+          encoding: "utf8",
+          windowsHide: true,
+          stdio: ["ignore", "pipe", "ignore"],
+          timeout: 5_000,
+        },
+      );
+      for (const match of output.matchAll(/InstallLocation\s+REG_SZ\s+(.+)/g)) {
+        const dir = match[1].trim();
+        if (dir) dirs.add(dir);
+      }
+    } catch {
+      // Sin esa rama del registro o sin permisos: no es un error.
+    }
+  }
+
+  // Cada terminal deja su carpeta de instalación en origin.txt.
+  try {
+    const base = path.join(app.getPath("appData"), "MetaQuotes", "Terminal");
+    for (const entry of fs.readdirSync(base)) {
+      try {
+        const raw = fs.readFileSync(path.join(base, entry, "origin.txt"));
+        const text = (
+          raw[0] === 0xff && raw[1] === 0xfe
+            ? raw.subarray(2).toString("utf16le")
+            : raw.toString("utf8")
+        )
+          .replace(/^\uFEFF/, "")
+          .trim();
+        if (text) dirs.add(text);
+      } catch {
+        // Sin origin.txt legible: se prueba con las rutas conocidas.
+      }
+    }
+  } catch {
+    // Sin carpeta de MetaQuotes: no hay terminal de datos.
+  }
+
+  for (const dir of dirs) {
+    if (!dir) continue;
+    for (const exe of ["terminal64.exe", "terminal.exe"]) {
+      const candidate = path.join(dir, exe);
+      try {
+        if (fs.existsSync(candidate)) return { installed: true, path: candidate };
+      } catch {
+        // Ruta inaccesible: se sigue con la siguiente.
+      }
+    }
+  }
+  return { installed: false, path: "" };
 }
 
 /**
@@ -565,8 +728,33 @@ function findFreePort() {
   });
 }
 
+function isPortFree(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.unref();
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => {
+      server.close(() => resolve(true));
+    });
+  });
+}
+
+/** Puerto estable si está libre; si lo ocupa otro proceso, uno efímero. */
+async function choosePort() {
+  if (
+    Number.isInteger(PREFERRED_PORT) &&
+    PREFERRED_PORT > 0 &&
+    PREFERRED_PORT < 65536 &&
+    (await isPortFree(PREFERRED_PORT))
+  ) {
+    return PREFERRED_PORT;
+  }
+  return findFreePort();
+}
+
 function waitForServer(url, timeoutMs = 90_000) {
-  const deadline = Date.now() + timeoutMs;
+  const started = Date.now();
+  const deadline = started + timeoutMs;
   return new Promise((resolve, reject) => {
     const attempt = () => {
       const request = http.get(url, (response) => {
@@ -585,7 +773,9 @@ function waitForServer(url, timeoutMs = 90_000) {
         reject(new Error("El servidor de Oryon no ha arrancado a tiempo."));
         return;
       }
-      setTimeout(attempt, 300);
+      // Los primeros intentos van seguidos: el servidor tarda poco y ahorra
+      // hasta 300 ms de espera tonta al abrir.
+      setTimeout(attempt, Date.now() - started < 4_000 ? 80 : 300);
     };
     attempt();
   });
@@ -617,6 +807,8 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
       NODE_ENV: "production",
+      // Sin telemetría de Next: un poco menos de trabajo al arrancar.
+      NEXT_TELEMETRY_DISABLED: "1",
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
       // Ruta absoluta con barras normales: Prisma la acepta en Windows.
@@ -625,10 +817,9 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ORYON_COOKIE_SECURE: "false",
       // La app es de un solo usuario: se registra la primera cuenta y se cierra.
       ORYON_SINGLE_USER: "true",
-      // Misma fase que la web: en beta no se aplican los límites de plan (no
-      // hay forma de ampliarlos). Al abrir el cobro, define ORYON_BETA_MODE=0
-      // en el entorno o cambia este valor.
-      ORYON_BETA_MODE: process.env.ORYON_BETA_MODE ?? "1",
+      // Los límites del plan ya se aplican (ORYON_BETA_MODE=1 vuelve al modo
+      // beta gratuito y los desactiva).
+      ORYON_BETA_MODE: process.env.ORYON_BETA_MODE ?? "0",
       // Y al abrir, la sesión de esa cuenta se crea sola (sin pantalla de login).
       ORYON_DESKTOP_AUTOLOGIN: "true",
       // Token efímero: solo esta ventana puede pedir el auto-login.
@@ -639,8 +830,6 @@ function startServer({ port, dbPath, token, bridgePort, runner, ai, autologinTok
       ORYON_RUNNER_URL: runner.url,
       ORYON_RUNNER_TOKEN: runner.token,
       ORYON_DATA_DIR: dataDir(),
-      // La distribución actual es beta gratuita: nunca cobrar desde la app.
-      ORYON_BETA_MODE: "1",
       ...legalSettings(),
       ...(ai.baseUrl ? { ORYON_AI_BASE_URL: ai.baseUrl } : {}),
       ...(ai.model ? { ORYON_AI_MODEL: ai.model } : {}),
@@ -725,6 +914,13 @@ function bridgeHealth() {
 function startBridge(token, port) {
   if (process.env.ORYON_DESKTOP_BRIDGE === "0") return;
 
+  // MetaTrader 5 y su paquete de Python solo existen en Windows. En macOS y
+  // Linux no se arranca: evita un bucle de reinicios y logs de error.
+  if (process.platform !== "win32") {
+    log("Puente de MT5 omitido: solo está disponible en Windows.");
+    return;
+  }
+
   const script = path.join(APP_DIR, "bridge", "oryon_mt5_bridge.py");
   if (!fs.existsSync(script)) {
     log("Sin puente de MT5 en el paquete.");
@@ -769,12 +965,18 @@ function spawnBridge() {
     }
   }
 
+  // El Python embebido del paquete es la vía normal: no depende de que el
+  // usuario tenga Python ni el paquete MetaTrader5 instalados. Los intérpretes
+  // del sistema quedan como respaldo para desarrollo o builds sin embeber.
+  const bundledPython = path.join(APP_DIR, "python", "python.exe");
   const candidates = process.env.ORYON_PYTHON
     ? [[process.env.ORYON_PYTHON, [bridgeScript]]]
-    : [
-        ["python", [bridgeScript]],
-        ["py", ["-3", bridgeScript]],
-      ];
+    : fs.existsSync(bundledPython)
+      ? [[bundledPython, [bridgeScript]]]
+      : [
+          ["python", [bridgeScript]],
+          ["py", ["-3", bridgeScript]],
+        ];
   const [command, args] = candidates[bridgeAttempt % candidates.length];
   bridgeAttempt += 1;
 
@@ -783,6 +985,8 @@ function spawnBridge() {
     windowsHide: true,
     env: {
       ...process.env,
+      PYTHONUTF8: "1",
+      PYTHONIOENCODING: "utf-8",
       ORYON_BRIDGE_PORT: String(bridgePortValue),
       ORYON_BRIDGE_TOKEN: bridgeTokenValue,
       // El puente vigila este PID y se cierra solo si Oryon desaparece.
@@ -927,6 +1131,28 @@ function scheduleAiRestart() {
   aiRestartTimer.unref?.();
 }
 
+/**
+ * Pantalla mínima mientras arranca Next. Es HTML puro: se pinta en unos
+ * milisegundos y evita la ventana en blanco durante la espera.
+ */
+function splashHtml() {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Oryon</title>
+<style>
+html,body{height:100%;margin:0;background:#f5f1e8;color:#1c4a3a}
+body{display:flex;align-items:center;justify-content:center;font-family:Georgia,'Times New Roman',serif}
+.box{display:flex;flex-direction:column;align-items:center;gap:16px}
+.spinner{width:34px;height:34px;border-radius:50%;border:2px solid rgba(28,74,58,.22);border-top-color:#1c4a3a;animation:spin .85s linear infinite}
+.name{font-size:27px;letter-spacing:.01em}
+.hint{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(28,74,58,.55)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-color-scheme:dark){
+html,body{background:#101310;color:#ece7dc}
+.spinner{border-color:rgba(236,231,220,.2);border-top-color:#ece7dc}
+.hint{color:rgba(236,231,220,.55)}
+}
+</style></head><body><div class="box"><div class="spinner"></div><div class="name">Oryon</div><div class="hint">Preparando la app</div></div></body></html>`;
+}
+
 async function createWindow(url) {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -951,7 +1177,9 @@ async function createWindow(url) {
     },
   });
 
-  mainWindow.once("ready-to-show", () => mainWindow.show());
+  mainWindow.once("ready-to-show", () => {
+    if (!hiddenStart) mainWindow.show();
+  });
 
   mainWindow.on("close", (event) => {
     if (shuttingDown || !desktopSettings().closeToTray) return;
@@ -1011,13 +1239,13 @@ async function createWindow(url) {
 /**
  * Actualizaciones con electron-updater, servidas desde nuestra propia web.
  *
- * `latest.yml` y el instalador viven en https://oryon-six.vercel.app/downloads
+ * `latest.yml` y el instalador viven en https://oryonai.es/downloads
  * (el .exe en Vercel Blob). La app avisa a la interfaz del estado para que
  * /cuenta muestre la versión instalada, si hay una nueva y el progreso.
  */
 const UPDATE_BASE = (
   process.env.ORYON_DESKTOP_UPDATE_BASE ||
-  "https://oryon-six.vercel.app/downloads"
+  "https://oryonai.es/downloads"
 ).replace(/\/$/, "");
 
 const updateStatus = {
@@ -1042,6 +1270,10 @@ function emitUpdateState(patch) {
 
 function updateErrorMessage(error) {
   const raw = String(error?.message ?? error ?? "");
+  // Fallos transitorios típicos: PC suspendido, sin red o DNS caído.
+  if (/ERR_NETWORK_IO_SUSPENDED|ERR_INTERNET_DISCONNECTED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|ERR_CONNECTION/i.test(raw)) {
+    return "Sin conexión ahora mismo (o el PC estaba suspendido). Se reintentará solo.";
+  }
   // electron-updater incluye cabeceras y cookies en el mensaje: no deben
   // acabar en oryon.log.
   return raw
@@ -1051,8 +1283,36 @@ function updateErrorMessage(error) {
     .slice(0, 300);
 }
 
+/** Comprueba si hay actualización, reintentando fallos de red pasajeros. */
+async function checkUpdatesWithRetry(attempts = 3) {
+  let lastError = null;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      await autoUpdater.checkForUpdates();
+      return;
+    } catch (error) {
+      lastError = error;
+      const transient =
+        /ERR_NETWORK_IO_SUSPENDED|ERR_INTERNET_DISCONNECTED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|ERR_CONNECTION/i.test(
+          String(error?.message ?? error ?? ""),
+        );
+      if (!transient || attempt === attempts - 1) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2_000 * (attempt + 1)));
+    }
+  }
+  if (lastError) throw lastError;
+}
+
 function setupAutoUpdate() {
-  if (!app.isPackaged || IS_DEV_URL) {
+  // Windows es la única plataforma con actualizador publicado y probado:
+  // `desktop-release` sube el .exe y latest.yml. macOS necesita firma y
+  // latest-mac.yml; hasta entonces se actualiza reinstalando el paquete, y
+  // aquí se evita un error de descarga.
+  // En MSIX (Microsoft Store) las actualizaciones las gestiona la Store:
+  // electron-updater no debe intentar descargar nada por su cuenta.
+  const canAutoUpdate =
+    process.platform === "win32" && !process.windowsStore;
+  if (!app.isPackaged || IS_DEV_URL || !canAutoUpdate) {
     emitUpdateState({ status: "unsupported" });
     return;
   }
@@ -1068,15 +1328,13 @@ function setupAutoUpdate() {
     });
     autoUpdater.on("update-available", (info) => {
       log(`[update] disponible ${info.version}`);
+      // El banner de la interfaz muestra la descarga en curso; no se lanza
+      // ningún aviso del sistema para no interrumpir al usuario.
       emitUpdateState({
         status: "downloading",
         latestVersion: info.version,
         percent: 0,
         error: null,
-      });
-      showNativeNotification({
-        title: "Actualización disponible",
-        body: `Oryon ${info.version} se está descargando en segundo plano.`,
       });
     });
     autoUpdater.on("update-not-available", (info) => {
@@ -1095,7 +1353,10 @@ function setupAutoUpdate() {
         percent: Math.max(0, Math.min(100, Math.round(progress.percent || 0))),
       });
     });
-    autoUpdater.on("update-downloaded", async (info) => {
+    autoUpdater.on("update-downloaded", (info) => {
+      // Sin diálogo nativo ni aviso del sistema: la descarga es silenciosa y el
+      // único aviso es el banner de la interfaz, que ofrece «Reiniciar e
+      // instalar». Si el usuario no pulsa nada, se instala al cerrar la app.
       log(`[update] descargada ${info.version}`);
       emitUpdateState({
         status: "ready",
@@ -1104,26 +1365,6 @@ function setupAutoUpdate() {
         error: null,
         checkedAt: Date.now(),
       });
-      showNativeNotification({
-        title: "Actualización lista",
-        body: `Oryon ${info.version} se instalará al reiniciar.`,
-      });
-      const options = {
-        type: "info",
-        buttons: ["Reiniciar ahora", "Más tarde"],
-        defaultId: 0,
-        cancelId: 1,
-        title: "Actualización lista",
-        message: `Oryon ${info.version} está listo.`,
-        detail:
-          "Reinicia para aplicar la actualización. Si eliges más tarde, se instalará al cerrar la app.",
-      };
-
-      const result = mainWindow
-        ? await dialog.showMessageBox(mainWindow, options)
-        : await dialog.showMessageBox(options);
-
-      if (result.response === 0) autoUpdater.quitAndInstall(true, true);
     });
     autoUpdater.on("error", (error) => {
       const message = updateErrorMessage(error);
@@ -1133,8 +1374,7 @@ function setupAutoUpdate() {
 
     const timer = setTimeout(() => {
       if (!app.isPackaged) return;
-      autoUpdater
-        .checkForUpdates()
+      checkUpdatesWithRetry()
         .catch((error) => log(`[update] check: ${updateErrorMessage(error)}`));
     }, 12_000);
     timer.unref?.();
@@ -1154,7 +1394,7 @@ async function checkForUpdatesNow() {
   }
   emitUpdateState({ status: "checking", error: null });
   try {
-    await autoUpdater.checkForUpdates();
+    await checkUpdatesWithRetry();
   } catch (error) {
     const message = updateErrorMessage(error);
     log(`[update] check manual: ${message}`);
@@ -1173,26 +1413,62 @@ async function boot() {
     return;
   }
 
+  // La ventana aparece antes de tocar nada: el splash se pinta al instante y
+  // la base de datos y el servidor arrancan por detrás.
+  const windowReady = createWindow(
+    `data:text/html;charset=utf-8,${encodeURIComponent(splashHtml())}`,
+  );
+
   const dbPath = prepareDatabase();
+  // El esquema solo se revisa cuando cambia el paquete (versión o plantilla).
+  // En un arranque normal esto ahorra un par de segundos antes de que Next
+  // empiece a escuchar.
+  const templatePath = path.join(APP_DIR, "prisma", "template.db");
+  const schemaMarker = path.join(dataDir(), "schema.marker");
+  let schemaStamp = "";
   try {
-    upgradeDatabase(dbPath, path.join(APP_DIR, "prisma", "template.db"));
-    log("Esquema SQLite comprobado y actualizado.");
-  } catch (error) {
-    writeCrash("schema-upgrade", {
-      message: error.message,
-      stack: String(error.stack || "").slice(0, 8_000),
-    });
-    throw new Error(
-      `No se pudo actualizar la base de datos local: ${error.message}`,
-    );
+    const info = fs.statSync(templatePath);
+    schemaStamp = `${app.getVersion()}:${info.mtimeMs}:${info.size}`;
+  } catch {
+    schemaStamp = "";
   }
-  const port = await findFreePort();
+  let schemaCurrent = false;
+  if (schemaStamp) {
+    try {
+      schemaCurrent = fs.readFileSync(schemaMarker, "utf8").trim() === schemaStamp;
+    } catch {
+      schemaCurrent = false;
+    }
+  }
+  if (!schemaCurrent) {
+    try {
+      upgradeDatabase(dbPath, templatePath);
+      if (schemaStamp) {
+        try {
+          fs.writeFileSync(schemaMarker, schemaStamp);
+        } catch {
+          // Sin marcador se revisará en el siguiente arranque.
+        }
+      }
+      log("Esquema SQLite comprobado y actualizado.");
+    } catch (error) {
+      writeCrash("schema-upgrade", {
+        message: error.message,
+        stack: String(error.stack || "").slice(0, 8_000),
+      });
+      throw new Error(
+        `No se pudo actualizar la base de datos local: ${error.message}`,
+      );
+    }
+  }
+  const port = await choosePort();
   currentDbPath = dbPath;
   currentAppUrl = `http://127.0.0.1:${port}`;
   // Puerto propio del puente en cada arranque: un proceso viejo no lo bloquea.
   const bridgePort = await findFreePort();
   const ai = aiSettings();
   const autologinToken = crypto.randomBytes(32).toString("hex");
+
   startServer({
     port,
     dbPath,
@@ -1202,18 +1478,32 @@ async function boot() {
     ai,
     autologinToken,
   });
-  await waitForServer(`http://127.0.0.1:${port}/`);
+  // El puente de MT5 no depende de Next: se lanza en paralelo.
   startBridge(token, bridgePort);
   void startAiProxy(ai);
+
+  await waitForServer(`http://127.0.0.1:${port}/`);
+  await windowReady;
+  if (!mainWindow) return;
+
+  // Copia de seguridad al arrancar (si la última tiene más de 20 h) y cada 6 h
+  // mientras la app siga abierta.
+  automaticBackup();
+  const backupTimer = setInterval(automaticBackup, 6 * 60 * 60_000);
+  backupTimer.unref?.();
+
   // Entra directo con la única cuenta de la instalación; si aún no existe,
   // la ruta lleva al registro de la primera cuenta. El token efímero evita
   // que otro proceso local pueda reutilizar esta ruta.
-  await createWindow(
+  await mainWindow.loadURL(
     `http://127.0.0.1:${port}/api/auth/desktop?next=/&token=${encodeURIComponent(autologinToken)}`,
   );
 }
 
 ipcMain.handle("oryon:get-settings", () => desktopSettings());
+
+// Estado de MetaTrader 5 para el aviso de configuración de la app.
+ipcMain.handle("oryon:mt5-status", () => detectMt5());
 
 ipcMain.handle("oryon:set-settings", (_event, patch) => {
   const settings = updateDesktopSettings(
@@ -1281,9 +1571,18 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
-    // Sin menú nativo: la ventana muestra solo la interfaz de Oryon.
-    Menu.setApplicationMenu(null);
+    // En Windows no hay menú nativo. En macOS sí hace falta uno mínimo:
+    // sin el menú Edición, Cmd+C / Cmd+V / Cmd+A no funcionan en los campos.
+    if (process.platform === "darwin") {
+      Menu.setApplicationMenu(
+        Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }]),
+      );
+    } else {
+      Menu.setApplicationMenu(null);
+    }
     setupTray();
+    // Sin bandeja no habría forma de recuperar una ventana oculta.
+    if (!tray) hiddenStart = false;
     applyLoginItem();
     try {
       await boot();

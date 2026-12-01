@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld("oryonDesktop", {
   openDataDir: () => ipcRenderer.invoke("oryon:open-data-dir"),
   openLogs: () => ipcRenderer.invoke("oryon:open-logs"),
   relaunch: () => ipcRenderer.invoke("oryon:relaunch"),
+  mt5: {
+    status: () => ipcRenderer.invoke("oryon:mt5-status"),
+  },
   updates: {
     getState: () => ipcRenderer.invoke("oryon:update-state"),
     check: () => ipcRenderer.invoke("oryon:check-updates"),

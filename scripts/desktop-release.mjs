@@ -301,10 +301,14 @@ const droppedBlob = dropped.filter((item) =>
   String(item.installerUrl).includes(".blob.vercel-storage.com"),
 );
 if (droppedBlob.length > 0) {
-  const paths = droppedBlob
-    .map((item) => `downloads/Oryon-Setup-${item.version}.exe`)
-    .join(" ");
-  run(`npx --yes vercel@latest blob delete ${paths} 2>&1`);
+  const paths = droppedBlob.map(
+    (item) => `downloads/Oryon-Setup-${item.version}.exe`,
+  );
+  // El CLI pide confirmar cada borrado con `--confirm-name`; sin esto la
+  // limpieza fallaba en silencio y la cuota de 1 GB acababa llena (403 en las
+  // descargas de la app).
+  const confirm = paths.map((item) => `--confirm-name ${item}`).join(" ");
+  run(`npx --yes vercel@latest blob delete ${paths.join(" ")} ${confirm} 2>&1`);
 }
 if (dropped.length > 0) {
   fs.writeFileSync(

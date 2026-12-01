@@ -6,7 +6,7 @@ import { subscribeDashboard } from "@/lib/dashboard/client";
 import { useT } from "@/components/I18nProvider";
 
 const LINKS = [
-  { href: "/operar", label: "Operar en MT5", hint: "Despliegues y órdenes" },
+  { href: "/operar", label: "Despliegues", hint: "Despliegues y órdenes" },
   { href: "/bot", label: "Piloto automático", hint: "Estrategias en tu PC" },
   { href: "/strategies", label: "Estrategias", hint: "Versiones y backtests" },
   { href: "/lab", label: "Laboratorio", hint: "Crear y probar" },

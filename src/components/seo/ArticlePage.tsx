@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleStrategyButton } from "@/components/seo/ArticleStrategyButton";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { buildArticleStrategy } from "@/lib/seo/article-strategy";
+import { jsonLd as jsonLdScript } from "@/lib/seo/json-ld";
 import { KIND_LABEL, type SeoArticle } from "@/lib/seo/content";
 
 export async function ArticlePage({
@@ -44,12 +45,12 @@ export async function ArticlePage({
       <Nav />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
       />
       {faqLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }}
         />
       )}
 
