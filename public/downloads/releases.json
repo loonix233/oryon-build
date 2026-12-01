@@ -1,6 +1,19 @@
 {
-  "updatedAt": "2026-11-30T22:15:19.097Z",
+  "updatedAt": "2026-12-01T15:08:54.629Z",
   "releases": [
+    {
+      "version": "0.1.58",
+      "releasedAt": "2026-12-01T15:08:54.629Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.58.exe",
+      "sizeBytes": 194421779,
+      "sha512": "O/pQHwvgOrZBL1CYiX20tM3jBQLH3r03BURlDEEWtxe8rh9ospYcakKQcGGt9gTaPtnsgZM/w/wrHOcr2kesyg==",
+      "notes": [
+        "Cambia la cuenta demo/real de MetaTrader 5 desde Oryon sin guardar la contraseña",
+        "las APIs de IA guardadas se usan en orden de respaldo y si una falla por cuota, red o timeout Oryon prueba la siguiente",
+        "selector de modelos del proveedor para no escribirlos a mano",
+        "cada despliegue muestra la última decision (esperando vela, sin senal, filtro horario, mercado cerrado...)"
+      ]
+    },
     {
       "version": "0.1.57",
       "releasedAt": "2026-11-30T22:15:19.097Z",
@@ -12,19 +25,6 @@
         "cada despliegue muestra mercado, sesión, próxima vela y filtro horario",
         "al crear un despliegue eliges mercado (divisas, cripto, metales, índices), instrumento y destino: simulación, cuenta demo o cuenta real",
         "la cuenta demo/real se valida contra el terminal abierto"
-      ]
-    },
-    {
-      "version": "0.1.56",
-      "releasedAt": "2026-11-30T21:33:11.945Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.56.exe",
-      "sizeBytes": 194415370,
-      "sha512": "MGn/+fkQd5ZmjoMZhOqd3b3/REaSCrhkUxi8zxX6B8KavI47tjbi9pTqjYquQSi6IWR03c1lDLgf84puHjcseg==",
-      "notes": [
-        "Gestiona varias APIs de IA: guárdalas, actívalas, pruébalas, edítalas y elimínalas por separado",
-        "Gemini 2.5 Flash responde sin el modo pensando que agotaba el tiempo y salta al modelo lite si se llena la cuota",
-        "el puente de MT5 lleva Python embebido y detecta instalaciones de brókeres",
-        "los despliegues solo consumen cuota al iniciarse y se muestra cuándo se reinician los usos diarios"
       ]
     }
   ]
