@@ -2,7 +2,7 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 
-const BASE = "http://127.0.0.1:47900";
+const BASE = process.env.STORE_BASE_URL || "http://127.0.0.1:3100";
 const OUT = path.join(process.cwd(), "store", "assets", "screenshots");
 
 async function register() {
@@ -50,6 +50,13 @@ async function main() {
   for (const [url, file] of pages) {
     try {
       await page.goto(BASE + url, { waitUntil: "networkidle", timeout: 30000 });
+      // El aviso de cookies tapa la primera captura. Se acepta antes de
+      // disparar la foto; solo aparece una vez por contexto.
+      const accept = page.getByRole("button", { name: /^Entendido$/i });
+      if (await accept.count()) {
+        await accept.first().click().catch(() => undefined);
+        await page.waitForTimeout(400);
+      }
       await page.waitForTimeout(1200);
       await page.screenshot({ path: path.join(OUT, file) });
       console.log("captura:", file);
