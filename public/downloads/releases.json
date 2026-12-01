@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-01T17:05:20.040Z",
+  "updatedAt": "2026-12-01T17:21:14.064Z",
   "releases": [
+    {
+      "version": "0.1.63",
+      "releasedAt": "2026-12-01T17:21:14.064Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.63.exe",
+      "sizeBytes": 194431509,
+      "sha512": "nurooxF1+hasunT04zRoESVOaswdOSo87QF5a0aEW4ZLzuxgWIQlR70IGB6lHus8ZGWG6/EQg+KfZbPXCqiBgQ==",
+      "notes": [
+        "Corrige el salto y parpadeo de la portada al cargar la demo: el esqueleto ahora ocupa el mismo alto que la tarjeta real en escritorio y movil"
+      ]
+    },
     {
       "version": "0.1.62",
       "releasedAt": "2026-12-01T17:05:20.040Z",
@@ -9,18 +19,6 @@
       "sha512": "zWV4Nq3ALaWiv6p0WpT8luHahlpipFdnUINILnErJti014UmxG2CQSUgBRMVBQ7auwdxxG+SSQcoufiFOVkZQw==",
       "notes": [
         "Alinea por filas las tarjetas de Cuenta: Datos y Exportar arriba, Cambiar contrasena y Borrar cuenta abajo al mismo nivel"
-      ]
-    },
-    {
-      "version": "0.1.61",
-      "releasedAt": "2026-12-01T16:47:31.114Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.61.exe",
-      "sizeBytes": 194432086,
-      "sha512": "5zbZdsRhSEQEezMpcKkB4KiAMjk/Dc7AOtwtbP830T/7XgewGdDtTZ6XliJoERaWmNYsaz/EltVAZEuIvpiovg==",
-      "notes": [
-        "Boton Editar configuracion bien visible en el detalle del despliegue",
-        "cada tarjeta de mercado, sesion, evaluacion y filtro tiene lapiz y se puede pulsar",
-        "tambien hay acceso desde la fila de acciones"
       ]
     }
   ]
