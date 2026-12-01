@@ -7,7 +7,9 @@ name: Uptime
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Cada 30 min para no agotar los minutos de Actions del repo privado.
+    # Para alertas al minuto hace falta un monitor externo o Vercel Pro.
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
