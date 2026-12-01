@@ -71,6 +71,7 @@ const RUNNER_PUBLIC = new Set([
   "/api/runner/report",
   "/api/runner/quota",
   "/api/runner/pair/redeem",
+  "/api/mail/relay",
 ]);
 const PUBLIC_API = new Set([
   "/api/auth/login",

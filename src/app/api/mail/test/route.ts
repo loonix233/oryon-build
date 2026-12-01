@@ -3,6 +3,7 @@ import { isOperatorUser, OPERATOR_ONLY_ERROR } from "@/lib/auth/operator";
 import { sendEmail } from "@/lib/email/mailer";
 import { isEmail, resolveMailConfig } from "@/lib/email/settings";
 import { limitUserAction } from "@/lib/rate-limit";
+import { isDesktopRuntime } from "@/lib/runtime/desktop";
 import { NextResponse } from "next/server";
 
 /**
@@ -40,8 +41,9 @@ export async function POST() {
       {
         ok: false,
         delivery: "outbox",
-        error:
-          "Primero guarda una cuenta de Gmail, un servidor SMTP o una clave de Resend.",
+        error: isDesktopRuntime()
+          ? "Empareja este PC con tu cuenta de Oryon para enviar correos."
+          : "Primero guarda una cuenta de Gmail, un servidor SMTP o una clave de Resend.",
       },
       { status: 400 },
     );

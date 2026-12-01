@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { dataDir } from "@/lib/runner/device";
+import { dataDir, isPaired, readRunnerCredentials } from "@/lib/runner/device";
+import { isDesktopRuntime } from "@/lib/runtime/desktop";
 import { DEFAULT_CONTACT_RECIPIENT } from "./contact";
 
 /**
@@ -12,7 +13,7 @@ import { DEFAULT_CONTACT_RECIPIENT } from "./contact";
  * sin tocar la interfaz.
  */
 export type MailProvider = "gmail" | "smtp" | "resend" | "none";
-export type MailSource = "env" | "file" | "none";
+export type MailSource = "env" | "file" | "cloud" | "none";
 export type MailDelivery = "smtp" | "resend" | "outbox";
 
 export { DEFAULT_CONTACT_RECIPIENT };
@@ -159,6 +160,22 @@ export async function resolveMailConfig(): Promise<ResolvedMailConfig> {
     clean(process.env.ORYON_CONTACT_TO) || DEFAULT_CONTACT_RECIPIENT;
   const envFrom = clean(process.env.ORYON_MAIL_FROM);
 
+  // Escritorio: el correo sale siempre por el servidor de Oryon con el token
+  // del PC emparejado. Nunca por una cuenta personal guardada en el equipo.
+  // Sin emparejar no se envía: se queda en el buzón local.
+  if (isDesktopRuntime()) {
+    const credentials = await readRunnerCredentials().catch(() => null);
+    if (credentials && isPaired(credentials)) {
+      return {
+        provider: "resend",
+        source: "cloud",
+        from: "Oryon",
+        recipient,
+      };
+    }
+    return { provider: "none", source: "none", from: "", recipient };
+  }
+
   // Resend con dominio propio manda sobre Gmail/SMTP: así el remitente es del
   // dominio de la marca y nunca la cuenta personal de nadie. Hasta que el
   // dominio no esté verificado no se activa (el sandbox de Resend solo entrega
@@ -300,9 +317,15 @@ export async function publicMailSettings(): Promise<PublicMailSettings> {
     user: config.gmail?.user ?? config.smtp?.user ?? "",
     from: config.from,
     recipient: config.recipient,
-    hasPassword: Boolean(config.gmail || config.smtp || config.resendKey),
+    hasPassword:
+      config.source === "cloud" ||
+      Boolean(config.gmail || config.smtp || config.resendKey),
     // En Vercel el sistema de archivos es de solo lectura: allí se usan las
-    // variables de entorno del proyecto.
-    editable: Boolean(process.env.ORYON_DATA_DIR) || !process.env.VERCEL,
+    // variables de entorno del proyecto. En escritorio manda el servidor de
+    // Oryon y no se configura nada en el PC.
+    editable:
+      !isDesktopRuntime() &&
+      config.source !== "env" &&
+      (Boolean(process.env.ORYON_DATA_DIR) || !process.env.VERCEL),
   };
 }

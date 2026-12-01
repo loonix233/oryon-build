@@ -5,6 +5,9 @@ import {
   isPaired,
   readRunnerCredentials,
 } from "@/lib/runner/device";
+import { isDesktopRuntime } from "@/lib/runtime/desktop";
+
+export { isDesktopRuntime };
 
 /**
  * Cuotas verificadas contra la web.
@@ -17,13 +20,6 @@ import {
  * Sin conexión no se inventa un permiso: se bloquea la acción con un mensaje
  * claro. Así no hay hueco para desconectar el cable y operar sin límite.
  */
-
-export function isDesktopRuntime(): boolean {
-  return (
-    process.env.ORYON_DESKTOP === "1" ||
-    process.env.ORYON_SINGLE_USER === "true"
-  );
-}
 
 type RemotePayload =
   | { ok: true; summary: UsageSummary }

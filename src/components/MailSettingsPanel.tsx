@@ -7,7 +7,7 @@ type Provider = "gmail" | "smtp" | "resend";
 
 interface PublicSettings {
   provider: "gmail" | "smtp" | "resend" | "none";
-  source: "env" | "file" | "none";
+  source: "env" | "file" | "cloud" | "none";
   delivery: "smtp" | "resend" | "outbox";
   user: string;
   from: string;
@@ -165,7 +165,9 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
     setBusy("test");
     setFeedback(null);
     try {
-      if (!(await persist())) return;
+      // Si el correo lo gestiona el sistema (servidor de Oryon o variables de
+      // entorno), no hay nada que guardar: se prueba directamente.
+      if (settings?.editable && !(await persist())) return;
 
       // La prueba se envía siempre a la dirección de la propia cuenta.
       const response = await fetch("/api/mail/test", {
@@ -262,10 +264,21 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
             {t("Que los mensajes lleguen")}
           </h2>
           <p className="mt-2 max-w-xl text-[12px] leading-relaxed text-muted">
-            {t(
-              "El formulario de contacto y los avisos de la cuenta usan este correo. Las credenciales se guardan solo en este PC, en",
-            )}{" "}
-            <code className="font-mono text-[10.5px]">%APPDATA%/Oryon/mail.json</code>.
+            {settings?.source === "cloud"
+              ? t(
+                  "El formulario de contacto y los avisos de la cuenta salen desde el servidor de Oryon. No se guardan credenciales en este PC.",
+                )
+              : t(
+                  "El formulario de contacto y los avisos de la cuenta usan este correo. Las credenciales se guardan solo en este PC, en",
+                )}{" "}
+            {settings?.source === "cloud" ? null : (
+              <>
+                <code className="font-mono text-[10.5px]">
+                  %APPDATA%/Oryon/mail.json
+                </code>
+                .
+              </>
+            )}
           </p>
         </div>
         <span
@@ -276,31 +289,23 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
           }`}
         >
           {active
-            ? settings?.delivery === "resend"
-              ? t("activo · resend")
-              : t("activo · smtp")
+            ? settings?.source === "cloud"
+              ? t("activo · servidor Oryon")
+              : settings?.delivery === "resend"
+                ? t("activo · resend")
+                : t("activo · smtp")
             : t("sin configurar")}
         </span>
       </header>
 
       <div className="flex flex-col gap-5 px-6 py-6 sm:px-8">
-        {!editable ? (
-          <p className="rounded-lg border border-accent/40 bg-accent/5 px-4 py-3 text-[11.5px] leading-relaxed text-ink">
+        {settings?.source === "cloud" ? (
+          <p className="rounded-lg border border-up/40 bg-up/[0.04] px-4 py-3 text-[11.5px] leading-relaxed text-ink">
             {t(
-              "En este servidor la configuración se hace con variables de entorno:",
+              "Los correos salen desde el servidor de Oryon con el remitente de la marca. No se usa tu cuenta personal.",
             )}
-            <code className="mx-1 font-mono text-[10.5px]">
-              RESEND_API_KEY
-            </code>
-            {t("y")}
-            <code className="mx-1 font-mono text-[10.5px]">
-              ORYON_MAIL_FROM
-            </code>
-            .
           </p>
-        ) : null}
-
-        {settings?.source === "env" ? (
+        ) : settings?.source === "env" ? (
           <p className="rounded-lg border border-line bg-paper/50 px-4 py-3 text-[11.5px] leading-relaxed text-muted">
             {t("Ahora mismo manda la configuración del sistema (")}
             <code className="font-mono text-[10.5px]">RESEND_API_KEY</code> /{" "}
@@ -309,8 +314,16 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
               "). Para editar desde aquí, quita esas variables de entorno y reinicia.",
             )}
           </p>
+        ) : !editable ? (
+          <p className="rounded-lg border border-accent/40 bg-accent/5 px-4 py-3 text-[11.5px] leading-relaxed text-ink">
+            {t(
+              "El correo de salida no está disponible. Empareja este PC con tu cuenta de Oryon para enviar correos.",
+            )}
+          </p>
         ) : null}
 
+        {editable ? (
+          <>
         <div className="flex flex-wrap gap-2">
           {PROVIDERS.map((item) => (
             <button
@@ -509,32 +522,42 @@ export function MailSettingsPanel({ defaultEmail }: { defaultEmail: string }) {
             />
           </label>
         </div>
+          </>
+        ) : null}
 
         <div className="flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-end">
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={disable}
-              disabled={busy !== null || !editable}
-              className="rounded-full border border-line px-4 py-2 text-[11.5px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
-            >
-              {t("Desactivar")}
-            </button>
-            <button
-              type="button"
-              onClick={save}
-              disabled={busy !== null || !editable}
-              className="rounded-full border border-line bg-surface px-4 py-2 text-[11.5px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
-            >
-              {busy === "save" ? t("Guardando…") : t("Guardar")}
-            </button>
+            {editable ? (
+              <>
+                <button
+                  type="button"
+                  onClick={disable}
+                  disabled={busy !== null}
+                  className="rounded-full border border-line px-4 py-2 text-[11.5px] text-muted transition hover:border-down/40 hover:text-down disabled:opacity-50"
+                >
+                  {t("Desactivar")}
+                </button>
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={busy !== null}
+                  className="rounded-full border border-line bg-surface px-4 py-2 text-[11.5px] text-ink transition hover:border-accent/40 hover:text-accent disabled:opacity-50"
+                >
+                  {busy === "save" ? t("Guardando…") : t("Guardar")}
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               onClick={sendTest}
-              disabled={busy !== null || !editable}
+              disabled={busy !== null || !settings}
               className="rounded-full bg-accent px-4 py-2 text-[11.5px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-50"
             >
-              {busy === "test" ? t("Enviando…") : t("Guardar y enviar prueba")}
+              {busy === "test"
+                ? t("Enviando…")
+                : editable
+                  ? t("Guardar y enviar prueba")
+                  : t("Enviar prueba")}
             </button>
           </div>
         </div>

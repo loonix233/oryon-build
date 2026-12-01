@@ -1,7 +1,12 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import nodemailer from "nodemailer";
-import { dataDir } from "@/lib/runner/device";
+import {
+  dataDir,
+  DEFAULT_RUNNER_URL,
+  isPaired,
+  readRunnerCredentials,
+} from "@/lib/runner/device";
 import { resolveMailConfig, type MailDelivery } from "./settings";
 
 /**
@@ -119,8 +124,65 @@ export function appOrigin(request: Request): string {
   }
 }
 
+/**
+ * Envía el mensaje por el servidor de Oryon con el token del PC emparejado.
+ * La app no necesita ninguna clave de correo ni usa la cuenta del usuario.
+ */
+async function sendViaOryon(message: EmailMessage): Promise<EmailDelivery> {
+  const credentials = await readRunnerCredentials();
+  if (!isPaired(credentials)) {
+    throw new Error(
+      "Este PC no está emparejado con tu cuenta de Oryon. Empareja el PC para enviar correos.",
+    );
+  }
+
+  const base = credentials.url.endsWith(".vercel.app")
+    ? DEFAULT_RUNNER_URL
+    : credentials.url;
+
+  let response: Response;
+  try {
+    response = await fetch(`${base}/api/mail/relay`, {
+      method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        Authorization: `Bearer ${credentials.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        replyTo: message.replyTo ?? "",
+      }),
+    });
+  } catch {
+    throw new Error(
+      "No se pudo contactar con el servidor de correo de Oryon. Comprueba la conexión.",
+    );
+  }
+
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    throw new Error(
+      payload?.error ??
+        `El servidor de correo de Oryon respondió HTTP ${response.status}.`,
+    );
+  }
+
+  return "resend";
+}
+
 export async function sendEmail(message: EmailMessage): Promise<EmailDelivery> {
   const config = await resolveMailConfig();
+
+  if (config.source === "cloud") {
+    return sendViaOryon(message);
+  }
 
   if (config.gmail) {
     const from = formatFrom(config.from, config.gmail.user);

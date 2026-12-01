@@ -8,6 +8,7 @@ import {
   writeStoredMailSettings,
   type StoredMailSettings,
 } from "@/lib/email/settings";
+import { isDesktopRuntime } from "@/lib/runtime/desktop";
 import { NextResponse } from "next/server";
 
 function text(value: unknown): string {
@@ -74,6 +75,19 @@ export async function POST(request: Request) {
   if (provider !== "gmail" && provider !== "smtp" && provider !== "resend") {
     return NextResponse.json(
       { error: "Elige un proveedor de correo válido." },
+      { status: 400 },
+    );
+  }
+
+  // En la app el correo se entrega por el servidor de Oryon con el token del
+  // PC: no se guardan credenciales personales en el equipo.
+  if (isDesktopRuntime()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "En la app el correo se envía desde el servidor de Oryon. No hace falta configurar ninguna cuenta personal.",
+      },
       { status: 400 },
     );
   }
