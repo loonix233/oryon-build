@@ -5,6 +5,7 @@ import { DeleteAllDeploymentsButton } from "@/components/DeleteAllDeploymentsBut
 import { DeploymentDeleteButton } from "@/components/DeploymentDeleteButton";
 import { DeploymentStartButton } from "@/components/DeploymentStartButton";
 import { Mt5SetupCard } from "@/components/Mt5SetupCard";
+import { Mt5AccountButton } from "@/components/Mt5AccountButton";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { requireUser } from "@/lib/auth/session";
@@ -200,6 +201,11 @@ async function Operate() {
                       · {t("Cada vela de")}{" "}
                       {deployment.timeframe.toUpperCase()}
                     </p>
+                    {deployment.lastDecision ? (
+                      <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
+                        {deployment.lastDecision}
+                      </p>
+                    ) : null}
                     {deployment.botName && (
                       <p className="mt-1.5 inline-flex rounded-full border border-accent/30 bg-accent/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
                         {deployment.botName}
@@ -369,6 +375,10 @@ async function BridgeCard({ health }: { health: BridgeHealth }) {
         <span className="rounded-full border border-up/40 bg-up/10 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-up">
           {t("conectado")}
         </span>
+        <Mt5AccountButton
+          login={health.account.login}
+          server={health.account.server}
+        />
       </div>
     </section>
   );

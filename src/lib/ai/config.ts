@@ -9,6 +9,7 @@ import {
 import { prisma } from "@/lib/db";
 import {
   listAiProviders,
+  providerConfigsForUser,
   type AiProviderView,
 } from "@/lib/ai/store";
 
@@ -23,6 +24,11 @@ import {
 export type AiSource = "env" | "user" | "auto" | "none";
 
 export interface AiConfig {
+  /**
+   * Id de la API guardada de la que sale esta configuración. Se usa para no
+   * repetir la principal en la cadena de respaldo.
+   */
+  id?: string;
   baseUrl: string;
   apiKey: string;
   model: string;
@@ -30,6 +36,8 @@ export interface AiConfig {
   local: boolean;
   configured: boolean;
   source: AiSource;
+  /** APIs guardadas que se prueban si esta falla (cuota, red o timeout). */
+  fallbacks?: AiConfig[];
 }
 
 export interface DetectedAi {
@@ -221,6 +229,7 @@ export async function resolveAiConfig(
   if (!userId) return env;
 
   let user: {
+    aiProviderId: string;
     aiBaseUrl: string;
     aiApiKey: string;
     aiModel: string;
@@ -231,6 +240,7 @@ export async function resolveAiConfig(
     user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
+        aiProviderId: true,
         aiBaseUrl: true,
         aiApiKey: true,
         aiModel: true,
@@ -284,7 +294,7 @@ export async function resolveAiConfig(
   if (!configured && !hasUserConfig && !env.configured) {
     const detected = await detectLocalAi();
     if (detected) {
-      return {
+      return attachFallbacks(userId, user.aiProviderId, {
         baseUrl: detected.baseUrl,
         apiKey: "local",
         model: detected.model,
@@ -292,11 +302,11 @@ export async function resolveAiConfig(
         local: true,
         configured: true,
         source: "auto",
-      };
+      });
     }
   }
 
-  return {
+  return attachFallbacks(userId, user.aiProviderId, {
     baseUrl,
     apiKey,
     model,
@@ -304,7 +314,33 @@ export async function resolveAiConfig(
     local,
     configured,
     source: configured ? (hasUserConfig ? "user" : "env") : "none",
-  };
+  });
+}
+
+/**
+ * Añade las demás APIs guardadas como respaldo, en su orden. Se excluye la
+ * activa para no repetirla y se limita la cadena para no encadenar esperas
+ * eternas si todas están caídas.
+ */
+async function attachFallbacks(
+  userId: string,
+  activeId: string,
+  config: AiConfig,
+): Promise<AiConfig> {
+  const chain = await providerConfigsForUser(userId);
+  const fallbacks = chain
+    .filter(
+      (candidate) =>
+        candidate.id !== activeId &&
+        !(
+          candidate.baseUrl === config.baseUrl &&
+          candidate.model === config.model &&
+          candidate.protocol === config.protocol &&
+          candidate.apiKey === config.apiKey
+        ),
+    )
+    .slice(0, 6);
+  return fallbacks.length > 0 ? { ...config, fallbacks } : config;
 }
 
 export async function aiSettingsView(userId: string): Promise<AiSettingsView> {

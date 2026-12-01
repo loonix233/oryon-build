@@ -124,6 +124,53 @@ describe("errores del proveedor de IA", () => {
     expect(urls[3]).toContain("gemini-3.8-flash");
   });
 
+  it("si la API activa se queda sin cuota, usa la siguiente guardada", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                message: "You exceeded your current quota",
+                type: "insufficient_quota",
+              },
+            }),
+            { status: 429 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: '{"ok":true}' } }],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const primary: AiConfig = {
+      ...config,
+      model: "gpt-4o-mini",
+      fallbacks: [
+        {
+          ...config,
+          id: "respaldo",
+          model: "gpt-4o",
+          apiKey: "sk-respaldo",
+        },
+      ],
+    };
+
+    const result = await requestAiJson("sistema", "usuario", 0.1, primary);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.model).toBe("gpt-4o");
+    expect(calls).toBe(2);
+  });
+
   it("si Gemini agota la cuota diaria, prueba el modelo lite", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "info").mockImplementation(() => {});

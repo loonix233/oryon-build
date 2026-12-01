@@ -518,51 +518,106 @@ async function requestAiJsonOnce(
  * Si el proveedor retira un modelo y sugiere otro, se reintenta una vez con el
  * modelo recomendado. Así Gemini puede pasar de 2.5 a 3.8 sin tocar la config.
  */
+/**
+ * Códigos que merecen probar la siguiente API guardada. Un JSON inválido o una
+ * propuesta fuera de esquema no se reintentan: el problema no es la conexión.
+ */
+const FAILOVER_CODES = new Set([
+  "insufficient_quota",
+  "rate_limited",
+  "timeout",
+  "network_error",
+  "unauthorized",
+  "provider_error",
+  "bad_request",
+  "model_not_found",
+]);
+
+const GEMINI_LIGHT_FALLBACK = "gemini-2.5-flash-lite";
+
+/** Una llamada, con el reintento de modelo sugerido que ya usaba Gemini. */
+async function requestOneWithModelSuggestion(
+  system: string,
+  user: string,
+  temperature: number,
+  config: AiConfig,
+): Promise<AiJsonResult> {
+  const first = await requestAiJsonOnce(system, user, temperature, config);
+  if (
+    !first.ok &&
+    first.code === "model_not_found" &&
+    first.suggestedModel &&
+    first.suggestedModel !== config.model
+  ) {
+    return requestAiJsonOnce(system, user, temperature, {
+      ...config,
+      model: first.suggestedModel,
+    });
+  }
+  return first;
+}
+
 export async function requestAiJson(
   system: string,
   user: string,
   temperature = 0.2,
   config?: AiConfig,
 ): Promise<AiJsonResult> {
-  const resolved = config ?? envAiConfig();
-  const result = await requestAiJsonOnce(system, user, temperature, resolved);
+  const primary = config ?? envAiConfig();
+  const chain = [primary, ...(primary.fallbacks ?? [])];
+  let last: AiJsonResult | null = null;
+  let tried = 0;
 
-  if (
-    !result.ok &&
-    result.code === "model_not_found" &&
-    result.suggestedModel &&
-    result.suggestedModel !== resolved.model
-  ) {
-    console.info(
-      `[ai] modelo ${resolved.model} retirado; reintentando con ${result.suggestedModel}`,
+  for (const candidate of chain) {
+    if (!candidate.configured) continue;
+    tried += 1;
+
+    let result = await requestOneWithModelSuggestion(
+      system,
+      user,
+      temperature,
+      candidate,
     );
-    return requestAiJsonOnce(system, user, temperature, {
-      ...resolved,
-      model: result.suggestedModel,
-    });
+
+    // La cuota gratuita de Gemini es por modelo: si el configurado se quedó
+    // sin cupo, se prueba el "lite" antes de pasar a otra API.
+    if (
+      !result.ok &&
+      result.code === "insufficient_quota" &&
+      candidate.protocol === "gemini" &&
+      candidate.model !== GEMINI_LIGHT_FALLBACK
+    ) {
+      const lite = await requestOneWithModelSuggestion(
+        system,
+        user,
+        temperature,
+        { ...candidate, model: GEMINI_LIGHT_FALLBACK },
+      );
+      if (lite.ok) return lite;
+      result = lite;
+    }
+
+    if (result.ok) return result;
+    last = result;
+
+    if (!result.code || !FAILOVER_CODES.has(result.code)) return result;
+    if (chain.length > 1) {
+      console.info(
+        `[ai] ${candidate.model} falló (${result.code}); probando la siguiente API guardada`,
+      );
+    }
   }
 
-  // La cuota gratuita de Gemini es por modelo. Si el modelo configurado se
-  // quedó sin cupo, se prueba el "lite" (suele tener más margen) para que el
-  // operador siga funcionando en vez de dejar al usuario sin análisis.
-  const GEMINI_LIGHT_FALLBACK = "gemini-2.5-flash-lite";
-  if (
-    !result.ok &&
-    resolved.protocol === "gemini" &&
-    result.code === "insufficient_quota" &&
-    resolved.model !== GEMINI_LIGHT_FALLBACK
-  ) {
-    console.info(
-      `[ai] cuota agotada en ${resolved.model}; probando ${GEMINI_LIGHT_FALLBACK}`,
-    );
-    const fallback = await requestAiJsonOnce(system, user, temperature, {
-      ...resolved,
-      model: GEMINI_LIGHT_FALLBACK,
-    });
-    if (fallback.ok) return fallback;
-  }
-
-  return result;
+  if (last) return last;
+  return {
+    ok: false,
+    status: 503,
+    error:
+      tried === 0
+        ? "La IA no está configurada. Entra en Operador → IA y conecta tu proveedor."
+        : "Ninguna API de IA está disponible ahora mismo. Revisa las claves y las cuotas en Operador → IA.",
+    code: "not_configured",
+  };
 }
 
 /**

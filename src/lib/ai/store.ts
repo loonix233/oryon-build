@@ -31,6 +31,8 @@ export interface AiProviderView {
   model: string;
   hasKey: boolean;
   keyHint: string;
+  /** Orden de respaldo; menor se prueba antes. */
+  priority: number;
   active: boolean;
   lastUsedAt: string | null;
   createdAt: string;
@@ -46,6 +48,7 @@ export interface AiProviderRow {
   model: string;
   apiKey: string;
   keyHint: string;
+  priority: number;
   lastUsedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -144,6 +147,7 @@ function toView(row: AiProviderRow, active: boolean): AiProviderView {
     model: row.model,
     hasKey: Boolean(row.apiKey),
     keyHint: row.keyHint,
+    priority: row.priority,
     active,
     lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -201,7 +205,7 @@ export async function listAiProviders(userId: string): Promise<AiProviderView[]>
   try {
     rows = await prisma.aiProvider.findMany({
       where: { userId },
-      orderBy: [{ updatedAt: "desc" }],
+      orderBy: [{ priority: "asc" }, { updatedAt: "desc" }],
     });
   } catch {
     // La tabla aún no existe (build antiguo o migración pendiente).
@@ -342,9 +346,25 @@ export async function saveAiProvider(
 
   let row: AiProviderRow;
   try {
-    row = existing
-      ? await prisma.aiProvider.update({ where: { id: existing.id }, data })
-      : await prisma.aiProvider.create({ data: { userId, ...data } });
+    if (existing) {
+      row = await prisma.aiProvider.update({
+        where: { id: existing.id },
+        data,
+      });
+    } else {
+      const last = await prisma.aiProvider.findFirst({
+        where: { userId },
+        orderBy: { priority: "desc" },
+        select: { priority: true },
+      });
+      row = await prisma.aiProvider.create({
+        data: {
+          userId,
+          ...data,
+          priority: (last?.priority ?? -1) + 1,
+        },
+      });
+    }
   } catch {
     return { ok: false, error: "No se pudo guardar la API." };
   }
@@ -444,15 +464,89 @@ export async function providerConfig(
 ): Promise<AiConfig | null> {
   const row = await prisma.aiProvider.findFirst({ where: { id, userId } });
   if (!row) return null;
+  return rowToConfig(row);
+}
+
+function rowToConfig(row: AiProviderRow): AiConfig {
   const protocol = normalizeProtocol(row.protocol);
-  const apiKey = row.apiKey ? decryptSecret(row.apiKey) : "";
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(
+    (() => {
+      try {
+        return new URL(row.baseUrl).hostname;
+      } catch {
+        return "";
+      }
+    })(),
+  );
+  const apiKey = row.apiKey ? decryptSecret(row.apiKey) : local ? "local" : "";
   return {
+    id: row.id,
     baseUrl: row.baseUrl,
     apiKey,
     model: row.model,
     protocol,
-    local: /localhost|127\.0\.0\.1|\[::1\]/i.test(row.baseUrl),
-    configured: Boolean(apiKey) || /localhost|127\.0\.0\.1/i.test(row.baseUrl),
+    local,
+    configured: Boolean(apiKey),
     source: "user",
   };
+}
+
+/**
+ * Todas las APIs guardadas en orden de respaldo. La primera es la que se usa
+ * como principal; las demás se prueban si falla por cuota, red o timeout.
+ */
+export async function providerConfigsForUser(
+  userId: string,
+): Promise<AiConfig[]> {
+  try {
+    const rows = await prisma.aiProvider.findMany({
+      where: { userId },
+      orderBy: [{ priority: "asc" }, { updatedAt: "desc" }],
+    });
+    return rows.map(rowToConfig).filter((config) => config.configured);
+  } catch {
+    return [];
+  }
+}
+
+/** Sube o baja una API en el orden de respaldo. */
+export async function moveAiProvider(
+  userId: string,
+  id: string,
+  direction: "up" | "down",
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const rows = await prisma.aiProvider.findMany({
+    where: { userId },
+    orderBy: [{ priority: "asc" }, { updatedAt: "desc" }],
+    select: { id: true },
+  });
+  const index = rows.findIndex((row) => row.id === id);
+  if (index < 0) return { ok: false, error: "Esa API ya no existe." };
+  const target = direction === "up" ? index - 1 : index + 1;
+  if (target < 0 || target >= rows.length) return { ok: true };
+
+  try {
+    // Primero se normalizan las prioridades para que no haya empates.
+    await prisma.$transaction(
+      rows.map((row, position) =>
+        prisma.aiProvider.update({
+          where: { id: row.id },
+          data: { priority: position },
+        }),
+      ),
+    );
+    await prisma.$transaction([
+      prisma.aiProvider.update({
+        where: { id: rows[index].id },
+        data: { priority: target },
+      }),
+      prisma.aiProvider.update({
+        where: { id: rows[target].id },
+        data: { priority: index },
+      }),
+    ]);
+  } catch {
+    return { ok: false, error: "No se pudo cambiar el orden de las APIs." };
+  }
+  return { ok: true };
 }

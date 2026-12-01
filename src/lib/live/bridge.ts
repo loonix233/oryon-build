@@ -92,6 +92,18 @@ export interface BridgeHealth {
   positions: number;
 }
 
+export interface BridgeLoginRequest {
+  login: number;
+  password: string;
+  server: string;
+}
+
+export interface BridgeLoginResult {
+  ok: boolean;
+  account: BridgeAccount;
+  terminal: BridgeTerminal;
+}
+
 export interface BridgeOrderRequest {
   symbol: string;
   side: "buy" | "sell";
@@ -242,6 +254,12 @@ export function bridgeAccount(): Promise<{
   positions: BridgePosition[];
 }> {
   return call("/account");
+}
+
+export function bridgeLogin(
+  request: BridgeLoginRequest,
+): Promise<BridgeLoginResult> {
+  return post("/login", request);
 }
 
 export function bridgeSymbol(name: string): Promise<{

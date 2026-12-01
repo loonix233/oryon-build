@@ -349,6 +349,8 @@ model Deployment {
   lastBarTime     DateTime?
   lastTickAt      DateTime?
   lastError       String            @default("")
+  /// Última decisión legible del ciclo (esperando vela, sin señal, orden enviada…).
+  lastDecision    String            @default("")
   startedAt       DateTime?
   stoppedAt       DateTime?
   createdAt       DateTime          @default(now())
@@ -1152,6 +1154,8 @@ model AiProvider {
   model      String    @default("")
   apiKey     String    @default("")
   keyHint    String    @default("")
+  /// Orden de respaldo cuando la API activa falla (menor = antes).
+  priority   Int       @default(0)
   lastUsedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt

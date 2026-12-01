@@ -125,6 +125,26 @@ def account_payload() -> dict[str, Any] | None:
     return info._asdict() if info else None
 
 
+def login_payload(body: dict[str, Any]) -> dict[str, Any]:
+    """Cambia la cuenta del terminal abierto (demo o real)."""
+    login = int(body.get("login", 0) or 0)
+    password = str(body.get("password", ""))
+    server = str(body.get("server", "")).strip()
+    if login <= 0 or not password or not server:
+        raise ValueError("Faltan login, contraseña o servidor.")
+
+    if not mt5.login(login, password=password, server=server, timeout=60_000):
+        raise RuntimeError(
+            f"No se pudo iniciar sesión en {server} con {login}: {mt5.last_error()}"
+        )
+
+    return {
+        "ok": True,
+        "account": account_payload(),
+        "terminal": terminal_payload(),
+    }
+
+
 def terminal_payload() -> dict[str, Any] | None:
     info = mt5.terminal_info()
     return info._asdict() if info else None
@@ -640,6 +660,29 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self._body()
             with MT5_LOCK:
+                if parsed.path == "/login":
+                    global INITIALIZED
+                    if MODE == "source":
+                        self._send(
+                            403,
+                            {
+                                "error": (
+                                    "El puente de origen es de solo lectura: no "
+                                    "puede cambiar la cuenta del trader."
+                                )
+                            },
+                        )
+                        return
+                    if not INITIALIZED:
+                        if not mt5.initialize():
+                            raise RuntimeError(
+                                f"No se pudo inicializar MT5: {mt5.last_error()}"
+                            )
+                    payload = login_payload(body)
+                    INITIALIZED = True
+                    self._send(200, payload)
+                    return
+
                 ensure_connection()
                 if MODE == "source":
                     self._send(

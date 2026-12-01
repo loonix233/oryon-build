@@ -49,6 +49,7 @@ export interface LiveDeploymentSummary {
   version: number;
   lastTickAt: Date | null;
   lastError: string;
+  lastDecision: string;
   startedAt: Date | null;
   stoppedAt: Date | null;
   createdAt: Date;
@@ -112,6 +113,7 @@ function toSummary(
     allowReal: boolean;
     lastTickAt: Date | null;
     lastError: string;
+    lastDecision: string;
     startedAt: Date | null;
     stoppedAt: Date | null;
     createdAt: Date;
@@ -143,6 +145,7 @@ function toSummary(
     version: row.version.version,
     lastTickAt: row.lastTickAt,
     lastError: row.lastError,
+    lastDecision: row.lastDecision,
     startedAt: row.startedAt,
     stoppedAt: row.stoppedAt,
     createdAt: row.createdAt,

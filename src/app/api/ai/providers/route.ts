@@ -1,12 +1,19 @@
 import { testAiConnection } from "@/lib/ai/client";
+import { fetchProviderModels } from "@/lib/ai/auto";
+import { normalizeProtocol } from "@/lib/ai/providers";
+import {
+  allowPrivateNetwork,
+  assertSafeRemoteUrl,
+} from "@/lib/security/url-safety";
 import {
   activateAiProvider,
   deleteAiProvider,
+  moveAiProvider,
   providerConfig,
   saveAiProvider,
   type AiProviderInput,
 } from "@/lib/ai/store";
-import { aiSettingsView } from "@/lib/ai/config";
+import { aiSettingsView, normalizeBaseUrl } from "@/lib/ai/config";
 import { VERIFICATION_REQUIRED_ERROR } from "@/lib/auth/api";
 import { getSessionUser } from "@/lib/auth/session";
 import { limitUserAction } from "@/lib/rate-limit";
@@ -107,6 +114,119 @@ export async function POST(request: Request) {
     }
     const result = await testAiConnection(config);
     return Response.json(result, { status: result.ok ? 200 : 422 });
+  }
+
+  if (action === "models") {
+    const rawBase =
+      typeof payload.baseUrl === "string" ? payload.baseUrl.trim() : "";
+    const rawKey =
+      typeof payload.apiKey === "string" ? payload.apiKey.trim() : "";
+    const protocol = normalizeProtocol(payload.protocol);
+
+    let baseUrl = rawBase;
+    let apiKey = rawKey;
+
+    if (id) {
+      const config = await providerConfig(user.id, id);
+      if (!config) {
+        return Response.json(
+          { ok: false, error: "Esa API ya no existe." },
+          { status: 404 },
+        );
+      }
+      baseUrl = config.baseUrl;
+      apiKey = apiKey || config.apiKey;
+    } else {
+      if (!baseUrl) {
+        return Response.json(
+          { ok: false, error: "Falta la URL del proveedor." },
+          { status: 400 },
+        );
+      }
+      try {
+        baseUrl = normalizeBaseUrl(baseUrl);
+        await assertSafeRemoteUrl(baseUrl, {
+          allowLocal: allowPrivateNetwork(),
+        });
+      } catch (error) {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              error instanceof Error
+                ? error.message
+                : "La URL del proveedor no es segura.",
+          },
+          { status: 422 },
+        );
+      }
+    }
+
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(
+      (() => {
+        try {
+          return new URL(baseUrl).hostname;
+        } catch {
+          return "";
+        }
+      })(),
+    );
+    if (!apiKey && !local) {
+      return Response.json(
+        { ok: false, error: "Pega la clave para cargar los modelos." },
+        { status: 422 },
+      );
+    }
+
+    const listed = await fetchProviderModels(
+      {
+        id:
+          typeof payload.providerId === "string"
+            ? payload.providerId
+            : "custom",
+        label: "",
+        protocol,
+        baseUrl,
+        models: [],
+      },
+      apiKey || "local",
+    );
+
+    if (!listed.ok) {
+      return Response.json(
+        { ok: false, error: "No se pudieron cargar los modelos." },
+        { status: 422 },
+      );
+    }
+
+    const models = listed.models.filter(
+      (model) =>
+        !/(embed|whisper|tts|audio|speech|transcri|moderation|rerank|image|dall|ocr)/i.test(
+          model,
+        ),
+    );
+    return Response.json({ ok: true, models: models.slice(0, 80) });
+  }
+
+  if (action === "move") {
+    if (!id) {
+      return Response.json(
+        { ok: false, error: "Falta la API que quieres mover." },
+        { status: 400 },
+      );
+    }
+    const direction = payload.direction === "up" ? "up" : "down";
+    const moved = await moveAiProvider(user.id, id, direction);
+    if (!moved.ok) {
+      return Response.json(
+        { ok: false, error: moved.error },
+        { status: 404 },
+      );
+    }
+    return Response.json({
+      ok: true,
+      settings: await aiSettingsView(user.id),
+    });
   }
 
   if (action !== "save") {

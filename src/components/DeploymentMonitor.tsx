@@ -25,6 +25,7 @@ export interface DeploymentView {
   version: number;
   lastTickAt: string | null;
   lastError: string;
+  lastDecision: string;
   startedAt: string | null;
   stoppedAt: string | null;
   createdAt: string;
@@ -349,6 +350,20 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         }
         status={data.status}
       />
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line/60 bg-surface-2/30 px-4 py-2.5 text-[11px] leading-relaxed text-muted">
+        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/60">
+          {t("último ciclo")}
+        </span>
+        <span className="text-ink/80">
+          {data.lastDecision || t("Sin datos todavía")}
+        </span>
+        {data.lastTickAt ? (
+          <span className="ml-auto font-mono text-[9px] text-muted/60">
+            {formatDateTime(new Date(data.lastTickAt))}
+          </span>
+        ) : null}
+      </div>
 
       {(error || data.lastError) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-down/30 bg-down/5 px-4 py-3 text-[12px] leading-relaxed text-down">

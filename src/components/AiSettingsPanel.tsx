@@ -251,6 +251,9 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
   const [detail, setDetail] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [providerBusy, setProviderBusy] = useState<string | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState<string | null>(null);
   const [providerNotice, setProviderNotice] = useState<{
     id: string;
     ok: boolean;
@@ -291,6 +294,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
       setProtocol(next.protocol);
       setBaseUrl(next.baseUrl);
       setModel(next.model);
+      setModels([]);
+      setModelsError(null);
     }
     resetFeedback();
   };
@@ -305,6 +310,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         item.baseUrl === baseUrl.replace(/\/+$/, ""),
     );
     setProvider(match?.id ?? "custom");
+    setModels([]);
+    setModelsError(null);
     resetFeedback();
   };
 
@@ -428,6 +435,28 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
     }
   };
 
+  const moveSaved = async (id: string, direction: "up" | "down") => {
+    setProviderBusy(id);
+    resetFeedback();
+    try {
+      const response = await fetch("/api/ai/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "move", id, direction }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) {
+        setQuickError(data.error ?? t("No se pudo cambiar el orden de las APIs."));
+        return;
+      }
+      router.refresh();
+    } catch {
+      setQuickError(t("No se pudo cambiar el orden de las APIs."));
+    } finally {
+      setProviderBusy(null);
+    }
+  };
+
   const testSaved = async (id: string) => {
     setProviderBusy(id);
     setProviderNotice(null);
@@ -503,6 +532,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
     setModel(provider.model);
     setApiKey("");
     setManualOpen(true);
+    setModels([]);
+    setModelsError(null);
     resetFeedback();
     setQuickError(null);
     setQuickMessage(null);
@@ -604,6 +635,46 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
     }
   };
 
+  const loadModels = async () => {
+    setModelsLoading(true);
+    setModelsError(null);
+    setModels([]);
+    try {
+      const response = await fetch("/api/ai/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          editingId && !apiKey.trim()
+            ? { action: "models", id: editingId }
+            : {
+                action: "models",
+                baseUrl,
+                protocol,
+                apiKey: apiKey.trim(),
+                providerId: provider,
+              },
+        ),
+      });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        models?: string[];
+        error?: string;
+      };
+      if (!response.ok || !data.ok) {
+        setModelsError(data.error ?? t("No se pudieron cargar los modelos."));
+        return;
+      }
+      setModels(data.models ?? []);
+      if ((data.models ?? []).length === 0) {
+        setModelsError(t("No se pudieron cargar los modelos."));
+      }
+    } catch {
+      setModelsError(t("No se pudieron cargar los modelos."));
+    } finally {
+      setModelsLoading(false);
+    }
+  };
+
   const save = async () => {
     setBusy(true);
     resetFeedback();
@@ -638,6 +709,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
       setApiKey("");
       setEditingId(null);
       setLabel("");
+      setModels([]);
+      setModelsError(null);
       setMessage(t("API guardada y activada."));
       router.refresh();
     } catch {
@@ -714,7 +787,7 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
           </div>
 
           <ul className="mt-3 grid gap-2.5">
-            {savedProviders.map((item) => {
+            {savedProviders.map((item, index) => {
               const busy = providerBusy === item.id;
               return (
                 <li
@@ -756,6 +829,24 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void moveSaved(item.id, "up")}
+                        disabled={busy || index === 0}
+                        aria-label={t("Subir")}
+                        className="rounded-full border border-line px-2 py-1 font-mono text-[11px] text-muted transition hover:text-ink disabled:opacity-30"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void moveSaved(item.id, "down")}
+                        disabled={busy || index === savedProviders.length - 1}
+                        aria-label={t("Bajar")}
+                        className="rounded-full border border-line px-2 py-1 font-mono text-[11px] text-muted transition hover:text-ink disabled:opacity-30"
+                      >
+                        ↓
+                      </button>
                       {!item.active ? (
                         <button
                           type="button"
@@ -810,6 +901,11 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
               );
             })}
           </ul>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+            {t(
+              "Si la API activa falla por cuota, red o timeout, Oryon prueba las demás en este orden.",
+            )}
+          </p>
         </div>
       ) : null}
 
@@ -1021,6 +1117,8 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
             value={baseUrl}
             onChange={(event) => {
               setBaseUrl(event.target.value);
+              setModels([]);
+              setModelsError(null);
               resetFeedback();
             }}
             placeholder="https://api.openai.com/v1"
@@ -1030,9 +1128,36 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
-            {t("Modelo")}
+          <span className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+            <span>{t("Modelo")}</span>
+            <button
+              type="button"
+              onClick={() => void loadModels()}
+              disabled={modelsLoading}
+              className="normal-case tracking-normal text-[10px] text-accent transition hover:underline disabled:opacity-50"
+            >
+              {modelsLoading ? t("Cargando modelos…") : t("Ver modelos")}
+            </button>
           </span>
+          {models.length > 0 ? (
+            <select
+              className="field"
+              value={models.includes(model) ? model : ""}
+              onChange={(event) => {
+                if (event.target.value) {
+                  setModel(event.target.value);
+                  resetFeedback();
+                }
+              }}
+            >
+              <option value="">{t("Elegir de la lista")}</option>
+              {models.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <input
             className="field"
             value={model}
@@ -1043,6 +1168,11 @@ export function AiSettingsPanel({ initial }: { initial: AiSettingsView }) {
             placeholder="gpt-4o-mini"
             autoComplete="off"
           />
+          {modelsError ? (
+            <span className="text-[10px] leading-relaxed text-down">
+              {modelsError}
+            </span>
+          ) : null}
         </label>
 
         <label className="flex flex-col gap-1">

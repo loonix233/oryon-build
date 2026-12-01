@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { formatNumber } from "@/lib/format";
 import { FieldHelp } from "@/components/FieldHelp";
 import { Mt5HelpDialog } from "@/components/Mt5HelpDialog";
+import { Mt5AccountButton } from "@/components/Mt5AccountButton";
 import { HELP } from "@/lib/ui/help";
 import { useT } from "@/components/I18nProvider";
 
@@ -308,9 +309,16 @@ export function DeployDialog({
               </div>
               <p className="mt-1.5 text-[10.5px] leading-relaxed text-muted/80">
                 {t(
-                  "Oryon usa la cuenta que tengas abierta en MetaTrader 5. Para cambiar de demo a real, cambia de cuenta en el terminal.",
+                  "Oryon usa la cuenta abierta en MetaTrader 5. Puedes cambiarla aquí o desde el terminal.",
                 )}
               </p>
+              <div className="mt-2 flex justify-end">
+                <Mt5AccountButton
+                  login={account.login}
+                  server={account.server}
+                  onChanged={() => void loadStatus()}
+                />
+              </div>
             </div>
           ) : (
             <div className="h-14 animate-pulse rounded-lg bg-surface-2" />

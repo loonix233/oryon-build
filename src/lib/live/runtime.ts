@@ -211,6 +211,16 @@ async function setLastError(
   }
 }
 
+/** Deja la última decisión legible del ciclo para la pantalla de despliegues. */
+async function setDecision(
+  deploymentId: string,
+  message: string,
+): Promise<void> {
+  await prisma.deployment
+    .update({ where: { id: deploymentId }, data: { lastDecision: message } })
+    .catch(() => undefined);
+}
+
 /** Prisma lanza P2025 cuando el registro desaparece (borrado en caliente). */
 function isMissingRecord(error: unknown): boolean {
   return (
@@ -433,6 +443,7 @@ async function closePosition(
       `Cierre simulado (${reason}) a ${exitPrice}.`,
       { orderId: order.id, exitPrice, reason },
     );
+    await setDecision(deploymentId, "Posición cerrada");
     return true;
   }
 
@@ -471,6 +482,7 @@ async function closePosition(
       `Cierre ejecutado (${reason}) a ${closed.price}.`,
       { orderId: order.id, profit: closed.profit, reason },
     );
+    await setDecision(deploymentId, "Posición cerrada");
     return true;
   } catch (error) {
     const message =
@@ -991,7 +1003,13 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       return;
     }
 
-    if (!isNewBar) return;
+    if (!isNewBar) {
+      await setDecision(
+        deploymentId,
+        `Esperando vela nueva de ${strategy.timeframe.toUpperCase()}`,
+      );
+      return;
+    }
 
     // Breakeven y trailing: se calculan con velas ya cerradas. El stop nuevo
     // se aplica antes de comprobar las salidas de esta vela.
@@ -1245,7 +1263,17 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       return;
     }
 
-    if (!entryLong && !entryShort) return;
+    if (!entryLong && !entryShort) {
+      await setDecision(
+        deploymentId,
+        position
+          ? "Posición abierta; sin cambios"
+          : !canTradeTime
+            ? "Fuera del filtro horario"
+            : "Sin señal de entrada",
+      );
+      return;
+    }
 
     const side: "long" | "short" = entryLong ? "long" : "short";
     await openPosition(
@@ -1262,6 +1290,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       signalIndex,
       deployment.mode === "dry",
     );
+    await setDecision(deploymentId, "Orden enviada");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Error desconocido en el ciclo.";
@@ -1289,7 +1318,13 @@ async function noteMarketClosed(
   state.closedNote.set(deploymentId, Date.now());
 
   await prisma.deployment
-    .update({ where: { id: deploymentId }, data: { lastError: "" } })
+    .update({
+      where: { id: deploymentId },
+      data: {
+        lastError: "",
+        lastDecision: "Mercado cerrado; esperando apertura",
+      },
+    })
     .catch(() => undefined);
   await logEvent(
     deploymentId,
@@ -1306,7 +1341,12 @@ async function stopWithError(
   stopTimer(deploymentId);
   await prisma.deployment.update({
     where: { id: deploymentId },
-    data: { status: "error", stoppedAt: new Date(), lastError: message },
+    data: {
+      status: "error",
+      stoppedAt: new Date(),
+      lastError: message,
+      lastDecision: message,
+    },
   });
   await logEvent(deploymentId, "error", message);
   void notifyDeploymentEvent(deploymentId, event, message);
@@ -1461,6 +1501,7 @@ export async function startDeployment(deploymentId: string): Promise<void> {
       startedAt: new Date(),
       stoppedAt: null,
       lastError: "",
+      lastDecision: "Iniciado; esperando primera vela",
     },
   });
 
@@ -1532,7 +1573,11 @@ export async function stopDeployment(
 
   await prisma.deployment.update({
     where: { id: deploymentId },
-    data: { status: "stopped", stoppedAt: new Date() },
+    data: {
+      status: "stopped",
+      stoppedAt: new Date(),
+      lastDecision: "Detenido",
+    },
   });
 
   await logEvent(
