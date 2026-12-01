@@ -61,6 +61,7 @@ export interface UsageSummary {
   limits: PlanLimits;
   /** Próximo reinicio de cada cuota con ventana (ISO, 00:00 de Madrid). */
   resets: {
+    deployments: string;
     backtests: string;
     portfolio: string;
     ai: string;
@@ -148,11 +149,10 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     aiCalls,
   ] = await Promise.all([
     prisma.strategy.count({ where: { userId } }),
-    // Solo cuentan los despliegues que se han llegado a ejecutar. Crear uno
-    // con MT5 desconectado no consume cuota: se queda parado y no se cuenta
-    // hasta el primer «Iniciar» que conecta con el bróker.
+    // Cuenta los despliegues iniciados dentro de la ventana del plan: en Free
+    // se reinicia cada día y en los planes de pago, el día 1 de cada mes.
     prisma.deployment.count({
-      where: { userId, startedAt: { not: null } },
+      where: { userId, startedAt: { gte: since } },
     }),
     prisma.usageEvent.aggregate({
       where: { userId, kind: "backtest", createdAt: { gte: since } },
@@ -180,7 +180,12 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
       aiCalls: aiCalls._sum.amount ?? 0,
     },
     limits: effective.plan.limits,
-    resets: { backtests: resetAt, portfolio: resetAt, ai: resetAt },
+    resets: {
+      deployments: resetAt,
+      backtests: resetAt,
+      portfolio: resetAt,
+      ai: resetAt,
+    },
     now: now.toISOString(),
     beta: betaMode(),
     unlimited: Boolean(effective.plan.unlimited),
@@ -208,13 +213,15 @@ export async function checkQuota(
 
   // Estrategias y despliegues no tienen ventana: son recursos guardados.
   const resetKey: keyof UsageSummary["resets"] | null =
-    key === "backtestsPerMonth"
-      ? "backtests"
-      : key === "portfolioPerMonth"
-        ? "portfolio"
-        : key === "aiCallsPerMonth"
-          ? "ai"
-          : null;
+    key === "deployments"
+      ? "deployments"
+      : key === "backtestsPerMonth"
+        ? "backtests"
+        : key === "portfolioPerMonth"
+          ? "portfolio"
+          : key === "aiCallsPerMonth"
+            ? "ai"
+            : null;
   const resetAt = resetKey ? summary.resets[resetKey] : null;
   const remainingMs = resetAt
     ? Math.max(0, new Date(resetAt).getTime() - new Date(summary.now).getTime())
