@@ -949,34 +949,34 @@ export function TelegramPanel() {
                 ) : (
                   <div className="mt-3 flex max-h-64 flex-col gap-1.5 overflow-y-auto pr-1">
                     {visibleChats.map((chat) => (
-                    <div
-                      key={chat.chatId}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-[12px] text-ink">
-                          {t(chat.title)}
-                        </p>
-                        <p className="truncate font-mono text-[9.5px] text-muted">
-                          {chat.kind}
-                          {chat.username ? ` · @${chat.username}` : ""}{" "}
-                          {t("· id")} {chat.chatId}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void toggleChat(chat)}
-                        disabled={busy}
-                        className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] transition disabled:opacity-40 ${
-                          chat.enabled
-                            ? "border-up/40 bg-up/10 text-up hover:bg-up/15"
-                            : "border-line text-muted hover:border-accent/40 hover:text-accent"
-                        }`}
+                      <div
+                        key={chat.chatId}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2"
                       >
-                        {chat.enabled ? t("silenciar") : t("activar")}
-                      </button>
-                    </div>
-                  ))}
+                        <div className="min-w-0">
+                          <p className="truncate text-[12px] text-ink">
+                            {t(chat.title)}
+                          </p>
+                          <p className="truncate font-mono text-[9.5px] text-muted">
+                            {chat.kind}
+                            {chat.username ? ` · @${chat.username}` : ""}{" "}
+                            {t("· id")} {chat.chatId}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void toggleChat(chat)}
+                          disabled={busy}
+                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] transition disabled:opacity-40 ${
+                            chat.enabled
+                              ? "border-up/40 bg-up/10 text-up hover:bg-up/15"
+                              : "border-line text-muted hover:border-accent/40 hover:text-accent"
+                          }`}
+                        >
+                          {chat.enabled ? t("silenciar") : t("activar")}
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
