@@ -340,6 +340,20 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         >
           {busy === "tick" ? t("Evaluando…") : t("Ciclo manual")}
         </button>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          disabled={data.status === "running"}
+          title={
+            data.status === "running"
+              ? t("Detén el despliegue para editar")
+              : t("Editar configuración")
+          }
+          className="inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-accent/10 px-4 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-2 disabled:text-muted/60"
+        >
+          <span aria-hidden="true">✎</span>
+          {t("Editar configuración")}
+        </button>
         {data.status !== "running" && (
           <button
             type="button"

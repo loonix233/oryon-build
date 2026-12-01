@@ -27,6 +27,24 @@ function padHour(value: number): string {
   return `${String(value).padStart(2, "0")}:00`;
 }
 
+function PencilIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
 function TimingCell({
   label,
   value,
@@ -48,17 +66,18 @@ function TimingCell({
       type="button"
       onClick={onClick}
       disabled={disabled || !onClick}
-      className={`group rounded-lg p-2 text-left transition ${
+      aria-label={onClick && !disabled ? t("Editar") : undefined}
+      className={`group rounded-xl border p-3 text-left transition ${
         disabled || !onClick
-          ? "cursor-default"
-          : "hover:bg-surface-2/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          ? "cursor-default border-line/50 bg-surface/60"
+          : "border-line/80 bg-surface shadow-sm hover:-translate-y-0.5 hover:border-accent/45 hover:bg-accent/[0.03] hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       }`}
     >
       <span className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
         {label}
         {!disabled && onClick ? (
-          <span className="text-[9px] normal-case tracking-normal text-muted/50 transition group-hover:text-accent">
-            {t("editar")}
+          <span className="flex h-6 w-6 items-center justify-center rounded-full border border-accent/30 bg-accent/5 text-accent transition group-hover:bg-accent/10">
+            <PencilIcon className="h-3 w-3" />
           </span>
         ) : null}
       </span>
@@ -171,8 +190,33 @@ export function DeploymentTimingCard({
   const canEdit = editable && Boolean(onConfigure);
 
   return (
-    <section className="rounded-xl border border-line bg-surface-2/30 p-2">
-      <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="rounded-xl border border-line bg-surface-2/30 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2.5">
+        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+          {t("Configuración del despliegue")}
+        </p>
+        <button
+          type="button"
+          onClick={() => onConfigure?.("symbol")}
+          disabled={!canEdit}
+          title={
+            canEdit
+              ? t("Editar configuración")
+              : t("Detén el despliegue para editar")
+          }
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition ${
+            canEdit
+              ? "border border-accent/45 bg-accent/10 text-accent hover:bg-accent/15"
+              : "cursor-not-allowed border border-line bg-surface-2 text-muted/70"
+          }`}
+        >
+          <PencilIcon className="h-3.5 w-3.5" />
+          {canEdit
+            ? t("Editar configuración")
+            : t("Detén el despliegue para editar")}
+        </button>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <TimingCell
           label={t("Mercado")}
           value={t(timing.marketLabel)}
