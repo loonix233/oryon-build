@@ -36,7 +36,8 @@ import {
   marketForBrokerSymbol,
 } from "@/lib/live/symbols";
 import { prisma } from "@/lib/db";
-import { checkQuota } from "@/lib/billing/quota";
+import { checkQuota, recordUsage } from "@/lib/billing/quota";
+import { trustedNow } from "@/lib/time/clock";
 import type { Strategy } from "@/lib/strategy/schema";
 import { timeFilterSchema } from "@/lib/strategy/schema";
 import {
@@ -1505,12 +1506,21 @@ export async function startDeployment(deploymentId: string): Promise<void> {
     where: { id: deploymentId },
     data: {
       status: "running",
-      startedAt: new Date(),
+      startedAt: await trustedNow(),
       stoppedAt: null,
       lastError: "",
       lastDecision: "Iniciado; esperando primera vela",
     },
   });
+
+  // La cuota de despliegues se cuenta al iniciar y queda registrada como
+  // evento: borrar el despliegue después no devuelve la plaza.
+  if (!deployment.startedAt) {
+    await recordUsage(deployment.userId, "deployment", 1, {
+      deploymentId,
+      mode: deployment.mode,
+    });
+  }
 
   await logEvent(
     deploymentId,

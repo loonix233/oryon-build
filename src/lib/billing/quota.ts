@@ -149,10 +149,12 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     aiCalls,
   ] = await Promise.all([
     prisma.strategy.count({ where: { userId } }),
-    // Cuenta los despliegues iniciados dentro de la ventana del plan: en Free
-    // se reinicia cada día y en los planes de pago, el día 1 de cada mes.
-    prisma.deployment.count({
-      where: { userId, startedAt: { gte: since } },
+    // Cuenta los inicios de despliegue dentro de la ventana del plan. Se usan
+    // eventos (no filas de Deployment) para que borrar un despliegue no
+    // devuelva la plaza y para que el contador no dependa del reloj local.
+    prisma.usageEvent.aggregate({
+      where: { userId, kind: "deployment", createdAt: { gte: since } },
+      _sum: { amount: true },
     }),
     prisma.usageEvent.aggregate({
       where: { userId, kind: "backtest", createdAt: { gte: since } },
@@ -174,7 +176,7 @@ export async function getUsageSummary(userId: string): Promise<UsageSummary> {
     status: effective.status,
     usage: {
       strategies,
-      deployments,
+      deployments: deployments._sum.amount ?? 0,
       backtests: backtests._sum.amount ?? 0,
       portfolio: portfolio._sum.amount ?? 0,
       aiCalls: aiCalls._sum.amount ?? 0,
@@ -276,7 +278,7 @@ export function quotaResponse(check: QuotaCheck): Response {
 
 export async function recordUsage(
   userId: string,
-  kind: "backtest" | "portfolio" | "ai" | "other",
+  kind: "backtest" | "portfolio" | "ai" | "deployment" | "other",
   amount = 1,
   metadata?: Record<string, unknown>,
 ): Promise<void> {
