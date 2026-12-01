@@ -108,21 +108,23 @@ export default async function CuentaPage({
           <Account />
         </Suspense>
 
-        {DESKTOP_AUTOLOGIN ? null : (
-          <section className="mt-6 rounded-xl border border-line bg-surface p-5">
-            <h2 className="font-display text-[22px] leading-tight text-ink">
-              {t("Sesión")}
-            </h2>
-            <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted">
-              {t(
-                "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.",
-              )}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-4">
-              <LogoutButton />
-            </div>
-          </section>
-        )}
+        <section className="mt-6 rounded-xl border border-line bg-surface p-5">
+          <h2 className="font-display text-[22px] leading-tight text-ink">
+            {t("Sesión")}
+          </h2>
+          <p className="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-muted">
+            {DESKTOP_AUTOLOGIN
+              ? t(
+                  "En la app, al salir se desactiva el acceso automático. Podrás volver a entrar con tu correo y contraseña, y reactivarlo en Cuenta → Escritorio.",
+                )
+              : t(
+                  "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.",
+                )}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <LogoutButton />
+          </div>
+        </section>
       </main>
     </>
   );

@@ -2,6 +2,7 @@ interface OryonDesktopSettings {
   launchAtLogin: boolean;
   closeToTray: boolean;
   nativeNotifications: boolean;
+  autoLogin: boolean;
   crashReports: boolean;
   remoteCrashReports: boolean;
 }

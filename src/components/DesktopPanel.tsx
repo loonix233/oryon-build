@@ -294,6 +294,15 @@ export function DesktopPanel() {
             onChange={() => void toggle("launchAtLogin")}
           />
           <Toggle
+            label={t("Entrar automáticamente al abrir")}
+            hint={t(
+              "Si lo desactivas, Oryon pedirá la contraseña al arrancar.",
+            )}
+            checked={settings.autoLogin}
+            disabled={busy !== null}
+            onChange={() => void toggle("autoLogin")}
+          />
+          <Toggle
             label={t("Cerrar a la bandeja")}
             hint={t("Al cerrar la ventana, Oryon sigue en la bandeja.")}
             checked={settings.closeToTray}

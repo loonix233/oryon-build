@@ -92,6 +92,9 @@ const DEFAULT_DESKTOP_SETTINGS = {
   launchAtLogin: false,
   closeToTray: false,
   nativeNotifications: true,
+  // Al abrir, entra solo con la única cuenta. «Salir» lo desactiva hasta que
+  // el usuario lo reactive en Cuenta → Escritorio.
+  autoLogin: true,
   // Informes locales en %APPDATA%/Oryon/crashes.
   crashReports: true,
   // Si hay endpoint/DSN, se envían minidumps automáticamente salvo que se
@@ -153,6 +156,7 @@ function updateDesktopSettings(patch) {
     "launchAtLogin",
     "closeToTray",
     "nativeNotifications",
+    "autoLogin",
     "crashReports",
     "remoteCrashReports",
   ]) {
@@ -1495,9 +1499,12 @@ async function boot() {
   // Entra directo con la única cuenta de la instalación; si aún no existe,
   // la ruta lleva al registro de la primera cuenta. El token efímero evita
   // que otro proceso local pueda reutilizar esta ruta.
-  await mainWindow.loadURL(
-    `http://127.0.0.1:${port}/api/auth/desktop?next=/&token=${encodeURIComponent(autologinToken)}`,
-  );
+  const settings = desktopSettings();
+  const startUrl =
+    settings.autoLogin === false
+      ? `http://127.0.0.1:${port}/login?manual=1&next=/`
+      : `http://127.0.0.1:${port}/api/auth/desktop?next=/&token=${encodeURIComponent(autologinToken)}`;
+  await mainWindow.loadURL(startUrl);
 }
 
 ipcMain.handle("oryon:get-settings", () => desktopSettings());

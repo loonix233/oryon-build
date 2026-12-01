@@ -11,10 +11,17 @@ export function LogoutButton() {
 
   const logout = async () => {
     setBusy(true);
+    const desktop =
+      typeof window !== "undefined" && Boolean(window.oryonDesktop);
     try {
+      // En escritorio, salir también desactiva el acceso automático: al
+      // reabrir la app se pedirá la contraseña.
+      if (desktop) {
+        await window.oryonDesktop?.setSettings({ autoLogin: false });
+      }
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      router.replace("/login");
+      router.replace(desktop ? "/login?manual=1" : "/login");
       router.refresh();
     }
   };
