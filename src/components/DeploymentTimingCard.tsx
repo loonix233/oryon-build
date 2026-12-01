@@ -27,6 +27,61 @@ function padHour(value: number): string {
   return `${String(value).padStart(2, "0")}:00`;
 }
 
+function TimingCell({
+  label,
+  value,
+  hint,
+  tone,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  tone?: "up" | "down" | "accent";
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled || !onClick}
+      className={`group rounded-lg p-2 text-left transition ${
+        disabled || !onClick
+          ? "cursor-default"
+          : "hover:bg-surface-2/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+      }`}
+    >
+      <span className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
+        {label}
+        {!disabled && onClick ? (
+          <span className="text-[9px] normal-case tracking-normal text-muted/50 transition group-hover:text-accent">
+            {t("editar")}
+          </span>
+        ) : null}
+      </span>
+      <span
+        className={`mt-1 block text-[13px] ${
+          tone === "up"
+            ? "text-up"
+            : tone === "down"
+              ? "text-down"
+              : tone === "accent"
+                ? "text-accent"
+                : "text-ink"
+        }`}
+      >
+        {value}
+      </span>
+      <span className="mt-0.5 block font-mono text-[9px] leading-relaxed text-muted/70">
+        {hint}
+      </span>
+    </button>
+  );
+}
+
 /**
  * En qué mercado opera un despliegue y cuándo evalúa.
  *
@@ -39,12 +94,16 @@ export function DeploymentTimingCard({
   timeFilter,
   status,
   compact = false,
+  editable = false,
+  onConfigure,
 }: {
   symbol: string;
   timeframe: string;
   timeFilter?: Strategy["timeFilter"] | null;
   status?: "stopped" | "running" | "error";
   compact?: boolean;
+  editable?: boolean;
+  onConfigure?: (focus: "symbol" | "timeframe" | "filter") => void;
 }) {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
@@ -67,12 +126,19 @@ export function DeploymentTimingCard({
     minute: "2-digit",
   });
 
-  const session =
+  const marketStatus =
     timing.market === "crypto"
       ? t("24/7")
       : timing.open
         ? t("Mercado abierto")
         : t("Mercado cerrado");
+
+  const sessionNames =
+    timing.filter && timing.filter.sessions.length > 0
+      ? timing.filter.sessions
+          .map((sessionId) => t(SESSIONS[sessionId] ?? sessionId))
+          .join(", ")
+      : t("Todas");
 
   const days = timing.filter
     ? (() => {
@@ -86,23 +152,15 @@ export function DeploymentTimingCard({
     : "";
 
   const filterText = timing.filter
-    ? [
-        days,
-        `${padHour(timing.filter.startHourUtc)}–${padHour(
-          timing.filter.endHourUtc,
-        )} UTC`,
-        timing.filter.sessions
-          .map((sessionId) => t(SESSIONS[sessionId] ?? sessionId))
-          .join(", "),
-      ]
-        .filter(Boolean)
-        .join(" · ")
+    ? `${days} · ${padHour(timing.filter.startHourUtc)}–${padHour(
+        timing.filter.endHourUtc,
+      )} UTC`
     : t("Sin filtro horario");
 
   if (compact) {
     return (
       <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted/70">
-        {t(timing.marketLabel)} · {session} ·{" "}
+        {t(timing.marketLabel)} · {marketStatus} ·{" "}
         {running
           ? `${t("Cada vela de")} ${tf} · ${t("Próxima")} ${nextTime}`
           : t("Detenido")}
@@ -110,65 +168,68 @@ export function DeploymentTimingCard({
     );
   }
 
+  const canEdit = editable && Boolean(onConfigure);
+
   return (
-    <section className="grid gap-3 rounded-xl border border-line bg-surface-2/30 p-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div>
-        <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-          {t("Mercado")}
-        </p>
-        <p className="mt-1 text-[13px] text-ink">{t(timing.marketLabel)}</p>
-        <p className="mt-0.5 font-mono text-[9px] text-muted/70">
-          {symbol} · {t("Datos")}: {timing.dataSymbol}
-        </p>
-      </div>
-
-      <div>
-        <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-          {t("Sesión")}
-        </p>
-        <p
-          className={`mt-1 text-[13px] ${
+    <section className="rounded-xl border border-line bg-surface-2/30 p-2">
+      <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-4">
+        <TimingCell
+          label={t("Mercado")}
+          value={t(timing.marketLabel)}
+          hint={`${symbol} · ${t("Datos")}: ${timing.dataSymbol}`}
+          onClick={() => onConfigure?.("symbol")}
+          disabled={!canEdit}
+        />
+        <TimingCell
+          label={t("Sesión")}
+          value={sessionNames}
+          hint={`${marketStatus} · ${
             timing.market === "crypto"
-              ? "text-accent"
-              : timing.open
-                ? "text-up"
-                : "text-down"
+              ? t("Cotiza todos los días")
+              : t("Viernes 21:00 → domingo 22:00 UTC")
           }`}
-        >
-          {session}
-        </p>
-        <p className="mt-0.5 font-mono text-[9px] leading-relaxed text-muted/70">
-          {timing.market === "crypto"
-            ? t("Cotiza todos los días")
-            : t("Viernes 21:00 → domingo 22:00 UTC")}
-        </p>
+          tone={
+            timing.market === "crypto"
+              ? "accent"
+              : timing.open
+                ? "up"
+                : "down"
+          }
+          onClick={() => onConfigure?.("filter")}
+          disabled={!canEdit}
+        />
+        <TimingCell
+          label={t("Evaluación")}
+          value={running ? `${t("Cada vela de")} ${tf}` : t("Detenido")}
+          hint={
+            running
+              ? `${t("Próxima")} ${nextTime} (${t("hora local")})`
+              : t("No evalúa hasta que lo inicies.")
+          }
+          onClick={() => onConfigure?.("timeframe")}
+          disabled={!canEdit}
+        />
+        <TimingCell
+          label={t("Filtro horario")}
+          value={filterText}
+          hint={
+            timing.filter
+              ? t("Horas en UTC.")
+              : t("Puede abrir cualquier día y hora.")
+          }
+          onClick={() => onConfigure?.("filter")}
+          disabled={!canEdit}
+        />
       </div>
-
-      <div>
-        <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-          {t("Evaluación")}
+      {canEdit ? (
+        <p className="px-2 pt-1 font-mono text-[9px] text-muted/50">
+          {t("Pulsa una tarjeta para cambiarla.")}
         </p>
-        <p className="mt-1 text-[13px] text-ink">
-          {running ? `${t("Cada vela de")} ${tf}` : t("Detenido")}
+      ) : status === "running" ? (
+        <p className="px-2 pt-1 font-mono text-[9px] text-muted/50">
+          {t("Detén el despliegue para cambiar la configuración.")}
         </p>
-        <p className="mt-0.5 font-mono text-[9px] leading-relaxed text-muted/70">
-          {running
-            ? `${t("Próxima")} ${nextTime} (${t("hora local")})`
-            : t("No evalúa hasta que lo inicies.")}
-        </p>
-      </div>
-
-      <div>
-        <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
-          {t("Filtro horario")}
-        </p>
-        <p className="mt-1 text-[13px] text-ink">{filterText}</p>
-        <p className="mt-0.5 font-mono text-[9px] leading-relaxed text-muted/70">
-          {timing.filter
-            ? t("Horas en UTC.")
-            : t("Puede abrir cualquier día y hora.")}
-        </p>
-      </div>
+      ) : null}
     </section>
   );
 }

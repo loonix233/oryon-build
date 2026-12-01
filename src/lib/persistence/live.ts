@@ -43,6 +43,13 @@ export interface LiveDeploymentSummary {
   riskPct: number;
   maxDailyLossPct: number;
   allowReal: boolean;
+  timeFilter: {
+    enabled: boolean;
+    days?: number[];
+    startHourUtc?: number;
+    endHourUtc?: number;
+    sessions?: string[];
+  } | null;
   strategyId: string;
   strategyName: string;
   versionId: string;
@@ -111,6 +118,7 @@ function toSummary(
     riskPct: number;
     maxDailyLossPct: number;
     allowReal: boolean;
+    timeFilter: unknown;
     lastTickAt: Date | null;
     lastError: string;
     lastDecision: string;
@@ -139,6 +147,14 @@ function toSummary(
     riskPct: row.riskPct,
     maxDailyLossPct: row.maxDailyLossPct,
     allowReal: row.allowReal,
+    timeFilter:
+      (row.timeFilter as {
+        enabled: boolean;
+        days?: number[];
+        startHourUtc?: number;
+        endHourUtc?: number;
+        sessions?: string[];
+      } | null) ?? null,
     strategyId: row.version.strategy.id,
     strategyName: row.version.strategy.name,
     versionId: row.version.id,

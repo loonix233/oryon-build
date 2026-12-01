@@ -38,6 +38,7 @@ import {
 import { prisma } from "@/lib/db";
 import { checkQuota } from "@/lib/billing/quota";
 import type { Strategy } from "@/lib/strategy/schema";
+import { timeFilterSchema } from "@/lib/strategy/schema";
 import {
   atrAt,
   bestPriceSince,
@@ -801,6 +802,12 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       timeframe: isTimeframe(deployment.timeframe)
         ? deployment.timeframe
         : definition.timeframe,
+      ...(deployment.timeFilter
+        ? (() => {
+            const parsed = timeFilterSchema.safeParse(deployment.timeFilter);
+            return parsed.success ? { timeFilter: parsed.data } : {};
+          })()
+        : {}),
     };
 
     const health = await bridgeHealth();

@@ -7,6 +7,7 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { useT } from "@/components/I18nProvider";
 import { Mt5HelpDialog } from "@/components/Mt5HelpDialog";
 import { DeploymentTimingCard } from "@/components/DeploymentTimingCard";
+import { DeploymentSettingsDialog } from "@/components/DeploymentSettingsDialog";
 import type { Strategy } from "@/lib/strategy/schema";
 
 export interface DeploymentView {
@@ -19,6 +20,14 @@ export interface DeploymentView {
   riskPct: number;
   maxDailyLossPct: number;
   allowReal: boolean;
+  /** Filtro horario propio; null = usa el de la estrategia. */
+  timeFilter: {
+    enabled: boolean;
+    days?: number[];
+    startHourUtc?: number;
+    endHourUtc?: number;
+    sessions?: string[];
+  } | null;
   strategyId: string;
   strategyName: string;
   versionId: string;
@@ -148,6 +157,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   const [error, setError] = useState("");
   const [auto, setAuto] = useState(true);
   const [mt5Help, setMt5Help] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const inFlight = useRef(false);
   const retry = useRef<{ action: string; body: Record<string, unknown> } | null>(
     null,
@@ -245,6 +255,12 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
 
   const open = data.orders.find((order) => order.status === "open") ?? null;
   const connectionError = MT5_CONNECTION_ERROR.test(error || data.lastError);
+  const definition = (
+    data as unknown as { version?: { definition?: Strategy } }
+  ).version?.definition;
+  const effectiveTimeFilter = (data.timeFilter ??
+    definition?.timeFilter ??
+    null) as Strategy["timeFilter"] | null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -339,16 +355,10 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       <DeploymentTimingCard
         symbol={data.symbol}
         timeframe={data.timeframe}
-        timeFilter={
-          (
-            data as unknown as {
-              version?: {
-                definition?: { timeFilter?: Strategy["timeFilter"] };
-              };
-            }
-          ).version?.definition?.timeFilter ?? null
-        }
+        timeFilter={effectiveTimeFilter}
         status={data.status}
+        editable={data.status !== "running"}
+        onConfigure={() => setSettingsOpen(true)}
       />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line/60 bg-surface-2/30 px-4 py-2.5 text-[11px] leading-relaxed text-muted">
@@ -608,6 +618,23 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         onClose={() => setMt5Help(false)}
         onReady={handleMt5Ready}
       />
+
+      {settingsOpen ? (
+        <DeploymentSettingsDialog
+          initial={{
+            id: data.id,
+            symbol: data.symbol,
+            timeframe: data.timeframe,
+            status: data.status,
+            strategySymbol: definition?.symbol ?? data.symbol,
+            timeFilter: effectiveTimeFilter,
+          }}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={(deployment) => {
+            if (deployment) setData(deployment as DeploymentView);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

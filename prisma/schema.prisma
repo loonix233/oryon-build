@@ -346,6 +346,8 @@ model Deployment {
   riskPct         Float             @default(1)
   maxDailyLossPct Float             @default(3)
   allowReal       Boolean           @default(false)
+  /// Filtro horario propio del despliegue; si es null, usa el de la estrategia.
+  timeFilter      Json?
   lastBarTime     DateTime?
   lastTickAt      DateTime?
   lastError       String            @default("")

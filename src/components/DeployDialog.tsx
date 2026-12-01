@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { symbolMatchesStrategy } from "@/lib/live/symbols";
+import { symbolMatchesStrategy, normalizeSymbol } from "@/lib/live/symbols";
 import {
-  MARKET_UNIVERSE,
-  dataSymbolFor,
-  marketForBrokerSymbol,
-  normalizeSymbol,
-} from "@/lib/live/symbols";
+  MARKET_GROUPS,
+  instrumentsFor,
+  marketGroupFor,
+} from "@/lib/live/instruments";
 import { useRouter } from "next/navigation";
 import { formatNumber } from "@/lib/format";
 import { FieldHelp } from "@/components/FieldHelp";
@@ -50,23 +49,6 @@ interface DeployDialogProps {
 
 type Mode = "dry" | "live";
 type Destination = "dry" | "demo" | "real";
-
-const MARKET_GROUPS = ["Divisas", "Cripto", "Metales", "Índices"] as const;
-
-/** Grupo de mercado al que pertenece el símbolo de la estrategia. */
-function marketGroupFor(symbol: string): string {
-  const data = dataSymbolFor(symbol);
-  const choice = MARKET_UNIVERSE.find(
-    (item) => normalizeSymbol(item.data) === normalizeSymbol(data),
-  );
-  if (choice) return choice.group;
-  return marketForBrokerSymbol(symbol) === "crypto" ? "Cripto" : "Divisas";
-}
-
-/** Los brókeres de cripto suelen llamar BTCUSD (sin la T) al par de datos. */
-function brokerHint(data: string): string {
-  return data.endsWith("USDT") ? data.slice(0, -1) : data;
-}
 
 export function DeployDialog({
   versions,
@@ -149,7 +131,7 @@ export function DeployDialog({
   );
 
   const instruments = useMemo(
-    () => MARKET_UNIVERSE.filter((item) => item.group === marketGroup),
+    () => instrumentsFor(marketGroup),
     [marketGroup],
   );
 
@@ -447,7 +429,7 @@ export function DeployDialog({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {instruments.map((item) => {
-                const hint = brokerHint(item.data);
+                const hint = item.broker;
                 const active =
                   normalizeSymbol(symbol) === normalizeSymbol(hint) ||
                   normalizeSymbol(symbol).startsWith(normalizeSymbol(hint));

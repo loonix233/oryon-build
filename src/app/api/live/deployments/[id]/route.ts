@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import {
   deleteLiveDeployment,
@@ -8,6 +9,8 @@ import {
   startDeployment,
   stopDeployment,
 } from "@/lib/live/runtime";
+import { prisma } from "@/lib/db";
+import { timeFilterSchema, timeframeSchema } from "@/lib/strategy/schema";
 
 export async function GET(
   _request: Request,
@@ -44,7 +47,13 @@ export async function PATCH(
     return Response.json({ ok: false, error: "JSON no válido." }, { status: 400 });
   }
 
-  const payload = body as { action?: unknown; closePosition?: unknown };
+  const payload = body as {
+    action?: unknown;
+    closePosition?: unknown;
+    symbol?: unknown;
+    timeframe?: unknown;
+    timeFilter?: unknown;
+  };
 
   const owned = await getLiveDeployment(user.id, id);
   if (!owned) {
@@ -55,7 +64,70 @@ export async function PATCH(
   }
 
   try {
-    if (payload.action === "start") {
+    if (payload.action === "update") {
+      if (owned.status === "running") {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              "Detén el despliegue antes de cambiar el activo, la temporalidad o el filtro horario.",
+          },
+          { status: 409 },
+        );
+      }
+
+      const symbol =
+        typeof payload.symbol === "string"
+          ? payload.symbol.trim().toUpperCase()
+          : owned.symbol;
+      if (!symbol) {
+        return Response.json(
+          { ok: false, error: "Elige un símbolo del bróker." },
+          { status: 422 },
+        );
+      }
+
+      const timeframe =
+        typeof payload.timeframe === "string"
+          ? payload.timeframe
+          : owned.timeframe;
+      const parsedTimeframe = timeframeSchema.safeParse(timeframe);
+      if (!parsedTimeframe.success) {
+        return Response.json(
+          { ok: false, error: "La temporalidad no es válida." },
+          { status: 422 },
+        );
+      }
+
+      const data: Prisma.DeploymentUpdateInput = {
+        symbol,
+        timeframe: parsedTimeframe.data,
+        // Al cambiar de activo o temporalidad, la próxima vela se evalúa de cero.
+        lastBarTime: null,
+        lastError: "",
+        lastDecision: "Configuración actualizada; esperando vela",
+      };
+
+      if (payload.timeFilter !== undefined) {
+        if (payload.timeFilter === null) {
+          data.timeFilter = Prisma.DbNull;
+        } else {
+          const parsedFilter = timeFilterSchema.safeParse(payload.timeFilter);
+          if (!parsedFilter.success) {
+            return Response.json(
+              { ok: false, error: "El filtro horario no es válido." },
+              { status: 422 },
+            );
+          }
+          data.timeFilter = parsedFilter.data;
+        }
+      }
+
+      await prisma.deployment.updateMany({
+        where: { id, userId: user.id },
+        data,
+      });
+    } else if (payload.action === "start") {
       await startDeployment(id);
     } else if (payload.action === "stop") {
       await stopDeployment(id, {
