@@ -1,6 +1,18 @@
 {
-  "updatedAt": "2026-12-01T16:11:23.520Z",
+  "updatedAt": "2026-12-01T16:47:31.114Z",
   "releases": [
+    {
+      "version": "0.1.61",
+      "releasedAt": "2026-12-01T16:47:31.114Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.61.exe",
+      "sizeBytes": 194432086,
+      "sha512": "5zbZdsRhSEQEezMpcKkB4KiAMjk/Dc7AOtwtbP830T/7XgewGdDtTZ6XliJoERaWmNYsaz/EltVAZEuIvpiovg==",
+      "notes": [
+        "Boton Editar configuracion bien visible en el detalle del despliegue",
+        "cada tarjeta de mercado, sesion, evaluacion y filtro tiene lapiz y se puede pulsar",
+        "tambien hay acceso desde la fila de acciones"
+      ]
+    },
     {
       "version": "0.1.60",
       "releasedAt": "2026-12-01T16:11:23.520Z",
@@ -10,17 +22,6 @@
       "notes": [
         "El detalle del despliegue es interactivo: pulsa Mercado para cambiar el activo, Evaluacion para la temporalidad y Sesion o Filtro horario para elegir dias, horas y sesiones",
         "si esta en marcha hay que detenerlo para editar"
-      ]
-    },
-    {
-      "version": "0.1.59",
-      "releasedAt": "2026-12-01T15:50:09.116Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.59.exe",
-      "sizeBytes": 194422859,
-      "sha512": "gdvUg30LMhp0BKdA0nCdL/IERQWc1YHhc/rAlfRBX1bipVp1/M6VG3U64I+0+enR0xgV1jcf4mzHW0XI7XgQrw==",
-      "notes": [
-        "Cerrar sesion en la app de escritorio: al salir se desactiva el acceso automatico y se pedira la contrasena al abrir",
-        "se puede reactivar en Cuenta -> Escritorio"
       ]
     }
   ]
