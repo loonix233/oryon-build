@@ -69,7 +69,7 @@ export function InteractiveDemo({
     <div className="relative">
       <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-accent/[0.06] blur-2xl" />
 
-      <div className="card-shadow rounded-2xl border border-line bg-surface p-5">
+      <div className="card-shadow min-h-[860px] rounded-2xl border border-line bg-surface p-5 sm:min-h-[710px] lg:min-h-[743px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-accent">
