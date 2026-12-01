@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-01T21:32:36.084Z",
+  "updatedAt": "2026-12-01T21:55:25.491Z",
   "releases": [
+    {
+      "version": "0.1.67",
+      "releasedAt": "2026-12-01T21:55:25.491Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.67.exe",
+      "sizeBytes": 194481757,
+      "sha512": "n9YUQXsmcJeF4upvDohtMvzaiqQ1Z9iehNqLPNeqbOcAf60phzzKO3qgWesmIgjdLXpq0+mSG31+7Y0oAAY+YA==",
+      "notes": [
+        "Correo saliente de la app gestionado por el servidor de Oryon: los avisos y el formulario de contacto salen con el remitente de la marca, nunca con la cuenta personal del PC. El apartado Correo de salida muestra el servicio activo y el boton de prueba funciona."
+      ]
+    },
     {
       "version": "0.1.66",
       "releasedAt": "2026-12-01T21:32:36.084Z",
@@ -9,17 +19,6 @@
       "sha512": "REtQaDUDRCJmvdwdD4Q6Rdtl3ZV4CvaMipKb6kZ0ig9vhNo8csdSaZ4cTii2reHBWvrhZhCiGV/4QlXVe8wT2A==",
       "notes": [
         "Anade buscador por nombre en Canales y grupos privados de Copy: filtra al instante sin distinguir tildes y mantiene el boton de silenciar. Refuerza que silenciar un chat impida copiarlo tambien por lista blanca o bot."
-      ]
-    },
-    {
-      "version": "0.1.65",
-      "releasedAt": "2026-12-01T18:01:31.264Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.65.exe",
-      "sizeBytes": 194463904,
-      "sha512": "gZAbXjtYj6rJ9ZR3/NOuv7wD/4k5G/g2oB4rQ96QN/Xm6dm3Hc740O+TDG9tDOzswTEwczS7ju0WyZ2GxvbmMQ==",
-      "notes": [
-        "Cuotas verificadas en servidor: despliegues, backtests, carteras e IA se cuentan con el token del PC y no con la base local. Cambiar el reloj o borrar despliegues ya no devuelve plazas",
-        "reiniciar uno ya contado no gasta otra. Sin conexion no se pueden iniciar acciones con cuota."
       ]
     }
   ]
