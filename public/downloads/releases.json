@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-01T21:55:25.491Z",
+  "updatedAt": "2026-12-02T14:24:21.358Z",
   "releases": [
+    {
+      "version": "0.1.68",
+      "releasedAt": "2026-12-02T14:24:21.358Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.68.exe",
+      "sizeBytes": 194481508,
+      "sha512": "0cQdzovN6Rv7H7JAwXOVS/L7D4Np0PpYCI5gaUA1MZ/PEffs2THtFci5790ZOkTezcFxO7WuHn80TQAl4LKhBw==",
+      "notes": [
+        "El envio de correos desde la app queda reservado a los planes de pago. Las cuentas Free no operadoras reciben un aviso al intentar enviar",
+        "el operador y los correos de seguridad de la cuenta siguen funcionando. El formulario publico de la web se mantiene abierto."
+      ]
+    },
     {
       "version": "0.1.67",
       "releasedAt": "2026-12-01T21:55:25.491Z",
@@ -9,16 +20,6 @@
       "sha512": "n9YUQXsmcJeF4upvDohtMvzaiqQ1Z9iehNqLPNeqbOcAf60phzzKO3qgWesmIgjdLXpq0+mSG31+7Y0oAAY+YA==",
       "notes": [
         "Correo saliente de la app gestionado por el servidor de Oryon: los avisos y el formulario de contacto salen con el remitente de la marca, nunca con la cuenta personal del PC. El apartado Correo de salida muestra el servicio activo y el boton de prueba funciona."
-      ]
-    },
-    {
-      "version": "0.1.66",
-      "releasedAt": "2026-12-01T21:32:36.084Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.66.exe",
-      "sizeBytes": 194465756,
-      "sha512": "REtQaDUDRCJmvdwdD4Q6Rdtl3ZV4CvaMipKb6kZ0ig9vhNo8csdSaZ4cTii2reHBWvrhZhCiGV/4QlXVe8wT2A==",
-      "notes": [
-        "Anade buscador por nombre en Canales y grupos privados de Copy: filtra al instante sin distinguir tildes y mantiene el boton de silenciar. Refuerza que silenciar un chat impida copiarlo tambien por lista blanca o bot."
       ]
     }
   ]
