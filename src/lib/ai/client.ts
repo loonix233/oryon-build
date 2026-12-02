@@ -270,6 +270,13 @@ async function readProviderFailure(
   const providerMessage =
     typeof error?.message === "string" ? error.message : "";
   const haystack = `${code} ${providerMessage}`.toLowerCase();
+  const provider = providerLabel(url);
+  // Gemini usa el mismo 429 para el límite por minuto y para la cuota diaria.
+  // Solo el segundo caso es definitivo; el primero se reintenta.
+  const geminiDaily =
+    /(per day|daily limit|free_tier_requests|quota exceeded for metric|limit:\s*\d+|model:)/i.test(
+      haystack,
+    );
   const quota =
     /(insufficient_quota|credit_balance_exhausted|billing_hard_limit|no credits|exceeded your current quota|resource has been exhausted|per day|daily limit)/i.test(
       haystack,
@@ -282,8 +289,11 @@ async function readProviderFailure(
 
   console.error(`[ai] proveedor ${response.status}: ${raw.slice(0, 300)}`);
 
-  if (response.status === 429 && quota) {
-    const provider = providerLabel(url);
+  if (
+    response.status === 429 &&
+    quota &&
+    (provider !== "Google Gemini" || geminiDaily)
+  ) {
     if (provider === "Google Gemini") {
       return {
         message:
@@ -352,6 +362,26 @@ async function readProviderFailure(
     };
   }
 
+  // 500-504 suelen ser saturación pasajera del modelo (Gemini devuelve 503
+  // "high demand"). Se reintentan antes de avisar al usuario.
+  if (
+    response.status === 500 ||
+    response.status === 502 ||
+    response.status === 503 ||
+    response.status === 504
+  ) {
+    const provider = providerLabel(url);
+    return {
+      message:
+        provider === "Google Gemini"
+          ? `Gemini no está disponible ahora mismo (error ${response.status}). He reintentado varias veces sin éxito: espera un minuto y vuelve a probar, o cambia de modelo en Operador → IA.`
+          : `El proveedor de IA no está disponible ahora mismo (error ${response.status}). He reintentado varias veces sin éxito: espera un minuto y vuelve a probar.`,
+      code: "provider_unavailable",
+      retryAfterMs,
+      detail: providerMessage || raw.slice(0, 300),
+    };
+  }
+
   return {
     message: `El proveedor de IA respondió con error ${response.status}. Inténtalo de nuevo en unos minutos.`,
     code: "provider_error",
@@ -360,9 +390,12 @@ async function readProviderFailure(
 }
 
 /**
- * Envía la petición y reintenta una vez solo si es un límite temporal. Los
- * errores de saldo/cuota no se reintentan: no se arreglan esperando.
+ * Envía la petición y reintenta solo fallos pasajeros (límite temporal o
+ * saturación del modelo). Los errores de saldo/cuota no se arreglan esperando.
  */
+const TRANSIENT_CODES = new Set(["rate_limited", "provider_unavailable"]);
+const MAX_ATTEMPTS = 4;
+
 async function postAiRequest(
   url: string,
   init: RequestInit,
@@ -384,16 +417,22 @@ async function postAiRequest(
 
   let failure: ProviderFailure | null = null;
 
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const response = await fetch(url, { ...init, redirect: "manual" });
     if (response.ok) return { response };
 
     failure = await readProviderFailure(response, model, url);
-    if (failure.code !== "rate_limited" || attempt === 1) {
+    if (
+      !TRANSIENT_CODES.has(failure.code) ||
+      attempt === MAX_ATTEMPTS - 1
+    ) {
       return { failure };
     }
 
-    const wait = Math.min(failure.retryAfterMs ?? 1_200, 3_000);
+    const wait = Math.min(
+      failure.retryAfterMs ?? 1_000 * 2 ** attempt,
+      4_000,
+    );
     await new Promise((resolve) => setTimeout(resolve, wait));
   }
 
@@ -529,6 +568,7 @@ const FAILOVER_CODES = new Set([
   "network_error",
   "unauthorized",
   "provider_error",
+  "provider_unavailable",
   "bad_request",
   "model_not_found",
 ]);

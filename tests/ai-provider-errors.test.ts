@@ -15,6 +15,7 @@ const config: AiConfig = {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function stubResponse(status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -211,5 +212,117 @@ describe("errores del proveedor de IA", () => {
     expect(result.ok).toBe(true);
     expect(urls).toHaveLength(2);
     expect(urls[1]).toContain("gemini-2.5-flash-lite");
+  });
+
+  it("reintenta un 503 pasajero y termina bien", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        if (calls <= 2) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 503,
+                message:
+                  "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+                status: "UNAVAILABLE",
+              },
+            }),
+            { status: 503 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const gemini: AiConfig = {
+      ...config,
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-2.5-flash",
+    };
+
+    const pending = requestAiJson("sistema", "usuario", 0.1, gemini);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const result = await pending;
+
+    expect(result.ok).toBe(true);
+    expect(calls).toBe(3);
+  });
+
+  it("reintenta el 429 por minuto de Gemini sin gastar el fallback diario", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 429,
+                message:
+                  "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits.",
+                status: "RESOURCE_EXHAUSTED",
+              },
+            }),
+            { status: 429 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const gemini: AiConfig = {
+      ...config,
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-3.5-flash",
+    };
+
+    const pending = requestAiJson("sistema", "usuario", 0.1, gemini);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const result = await pending;
+
+    expect(result.ok).toBe(true);
+    expect(calls).toBe(2);
+  });
+
+  it("explica la saturación cuando no hay modelo alternativo", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.useFakeTimers();
+    stubResponse(503, {
+      error: {
+        code: 503,
+        message: "This model is currently experiencing high demand.",
+        status: "UNAVAILABLE",
+      },
+    });
+
+    const pending = requestAiJson("sistema", "usuario", 0.1, config);
+    await vi.advanceTimersByTimeAsync(20_000);
+    const result = await pending;
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe("provider_unavailable");
+      expect(result.error).toContain("no está disponible");
+    }
   });
 });
