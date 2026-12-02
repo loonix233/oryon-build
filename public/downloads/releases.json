@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-02T20:43:05.314Z",
+  "updatedAt": "2026-12-02T21:06:17.389Z",
   "releases": [
+    {
+      "version": "0.1.74",
+      "releasedAt": "2026-12-02T21:06:17.389Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.74.exe",
+      "sizeBytes": 194501522,
+      "sha512": "Dw/ECU01d+g0py1SYOWvCe5P1QqjSmQXG/WtgSYTRcMq0SxptQCToYDsjER5MOPlhjv3v6R7f9O6LtMk2gIzug==",
+      "notes": [
+        "Corrige los errores 503 y 429 de la IA: reintenta cuando el proveedor esta saturado o limita por minuto, y solo trata el 429 como cuota diaria agotada cuando el mensaje lo indica. Mejora el aviso al usuario si el proveedor sigue sin responder."
+      ]
+    },
     {
       "version": "0.1.73",
       "releasedAt": "2026-12-02T20:43:05.314Z",
@@ -9,17 +19,6 @@
       "sha512": "4e2KLIqFFcJJoPIRB6nTD7W2F++iB6BqCsRwc2Ep8hb1oSM1i57Wsyyxylmw0EFhzlpZljVD5L3PWFMT3AwHbw==",
       "notes": [
         "El modo facil permite cambiar la temporalidad del bot y el boton de soporte explica si el modelo es simulable o solo aproximado. La temporalidad elegida se usa en la propuesta de IA y en el backtest."
-      ]
-    },
-    {
-      "version": "0.1.72",
-      "releasedAt": "2026-12-02T17:40:58.912Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.72.exe",
-      "sizeBytes": 194499804,
-      "sha512": "5/V1mj1IysG15kPADVc1rDBqFcQXLCnUovpPLYEOXEQOBDRvnKODvGe+g6nkYahp7VoVE0dB68oqnHl2W05saw==",
-      "notes": [
-        "Laboratorio con modo Facil y modo Experto. En Facil eliges activo, tipo de bot y riesgo",
-        "la IA crea la estrategia, la prueba en backtest y puede optimizar la rentabilidad. Incluye selector de modelos, buscador de indicadores en su apartado y take profit automatico de Telegram."
       ]
     }
   ]

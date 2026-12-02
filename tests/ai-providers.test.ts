@@ -128,6 +128,16 @@ describe("protocolos de IA", () => {
     expect(pro.generationConfig).toMatchObject({
       thinkingConfig: { thinkingBudget: 128 },
     });
+
+    // Los "-lite" no aceptan thinkingConfig: la petición daría 400.
+    const lite = buildChatBody({
+      protocol: "gemini",
+      model: "gemini-3.5-flash-lite",
+      system: "sistema",
+      user: "usuario",
+      temperature: 0.2,
+    });
+    expect(lite.generationConfig).not.toHaveProperty("thinkingConfig");
   });
 
   it("adjunta imágenes con el formato de cada proveedor", () => {

@@ -189,10 +189,12 @@ export function buildChatBody(input: {
         ...(json ? { responseMimeType: "application/json" } : {}),
         // Gemini 2.5 Flash y 3.x gastan segundos "pensando" antes de
         // contestar; con presupuesto 0 responden en segundos y no agotan el
-        // tiempo de espera. 2.5 Pro exige un mínimo de 128.
+        // tiempo de espera. 2.5 Pro exige un mínimo de 128 y los modelos
+        // "-lite" no aceptan thinkingConfig (devuelven 400).
         ...(/^gemini-2\.5-pro/i.test(model)
           ? { thinkingConfig: { thinkingBudget: 128 } }
-          : /^gemini-(?:2\.5-flash(?:-lite)?|[3-9])/i.test(model)
+          : !/-lite$/i.test(model) &&
+              /^gemini-(?:2\.5-flash|[3-9])/i.test(model)
             ? { thinkingConfig: { thinkingBudget: 0 } }
             : {}),
       },

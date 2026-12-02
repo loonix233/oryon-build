@@ -297,7 +297,7 @@ async function readProviderFailure(
     if (provider === "Google Gemini") {
       return {
         message:
-          "Gemini ha agotado la cuota gratuita de ese modelo. El plan gratis limita las peticiones por día y modelo (por ejemplo, 20/día en gemini-2.5-flash) y se reinicia a medianoche del Pacífico (~09:00 en España). Cambia a otro modelo en Operador → IA (por ejemplo gemini-2.5-flash-lite) o activa la facturación en Google AI Studio.",
+          "Gemini ha agotado la cuota gratuita de ese modelo. El plan gratis limita las peticiones por día y modelo (por ejemplo, 20/día) y se reinicia a medianoche del Pacífico (~09:00 en España). Oryon prueba automáticamente el modelo lite de la misma generación, que tiene su propia cuota. Si tampoco funciona, cambia de modelo en Operador → IA o activa la facturación en Google AI Studio.",
         code: "insufficient_quota",
         detail: providerMessage || raw.slice(0, 300),
       };
@@ -573,7 +573,11 @@ const FAILOVER_CODES = new Set([
   "model_not_found",
 ]);
 
-const GEMINI_LIGHT_FALLBACK = "gemini-2.5-flash-lite";
+/** Modelo "lite" de la misma generación, con su propia cuota diaria. */
+function geminiLiteModel(model: string): string | null {
+  const match = /^gemini-([\d.]+)-flash(?:-latest)?$/i.exec(model.trim());
+  return match ? `gemini-${match[1]}-flash-lite` : null;
+}
 
 /** Una llamada, con el reintento de modelo sugerido que ya usaba Gemini. */
 async function requestOneWithModelSuggestion(
@@ -620,18 +624,24 @@ export async function requestAiJson(
     );
 
     // La cuota gratuita de Gemini es por modelo: si el configurado se quedó
-    // sin cupo, se prueba el "lite" antes de pasar a otra API.
+    // sin cupo, se prueba el "lite" de la misma generación antes de pasar a
+    // otra API. Los modelos lite no aceptan thinkingConfig, así que el cuerpo
+    // se adapta solo (ver buildChatBody).
+    const liteModel =
+      candidate.protocol === "gemini"
+        ? geminiLiteModel(candidate.model)
+        : null;
     if (
       !result.ok &&
       result.code === "insufficient_quota" &&
-      candidate.protocol === "gemini" &&
-      candidate.model !== GEMINI_LIGHT_FALLBACK
+      liteModel &&
+      liteModel !== candidate.model
     ) {
       const lite = await requestOneWithModelSuggestion(
         system,
         user,
         temperature,
-        { ...candidate, model: GEMINI_LIGHT_FALLBACK },
+        { ...candidate, model: liteModel },
       );
       if (lite.ok) return lite;
       result = lite;

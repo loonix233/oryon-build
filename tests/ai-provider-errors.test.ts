@@ -214,6 +214,49 @@ describe("errores del proveedor de IA", () => {
     expect(urls[1]).toContain("gemini-2.5-flash-lite");
   });
 
+  it("el fallback lite usa la misma generación que el modelo configurado", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        urls.push(String(input));
+        if (urls.length === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: 429,
+                message:
+                  "Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier.",
+              },
+            }),
+            { status: 429 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const gemini: AiConfig = {
+      ...config,
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-3.5-flash",
+    };
+
+    const result = await requestAiJson("sistema", "usuario", 0.1, gemini);
+    expect(result.ok).toBe(true);
+    expect(urls).toHaveLength(2);
+    expect(urls[1]).toContain("gemini-3.5-flash-lite");
+    expect(urls[1]).not.toContain("gemini-2.5-flash-lite");
+  });
+
   it("reintenta un 503 pasajero y termina bien", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.useFakeTimers();
