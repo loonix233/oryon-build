@@ -650,7 +650,7 @@ export function StrategyLab({
       model: input.model,
       market: input.market,
       symbol: input.symbol,
-      timeframe: info.timeframe,
+      timeframe: input.timeframe,
       name: `${info.label} · ${input.symbol}`.slice(0, 80),
       risk: {
         ...template.risk,
@@ -661,7 +661,7 @@ export function StrategyLab({
     };
 
     const prompt = [
-      `Crea un bot de tipo ${info.label} para ${input.symbol} (${input.market}) en temporalidad ${info.timeframe}.`,
+      `Crea un bot de tipo ${info.label} para ${input.symbol} (${input.market}) en temporalidad ${input.timeframe}.`,
       `Perfil de riesgo ${profile.label}: arriesga ${profile.riskPct}% del capital por operación, apalancamiento máximo ${profile.maxLeverage}.`,
       `Usa la estrategia base como punto de partida y mejora las reglas para buscar una rentabilidad positiva y estable.`,
       `Mantén las reglas simples, evita sobreajustar y no prometas resultados.`,
@@ -693,7 +693,7 @@ export function StrategyLab({
         model: input.model,
         market: input.market,
         symbol: input.symbol,
-        timeframe: info.timeframe,
+        timeframe: input.timeframe,
         risk: {
           ...data.strategy.risk,
           sizingMode: "riskPct",

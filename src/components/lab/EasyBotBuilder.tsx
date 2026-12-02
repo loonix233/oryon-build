@@ -18,6 +18,7 @@ export type EasyRiskProfile = "conservative" | "balanced" | "aggressive";
 export interface EasyBotInput {
   market: Strategy["market"];
   symbol: string;
+  timeframe: Strategy["timeframe"];
   model: TradingModel;
   risk: EasyRiskProfile;
 }
@@ -63,6 +64,8 @@ const SUPPORT_LABEL: Record<ModelSupport, string> = {
   label: "Solo etiqueta",
 };
 
+const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
+
 export function EasyBotBuilder({
   authenticated,
   loading,
@@ -75,7 +78,11 @@ export function EasyBotBuilder({
   const [market, setMarket] = useState<Strategy["market"]>("crypto");
   const [symbol, setSymbol] = useState("BTCUSDT");
   const [model, setModel] = useState<TradingModel>("trendFollowing");
+  const [timeframe, setTimeframe] = useState<Strategy["timeframe"]>(
+    modelInfo("trendFollowing").timeframe,
+  );
   const [risk, setRisk] = useState<EasyRiskProfile>("balanced");
+  const [supportOpen, setSupportOpen] = useState(false);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState<"generate" | "optimize" | null>(null);
   const [error, setError] = useState("");
@@ -94,6 +101,12 @@ export function EasyBotBuilder({
     setSymbol(next === "crypto" ? CRYPTO_SYMBOLS[0] : FOREX_SYMBOLS[0]);
   };
 
+  const changeModel = (next: TradingModel) => {
+    setModel(next);
+    setTimeframe(modelInfo(next).timeframe);
+    setSupportOpen(false);
+  };
+
   const generate = async () => {
     if (!authenticated || busy) return;
     setBusy("generate");
@@ -102,7 +115,13 @@ export function EasyBotBuilder({
     setGenerated(null);
 
     try {
-      const result = await onGenerate({ market, symbol, model, risk });
+      const result = await onGenerate({
+        market,
+        symbol,
+        timeframe,
+        model,
+        risk,
+      });
       if (!result) return;
 
       let finalStrategy = result.strategy;
@@ -177,7 +196,7 @@ export function EasyBotBuilder({
             <select
               value={model}
               onChange={(event) =>
-                setModel(event.target.value as TradingModel)
+                changeModel(event.target.value as TradingModel)
               }
               className="field"
               disabled={!!busy || loading}
@@ -214,14 +233,47 @@ export function EasyBotBuilder({
             </span>
           </label>
 
+          <label className="flex flex-col gap-1.5 text-[11px] text-muted">
+            {t("Temporalidad")}
+            <select
+              value={timeframe}
+              onChange={(event) =>
+                setTimeframe(event.target.value as Strategy["timeframe"])
+              }
+              disabled={!!busy || loading}
+              className="field"
+              aria-label={t("Temporalidad")}
+            >
+              {TIMEFRAMES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted">
-            <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5">
-              {t("Temporalidad")}: {info.timeframe}
-            </span>
-            <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5">
+            <button
+              type="button"
+              onClick={() => setSupportOpen((current) => !current)}
+              className={`rounded-full border px-2 py-0.5 uppercase transition ${
+                info.support === "full"
+                  ? "border-up/40 bg-up/10 text-up hover:bg-up/15"
+                  : "border-accent/40 bg-accent/5 text-accent hover:bg-accent/10"
+              }`}
+            >
               {t("Soporte")}: {t(SUPPORT_LABEL[info.support])}
-            </span>
+            </button>
           </div>
+          {supportOpen ? (
+            <p className="rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-[10.5px] leading-relaxed text-muted">
+              {info.support === "full"
+                ? t("El motor puede simular este modelo en backtest.")
+                : t(
+                    "Es una aproximación: el backtest no reproduce el modelo real.",
+                  )}
+            </p>
+          ) : null}
 
           <label className="flex items-center justify-between gap-3 text-[11px] text-ink">
             <span>{t("Buscar más rentabilidad al crearlo")}</span>

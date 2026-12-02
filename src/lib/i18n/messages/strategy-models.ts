@@ -440,6 +440,22 @@ const ROWS: readonly Row[] = [
     "Sucht mehr Potenzial mit mehr Risiko. Eine schlechte Serie wiegt schwerer.",
     "Cerca più margine con più rischio. Una serie negativa pesa di più.",
   ],
+  [
+    "El motor puede simular este modelo en backtest.",
+    "The engine can simulate this model in the backtest.",
+    "O motor pode simular este modelo no backtest.",
+    "Le moteur peut simuler ce modèle dans le backtest.",
+    "Die Engine kann dieses Modell im Backtest simulieren.",
+    "Il motore può simulare questo modello nel backtest.",
+  ],
+  [
+    "Es una aproximación: el backtest no reproduce el modelo real.",
+    "It is an approximation: the backtest does not reproduce the real model.",
+    "É uma aproximação: o backtest não reproduz o modelo real.",
+    "C'est une approximation : le backtest ne reproduit pas le modèle réel.",
+    "Es ist eine Näherung: Der Backtest bildet das reale Modell nicht ab.",
+    "È un'approssimazione: il backtest non riproduce il modello reale.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {
