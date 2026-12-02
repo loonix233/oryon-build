@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-02T17:40:58.912Z",
+  "updatedAt": "2026-12-02T20:43:05.314Z",
   "releases": [
+    {
+      "version": "0.1.73",
+      "releasedAt": "2026-12-02T20:43:05.314Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.73.exe",
+      "sizeBytes": 194500995,
+      "sha512": "4e2KLIqFFcJJoPIRB6nTD7W2F++iB6BqCsRwc2Ep8hb1oSM1i57Wsyyxylmw0EFhzlpZljVD5L3PWFMT3AwHbw==",
+      "notes": [
+        "El modo facil permite cambiar la temporalidad del bot y el boton de soporte explica si el modelo es simulable o solo aproximado. La temporalidad elegida se usa en la propuesta de IA y en el backtest."
+      ]
+    },
     {
       "version": "0.1.72",
       "releasedAt": "2026-12-02T17:40:58.912Z",
@@ -10,16 +20,6 @@
       "notes": [
         "Laboratorio con modo Facil y modo Experto. En Facil eliges activo, tipo de bot y riesgo",
         "la IA crea la estrategia, la prueba en backtest y puede optimizar la rentabilidad. Incluye selector de modelos, buscador de indicadores en su apartado y take profit automatico de Telegram."
-      ]
-    },
-    {
-      "version": "0.1.71",
-      "releasedAt": "2026-12-02T16:59:19.883Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.71.exe",
-      "sizeBytes": 194491982,
-      "sha512": "nsAzd7i9gr/Buzu+6Xk0Ojqd4/H48v7G26oSriiF8PSrTkN3M/y3GvqE4WYGrnx9H9j+iKVtHpaP2eG4zjHMZg==",
-      "notes": [
-        "Anade buscador de estrategias por nombre y buscador de indicadores por nombre, codigo o descripcion en el laboratorio. Incluye el selector de modelos de bot y el take profit automatico de Telegram de la 0.1.70."
       ]
     }
   ]
