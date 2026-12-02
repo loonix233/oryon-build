@@ -107,6 +107,14 @@ const BAR_OPTIONS = [500, 1_500, 5_000];
 const SECTION_TITLE =
   "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted";
 
+/** Texto de búsqueda sin mayúsculas ni tildes. */
+function searchKey(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 type LabResult = BacktestResult & {
   dataSource: "real" | "synthetic";
   provider: string;
@@ -147,6 +155,8 @@ export function StrategyLab({
   const [strategy, setStrategy] = useState<Strategy>(() =>
     cloneStrategy(initialStrategy ?? strategyPresets[0]),
   );
+  const [presetQuery, setPresetQuery] = useState("");
+  const [indicatorQuery, setIndicatorQuery] = useState("");
   const [bars, setBars] = useState(1_500);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
   const [result, setResult] = useState<LabResult | null>(null);
@@ -421,6 +431,22 @@ export function StrategyLab({
           ? t("Alto")
           : t("Extremo");
 
+  const presetSearch = searchKey(presetQuery.trim());
+  const presetMatches = presetSearch
+    ? strategyPresets.filter((preset) =>
+        searchKey(preset.name).includes(presetSearch),
+      )
+    : strategyPresets;
+
+  const indicatorSearch = searchKey(indicatorQuery.trim());
+  const indicatorMatches = indicatorSearch
+    ? Object.values(INDICATOR_META).filter((meta) =>
+        searchKey(
+          `${meta.label} ${meta.kind} ${meta.description}`,
+        ).includes(indicatorSearch),
+      )
+    : [];
+
   const changeModel = (model: TradingModel) => {
     setStrategy((current) => ({ ...current, model }));
     setSaveMessage("");
@@ -507,6 +533,7 @@ export function StrategyLab({
     const preset = strategyPresets.find((item) => item.name === name);
     if (preset) {
       setStrategy(cloneStrategy(preset));
+      setPresetQuery("");
       setResult(null);
       setPlan(null);
       setRobustness(null);
@@ -730,15 +757,28 @@ export function StrategyLab({
                 </span>
               )}
             </div>
+            <input
+              type="search"
+              value={presetQuery}
+              onChange={(event) => setPresetQuery(event.target.value)}
+              placeholder={t("Buscar estrategia…")}
+              aria-label={t("Buscar estrategia")}
+              className="field"
+            />
+            {presetSearch && presetMatches.length === 0 ? (
+              <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                {t("No hay estrategias que coincidan.")}
+              </p>
+            ) : null}
             <select
               value={strategy.name}
               onChange={(event) => loadPreset(event.target.value)}
-              className="field"
+              className="field mt-2"
             >
-              {!strategyPresets.some(
+              {!presetMatches.some(
                 (preset) => preset.name === strategy.name,
               ) && <option value={strategy.name}>{t(strategy.name)}</option>}
-              {strategyPresets.map((preset) => (
+              {presetMatches.map((preset) => (
                 <option key={preset.name} value={preset.name}>
                   {t(preset.name)}
                 </option>
@@ -1154,28 +1194,76 @@ export function StrategyLab({
               </div>
             )}
 
-            <select
-              value=""
-              onChange={(event) => {
-                const kind = event.target.value as IndicatorKind;
-                if (kind) addIndicator(kind);
-              }}
+            <input
+              type="search"
+              value={indicatorQuery}
+              onChange={(event) => setIndicatorQuery(event.target.value)}
+              placeholder={t("Buscar indicador…")}
+              aria-label={t("Buscar indicador")}
               className="field mt-3"
-              aria-label={t("Añadir indicador")}
-            >
-              <option value="">{t("+ añadir indicador…")}</option>
-              {INDICATOR_CATEGORIES.map((category) => (
-                <optgroup key={category.id} label={t(category.label)}>
-                  {Object.values(INDICATOR_META)
-                    .filter((meta) => meta.category === category.id)
-                    .map((meta) => (
-                      <option key={meta.kind} value={meta.kind}>
-                        {meta.label}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+            />
+
+            {indicatorSearch ? (
+              <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-line bg-surface">
+                {indicatorMatches.length === 0 ? (
+                  <p className="px-3 py-3 text-[11.5px] text-muted">
+                    {t("No hay indicadores que coincidan.")}
+                  </p>
+                ) : (
+                  indicatorMatches.map((meta) => {
+                    const category = INDICATOR_CATEGORIES.find(
+                      (item) => item.id === meta.category,
+                    );
+                    return (
+                      <button
+                        key={meta.kind}
+                        type="button"
+                        onClick={() => {
+                          addIndicator(meta.kind);
+                          setIndicatorQuery("");
+                        }}
+                        className="flex w-full flex-col items-start gap-0.5 border-b border-line/50 px-3 py-2 text-left transition last:border-b-0 hover:bg-surface-2"
+                      >
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="text-[12px] text-ink">
+                            {meta.label}
+                          </span>
+                          <span className="font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted/70">
+                            {category ? t(category.label) : meta.category}
+                          </span>
+                        </span>
+                        <span className="text-[10.5px] leading-relaxed text-muted">
+                          {meta.description}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <select
+                value=""
+                onChange={(event) => {
+                  const kind = event.target.value as IndicatorKind;
+                  if (kind) addIndicator(kind);
+                }}
+                className="field mt-2"
+                aria-label={t("Añadir indicador")}
+              >
+                <option value="">{t("+ añadir indicador…")}</option>
+                {INDICATOR_CATEGORIES.map((category) => (
+                  <optgroup key={category.id} label={t(category.label)}>
+                    {Object.values(INDICATOR_META)
+                      .filter((meta) => meta.category === category.id)
+                      .map((meta) => (
+                        <option key={meta.kind} value={meta.kind}>
+                          {meta.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="border-t border-line/70 p-5">
