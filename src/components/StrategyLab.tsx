@@ -46,7 +46,15 @@ import {
   applyModelSettings,
   loadModelTemplate,
   modelInfo,
+  modelTemplate,
 } from "@/lib/strategy/models";
+import { CRYPTO_SYMBOLS, FOREX_SYMBOLS } from "@/lib/market/symbols";
+import {
+  EasyBotBuilder,
+  EASY_RISK_PROFILES,
+  type EasyBotInput,
+} from "@/components/lab/EasyBotBuilder";
+import { applyOptimization } from "@/lib/backtest/optimize";
 import { LAB_DRAFT_KEY } from "@/lib/strategy/draft";
 import { downloadStrategyJson, parseStrategyImport } from "@/lib/strategy/transfer";
 import {
@@ -63,35 +71,6 @@ import { useT } from "@/components/I18nProvider";
 const MARKETS = [
   { value: "crypto", label: "Cripto" },
   { value: "forex", label: "Forex" },
-] as const;
-
-const CRYPTO_SYMBOLS = [
-  "BTCUSDT",
-  "ETHUSDT",
-  "SOLUSDT",
-  "BNBUSDT",
-  "XRPUSDT",
-  "ADAUSDT",
-  "DOGEUSDT",
-  "AVAXUSDT",
-  "LINKUSDT",
-  "DOTUSDT",
-  "LTCUSDT",
-  "BCHUSDT",
-] as const;
-
-const FOREX_SYMBOLS = [
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "AUDUSD",
-  "USDCAD",
-  "USDCHF",
-  "NZDUSD",
-  "EURGBP",
-  "XAUUSD",
-  "NAS100",
-  "GER40",
 ] as const;
 
 const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
@@ -155,7 +134,9 @@ export function StrategyLab({
   const [strategy, setStrategy] = useState<Strategy>(() =>
     cloneStrategy(initialStrategy ?? strategyPresets[0]),
   );
-  const [presetQuery, setPresetQuery] = useState("");
+  const [labMode, setLabMode] = useState<"easy" | "expert">(
+    initialSaved ? "expert" : "easy",
+  );
   const [indicatorQuery, setIndicatorQuery] = useState("");
   const [bars, setBars] = useState(1_500);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
@@ -431,13 +412,6 @@ export function StrategyLab({
           ? t("Alto")
           : t("Extremo");
 
-  const presetSearch = searchKey(presetQuery.trim());
-  const presetMatches = presetSearch
-    ? strategyPresets.filter((preset) =>
-        searchKey(preset.name).includes(presetSearch),
-      )
-    : strategyPresets;
-
   const indicatorSearch = searchKey(indicatorQuery.trim());
   const indicatorMatches = indicatorSearch
     ? Object.values(INDICATOR_META).filter((meta) =>
@@ -533,7 +507,6 @@ export function StrategyLab({
     const preset = strategyPresets.find((item) => item.name === name);
     if (preset) {
       setStrategy(cloneStrategy(preset));
-      setPresetQuery("");
       setResult(null);
       setPlan(null);
       setRobustness(null);
@@ -542,21 +515,21 @@ export function StrategyLab({
     }
   };
 
-  const run = async () => {
+  const runStrategy = async (target: Strategy) => {
     setLoading(true);
     setError(null);
     setIssues([]);
     setPlan(null);
     setRunRecord("idle");
 
-    const snapshotAtRun = JSON.stringify(strategy);
+    const snapshotAtRun = JSON.stringify(target);
     const canRecord = saved !== null && savedSnapshot === snapshotAtRun;
 
     try {
       const response = await fetch("/api/backtest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy, bars, dataSource, trials }),
+        body: JSON.stringify({ strategy: target, bars, dataSource, trials }),
       });
 
       const data = await response.json();
@@ -586,13 +559,13 @@ export function StrategyLab({
       const token = runToken.current + 1;
       runToken.current = token;
       const simulations = monteCarlo(next.trades, next.initialEquity, {
-        positionSizePct: strategy.risk.positionSizePct,
+        positionSizePct: target.risk.positionSizePct,
       });
 
       void fetch("/api/walkforward", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy, bars, dataSource, folds: 4 }),
+        body: JSON.stringify({ strategy: target, bars, dataSource, folds: 4 }),
       })
         .then(async (analysis) => {
           const payload = await analysis.json();
@@ -647,6 +620,180 @@ export function StrategyLab({
       setError(t("Fallo de red al llamar al motor de backtesting."));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const run = () => {
+    void runStrategy(strategy);
+  };
+
+  /**
+   * Modo fácil: prepara la base del modelo, pide una propuesta a la IA y
+   * devuelve la estrategia. No ejecuta el backtest aquí; lo hace el panel
+   * cuando termina (y después de la optimización si se pidió).
+   */
+  const generateEasyBot = async (
+    input: EasyBotInput,
+  ): Promise<{ strategy: Strategy; notes: string } | null> => {
+    const info = modelInfo(input.model);
+    const template = modelTemplate(input.model);
+    if (!template) {
+      setError(
+        t("Este modelo no se puede simular en modo fácil. Prueba otro tipo de bot."),
+      );
+      return null;
+    }
+
+    const profile = EASY_RISK_PROFILES[input.risk];
+    const prepared = {
+      ...cloneStrategy(template),
+      model: input.model,
+      market: input.market,
+      symbol: input.symbol,
+      timeframe: info.timeframe,
+      name: `${info.label} · ${input.symbol}`.slice(0, 80),
+      risk: {
+        ...template.risk,
+        sizingMode: "riskPct" as const,
+        riskPerTradePct: profile.riskPct,
+        maxLeverage: profile.maxLeverage,
+      },
+    };
+
+    const prompt = [
+      `Crea un bot de tipo ${info.label} para ${input.symbol} (${input.market}) en temporalidad ${info.timeframe}.`,
+      `Perfil de riesgo ${profile.label}: arriesga ${profile.riskPct}% del capital por operación, apalancamiento máximo ${profile.maxLeverage}.`,
+      `Usa la estrategia base como punto de partida y mejora las reglas para buscar una rentabilidad positiva y estable.`,
+      `Mantén las reglas simples, evita sobreajustar y no prometas resultados.`,
+    ].join(" ");
+
+    try {
+      const response = await fetch("/api/ai/strategy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, base: prepared }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | {
+            strategy?: Strategy;
+            notes?: string;
+            error?: string;
+            issues?: string[];
+          }
+        | null;
+
+      if (!response.ok || !data?.strategy) {
+        setError(data?.error ?? t("No se pudo crear el bot."));
+        setIssues(Array.isArray(data?.issues) ? data.issues : []);
+        return null;
+      }
+
+      const next: Strategy = {
+        ...data.strategy,
+        model: input.model,
+        market: input.market,
+        symbol: input.symbol,
+        timeframe: info.timeframe,
+        risk: {
+          ...data.strategy.risk,
+          sizingMode: "riskPct",
+          riskPerTradePct: profile.riskPct,
+          maxLeverage: profile.maxLeverage,
+        },
+      };
+
+      setStrategy(next);
+      invalidateRun();
+      setSaveMessage("");
+      return { strategy: next, notes: data.notes ?? "" };
+    } catch {
+      setError(t("Fallo de red al llamar al asistente."));
+      return null;
+    }
+  };
+
+  /** Optimización rápida del bot fácil: busca el mayor retorno del backtest. */
+  const optimizeEasyBot = async (base: Strategy): Promise<Strategy | null> => {
+    const axes: Array<{ key: string; values: number[] }> = [];
+
+    for (const indicator of base.indicators) {
+      if (axes.length >= 2) break;
+      const meta = INDICATOR_META[indicator.kind];
+      if (meta.usesPeriod === false) continue;
+      const period = Math.max(1, indicator.period);
+      const values = [
+        ...new Set([
+          Math.max(1, Math.round(period * 0.8)),
+          period,
+          Math.max(1, Math.round(period * 1.2)),
+        ]),
+      ].sort((a, b) => a - b);
+      if (values.length >= 2) {
+        axes.push({ key: `indicator:${indicator.id}`, values });
+      }
+    }
+
+    const stop = base.risk.stopLossPct;
+    if (typeof stop === "number" && stop > 0) {
+      axes.push({
+        key: "stopLossPct",
+        values: [
+          ...new Set([
+            Math.max(0.1, Number((stop * 0.7).toFixed(2))),
+            stop,
+            Number((stop * 1.3).toFixed(2)),
+          ]),
+        ].sort((a, b) => a - b),
+      });
+    }
+
+    const take = base.risk.takeProfitPct;
+    if (typeof take === "number" && take > 0 && axes.length < 4) {
+      axes.push({
+        key: "takeProfitPct",
+        values: [
+          ...new Set([
+            Math.max(0.1, Number((take * 0.7).toFixed(2))),
+            take,
+            Number((take * 1.3).toFixed(2)),
+          ]),
+        ].sort((a, b) => a - b),
+      });
+    }
+
+    if (axes.length === 0) return base;
+
+    try {
+      const response = await fetch("/api/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          strategy: base,
+          bars,
+          dataSource,
+          axes,
+          objective: "netProfit",
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | {
+            results?: Array<{ params: Record<string, number> }>;
+            error?: string;
+          }
+        | null;
+
+      const best = data?.results?.[0];
+      if (!response.ok || !best) {
+        setError(data?.error ?? t("No se pudo optimizar el bot."));
+        return null;
+      }
+
+      const next = applyOptimization(base, best.params);
+      setStrategy(next);
+      return next;
+    } catch {
+      setError(t("Fallo de red al optimizar el bot."));
+      return null;
     }
   };
 
@@ -736,11 +883,63 @@ export function StrategyLab({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-      {!authenticated && <AnonymousBanner />}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="group"
+          aria-label={t("Modo del laboratorio")}
+          className="inline-flex rounded-full border border-line bg-surface p-1"
+        >
+          <button
+            type="button"
+            onClick={() => setLabMode("easy")}
+            aria-pressed={labMode === "easy"}
+            className={`rounded-full px-4 py-1.5 text-[11.5px] font-medium transition ${
+              labMode === "easy"
+                ? "bg-accent text-paper"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t("Fácil")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setLabMode("expert")}
+            aria-pressed={labMode === "expert"}
+            className={`rounded-full px-4 py-1.5 text-[11.5px] font-medium transition ${
+              labMode === "expert"
+                ? "bg-accent text-paper"
+                : "text-muted hover:text-ink"
+            }`}
+          >
+            {t("Experto")}
+          </button>
+        </div>
+        <p className="max-w-xl text-[11px] leading-relaxed text-muted">
+          {labMode === "easy"
+            ? t(
+                "Elige activo y modelo; la IA crea el bot y el backtest lo mide.",
+              )
+            : t(
+                "Editor completo: reglas, indicadores, riesgo y optimización.",
+              )}
+        </p>
+      </div>
 
-      {/* Panel de configuración */}
-      <aside className="flex flex-col gap-4">
+      <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+        {!authenticated && <AnonymousBanner />}
+
+        {labMode === "easy" ? (
+          <EasyBotBuilder
+            authenticated={authenticated}
+            loading={loading}
+            onGenerate={generateEasyBot}
+            onOptimize={optimizeEasyBot}
+            onRun={(next) => void runStrategy(next)}
+            onSwitchExpert={() => setLabMode("expert")}
+          />
+        ) : (
+          <aside className="flex flex-col gap-4">
         <section className="card-shadow-sm overflow-hidden rounded-xl border border-line bg-surface">
           <div className="p-5">
             <div className="mb-2 flex items-baseline justify-between gap-2">
@@ -757,28 +956,15 @@ export function StrategyLab({
                 </span>
               )}
             </div>
-            <input
-              type="search"
-              value={presetQuery}
-              onChange={(event) => setPresetQuery(event.target.value)}
-              placeholder={t("Buscar estrategia…")}
-              aria-label={t("Buscar estrategia")}
-              className="field"
-            />
-            {presetSearch && presetMatches.length === 0 ? (
-              <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                {t("No hay estrategias que coincidan.")}
-              </p>
-            ) : null}
             <select
               value={strategy.name}
               onChange={(event) => loadPreset(event.target.value)}
-              className="field mt-2"
+              className="field"
             >
-              {!presetMatches.some(
+              {!strategyPresets.some(
                 (preset) => preset.name === strategy.name,
               ) && <option value={strategy.name}>{t(strategy.name)}</option>}
-              {presetMatches.map((preset) => (
+              {strategyPresets.map((preset) => (
                 <option key={preset.name} value={preset.name}>
                   {t(preset.name)}
                 </option>
@@ -2136,6 +2322,7 @@ export function StrategyLab({
           </div>
         </section>
       </aside>
+        )}
 
       {/* Panel de resultados */}
       <div className="flex min-w-0 flex-col gap-4">
@@ -2405,70 +2592,82 @@ export function StrategyLab({
               {t("laboratorio")}
             </p>
             <h2 className="mt-4 font-display text-[34px] leading-none text-ink">
-              {t("Ajusta y ejecuta")}
+              {labMode === "easy"
+                ? t("Tu bot aparecerá aquí")
+                : t("Ajusta y ejecuta")}
             </h2>
             <p className="mt-4 max-w-sm text-[13px] leading-[1.75] text-muted">
-              {t("El motor evaluará cada vela con las condiciones de la izquierda y devolverá métricas, curva de equity y operaciones.")}
+              {labMode === "easy"
+                ? t(
+                    "Elige activo y modelo. La IA creará la estrategia y verás el retorno, el drawdown y las operaciones del backtest.",
+                  )
+                : t(
+                    "El motor evaluará cada vela con las condiciones de la izquierda y devolverá métricas, curva de equity y operaciones.",
+                  )}
             </p>
           </section>
         )}
 
-        <OptimizePanel
-          strategy={strategy}
-          bars={bars}
-          dataSource={dataSource}
-          onApply={applyOptimizedStrategy}
-        />
+        {labMode === "expert" ? (
+          <>
+            <OptimizePanel
+              strategy={strategy}
+              bars={bars}
+              dataSource={dataSource}
+              onApply={applyOptimizedStrategy}
+            />
 
-        <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
-          <div className="mb-4">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-                <h3>{t("Constructor de reglas")}</h3>
-                <FieldHelp
-                  text={HELP.lab.conditions}
-                  label={t("Cómo se leen las condiciones")}
+            <section className="card-shadow-sm rounded-xl border border-line bg-surface p-5">
+              <div className="mb-4">
+                <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
+                  <h3>{t("Constructor de reglas")}</h3>
+                  <FieldHelp
+                    text={HELP.lab.conditions}
+                    label={t("Cómo se leen las condiciones")}
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                  {t("Combina condiciones con Y / O. Las salidas son opcionales: si no defines ninguna, la posición se cierra por stop, objetivo o tiempo.")}
+                </p>
+              </div>
+
+              <div className="grid gap-3">
+                <ConditionEditor
+                  title={t("Entrada en largo")}
+                  hint={t("cuándo abrir")}
+                  group={strategy.entry.long}
+                  indicators={strategy.indicators}
+                  timeframe={strategy.timeframe}
+                  onChange={(group) => setGroup("entry", "long", group)}
+                />
+                <ConditionEditor
+                  title={t("Entrada en corto")}
+                  hint={t("cuándo abrir")}
+                  group={strategy.entry.short}
+                  indicators={strategy.indicators}
+                  timeframe={strategy.timeframe}
+                  onChange={(group) => setGroup("entry", "short", group)}
+                />
+                <ConditionEditor
+                  title={t("Salida en largo")}
+                  hint={t("cuándo cerrar")}
+                  group={strategy.exit.long}
+                  indicators={strategy.indicators}
+                  timeframe={strategy.timeframe}
+                  onChange={(group) => setGroup("exit", "long", group)}
+                />
+                <ConditionEditor
+                  title={t("Salida en corto")}
+                  hint={t("cuándo cerrar")}
+                  group={strategy.exit.short}
+                  indicators={strategy.indicators}
+                  timeframe={strategy.timeframe}
+                  onChange={(group) => setGroup("exit", "short", group)}
                 />
               </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-              {t("Combina condiciones con Y / O. Las salidas son opcionales: si no defines ninguna, la posición se cierra por stop, objetivo o tiempo.")}
-            </p>
-          </div>
-
-          <div className="grid gap-3">
-            <ConditionEditor
-              title={t("Entrada en largo")}
-              hint={t("cuándo abrir")}
-              group={strategy.entry.long}
-              indicators={strategy.indicators}
-              timeframe={strategy.timeframe}
-              onChange={(group) => setGroup("entry", "long", group)}
-            />
-            <ConditionEditor
-              title={t("Entrada en corto")}
-              hint={t("cuándo abrir")}
-              group={strategy.entry.short}
-              indicators={strategy.indicators}
-              timeframe={strategy.timeframe}
-              onChange={(group) => setGroup("entry", "short", group)}
-            />
-            <ConditionEditor
-              title={t("Salida en largo")}
-              hint={t("cuándo cerrar")}
-              group={strategy.exit.long}
-              indicators={strategy.indicators}
-              timeframe={strategy.timeframe}
-              onChange={(group) => setGroup("exit", "long", group)}
-            />
-            <ConditionEditor
-              title={t("Salida en corto")}
-              hint={t("cuándo cerrar")}
-              group={strategy.exit.short}
-              indicators={strategy.indicators}
-              timeframe={strategy.timeframe}
-              onChange={(group) => setGroup("exit", "short", group)}
-            />
-          </div>
-        </section>
+            </section>
+          </>
+        ) : null}
       </div>
 
       <ImportStrategyErrorDialog
@@ -2488,6 +2687,7 @@ export function StrategyLab({
         strategy={strategy}
         onClose={() => setExportOpen(false)}
       />
+      </div>
     </div>
   );
 }
