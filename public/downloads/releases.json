@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-02T21:18:36.087Z",
+  "updatedAt": "2026-12-02T21:37:05.175Z",
   "releases": [
+    {
+      "version": "0.1.76",
+      "releasedAt": "2026-12-02T21:37:05.175Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.76.exe",
+      "sizeBytes": 194501493,
+      "sha512": "l0uCfhDxWbqtoDnXl6rWwRB2SvlEshBaQB3PeHqokkGurt5OZpwHB5zFpzMni1jThMpcg8JJRWFDQw/Ryv/hYg==",
+      "notes": [
+        "Permite el plan Ultimate en las guardas de suscripcion, tanto en escritorio como en la web."
+      ]
+    },
     {
       "version": "0.1.75",
       "releasedAt": "2026-12-02T21:18:36.087Z",
@@ -9,16 +19,6 @@
       "sha512": "Ue7pBH6OdysAeyoBE6tfEgpK3O8huBKKUajYRG3ok49+UnRHZQ+y5q3wqh4eZIT3gjaXmXoW/Dz8YQy/KAny5w==",
       "notes": [
         "Si Gemini agota la cuota diaria del modelo flash, Oryon cambia automaticamente al modelo lite de la misma generacion, que tiene su propia cuota. Corrige tambien el error 400 del lite por el parametro de pensamiento."
-      ]
-    },
-    {
-      "version": "0.1.74",
-      "releasedAt": "2026-12-02T21:06:17.389Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.74.exe",
-      "sizeBytes": 194501522,
-      "sha512": "Dw/ECU01d+g0py1SYOWvCe5P1QqjSmQXG/WtgSYTRcMq0SxptQCToYDsjER5MOPlhjv3v6R7f9O6LtMk2gIzug==",
-      "notes": [
-        "Corrige los errores 503 y 429 de la IA: reintenta cuando el proveedor esta saturado o limita por minuto, y solo trata el 429 como cuota diaria agotada cuando el mensaje lo indica. Mejora el aviso al usuario si el proveedor sigue sin responder."
       ]
     }
   ]
