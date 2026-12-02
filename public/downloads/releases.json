@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-02T21:37:05.175Z",
+  "updatedAt": "2026-12-02T21:50:57.254Z",
   "releases": [
+    {
+      "version": "0.1.77",
+      "releasedAt": "2026-12-02T21:50:57.254Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.77.exe",
+      "sizeBytes": 194504421,
+      "sha512": "c0ivebbQyZ3QpWliCFDXa20XyHWDjKG11/dGvEhDW2VSYypKEARbkgqV6IsZVZYkkUpSwCgwcugQ0ViQOT2CaQ==",
+      "notes": [
+        "El laboratorio optimiza por calidad: prueba los parametros reales de la plantilla (ATR, porcentajes, velas y periodos) y elige la combinacion con mejor win rate manteniendo beneficio positivo y drawdown controlado. La IA recibe instrucciones para buscar entradas de alta probabilidad con filtros de tendencia. Incluye objetivos Win rate y Calidad en el optimizador experto."
+      ]
+    },
     {
       "version": "0.1.76",
       "releasedAt": "2026-12-02T21:37:05.175Z",
@@ -9,16 +19,6 @@
       "sha512": "l0uCfhDxWbqtoDnXl6rWwRB2SvlEshBaQB3PeHqokkGurt5OZpwHB5zFpzMni1jThMpcg8JJRWFDQw/Ryv/hYg==",
       "notes": [
         "Permite el plan Ultimate en las guardas de suscripcion, tanto en escritorio como en la web."
-      ]
-    },
-    {
-      "version": "0.1.75",
-      "releasedAt": "2026-12-02T21:18:36.087Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.75.exe",
-      "sizeBytes": 194501421,
-      "sha512": "Ue7pBH6OdysAeyoBE6tfEgpK3O8huBKKUajYRG3ok49+UnRHZQ+y5q3wqh4eZIT3gjaXmXoW/Dz8YQy/KAny5w==",
-      "notes": [
-        "Si Gemini agota la cuota diaria del modelo flash, Oryon cambia automaticamente al modelo lite de la misma generacion, que tiene su propia cuota. Corrige tambien el error 400 del lite por el parametro de pensamiento."
       ]
     }
   ]
