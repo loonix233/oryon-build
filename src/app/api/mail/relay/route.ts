@@ -1,3 +1,7 @@
+import { betaMode } from "@/lib/billing/plans";
+import { getEffectivePlan } from "@/lib/billing/subscription";
+import { isOperatorUser } from "@/lib/auth/operator";
+import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email/mailer";
 import { isEmail, resolveMailConfig } from "@/lib/email/settings";
 import { limitUserAction } from "@/lib/rate-limit";
@@ -24,6 +28,30 @@ export async function POST(request: Request) {
       { ok: false, error: auth.error },
       { status: auth.status },
     );
+  }
+
+  // Enviar correos desde la app es una función de los planes de pago. En beta
+  // no hay forma de pagar, así que se deja abierto mientras dure la beta. El
+  // operador de la instalación conserva el acceso para soporte y pruebas.
+  if (!betaMode()) {
+    const effective = await getEffectivePlan(auth.userId);
+    if (effective.planId === "free") {
+      const runner = await prisma.user.findUnique({
+        where: { id: auth.userId },
+        select: { id: true, email: true },
+      });
+      const operator = runner ? await isOperatorUser(runner) : false;
+      if (!operator) {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              "El envío de correos desde la app es una función de los planes de pago. Mejora a Pro para recibir avisos y enviar mensajes desde el escritorio.",
+          },
+          { status: 402 },
+        );
+      }
+    }
   }
 
   // Un PC doméstico puede generar avisos, pero no debe convertirse en un relay

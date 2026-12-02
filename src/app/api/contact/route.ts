@@ -80,12 +80,15 @@ export async function POST(request: Request) {
     console.error("[contact]", error);
     // Si el envío falla no gastamos la plaza del remitente.
     await clearKey(fromKey);
+    const message = error instanceof Error ? error.message : "";
+    const planRequired = /planes de pago/i.test(message);
     return NextResponse.json(
       {
-        error:
-          "No se pudo enviar el mensaje. Revisa la configuración de correo o inténtalo más tarde.",
+        error: planRequired
+          ? message
+          : "No se pudo enviar el mensaje. Revisa la configuración de correo o inténtalo más tarde.",
       },
-      { status: 500 },
+      { status: planRequired ? 402 : 500 },
     );
   }
 }
