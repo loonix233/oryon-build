@@ -14,6 +14,27 @@ export const SCHEMA_VERSION = 1 as const;
 export const timeframeSchema = z.enum(["1m", "5m", "15m", "1h", "4h", "1d"]);
 export const marketSchema = z.enum(["forex", "crypto"]);
 
+/**
+ * Modelo de trading al que pertenece la estrategia.
+ *
+ * Es una etiqueta guiada: el motor sigue ejecutando las reglas (indicadores,
+ * condiciones y riesgo) que haya en la definición. Para los modelos que el
+ * motor no puede simular (arbitraje, martingala) el editor avisa en vez de
+ * fingir que el backtest los reproduce.
+ */
+export const tradingModels = [
+  "scalping",
+  "dayTrading",
+  "swing",
+  "position",
+  "grid",
+  "arbitrage",
+  "trendFollowing",
+  "martingale",
+] as const;
+
+export const tradingModelSchema = z.enum(tradingModels);
+
 /** Sesiones de mercado usadas por el filtro horario y el spread variable. */
 export const sessionSchema = z.enum([
   "asia",
@@ -305,6 +326,8 @@ export const strategySchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   name: z.string().min(1).max(80),
   description: z.string().max(500).default(""),
+  /** Modelo de bot elegido en el laboratorio. Opcional para no romper JSON antiguos. */
+  model: tradingModelSchema.optional(),
   market: marketSchema,
   symbol: z.string().min(1).max(24),
   timeframe: timeframeSchema,
@@ -327,6 +350,7 @@ export const strategySchema = z.object({
 });
 
 export type IndicatorKind = (typeof indicatorKinds)[number];
+export type TradingModel = (typeof tradingModels)[number];
 export type IndicatorSpec = z.infer<typeof indicatorSchema>;
 export type Strategy = z.infer<typeof strategySchema>;
 export type StrategyInput = z.input<typeof strategySchema>;

@@ -17,6 +17,7 @@ import { BLOG_MESSAGES } from "@/lib/i18n/messages/blog";
 import { EXECUTION_LIBRARY_MESSAGES } from "@/lib/i18n/messages/execution-library";
 import { EXTRA_MESSAGES } from "@/lib/i18n/messages/extras";
 import { MAIL_OUTGOING_MESSAGES } from "@/lib/i18n/messages/mail-outgoing";
+import { STRATEGY_MODEL_MESSAGES } from "@/lib/i18n/messages/strategy-models";
 import fr from "@/lib/i18n/messages/fr";
 import { GLOSSARY } from "@/lib/i18n/messages/glossary";
 import { INDICATOR_MESSAGES } from "@/lib/i18n/messages/indicators";
@@ -41,6 +42,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...CONTACT_MESSAGES.en,
     ...EXTRA_MESSAGES.en,
     ...MAIL_OUTGOING_MESSAGES.en,
+    ...STRATEGY_MODEL_MESSAGES.en,
     ...INDICATOR_MESSAGES.en,
     ...AI_SETTINGS_MESSAGES.en,
     ...ALERT_MESSAGES.en,
@@ -69,6 +71,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...CONTACT_MESSAGES.pt,
     ...EXTRA_MESSAGES.pt,
     ...MAIL_OUTGOING_MESSAGES.pt,
+    ...STRATEGY_MODEL_MESSAGES.pt,
     ...INDICATOR_MESSAGES.pt,
     ...AI_SETTINGS_MESSAGES.pt,
     ...ALERT_MESSAGES.pt,
@@ -97,6 +100,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...CONTACT_MESSAGES.fr,
     ...EXTRA_MESSAGES.fr,
     ...MAIL_OUTGOING_MESSAGES.fr,
+    ...STRATEGY_MODEL_MESSAGES.fr,
     ...INDICATOR_MESSAGES.fr,
     ...AI_SETTINGS_MESSAGES.fr,
     ...ALERT_MESSAGES.fr,
@@ -125,6 +129,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...CONTACT_MESSAGES.de,
     ...EXTRA_MESSAGES.de,
     ...MAIL_OUTGOING_MESSAGES.de,
+    ...STRATEGY_MODEL_MESSAGES.de,
     ...INDICATOR_MESSAGES.de,
     ...AI_SETTINGS_MESSAGES.de,
     ...ALERT_MESSAGES.de,
@@ -153,6 +158,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...CONTACT_MESSAGES.it,
     ...EXTRA_MESSAGES.it,
     ...MAIL_OUTGOING_MESSAGES.it,
+    ...STRATEGY_MODEL_MESSAGES.it,
     ...INDICATOR_MESSAGES.it,
     ...AI_SETTINGS_MESSAGES.it,
     ...ALERT_MESSAGES.it,

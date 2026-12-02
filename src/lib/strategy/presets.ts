@@ -14,6 +14,7 @@ export const emaCrossStrategy: Strategy = {
   name: "Cruce EMA 20/50",
   description:
     "Entra en largo cuando la EMA rápida cruza por encima de la lenta, y en corto cuando cruza por debajo.",
+  model: "trendFollowing",
   market: "crypto",
   symbol: "BTCUSD",
   timeframe: "1h",
@@ -69,6 +70,7 @@ export const rsiMeanReversionStrategy: Strategy = {
   name: "RSI 14 · reversión a la media",
   description:
     "Compra cuando el RSI sale de sobreventa y vende cuando sale de sobrecompra. Cierra la posición al volver a la zona neutra.",
+  model: "swing",
   market: "forex",
   symbol: "EURUSD",
   timeframe: "1h",
@@ -141,6 +143,7 @@ export const rsiMeanReversionStrategy: Strategy = {
 export const engulfingTrendStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Envolvente con tendencia",
+  model: "dayTrading",
   description:
     "Entra cuando una vela envolvente aparece a favor de la tendencia de la EMA 50. Stop y objetivo fijos con ratio 1:2.",
   market: "forex",
@@ -203,6 +206,7 @@ export const engulfingTrendStrategy: Strategy = {
 export const breakoutStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Ruptura de 20 velas",
+  model: "trendFollowing",
   description:
     "Compra cuando el cierre supera el máximo de las 20 velas anteriores y vende cuando pierde el mínimo. Stop ajustado y objetivo 1:2.",
   market: "forex",
@@ -255,6 +259,7 @@ export const breakoutStrategy: Strategy = {
 export const rsiTrailingEurUsdStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "RSI 14 · EURUSD con trailing ATR",
+  model: "swing",
   description:
     "Reversión a la media en EURUSD con stop arrastrado por ATR. Elegida en el Strategy Tester: +1,40 % y 0,63 % de drawdown en seis meses.",
   market: "forex",
@@ -307,6 +312,7 @@ export const rsiTrailingEurUsdStrategy: Strategy = {
 export const engulfingGoldStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Envolvente · XAUUSD (oro)",
+  model: "dayTrading",
   description:
     "Velas envolventes a favor de la EMA 50 en oro. Elegida en el Strategy Tester: +4,19 % en seis meses.",
   market: "forex",
@@ -369,6 +375,7 @@ export const engulfingGoldStrategy: Strategy = {
 export const engulfingEthStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Envolvente · ETHUSD (cripto 24/7)",
+  model: "dayTrading",
   description:
     "Velas envolventes a favor de la EMA 50 en Ethereum. Mercado cripto, opera 24/7.",
   market: "crypto",
@@ -431,6 +438,7 @@ export const engulfingEthStrategy: Strategy = {
 export const rsiCrypto15mStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "RSI 14 · Cripto 15m (multi-mercado)",
+  model: "dayTrading",
   description:
     "Reversión a la media en cripto en 15 minutos. Opera en varios mercados a la vez buscando oportunidades.",
   market: "crypto",
@@ -502,6 +510,7 @@ export const rsiCrypto15mStrategy: Strategy = {
 export const rsiLtcStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "RSI 14 · LTCUSD (cripto 24/7)",
+  model: "scalping",
   description:
     "Reversión a la media en Litecoin 15 minutos. Opera 24/7.",
   market: "crypto",
@@ -573,6 +582,7 @@ export const rsiLtcStrategy: Strategy = {
 export const rsiCrypto5mStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "RSI 14 · Cripto 5m (más activo)",
+  model: "scalping",
   description:
     "RSI en 5 minutos con umbrales relajados (40/60) para generar más operaciones en cripto 24/7.",
   market: "crypto",
@@ -644,6 +654,7 @@ export const rsiCrypto5mStrategy: Strategy = {
 export const goldTrend4hStrategy: Strategy = {
   schemaVersion: SCHEMA_VERSION,
   name: "Oro · tendencia 4h",
+  model: "trendFollowing",
   description:
     "Sigue la tendencia del oro con EMA 200 y compra retrocesos del RSI. Stop 2 %, objetivo 6 %.",
   market: "forex",

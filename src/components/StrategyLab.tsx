@@ -32,6 +32,7 @@ import type {
   IndicatorSpec,
   Operand,
   Strategy,
+  TradingModel,
 } from "@/lib/strategy/schema";
 import {
   DEFAULT_TIME_FILTER,
@@ -39,6 +40,13 @@ import {
   type Session,
 } from "@/lib/strategy/schema";
 import { cloneStrategy, strategyPresets } from "@/lib/strategy/presets";
+import {
+  DEFAULT_MODEL,
+  TRADING_MODELS,
+  applyModelSettings,
+  loadModelTemplate,
+  modelInfo,
+} from "@/lib/strategy/models";
 import { LAB_DRAFT_KEY } from "@/lib/strategy/draft";
 import { downloadStrategyJson, parseStrategyImport } from "@/lib/strategy/transfer";
 import {
@@ -394,6 +402,52 @@ export function StrategyLab({
   const changeTimeframe = (timeframe: Strategy["timeframe"]) => {
     setStrategy((current) => ({ ...current, timeframe }));
     invalidateRun();
+  };
+
+  const activeModel = strategy.model ?? DEFAULT_MODEL;
+  const activeModelInfo = modelInfo(activeModel);
+  const modelSupportLabel =
+    activeModelInfo.support === "full"
+      ? t("Simulable")
+      : activeModelInfo.support === "approx"
+        ? t("Aproximado")
+        : t("Solo etiqueta");
+  const modelRiskLabel =
+    activeModelInfo.risk === "bajo"
+      ? t("Bajo")
+      : activeModelInfo.risk === "medio"
+        ? t("Medio")
+        : activeModelInfo.risk === "alto"
+          ? t("Alto")
+          : t("Extremo");
+
+  const changeModel = (model: TradingModel) => {
+    setStrategy((current) => ({ ...current, model }));
+    setSaveMessage("");
+  };
+
+  const applyModelDefaults = () => {
+    setStrategy((current) => applyModelSettings(current, activeModel));
+    invalidateRun();
+    setSaveMessage("");
+  };
+
+  const applyModelTemplate = () => {
+    if (activeModelInfo.support === "label") return;
+    if (
+      !window.confirm(
+        t(
+          "Esto reemplazará los indicadores y condiciones actuales. ¿Continuar?",
+        ),
+      )
+    ) {
+      return;
+    }
+    const next = loadModelTemplate(strategy, activeModel);
+    if (!next) return;
+    setStrategy(next);
+    invalidateRun();
+    setSaveMessage("");
   };
 
   const importFile = async (file?: File) => {
@@ -771,6 +825,100 @@ export function StrategyLab({
                 {t("ver historial →")}
               </Link>
             )}
+          </div>
+
+          <div className="border-t border-line/70 p-5">
+            <p className={SECTION_TITLE}>{t("Modelo de bot")}</p>
+
+            <Field label={t("Modelo")} help={HELP.lab.model}>
+              <select
+                value={activeModel}
+                onChange={(event) =>
+                  changeModel(event.target.value as TradingModel)
+                }
+                className="field"
+              >
+                {TRADING_MODELS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {t(item.label)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <div className="mt-3 rounded-lg border border-line bg-paper/50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12px] font-medium text-ink">
+                  {t(activeModelInfo.label)}
+                </p>
+                <span
+                  className={`rounded-full border px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] ${
+                    activeModelInfo.support === "full"
+                      ? "border-up/40 bg-up/10 text-up"
+                      : activeModelInfo.support === "approx"
+                        ? "border-accent/40 bg-accent/5 text-accent"
+                        : "border-down/40 bg-down/10 text-down"
+                  }`}
+                >
+                  {modelSupportLabel}
+                </span>
+              </div>
+
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                {activeModelInfo.tagline}
+              </p>
+
+              <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted">
+                <span className="rounded-full border border-line bg-surface px-2 py-0.5">
+                  {t("Riesgo")}: {modelRiskLabel}
+                </span>
+                <span className="rounded-full border border-line bg-surface px-2 py-0.5">
+                  {t("Temporalidad")}: {activeModelInfo.timeframe}
+                </span>
+                <span className="rounded-full border border-line bg-surface px-2 py-0.5">
+                  {t("Horizonte")}: {activeModelInfo.horizon}
+                </span>
+              </div>
+
+              <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+                {activeModelInfo.description}
+              </p>
+
+              <p
+                className={`mt-2 rounded-lg border px-2.5 py-2 text-[10.5px] leading-relaxed ${
+                  activeModelInfo.support === "label"
+                    ? "border-down/30 bg-down/5 text-down"
+                    : "border-line bg-surface text-muted"
+                }`}
+              >
+                {activeModelInfo.note}
+              </p>
+
+              {activeModelInfo.support === "label" ? (
+                <p className="mt-2 text-[10px] leading-relaxed text-muted/80">
+                  {t(
+                    "El motor actual no simula este modelo. El backtest usará las reglas que definas.",
+                  )}
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={applyModelDefaults}
+                    className="rounded-full border border-line bg-surface px-3 py-1.5 text-[10.5px] text-ink transition hover:border-accent/40 hover:text-accent"
+                  >
+                    {t("Aplicar ajustes")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={applyModelTemplate}
+                    className="rounded-full border border-accent/40 bg-accent/[0.05] px-3 py-1.5 text-[10.5px] text-accent transition hover:bg-accent/10"
+                  >
+                    {t("Cargar plantilla")}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="border-t border-line/70 p-5">

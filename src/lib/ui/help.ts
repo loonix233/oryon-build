@@ -17,6 +17,8 @@ export const HELP = {
       "Largo = comprar esperando que suba. Corto = vender esperando que baje. Ambos = la estrategia puede hacer las dos cosas.",
     reverse:
       "Si una posición va en contra y llega la señal opuesta, la cierra y abre la contraria en esa misma vela. Si está apagado, solo cierra y espera.",
+    model:
+      "Estilo de bot que quieres construir. Cambia la temporalidad y el riesgo recomendados, y puede cargar una plantilla de reglas. En los modelos que el motor no simula (arbitraje, martingala) solo se guarda la etiqueta y el backtest avisa.",
     positionSize:
       "Porcentaje del capital que se pone en cada operación. En el backtest se aplica al equity disponible en ese momento.",
     stopLoss:
