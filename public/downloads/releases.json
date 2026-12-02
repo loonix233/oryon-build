@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-02T14:24:21.358Z",
+  "updatedAt": "2026-12-02T15:08:15.774Z",
   "releases": [
+    {
+      "version": "0.1.70",
+      "releasedAt": "2026-12-02T15:08:15.774Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.70.exe",
+      "sizeBytes": 194490783,
+      "sha512": "dpezYdPziakgJd4UYHC9dUOY3F1s7xg3NlLpHOQkFM9Z9SoY5Y/H2PZim1rhiXTv7Qo6zC4HvhQRbmVj3LJOWg==",
+      "notes": [
+        "El laboratorio permite elegir modelo de bot (Scalping, Day Trading, Swing, Position, Grid, Arbitraje, Trend Following, Martingala) con ajustes y plantillas. Telegram puede poner take profit automatico cuando la senal no lo trae: multiplo del riesgo configurable, solo si hay stop."
+      ]
+    },
     {
       "version": "0.1.68",
       "releasedAt": "2026-12-02T14:24:21.358Z",
@@ -10,16 +20,6 @@
       "notes": [
         "El envio de correos desde la app queda reservado a los planes de pago. Las cuentas Free no operadoras reciben un aviso al intentar enviar",
         "el operador y los correos de seguridad de la cuenta siguen funcionando. El formulario publico de la web se mantiene abierto."
-      ]
-    },
-    {
-      "version": "0.1.67",
-      "releasedAt": "2026-12-01T21:55:25.491Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.67.exe",
-      "sizeBytes": 194481757,
-      "sha512": "n9YUQXsmcJeF4upvDohtMvzaiqQ1Z9iehNqLPNeqbOcAf60phzzKO3qgWesmIgjdLXpq0+mSG31+7Y0oAAY+YA==",
-      "notes": [
-        "Correo saliente de la app gestionado por el servidor de Oryon: los avisos y el formulario de contacto salen con el remitente de la marca, nunca con la cuenta personal del PC. El apartado Correo de salida muestra el servicio activo y el boton de prueba funciona."
       ]
     }
   ]
