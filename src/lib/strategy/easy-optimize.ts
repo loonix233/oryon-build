@@ -179,12 +179,25 @@ export interface EasyQualityCandidate {
 }
 
 /** ¿Cumple el objetivo orientativo de la app? No garantiza nada en vivo. */
+export const EASY_MIN_TRADES = 30;
+export const EASY_TARGET_WIN_RATE = 70;
+
 export function meetsEasyQualityTarget(
   candidate: EasyQualityCandidate | null | undefined,
 ): boolean {
   if (!candidate) return false;
   const { totalTrades, winRatePct, netProfitPct } = candidate.metrics;
-  return totalTrades >= 12 && winRatePct >= 70 && netProfitPct > 0;
+  return (
+    totalTrades >= EASY_MIN_TRADES &&
+    winRatePct >= EASY_TARGET_WIN_RATE &&
+    netProfitPct > 0
+  );
+}
+
+export function isProfitableCandidate(
+  candidate: EasyQualityCandidate | null | undefined,
+): boolean {
+  return !!candidate && candidate.metrics.netProfitPct > 0;
 }
 
 /**

@@ -297,8 +297,8 @@ export function scoreMetrics(
   }
 }
 
-/** Muestra mínima para que un win rate alto no sea fruto de 3 operaciones. */
-const MIN_SCORED_TRADES = 12;
+/** Muestra mínima para que un win rate alto no sea fruto de unas pocas operaciones. */
+const MIN_SCORED_TRADES = 30;
 
 function samplePenalty(metrics: BacktestMetrics): number {
   return Math.max(0, MIN_SCORED_TRADES - metrics.totalTrades) * 15;

@@ -1,16 +1,29 @@
 import {
+  MAX_OPTIMIZE_RESULTS,
   isOptimizeObjective,
   optimizeStrategy,
   validateOptimizeAxes,
+  type OptimizeCandidate,
+  type OptimizeObjective,
 } from "@/lib/backtest/optimize";
 import { heavyQueue, queueErrorResponse } from "@/lib/jobs/heavy-queue";
 import { loadCandles, type DataSource } from "@/lib/market/data";
+import type { Timeframe } from "@/lib/market/types";
 import { limitCalculation } from "@/lib/rate-limit";
 
 export const maxDuration = 60;
-import { validateStrategy } from "@/lib/strategy/schema";
+import { validateStrategy, type Strategy } from "@/lib/strategy/schema";
 
 const MAX_BARS = 20_000;
+const MAX_TIMEFRAMES = 3;
+const TIMEFRAMES: ReadonlySet<string> = new Set([
+  "1m",
+  "5m",
+  "15m",
+  "1h",
+  "4h",
+  "1d",
+]);
 
 export async function POST(request: Request) {
   const limited = await limitCalculation(request, "optimize");
@@ -33,6 +46,7 @@ export async function POST(request: Request) {
     dataSource?: unknown;
     axes?: unknown;
     objective?: unknown;
+    timeframes?: unknown;
   };
 
   const validation = validateStrategy(payload.strategy);
@@ -66,21 +80,61 @@ export async function POST(request: Request) {
   const dataSource: DataSource =
     payload.dataSource === "synthetic" ? "synthetic" : "real";
 
-  const objective = isOptimizeObjective(payload.objective)
+  const objective: OptimizeObjective = isOptimizeObjective(payload.objective)
     ? payload.objective
     : "balanced";
 
-  const loaded = await loadCandles(
-    {
-      symbol: strategy.symbol,
-      market: strategy.market,
-      timeframe: strategy.timeframe,
-      bars,
-    },
-    dataSource,
-  );
+  // Varias temporalidades en una sola petición: cuenta como un único cálculo
+  // para el límite, en lugar de una llamada por temporalidad.
+  const timeframes: Timeframe[] = Array.isArray(payload.timeframes)
+    ? [
+        ...new Set(
+          payload.timeframes.filter(
+            (item): item is Timeframe =>
+              typeof item === "string" && TIMEFRAMES.has(item),
+          ),
+        ),
+      ].slice(0, MAX_TIMEFRAMES)
+    : [];
+  const searchTimeframes: Timeframe[] =
+    timeframes.length > 0 ? timeframes : [strategy.timeframe];
 
-  if (loaded.candles.length < 30) {
+  const runs: Array<{
+    timeframe: Timeframe;
+    strategy: Strategy;
+    loaded: Awaited<ReturnType<typeof loadCandles>>;
+    result: ReturnType<typeof optimizeStrategy>;
+  }> = [];
+
+  for (const timeframe of searchTimeframes) {
+    const variant: Strategy = { ...strategy, timeframe };
+    const loaded = await loadCandles(
+      {
+        symbol: variant.symbol,
+        market: variant.market,
+        timeframe,
+        bars,
+      },
+      dataSource,
+    );
+
+    if (loaded.candles.length < 30) continue;
+
+    try {
+      const result = await heavyQueue.run(() =>
+        optimizeStrategy(variant, loaded.candles, axesValidation.axes, {
+          objective,
+        }),
+      );
+      runs.push({ timeframe, strategy: variant, loaded, result });
+    } catch (error) {
+      const queueError = queueErrorResponse(error);
+      if (queueError) return queueError;
+      throw error;
+    }
+  }
+
+  if (runs.length === 0) {
     return Response.json(
       {
         ok: false,
@@ -90,25 +144,28 @@ export async function POST(request: Request) {
     );
   }
 
-  let result;
-  try {
-    result = await heavyQueue.run(() =>
-      optimizeStrategy(strategy, loaded.candles, axesValidation.axes, {
-        objective,
-      }),
-    );
-  } catch (error) {
-    const queueError = queueErrorResponse(error);
-    if (queueError) return queueError;
-    throw error;
-  }
+  const primary = runs[0];
+  const results: Array<OptimizeCandidate & { timeframe: Timeframe }> = runs
+    .flatMap((run) =>
+      run.result.results.map((candidate) => ({
+        ...candidate,
+        timeframe: run.timeframe,
+      })),
+    )
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_OPTIMIZE_RESULTS);
 
   return Response.json({
     ok: true,
-    ...result,
-    barsUsed: loaded.candles.length,
-    dataSource: loaded.source,
-    provider: loaded.provider,
-    warnings: loaded.warnings,
+    objective,
+    combinations: runs.reduce((total, run) => total + run.result.combinations, 0),
+    discarded: runs.reduce((total, run) => total + run.result.discarded, 0),
+    results,
+    baseline: primary.result.baseline,
+    timeframes: runs.map((run) => run.timeframe),
+    barsUsed: primary.loaded.candles.length,
+    dataSource: primary.loaded.source,
+    provider: primary.loaded.provider,
+    warnings: primary.loaded.warnings,
   });
 }

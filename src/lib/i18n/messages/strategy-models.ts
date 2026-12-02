@@ -456,6 +456,22 @@ const ROWS: readonly Row[] = [
     "Es ist eine Näherung: Der Backtest bildet das reale Modell nicht ab.",
     "È un'approssimazione: il backtest non riproduce il modello reale.",
   ],
+  [
+    "Ninguna variante fue rentable en estos datos. Prueba otro activo o temporalidad.",
+    "No variant was profitable on this data. Try another asset or timeframe.",
+    "Nenhuma variante foi rentável nestes dados. Experimenta outro ativo ou temporalidade.",
+    "Aucune variante n'a été rentable sur ces données. Essayez un autre actif ou une autre temporalité.",
+    "Keine Variante war auf diesen Daten profitabel. Probiere ein anderes Asset oder eine andere Zeitebene.",
+    "Nessuna variante è stata redditizia su questi dati. Prova un altro asset o un'altra temporalità.",
+  ],
+  [
+    "Ninguna variante llegó al 70 % de acierto con al menos 30 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
+    "No variant reached 70% accuracy with at least 30 trades. Showing the best one found; try another asset or timeframe.",
+    "Nenhuma variante chegou a 70 % de acerto com pelo menos 30 operações. Mostro a melhor encontrada; experimenta outro ativo ou temporalidade.",
+    "Aucune variante n'atteint 70 % de réussite avec au moins 30 opérations. Voici la meilleure trouvée ; essayez un autre actif ou une autre temporalité.",
+    "Keine Variante erreichte 70 % Trefferquote mit mindestens 30 Trades. Gezeigt wird die beste gefundene; probiere ein anderes Asset oder eine andere Zeitebene.",
+    "Nessuna variante ha raggiunto il 70% di successo con almeno 30 operazioni. Mostro la migliore trovata; prova un altro asset o un'altra temporalità.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {

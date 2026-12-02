@@ -53,7 +53,9 @@ interface EasyBotBuilderProps {
   onGenerate: (
     input: EasyBotInput,
   ) => Promise<{ strategy: Strategy; notes: string } | null>;
-  onOptimize: (strategy: Strategy) => Promise<Strategy | null>;
+  onOptimize: (
+    strategy: Strategy,
+  ) => Promise<{ strategy: Strategy; notice: string } | null>;
   onRun: (strategy: Strategy) => void;
   onSwitchExpert: () => void;
 }
@@ -88,6 +90,7 @@ export function EasyBotBuilder({
   const [error, setError] = useState("");
   const [notes, setNotes] = useState("");
   const [generated, setGenerated] = useState<Strategy | null>(null);
+  const [notice, setNotice] = useState("");
 
   const info = modelInfo(model);
   const profile = EASY_RISK_PROFILES[risk];
@@ -112,6 +115,7 @@ export function EasyBotBuilder({
     setBusy("generate");
     setError("");
     setNotes("");
+    setNotice("");
     setGenerated(null);
 
     try {
@@ -131,7 +135,11 @@ export function EasyBotBuilder({
       if (optimize) {
         setBusy("optimize");
         const optimized = await onOptimize(finalStrategy);
-        if (optimized) finalStrategy = optimized;
+        if (optimized) {
+          finalStrategy = optimized.strategy;
+          setGenerated(finalStrategy);
+          setNotice(optimized.notice);
+        }
       }
 
       onRun(finalStrategy);
@@ -318,6 +326,12 @@ export function EasyBotBuilder({
           {error ? (
             <p className="rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[11px] leading-relaxed text-down">
               {error}
+            </p>
+          ) : null}
+
+          {notice ? (
+            <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-[11px] leading-relaxed text-accent">
+              {notice}
             </p>
           ) : null}
 

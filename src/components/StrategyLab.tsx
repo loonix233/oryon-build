@@ -57,6 +57,7 @@ import {
 import { applyOptimization } from "@/lib/backtest/optimize";
 import {
   buildEasyAxes,
+  isProfitableCandidate,
   meetsEasyQualityTarget,
   pickBetterCandidate,
 } from "@/lib/strategy/easy-optimize";
@@ -89,6 +90,22 @@ const DIRECTIONS = [
 const BAR_OPTIONS = [500, 1_500, 5_000];
 /** Muestra mínima del modo fácil: más velas que el backtest manual por defecto. */
 const EASY_BARS = 5_000;
+
+/** Temporalidades que tienen sentido para cada tipo de bot. */
+const EASY_TIMEFRAME_POOL: Partial<Record<TradingModel, Strategy["timeframe"][]>> = {
+  scalping: ["1m", "5m", "15m"],
+  dayTrading: ["5m", "15m", "1h"],
+  swing: ["1h", "4h", "1d"],
+  trendFollowing: ["1h", "4h", "1d"],
+  position: ["4h", "1d"],
+  grid: ["5m", "15m", "1h"],
+};
+
+/** La temporalidad elegida primero, luego alternativas, máximo tres. */
+function easyTimeframeCandidates(strategy: Strategy): Strategy["timeframe"][] {
+  const pool = EASY_TIMEFRAME_POOL[strategy.model ?? DEFAULT_MODEL] ?? [];
+  return [...new Set([strategy.timeframe, ...pool])].slice(0, 3);
+}
 
 const SECTION_TITLE =
   "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted";
@@ -750,6 +767,7 @@ export function StrategyLab({
           dataSource,
           axes,
           objective: "quality",
+          timeframes: easyTimeframeCandidates(base),
         }),
       });
       const data = (await response.json().catch(() => null)) as
@@ -758,6 +776,7 @@ export function StrategyLab({
               params: Record<string, number>;
               metrics: BacktestMetrics;
               score: number;
+              timeframe: Strategy["timeframe"];
             }>;
             error?: string;
           }
@@ -770,7 +789,10 @@ export function StrategyLab({
       }
 
       return {
-        strategy: applyOptimization(base, best.params),
+        strategy: applyOptimization(
+          { ...base, timeframe: best.timeframe },
+          best.params,
+        ),
         params: best.params,
         metrics: best.metrics,
         score: best.score,
@@ -805,30 +827,41 @@ export function StrategyLab({
     };
   };
 
-  const optimizeEasyBot = async (base: Strategy): Promise<Strategy | null> => {
-    const primary = await optimizeCandidate(base);
-    let chosen = primary;
+  const optimizeEasyBot = async (
+    base: Strategy,
+  ): Promise<{ strategy: Strategy; notice: string } | null> => {
+    const sources: Strategy[] = [base];
+    const template = easyFallbackStrategy(base);
+    if (template) sources.push(template);
 
-    // Si la propuesta de la IA no llega al objetivo, se prueba la plantilla
-    // del modelo y se queda la mejor de las dos según la misma puntuación.
-    if (!primary || !meetsEasyQualityTarget(primary)) {
-      const fallback = easyFallbackStrategy(base);
-      if (fallback) {
-        const alternative = await optimizeCandidate(fallback);
-        chosen = pickBetterCandidate(chosen, alternative);
-      }
+    const candidates: EasyCandidate[] = [];
+    for (const source of sources) {
+      const found = await optimizeCandidate(source);
+      if (found) candidates.push(found);
     }
 
-    if (!chosen) {
-      // Sin ejes válidos o fallo del servidor: se devuelve la base para que el
-      // usuario al menos vea su backtest, sin tocar la estrategia.
-      setStrategy(base);
-      return base;
+    let best: EasyCandidate | null = null;
+    for (const candidate of candidates) {
+      best = pickBetterCandidate(best, candidate);
     }
 
-    setError(null);
-    setStrategy(chosen.strategy);
-    return chosen.strategy;
+    if (!best) {
+      return { strategy: base, notice: "" };
+    }
+
+    let notice = "";
+    if (!isProfitableCandidate(best)) {
+      notice = t(
+        "Ninguna variante fue rentable en estos datos. Prueba otro activo o temporalidad.",
+      );
+    } else if (!meetsEasyQualityTarget(best)) {
+      notice = t(
+        "Ninguna variante llegó al 70 % de acierto con al menos 30 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
+      );
+    }
+
+    setStrategy(best.strategy);
+    return { strategy: best.strategy, notice };
   };
 
   const openSave = () => {
