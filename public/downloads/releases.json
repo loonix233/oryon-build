@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-02T15:08:15.774Z",
+  "updatedAt": "2026-12-02T16:59:19.883Z",
   "releases": [
+    {
+      "version": "0.1.71",
+      "releasedAt": "2026-12-02T16:59:19.883Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.71.exe",
+      "sizeBytes": 194491982,
+      "sha512": "nsAzd7i9gr/Buzu+6Xk0Ojqd4/H48v7G26oSriiF8PSrTkN3M/y3GvqE4WYGrnx9H9j+iKVtHpaP2eG4zjHMZg==",
+      "notes": [
+        "Anade buscador de estrategias por nombre y buscador de indicadores por nombre, codigo o descripcion en el laboratorio. Incluye el selector de modelos de bot y el take profit automatico de Telegram de la 0.1.70."
+      ]
+    },
     {
       "version": "0.1.70",
       "releasedAt": "2026-12-02T15:08:15.774Z",
@@ -9,17 +19,6 @@
       "sha512": "dpezYdPziakgJd4UYHC9dUOY3F1s7xg3NlLpHOQkFM9Z9SoY5Y/H2PZim1rhiXTv7Qo6zC4HvhQRbmVj3LJOWg==",
       "notes": [
         "El laboratorio permite elegir modelo de bot (Scalping, Day Trading, Swing, Position, Grid, Arbitraje, Trend Following, Martingala) con ajustes y plantillas. Telegram puede poner take profit automatico cuando la senal no lo trae: multiplo del riesgo configurable, solo si hay stop."
-      ]
-    },
-    {
-      "version": "0.1.68",
-      "releasedAt": "2026-12-02T14:24:21.358Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.68.exe",
-      "sizeBytes": 194481508,
-      "sha512": "0cQdzovN6Rv7H7JAwXOVS/L7D4Np0PpYCI5gaUA1MZ/PEffs2THtFci5790ZOkTezcFxO7WuHn80TQAl4LKhBw==",
-      "notes": [
-        "El envio de correos desde la app queda reservado a los planes de pago. Las cuentas Free no operadoras reciben un aviso al intentar enviar",
-        "el operador y los correos de seguridad de la cuenta siguen funcionando. El formulario publico de la web se mantiene abierto."
       ]
     }
   ]
