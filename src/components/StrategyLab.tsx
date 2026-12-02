@@ -22,7 +22,7 @@ import {
   useRetryCountdown,
 } from "@/components/useRetryCountdown";
 import type { AiChartPlan } from "@/lib/ai/chart-plan";
-import type { BacktestResult, ChartCandle } from "@/lib/backtest/types";
+import type { BacktestMetrics, BacktestResult, ChartCandle } from "@/lib/backtest/types";
 import { monteCarlo, type WalkForwardResponse } from "@/lib/backtest/robustness";
 import { formatNumber, formatPct } from "@/lib/format";
 import type {
@@ -55,6 +55,11 @@ import {
   type EasyBotInput,
 } from "@/components/lab/EasyBotBuilder";
 import { applyOptimization } from "@/lib/backtest/optimize";
+import {
+  buildEasyAxes,
+  meetsEasyQualityTarget,
+  pickBetterCandidate,
+} from "@/lib/strategy/easy-optimize";
 import { LAB_DRAFT_KEY } from "@/lib/strategy/draft";
 import { downloadStrategyJson, parseStrategyImport } from "@/lib/strategy/transfer";
 import {
@@ -82,6 +87,8 @@ const DIRECTIONS = [
 ] as const;
 
 const BAR_OPTIONS = [500, 1_500, 5_000];
+/** Muestra mínima del modo fácil: más velas que el backtest manual por defecto. */
+const EASY_BARS = 5_000;
 
 const SECTION_TITLE =
   "mb-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted";
@@ -515,7 +522,7 @@ export function StrategyLab({
     }
   };
 
-  const runStrategy = async (target: Strategy) => {
+  const runStrategy = async (target: Strategy, sampleBars = bars) => {
     setLoading(true);
     setError(null);
     setIssues([]);
@@ -529,7 +536,7 @@ export function StrategyLab({
       const response = await fetch("/api/backtest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy: target, bars, dataSource, trials }),
+        body: JSON.stringify({ strategy: target, bars: sampleBars, dataSource, trials }),
       });
 
       const data = await response.json();
@@ -565,7 +572,7 @@ export function StrategyLab({
       void fetch("/api/walkforward", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ strategy: target, bars, dataSource, folds: 4 }),
+        body: JSON.stringify({ strategy: target, bars: sampleBars, dataSource, folds: 4 }),
       })
         .then(async (analysis) => {
           const payload = await analysis.json();
@@ -645,6 +652,7 @@ export function StrategyLab({
     }
 
     const profile = EASY_RISK_PROFILES[input.risk];
+    setBars(EASY_BARS);
     const prepared = {
       ...cloneStrategy(template),
       model: input.model,
@@ -663,8 +671,10 @@ export function StrategyLab({
     const prompt = [
       `Crea un bot de tipo ${info.label} para ${input.symbol} (${input.market}) en temporalidad ${input.timeframe}.`,
       `Perfil de riesgo ${profile.label}: arriesga ${profile.riskPct}% del capital por operación, apalancamiento máximo ${profile.maxLeverage}.`,
-      `Usa la estrategia base como punto de partida y mejora las reglas para buscar una rentabilidad positiva y estable.`,
-      `Mantén las reglas simples, evita sobreajustar y no prometas resultados.`,
+      `Usa la estrategia base como punto de partida y conserva lo que no sea necesario cambiar.`,
+      `Diseña una estrategia de alta probabilidad: combina un filtro de tendencia (EMA, ADX o precio frente a una media) con una entrada de retroceso o agotamiento (RSI, estocástico o Bollinger). No entres contra la tendencia dominante.`,
+      `Usa 2 o 3 indicadores y reglas simples. Ajusta el stop y el objetivo a la volatilidad (ATR) o a porcentajes coherentes con la temporalidad; el objetivo debe superar claramente los costes de spread, comisión y deslizamiento.`,
+      `Prioriza un win rate alto sin renunciar al beneficio neto: añade una salida clara y evita sobreajustar al histórico. No prometas un porcentaje concreto de aciertos.`,
     ].join(" ");
 
     try {
@@ -712,56 +722,23 @@ export function StrategyLab({
     }
   };
 
-  /** Optimización rápida del bot fácil: busca el mayor retorno del backtest. */
-  const optimizeEasyBot = async (base: Strategy): Promise<Strategy | null> => {
-    const axes: Array<{ key: string; values: number[] }> = [];
+  /**
+   * Optimización del bot fácil: prueba las combinaciones que de verdad usa la
+   * plantilla (ATR, porcentajes, velas y periodos) y elige la de mejor calidad
+   * histórica: win rate alto con beneficio positivo y drawdown controlado.
+   */
+  type EasyCandidate = {
+    strategy: Strategy;
+    params: Record<string, number>;
+    metrics: BacktestMetrics;
+    score: number;
+  };
 
-    for (const indicator of base.indicators) {
-      if (axes.length >= 2) break;
-      const meta = INDICATOR_META[indicator.kind];
-      if (meta.usesPeriod === false) continue;
-      const period = Math.max(1, indicator.period);
-      const values = [
-        ...new Set([
-          Math.max(1, Math.round(period * 0.8)),
-          period,
-          Math.max(1, Math.round(period * 1.2)),
-        ]),
-      ].sort((a, b) => a - b);
-      if (values.length >= 2) {
-        axes.push({ key: `indicator:${indicator.id}`, values });
-      }
-    }
-
-    const stop = base.risk.stopLossPct;
-    if (typeof stop === "number" && stop > 0) {
-      axes.push({
-        key: "stopLossPct",
-        values: [
-          ...new Set([
-            Math.max(0.1, Number((stop * 0.7).toFixed(2))),
-            stop,
-            Number((stop * 1.3).toFixed(2)),
-          ]),
-        ].sort((a, b) => a - b),
-      });
-    }
-
-    const take = base.risk.takeProfitPct;
-    if (typeof take === "number" && take > 0 && axes.length < 4) {
-      axes.push({
-        key: "takeProfitPct",
-        values: [
-          ...new Set([
-            Math.max(0.1, Number((take * 0.7).toFixed(2))),
-            take,
-            Number((take * 1.3).toFixed(2)),
-          ]),
-        ].sort((a, b) => a - b),
-      });
-    }
-
-    if (axes.length === 0) return base;
+  const optimizeCandidate = async (
+    base: Strategy,
+  ): Promise<EasyCandidate | null> => {
+    const axes = buildEasyAxes(base);
+    if (axes.length === 0) return null;
 
     try {
       const response = await fetch("/api/optimize", {
@@ -769,15 +746,19 @@ export function StrategyLab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           strategy: base,
-          bars,
+          bars: EASY_BARS,
           dataSource,
           axes,
-          objective: "netProfit",
+          objective: "quality",
         }),
       });
       const data = (await response.json().catch(() => null)) as
         | {
-            results?: Array<{ params: Record<string, number> }>;
+            results?: Array<{
+              params: Record<string, number>;
+              metrics: BacktestMetrics;
+              score: number;
+            }>;
             error?: string;
           }
         | null;
@@ -788,13 +769,66 @@ export function StrategyLab({
         return null;
       }
 
-      const next = applyOptimization(base, best.params);
-      setStrategy(next);
-      return next;
+      return {
+        strategy: applyOptimization(base, best.params),
+        params: best.params,
+        metrics: best.metrics,
+        score: best.score,
+      };
     } catch {
       setError(t("Fallo de red al optimizar el bot."));
       return null;
     }
+  };
+
+  /** Plantilla del modelo como candidata de respaldo si la IA no da calidad. */
+  const easyFallbackStrategy = (base: Strategy): Strategy | null => {
+    const model = base.model;
+    if (!model) return null;
+    const template = modelTemplate(model);
+    if (!template) return null;
+
+    return {
+      ...cloneStrategy(template),
+      model,
+      market: base.market,
+      symbol: base.symbol,
+      timeframe: base.timeframe,
+      name: base.name,
+      direction: base.direction,
+      risk: {
+        ...template.risk,
+        sizingMode: base.risk.sizingMode,
+        riskPerTradePct: base.risk.riskPerTradePct,
+        maxLeverage: base.risk.maxLeverage,
+      },
+    };
+  };
+
+  const optimizeEasyBot = async (base: Strategy): Promise<Strategy | null> => {
+    const primary = await optimizeCandidate(base);
+    let chosen = primary;
+
+    // Si la propuesta de la IA no llega al objetivo, se prueba la plantilla
+    // del modelo y se queda la mejor de las dos según la misma puntuación.
+    if (!primary || !meetsEasyQualityTarget(primary)) {
+      const fallback = easyFallbackStrategy(base);
+      if (fallback) {
+        const alternative = await optimizeCandidate(fallback);
+        chosen = pickBetterCandidate(chosen, alternative);
+      }
+    }
+
+    if (!chosen) {
+      // Sin ejes válidos o fallo del servidor: se devuelve la base para que el
+      // usuario al menos vea su backtest, sin tocar la estrategia.
+      setStrategy(base);
+      return base;
+    }
+
+    setError(null);
+    setStrategy(chosen.strategy);
+    return chosen.strategy;
   };
 
   const openSave = () => {
@@ -935,7 +969,7 @@ export function StrategyLab({
             loading={loading}
             onGenerate={generateEasyBot}
             onOptimize={optimizeEasyBot}
-            onRun={(next) => void runStrategy(next)}
+            onRun={(next) => void runStrategy(next, EASY_BARS)}
             onSwitchExpert={() => setLabMode("expert")}
           />
         ) : (

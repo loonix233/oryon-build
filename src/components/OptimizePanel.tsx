@@ -126,10 +126,30 @@ function buildAxes(strategy: Strategy): AxisConfig[] {
     ];
   });
 
-  const { stopLossPct, takeProfitPct, maxBarsInTrade } = strategy.risk;
+  const {
+    stopLossMode,
+    stopLossPct,
+    stopLossAtrMultiple,
+    takeProfitMode,
+    takeProfitPct,
+    takeProfitAtrMultiple,
+    maxBarsInTrade,
+  } = strategy.risk;
   const riskEnabled = strategy.indicators.length === 0;
 
-  if (stopLossPct !== null) {
+  if (stopLossMode === "atr") {
+    const step = riskStep(stopLossAtrMultiple);
+    axes.push({
+      key: "stopLossAtrMultiple",
+      label: "Stop loss ATR",
+      detail: "múltiplo de ATR",
+      min: Math.max(0.1, stopLossAtrMultiple - 2 * step),
+      max: Math.min(20, stopLossAtrMultiple + 2 * step),
+      step,
+      integer: false,
+      defaultEnabled: riskEnabled,
+    });
+  } else if (stopLossMode === "percent" && stopLossPct !== null) {
     const step = riskStep(stopLossPct);
     axes.push({
       key: "stopLossPct",
@@ -143,7 +163,19 @@ function buildAxes(strategy: Strategy): AxisConfig[] {
     });
   }
 
-  if (takeProfitPct !== null) {
+  if (takeProfitMode === "atr") {
+    const step = riskStep(takeProfitAtrMultiple);
+    axes.push({
+      key: "takeProfitAtrMultiple",
+      label: "Take profit ATR",
+      detail: "múltiplo de ATR",
+      min: Math.max(0.1, takeProfitAtrMultiple - 2 * step),
+      max: Math.min(20, takeProfitAtrMultiple + 2 * step),
+      step,
+      integer: false,
+      defaultEnabled: riskEnabled,
+    });
+  } else if (takeProfitMode === "percent" && takeProfitPct !== null) {
     const step = riskStep(takeProfitPct);
     axes.push({
       key: "takeProfitPct",
@@ -207,6 +239,11 @@ function paramLabel(key: string, value: number, axes: AxisConfig[]): string {
 
   if (key === "stopLossPct") return `SL ${formatted}%`;
   if (key === "takeProfitPct") return `TP ${formatted}%`;
+  if (key === "stopLossAtrMultiple") return `SL ATR ${formatted}`;
+  if (key === "takeProfitAtrMultiple") return `TP ATR ${formatted}`;
+  if (key === "trailingAtrMultiple") return `Trailing ATR ${formatted}`;
+  if (key === "trailingPct") return `Trailing ${formatted}%`;
+  if (key === "breakevenTriggerPct") return `BE ${formatted}%`;
   if (key === "maxBarsInTrade") return `${formatted} velas`;
   return `${key} ${formatted}`;
 }

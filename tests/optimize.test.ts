@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   applyOptimization,
   optimizeStrategy,
+  scoreMetrics,
   validateOptimizeAxes,
 } from "@/lib/backtest/optimize";
+import type { BacktestMetrics } from "@/lib/backtest/types";
 import { generateCandles } from "@/lib/market/synthetic";
 import { emaCrossStrategy } from "@/lib/strategy/presets";
 import { DEFAULT_RISK, type Strategy } from "@/lib/strategy/schema";
@@ -202,5 +204,89 @@ describe("optimizeStrategy", () => {
     expect(result.discarded).toBe(4);
     expect(result.results).toEqual([]);
     expect(result.baseline.metrics.totalTrades).toBe(0);
+  });
+});
+
+describe("objetivos de win rate y calidad", () => {
+  function metrics(overrides: Partial<BacktestMetrics>): BacktestMetrics {
+    return {
+      totalTrades: 30,
+      wins: 18,
+      losses: 12,
+      winRatePct: 60,
+      netProfit: 5,
+      netProfitPct: 5,
+      grossProfit: 10,
+      grossLoss: 5,
+      profitFactor: 2,
+      maxDrawdownPct: 5,
+      avgTradePct: 0.1,
+      avgWinPct: 1,
+      avgLossPct: -0.5,
+      expectancyPct: 0.1,
+      sharpe: 1,
+      exposurePct: 20,
+      totalCosts: 0.1,
+      barsInTest: 300,
+      ...overrides,
+    };
+  }
+
+  it("el win rate manda frente a un beneficio algo mayor con menos aciertos", () => {
+    const highWin = metrics({
+      winRatePct: 75,
+      netProfitPct: 0.4,
+      profitFactor: 1.2,
+      maxDrawdownPct: 1.8,
+    });
+    const moreProfit = metrics({
+      winRatePct: 60,
+      netProfitPct: 8,
+      profitFactor: 2,
+      maxDrawdownPct: 5,
+    });
+
+    expect(scoreMetrics(highWin, "winRate")).toBeGreaterThan(
+      scoreMetrics(moreProfit, "winRate"),
+    );
+    expect(scoreMetrics(highWin, "quality")).toBeGreaterThan(
+      scoreMetrics(moreProfit, "quality"),
+    );
+  });
+
+  it("penaliza un win rate alto si la estrategia pierde dinero", () => {
+    const losing = metrics({
+      winRatePct: 85,
+      netProfitPct: -2,
+      profitFactor: 0.7,
+    });
+    const profitable = metrics({
+      winRatePct: 62,
+      netProfitPct: 4,
+      profitFactor: 1.8,
+    });
+
+    expect(scoreMetrics(losing, "quality")).toBeLessThan(
+      scoreMetrics(profitable, "quality"),
+    );
+  });
+
+  it("exige una muestra mínima para fiarse del porcentaje", () => {
+    const fewTrades = metrics({
+      totalTrades: 5,
+      winRatePct: 90,
+      netProfitPct: 2,
+      profitFactor: 1.5,
+    });
+    const enoughTrades = metrics({
+      totalTrades: 40,
+      winRatePct: 65,
+      netProfitPct: 3,
+      profitFactor: 1.5,
+    });
+
+    expect(scoreMetrics(fewTrades, "winRate")).toBeLessThan(
+      scoreMetrics(enoughTrades, "winRate"),
+    );
   });
 });

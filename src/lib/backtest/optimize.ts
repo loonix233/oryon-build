@@ -21,6 +21,8 @@ export const OPTIMIZE_OBJECTIVES = [
   "netProfit",
   "profitFactor",
   "sharpe",
+  "winRate",
+  "quality",
 ] as const;
 
 export type OptimizeObjective = (typeof OPTIMIZE_OBJECTIVES)[number];
@@ -63,6 +65,11 @@ interface Bounds {
 const RISK_BOUNDS: Record<string, Bounds> = {
   stopLossPct: { min: 0, max: 100, integer: false },
   takeProfitPct: { min: 0, max: 100, integer: false },
+  stopLossAtrMultiple: { min: 0.1, max: 20, integer: false },
+  takeProfitAtrMultiple: { min: 0.1, max: 20, integer: false },
+  trailingAtrMultiple: { min: 0.1, max: 20, integer: false },
+  trailingPct: { min: 0.01, max: 100, integer: false },
+  breakevenTriggerPct: { min: 0, max: 100, integer: false },
   maxBarsInTrade: { min: 1, max: 10_000, integer: true },
 };
 
@@ -85,6 +92,10 @@ export function objectiveLabel(objective: OptimizeObjective): string {
       return "Profit factor";
     case "sharpe":
       return "Sharpe";
+    case "winRate":
+      return "Win rate";
+    case "quality":
+      return "Calidad (win rate + beneficio)";
     default:
       return "Equilibrado";
   }
@@ -110,6 +121,16 @@ export function applyOptimization(
       next.risk.stopLossPct = value;
     } else if (key === "takeProfitPct") {
       next.risk.takeProfitPct = value;
+    } else if (key === "stopLossAtrMultiple") {
+      next.risk.stopLossAtrMultiple = value;
+    } else if (key === "takeProfitAtrMultiple") {
+      next.risk.takeProfitAtrMultiple = value;
+    } else if (key === "trailingAtrMultiple") {
+      next.risk.trailingAtrMultiple = value;
+    } else if (key === "trailingPct") {
+      next.risk.trailingPct = value;
+    } else if (key === "breakevenTriggerPct") {
+      next.risk.breakevenTriggerPct = value;
     } else if (key === "maxBarsInTrade") {
       next.risk.maxBarsInTrade = value;
     }
@@ -267,9 +288,60 @@ export function scoreMetrics(
       return metrics.profitFactor ?? (metrics.grossProfit > 0 ? 999 : 0);
     case "sharpe":
       return metrics.sharpe ?? -999;
+    case "winRate":
+      return winRateScore(metrics);
+    case "quality":
+      return qualityScore(metrics);
     default:
       return metrics.netProfitPct - metrics.maxDrawdownPct * 1.5;
   }
+}
+
+/** Muestra mínima para que un win rate alto no sea fruto de 3 operaciones. */
+const MIN_SCORED_TRADES = 12;
+
+function samplePenalty(metrics: BacktestMetrics): number {
+  return Math.max(0, MIN_SCORED_TRADES - metrics.totalTrades) * 15;
+}
+
+/**
+ * Prioriza el porcentaje de aciertos, pero exige beneficio positivo: una
+ * estrategia con 80 % de win rate y pérdidas netas no debe ganar a una con
+ * 60 % y beneficio. El drawdown también resta.
+ */
+function winRateScore(metrics: BacktestMetrics): number {
+  const win = Math.max(0, Math.min(metrics.winRatePct, 100));
+  const pf = Math.max(0, Math.min(metrics.profitFactor ?? 0, 5));
+  const profit = Math.max(-10, Math.min(metrics.netProfitPct, 30));
+  const lossPenalty = metrics.netProfitPct <= 0 ? 200 : 0;
+  return (
+    win * 1.6 +
+    pf * 4 +
+    profit * 0.3 -
+    Math.max(0, metrics.maxDrawdownPct) * 1.5 -
+    samplePenalty(metrics) -
+    lossPenalty
+  );
+}
+
+/**
+ * Equilibrio con sesgo a win rate: busca aciertos altos sin renunciar a que la
+ * estrategia gane dinero y sin castigar en exceso operaciones con beneficio
+ * modesto. Sigue siendo una medida in-sample, no una promesa.
+ */
+function qualityScore(metrics: BacktestMetrics): number {
+  const win = Math.max(0, Math.min(metrics.winRatePct, 100));
+  const pf = Math.max(0, Math.min(metrics.profitFactor ?? 0, 5));
+  const profit = Math.max(-25, Math.min(metrics.netProfitPct, 60));
+  const lossPenalty = metrics.netProfitPct <= 0 ? 150 : 0;
+  return (
+    win * 1.25 +
+    pf * 10 +
+    profit * 0.8 -
+    Math.max(0, metrics.maxDrawdownPct) * 1.2 -
+    samplePenalty(metrics) -
+    lossPenalty
+  );
 }
 
 function* combinations(

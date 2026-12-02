@@ -69,7 +69,10 @@ Reglas:
 - name máximo 80 caracteres; description máximo 500.
 - Si el usuario no concreta mercado, símbolo o temporalidad, conserva los de la estrategia base; si no hay base, usa forex/EURUSD/1h.
 - Escribe name, description y notes en español neutro.
-- Mantén la estrategia simple y comprensible.`;
+- Mantén la estrategia simple y comprensible.
+- Prioriza estrategias robustas y de alta probabilidad: usa un filtro de tendencia y una entrada de retroceso o agotamiento, en lugar de perseguir el precio.
+- Ajusta stop y objetivo a la volatilidad (ATR) o a porcentajes coherentes con la temporalidad. El objetivo debe superar los costes de spread, comisión y deslizamiento; si no, la estrategia perderá en el backtest.
+- No prometas un win rate ni una rentabilidad concreta. Si el usuario pide muchos aciertos, busca señales con confirmación, pero mantén el beneficio neto y evita el sobreajuste.`;
 
 interface AiStrategyBody {
   prompt?: unknown;

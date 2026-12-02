@@ -276,7 +276,7 @@ export function EasyBotBuilder({
           ) : null}
 
           <label className="flex items-center justify-between gap-3 text-[11px] text-ink">
-            <span>{t("Buscar más rentabilidad al crearlo")}</span>
+            <span>{t("Optimizar win rate y rentabilidad")}</span>
             <input
               type="checkbox"
               checked={optimize}
@@ -287,7 +287,7 @@ export function EasyBotBuilder({
           </label>
           <p className="text-[10px] leading-relaxed text-muted/70">
             {t(
-              "La optimización prueba varias combinaciones y elige la de mayor retorno en el backtest. Puede sobreajustar: úsala como punto de partida, no como promesa.",
+              "Prueba varias combinaciones y elige la de mejor calidad: win rate alto con beneficio positivo y drawdown controlado. Es histórico y puede sobreajustar; úsalo como punto de partida, no como promesa.",
             )}
           </p>
 
