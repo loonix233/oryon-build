@@ -141,12 +141,18 @@ function ensureIntegritySchema(db) {
 
   for (const [name, sql] of triggers) {
     try {
-      const exists = db
+      const row = db
         .prepare(
-          "SELECT name FROM sqlite_master WHERE type='trigger' AND name = ?",
+          "SELECT sql FROM sqlite_master WHERE type='trigger' AND name = ?",
         )
         .get(name);
-      if (!exists) db.exec(sql);
+      const normalize = (value) =>
+        String(value).replace(/;\s*$/, "").replace(/\s+/g, " ").trim();
+      if (row && normalize(row.sql) === normalize(sql)) continue;
+      // Una migración posterior puede redefinir el trigger (por ejemplo, para
+      // admitir un plan nuevo). Se recrea solo si el SQL cambió.
+      db.exec(`DROP TRIGGER IF EXISTS "${name}"`);
+      db.exec(sql);
     } catch {
       // Tabla ausente en una base muy antigua.
     }

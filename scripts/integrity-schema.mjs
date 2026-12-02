@@ -36,7 +36,7 @@ const folders = readdirSync(migrationsDir)
   .sort();
 
 const indexes = [];
-const triggers = [];
+const triggers = new Map();
 const seen = new Set();
 
 for (const folder of folders) {
@@ -51,9 +51,9 @@ for (const folder of folders) {
   for (const statement of statements(sql)) {
     const trigger = statement.match(/^CREATE TRIGGER "([^"]+)"/i);
     if (trigger) {
-      if (seen.has(trigger[1])) continue;
-      seen.add(trigger[1]);
-      triggers.push([trigger[1], `${statement};`]);
+      // Las migraciones se aplican en orden: una redefinición posterior
+      // (por ejemplo, para añadir un plan nuevo) gana a la original.
+      triggers.set(trigger[1], `${statement};`);
       continue;
     }
 
@@ -82,7 +82,7 @@ const lines = [
   ...indexes.map((sql) => `    ${JSON.stringify(sql)},`),
   "  ],",
   "  triggers: [",
-  ...triggers.map(
+  ...[...triggers].map(
     ([name, sql]) => `    [${JSON.stringify(name)}, ${JSON.stringify(sql)}],`,
   ),
   "  ],",
@@ -92,5 +92,5 @@ const lines = [
 
 writeFileSync(output, lines.join("\n"), "utf8");
 console.log(
-  `integrity-schema.cjs: ${indexes.length} índices y ${triggers.length} triggers.`,
+  `integrity-schema.cjs: ${indexes.length} índices y ${triggers.size} triggers.`,
 );
