@@ -10,6 +10,7 @@ import {
   parseSignalText,
   type ParsedSignal,
 } from "@/lib/telegram/parse";
+import { autoTakeProfitPrice } from "@/lib/telegram/take-profit";
 import { bridgeOrder, bridgeClose, bridgeModify, bridgeAccount, bridgePositions, bridgeSymbol, BridgeError } from "@/lib/live/bridge";
 import { TELEGRAM_MAGIC } from "@/lib/live/magics";
 import {
@@ -66,6 +67,8 @@ export interface TradeResult {
   ticket?: string;
   rejected?: boolean;
   volume?: number;
+  /** Take profit realmente usado, incluido el automático si faltaba. */
+  tp?: number | null;
 }
 
 /** Redondea a la baja al paso de volumen del bróker (0.01, 0.1…). */
@@ -99,6 +102,8 @@ export async function getTelegramAccountSettings(userId: string) {
       autoExecuteMoney: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
+      autoTakeProfitEnabled: true,
+      autoTakeProfitRr: true,
     },
   });
   return account ?? {
@@ -110,6 +115,8 @@ export async function getTelegramAccountSettings(userId: string) {
     autoExecuteMoney: 50,
     autoExecuteMaxPositions: 3,
     autoExecuteAllowReal: false,
+    autoTakeProfitEnabled: false,
+    autoTakeProfitRr: 1.5,
   };
 }
 
@@ -169,7 +176,19 @@ export async function executeSignalTrade(
   const factor = 10 ** Math.min(8, Math.max(0, digits));
   const round = (value: number) => Math.round(value * factor) / factor;
   const sl = parsed.sl ?? 0;
-  const tp = parsed.tp;
+  let tp = parsed.tp;
+
+  // Si la señal no trae objetivo, se calcula desde el riesgo (entrada → stop).
+  if (tp == null && settings.autoTakeProfitEnabled) {
+    const auto = autoTakeProfitPrice(parsed, settings, market ?? parsed.entry ?? 0);
+    if (auto !== null) {
+      tp = round(auto);
+      parsed.tp = tp;
+      const rr = Math.min(20, Math.max(0.1, settings.autoTakeProfitRr));
+      parsed.reason =
+        `TP automático ×${rr} (${tp}). ${parsed.reason}`.trim();
+    }
+  }
 
   // El bróker responde «Invalid stops» cuando el stop o el objetivo quedan en
   // el lado contrario al precio actual (señal vieja) o demasiado cerca. Se
@@ -337,7 +356,7 @@ export async function executeSignalTrade(
       side: parsed.side as "buy" | "sell",
       volume,
       sl: parsed.sl ?? null,
-      tp: parsed.tp ?? null,
+      tp: tp,
       magic: TELEGRAM_MAGIC,
       comment: `tg-signal`.slice(0, 31),
       deviation: 30,
@@ -347,7 +366,7 @@ export async function executeSignalTrade(
       return { ok: false, error: result.comment || "Orden rechazada por el bróker" };
     }
 
-    return { ok: true, ticket: result.ticket, volume };
+    return { ok: true, ticket: result.ticket, volume, tp };
   } catch (error) {
     if (error instanceof BridgeError) {
       return { ok: false, error: error.message };

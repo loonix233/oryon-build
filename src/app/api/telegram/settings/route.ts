@@ -22,6 +22,8 @@ export async function GET(): Promise<Response> {
       autoExecuteMoney: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
+      autoTakeProfitEnabled: true,
+      autoTakeProfitRr: true,
       signalRetentionDays: true,
       status: true,
       username: true,
@@ -40,6 +42,8 @@ export async function GET(): Promise<Response> {
         autoExecuteMoney: 50,
         autoExecuteMaxPositions: 3,
         autoExecuteAllowReal: false,
+        autoTakeProfitEnabled: false,
+        autoTakeProfitRr: 1.5,
         signalRetentionDays: 7,
         connected: false,
         username: "",
@@ -72,6 +76,8 @@ export async function POST(request: Request): Promise<Response> {
     autoExecuteMoney?: unknown;
     autoExecuteMaxPositions?: unknown;
     autoExecuteAllowReal?: unknown;
+    autoTakeProfitEnabled?: unknown;
+    autoTakeProfitRr?: unknown;
     signalRetentionDays?: unknown;
   } | null;
 
@@ -133,6 +139,15 @@ export async function POST(request: Request): Promise<Response> {
     data.autoExecuteAllowReal = body.autoExecuteAllowReal;
   }
 
+  if (typeof body.autoTakeProfitEnabled === "boolean") {
+    data.autoTakeProfitEnabled = body.autoTakeProfitEnabled;
+  }
+
+  if (typeof body.autoTakeProfitRr === "number") {
+    const val = Math.max(0.1, Math.min(20, body.autoTakeProfitRr));
+    data.autoTakeProfitRr = Math.round(val * 100) / 100;
+  }
+
   if (typeof body.signalRetentionDays === "number") {
     // 0 = no borrar nunca; hasta 365 días.
     const val = Math.max(0, Math.min(365, Math.floor(body.signalRetentionDays)));
@@ -159,6 +174,8 @@ export async function POST(request: Request): Promise<Response> {
       autoExecuteMoney: true,
       autoExecuteMaxPositions: true,
       autoExecuteAllowReal: true,
+      autoTakeProfitEnabled: true,
+      autoTakeProfitRr: true,
       signalRetentionDays: true,
       status: true,
       username: true,

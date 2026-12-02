@@ -34,6 +34,8 @@ const TABLES = [
     "autoExecuteMoney" REAL NOT NULL DEFAULT 50,
     "autoExecuteMaxPositions" INTEGER NOT NULL DEFAULT 3,
     "autoExecuteAllowReal" BOOLEAN NOT NULL DEFAULT false,
+    "autoTakeProfitEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "autoTakeProfitRr" REAL NOT NULL DEFAULT 1.5,
     CONSTRAINT "TelegramAccount_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "TelegramAccount_userId_key" ON "TelegramAccount"("userId")`,
@@ -125,6 +127,8 @@ const MISSING_COLUMNS: Array<{
       { name: "autoExecuteMoney", ddl: "REAL NOT NULL DEFAULT 50" },
       { name: "autoExecuteMaxPositions", ddl: "INTEGER NOT NULL DEFAULT 3" },
       { name: "autoExecuteAllowReal", ddl: "BOOLEAN NOT NULL DEFAULT false" },
+      { name: "autoTakeProfitEnabled", ddl: "BOOLEAN NOT NULL DEFAULT false" },
+      { name: "autoTakeProfitRr", ddl: "REAL NOT NULL DEFAULT 1.5" },
       { name: "mode", ddl: "TEXT NOT NULL DEFAULT 'user'" },
       { name: "botId", ddl: "TEXT NOT NULL DEFAULT ''" },
       { name: "botUsername", ddl: "TEXT NOT NULL DEFAULT ''" },

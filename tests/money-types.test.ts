@@ -102,6 +102,9 @@ const FLOAT_ANALYTICS = [
   // son umbrales de configuración, no movimientos de dinero registrados.
   "TelegramAccount.autoExecuteLots",
   "TelegramAccount.autoExecuteMoney",
+  // Multiplicador de riesgo del TP automático: es un umbral de configuración,
+  // no un importe de dinero.
+  "TelegramAccount.autoTakeProfitRr",
   "TesterRun.maxDrawdownPct",
   "TesterRun.netProfitPct",
   "TesterRun.winRatePct",

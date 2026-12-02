@@ -367,6 +367,30 @@ const ROWS: readonly Row[] = [
     "Keine Kanäle oder Gruppen gefunden.",
     "Nessun canale o gruppo corrisponde.",
   ],
+  [
+    "TP automático si la señal no lo trae",
+    "Automatic TP when the signal has none",
+    "TP automático se o sinal não o trouxer",
+    "TP automatique si le signal n'en a pas",
+    "Automatischer TP, wenn das Signal keinen hat",
+    "TP automatico se il segnale non lo ha",
+  ],
+  [
+    "Multiplicador del riesgo (x)",
+    "Risk multiplier (x)",
+    "Multiplicador do risco (x)",
+    "Multiplicateur du risque (x)",
+    "Risiko-Multiplikator (x)",
+    "Moltiplicatore del rischio (x)",
+  ],
+  [
+    "Se calcula desde la entrada hasta el stop. Si la señal no trae stop, no se inventa.",
+    "It is calculated from entry to stop. If the signal has no stop, it is not invented.",
+    "Calcula-se desde a entrada até ao stop. Se o sinal não trouxer stop, não se inventa.",
+    "Il est calculé de l'entrée au stop. Si le signal n'a pas de stop, il n'est pas inventé.",
+    "Er wird vom Einstieg bis zum Stop berechnet. Wenn das Signal keinen Stop hat, wird er nicht erfunden.",
+    "Si calcola dall'ingresso allo stop. Se il segnale non ha stop, non viene inventato.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {

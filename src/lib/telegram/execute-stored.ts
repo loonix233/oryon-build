@@ -16,6 +16,8 @@ export interface StoredExecutionResult {
   ticket?: string;
   rejected?: boolean;
   volume?: number;
+  /** Take profit usado, incluido el automático si la señal no traía. */
+  tp?: number | null;
 }
 
 function asParsed(row: {
@@ -113,6 +115,9 @@ export async function executeStoredSignal(
       data: {
         status: result.ok ? "executed" : "rejected",
         reason: `${note} ${row.reason}`.slice(0, 300),
+        ...(result.tp !== undefined && result.tp !== null
+          ? { tp: result.tp }
+          : {}),
       },
     })
     .catch(() => null);

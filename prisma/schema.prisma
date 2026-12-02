@@ -676,6 +676,10 @@ model TelegramAccount {
   autoExecuteMaxPositions  Int       @default(3)
   /// Permitir operar en cuenta real (sin esto solo dry-run)
   autoExecuteAllowReal     Boolean   @default(false)
+  /// Si la señal no trae take profit, calcularlo a partir del riesgo.
+  autoTakeProfitEnabled    Boolean   @default(false)
+  /// Multiplicador del riesgo para el TP automático (1.5 = 1,5R).
+  autoTakeProfitRr         Float     @default(1.5)
 }
 
 /// Personas cuyo mensajes se aceptan. El filtro real es `senderId`; el nombre

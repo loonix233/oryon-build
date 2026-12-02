@@ -79,6 +79,8 @@ interface AutoSettings {
   autoExecuteMoney: number;
   autoExecuteMaxPositions: number;
   autoExecuteAllowReal: boolean;
+  autoTakeProfitEnabled: boolean;
+  autoTakeProfitRr: number;
   signalRetentionDays: number;
 }
 
@@ -1261,6 +1263,50 @@ export function TelegramPanel() {
                       "Estás arriesgando más que el saldo de la cuenta en cada operación.",
                     )}
                   </p>
+                ) : null}
+              </div>
+
+              <div className="mt-3 rounded-lg border border-line/70 bg-surface-2/40 px-3 py-3">
+                <label className="flex items-center justify-between gap-3 text-[12px] text-ink">
+                  <span>{t("TP automático si la señal no lo trae")}</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings?.autoTakeProfitEnabled)}
+                    onChange={(event) =>
+                      saveAutoSettings({
+                        autoTakeProfitEnabled: event.target.checked,
+                      })
+                    }
+                    disabled={busy || !settings}
+                    className="h-4 w-4 disabled:opacity-40"
+                  />
+                </label>
+                {settings?.autoTakeProfitEnabled ? (
+                  <label className="mt-2 flex flex-col gap-1 text-[11px] text-muted">
+                    {t("Multiplicador del riesgo (x)")}
+                    <input
+                      type="number"
+                      min={0.1}
+                      max={20}
+                      step={0.1}
+                      value={settings.autoTakeProfitRr ?? 1.5}
+                      onChange={(event) =>
+                        {
+                          const value = Number(event.target.value);
+                          if (Number.isFinite(value)) {
+                            saveAutoSettings({ autoTakeProfitRr: value });
+                          }
+                        }
+                      }
+                      disabled={busy || !settings}
+                      className="rounded-lg border border-line bg-surface px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/50 disabled:opacity-40"
+                    />
+                    <span className="text-[10px] leading-relaxed text-muted/70">
+                      {t(
+                        "Se calcula desde la entrada hasta el stop. Si la señal no trae stop, no se inventa.",
+                      )}
+                    </span>
+                  </label>
                 ) : null}
               </div>
 
