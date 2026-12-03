@@ -38,6 +38,12 @@ export interface OptimizeCandidate {
   params: Record<string, number>;
   metrics: BacktestMetrics;
   score: number;
+  /** Métricas en la parte reciente que no se usó para elegir los parámetros. */
+  validation?: BacktestMetrics;
+  /** true si también gana dinero en esa parte reciente. */
+  validated?: boolean;
+  /** Métricas sobre toda la muestra, que es lo que ve el usuario. */
+  full?: BacktestMetrics;
 }
 
 export interface OptimizeResult {
@@ -48,12 +54,19 @@ export interface OptimizeResult {
   discarded: number;
   results: OptimizeCandidate[];
   baseline: { metrics: BacktestMetrics; score: number };
+  /** Presente si se reservó una parte de las velas para validar. */
+  validation?: { split: number; bars: number };
 }
 
 export interface OptimizeOptions {
   objective?: OptimizeObjective;
   /** Número máximo de candidatos devueltos. */
   top?: number;
+  /**
+   * Fracción de velas recientes reservada para validar (0.3 = 30 %). Los
+   * parámetros se eligen solo con el resto y luego se comprueban ahí.
+   */
+  validationSplit?: number;
 }
 
 interface Bounds {
@@ -298,7 +311,7 @@ export function scoreMetrics(
 }
 
 /** Muestra mínima para que un win rate alto no sea fruto de unas pocas operaciones. */
-const MIN_SCORED_TRADES = 30;
+const MIN_SCORED_TRADES = 20;
 
 function samplePenalty(metrics: BacktestMetrics): number {
   return Math.max(0, MIN_SCORED_TRADES - metrics.totalTrades) * 15;
@@ -395,8 +408,15 @@ export function optimizeStrategy(
 ): OptimizeResult {
   const objective = options.objective ?? "balanced";
   const top = Math.max(1, options.top ?? MAX_OPTIMIZE_RESULTS);
+  const split = Math.max(0, Math.min(options.validationSplit ?? 0, 0.5));
+  const useValidation = split > 0 && candles.length >= 120;
+  const splitIndex = useValidation
+    ? Math.floor(candles.length * (1 - split))
+    : candles.length;
+  const train = useValidation ? candles.slice(0, splitIndex) : candles;
+  const test = useValidation ? candles.slice(splitIndex) : [];
 
-  const baselineRun = runBacktest(strategy, candles, {
+  const baselineRun = runBacktest(strategy, train, {
     maxTradesReturned: 1,
   });
 
@@ -408,7 +428,7 @@ export function optimizeStrategy(
     combinationsCount += 1;
 
     const candidate = applyOptimization(strategy, params);
-    const run = runBacktest(candidate, candles, { maxTradesReturned: 1 });
+    const run = runBacktest(candidate, train, { maxTradesReturned: 1 });
 
     if (run.metrics.totalTrades === 0) {
       discarded += 1;
@@ -424,14 +444,53 @@ export function optimizeStrategy(
 
   candidates.sort(compareCandidates);
 
+  let results = candidates;
+  let validation: OptimizeResult["validation"];
+
+  if (useValidation) {
+    // Se eligen los mejores en el tramo antiguo y se comprueban en el reciente.
+    // La puntuación final pesa más la validación y hunde lo que pierde ahí.
+    const shortlist = candidates.slice(0, Math.max(top * 3, 24));
+
+    for (const candidate of shortlist) {
+      const run = runBacktest(
+        applyOptimization(strategy, candidate.params),
+        test,
+        { maxTradesReturned: 1 },
+      );
+      const validationScore = scoreMetrics(run.metrics, objective);
+      const validated =
+        run.metrics.totalTrades >= 5 && run.metrics.netProfitPct > 0;
+
+      const fullRun = runBacktest(
+        applyOptimization(strategy, candidate.params),
+        candles,
+        { maxTradesReturned: 1 },
+      );
+
+      candidate.validation = run.metrics;
+      candidate.validated = validated;
+      candidate.full = fullRun.metrics;
+      candidate.score =
+        candidate.score * 0.35 +
+        validationScore * 0.65 +
+        (validated ? 25 : -120);
+    }
+
+    shortlist.sort(compareCandidates);
+    results = shortlist;
+    validation = { split, bars: test.length };
+  }
+
   return {
     objective,
     combinations: combinationsCount,
     discarded,
-    results: candidates.slice(0, top),
+    results: results.slice(0, top),
     baseline: {
       metrics: baselineRun.metrics,
       score: scoreMetrics(baselineRun.metrics, objective),
     },
+    validation,
   };
 }

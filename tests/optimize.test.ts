@@ -205,6 +205,24 @@ describe("optimizeStrategy", () => {
     expect(result.results).toEqual([]);
     expect(result.baseline.metrics.totalTrades).toBe(0);
   });
+
+  it("valida los mejores parámetros en la parte reciente no usada", () => {
+    const result = optimizeStrategy(alwaysLong(), candles, axes, {
+      objective: "quality",
+      top: 4,
+      validationSplit: 0.3,
+    });
+
+    expect(result.validation?.split).toBe(0.3);
+    expect(result.validation?.bars).toBe(Math.floor(candles.length * 0.3));
+    expect(result.results.length).toBeGreaterThan(0);
+
+    for (const candidate of result.results) {
+      expect(candidate.validation).toBeDefined();
+      expect(candidate.validation?.totalTrades).toBeGreaterThanOrEqual(0);
+      expect(typeof candidate.validated).toBe("boolean");
+    }
+  });
 });
 
 describe("objetivos de win rate y calidad", () => {

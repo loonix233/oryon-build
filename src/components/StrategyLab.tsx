@@ -749,10 +749,13 @@ export function StrategyLab({
     params: Record<string, number>;
     metrics: BacktestMetrics;
     score: number;
+    validation?: BacktestMetrics;
+    validated?: boolean;
   };
 
   const optimizeCandidate = async (
     base: Strategy,
+    timeframes?: Strategy["timeframe"][],
   ): Promise<EasyCandidate | null> => {
     const axes = buildEasyAxes(base);
     if (axes.length === 0) return null;
@@ -767,7 +770,8 @@ export function StrategyLab({
           dataSource,
           axes,
           objective: "quality",
-          timeframes: easyTimeframeCandidates(base),
+          timeframes: timeframes ?? easyTimeframeCandidates(base),
+          validate: true,
         }),
       });
       const data = (await response.json().catch(() => null)) as
@@ -777,6 +781,9 @@ export function StrategyLab({
               metrics: BacktestMetrics;
               score: number;
               timeframe: Strategy["timeframe"];
+              validation?: BacktestMetrics;
+              validated?: boolean;
+              full?: BacktestMetrics;
             }>;
             error?: string;
           }
@@ -794,8 +801,10 @@ export function StrategyLab({
           best.params,
         ),
         params: best.params,
-        metrics: best.metrics,
+        metrics: best.full ?? best.metrics,
         score: best.score,
+        validation: best.validation,
+        validated: best.validated,
       };
     } catch {
       setError(t("Fallo de red al optimizar el bot."));
@@ -827,16 +836,115 @@ export function StrategyLab({
     };
   };
 
+  /**
+   * Variante específica para oro: reversión a la media con filtro de tendencia.
+   * En XAUUSD suele aguantar mejor la validación que un cruce de medias puro.
+   */
+  const goldReversionStrategy = (base: Strategy): Strategy | null => {
+    if (!/XAU/i.test(base.symbol)) return null;
+    const template = base.model ? modelTemplate(base.model) : null;
+    if (!template) return null;
+
+    return {
+      ...cloneStrategy(template),
+      model: base.model,
+      market: base.market,
+      symbol: base.symbol,
+      timeframe: base.timeframe,
+      name: base.name,
+      direction: "both",
+      reverseOnOpposite: true,
+      indicators: [
+        { id: "ema_200", kind: "ema", period: 200, source: "close" },
+        { id: "rsi_14", kind: "rsi", period: 14, source: "close" },
+      ],
+      entry: {
+        long: {
+          mode: "all",
+          conditions: [
+            {
+              left: { type: "price", field: "close" },
+              op: "gt",
+              right: { type: "indicator", indicatorId: "ema_200" },
+            },
+            {
+              left: { type: "indicator", indicatorId: "rsi_14" },
+              op: "crossAbove",
+              right: { type: "constant", value: 30 },
+            },
+          ],
+        },
+        short: {
+          mode: "all",
+          conditions: [
+            {
+              left: { type: "price", field: "close" },
+              op: "lt",
+              right: { type: "indicator", indicatorId: "ema_200" },
+            },
+            {
+              left: { type: "indicator", indicatorId: "rsi_14" },
+              op: "crossBelow",
+              right: { type: "constant", value: 70 },
+            },
+          ],
+        },
+      },
+      exit: {
+        long: {
+          mode: "all",
+          conditions: [
+            {
+              left: { type: "indicator", indicatorId: "rsi_14" },
+              op: "gt",
+              right: { type: "constant", value: 55 },
+            },
+          ],
+        },
+        short: {
+          mode: "all",
+          conditions: [
+            {
+              left: { type: "indicator", indicatorId: "rsi_14" },
+              op: "lt",
+              right: { type: "constant", value: 45 },
+            },
+          ],
+        },
+      },
+      risk: {
+        ...template.risk,
+        sizingMode: base.risk.sizingMode,
+        riskPerTradePct: base.risk.riskPerTradePct,
+        maxLeverage: base.risk.maxLeverage,
+        stopLossMode: "percent",
+        stopLossPct: 2,
+        takeProfitMode: "percent",
+        takeProfitPct: 1,
+        trailingMode: "none",
+        maxBarsInTrade: 48,
+        breakevenEnabled: false,
+      },
+      costs: base.costs,
+    };
+  };
+
   const optimizeEasyBot = async (
     base: Strategy,
   ): Promise<{ strategy: Strategy; notice: string } | null> => {
-    const sources: Strategy[] = [base];
-    const template = easyFallbackStrategy(base);
-    if (template) sources.push(template);
+    const extra = goldReversionStrategy(base) ?? easyFallbackStrategy(base);
+    const sources: Strategy[] = extra ? [base, extra] : [base];
+    // En oro conviene mirar también 1h/4h aunque el usuario elija scalping.
+    const timeframes = /XAU/i.test(base.symbol)
+      ? ([...new Set([base.timeframe, "15m", "1h", "4h"])].slice(
+          0,
+          3,
+        ) as Strategy["timeframe"][])
+      : undefined;
 
     const candidates: EasyCandidate[] = [];
     for (const source of sources) {
-      const found = await optimizeCandidate(source);
+      const found = await optimizeCandidate(source, timeframes);
       if (found) candidates.push(found);
     }
 
@@ -856,8 +964,20 @@ export function StrategyLab({
       );
     } else if (!meetsEasyQualityTarget(best)) {
       notice = t(
-        "Ninguna variante llegó al 70 % de acierto con al menos 30 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
+        "Ninguna variante llegó al 70 % de acierto con al menos 20 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
       );
+    } else if (best.validated) {
+      notice = t(
+        "Validada también con datos recientes que no se usaron para optimizar.",
+      );
+    }
+
+    if (best.validation) {
+      const recent = t("En datos recientes no usados: {win}% de acierto.").replace(
+        "{win}",
+        best.validation.winRatePct.toFixed(1),
+      );
+      notice = notice ? `${notice} ${recent}` : recent;
     }
 
     setStrategy(best.strategy);

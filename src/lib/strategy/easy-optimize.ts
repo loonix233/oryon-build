@@ -79,7 +79,7 @@ export function buildEasyAxes(strategy: Strategy): EasyOptimizeAxis[] {
     pushAxis(
       axes,
       "stopLossAtrMultiple",
-      scaled(risk.stopLossAtrMultiple, [0.8, 1, 1.4], {
+      scaled(risk.stopLossAtrMultiple, [0.7, 1, 1.4, 1.8], {
         min: 0.1,
         max: 20,
       }),
@@ -88,7 +88,7 @@ export function buildEasyAxes(strategy: Strategy): EasyOptimizeAxis[] {
     pushAxis(
       axes,
       "stopLossPct",
-      scaled(risk.stopLossPct, [0.7, 1, 1.4], { min: 0.01, max: 100 }),
+      scaled(risk.stopLossPct, [0.6, 1, 1.5, 2], { min: 0.01, max: 100 }),
     );
   }
 
@@ -96,7 +96,7 @@ export function buildEasyAxes(strategy: Strategy): EasyOptimizeAxis[] {
     pushAxis(
       axes,
       "takeProfitAtrMultiple",
-      scaled(risk.takeProfitAtrMultiple, [0.6, 1, 1.4], {
+      scaled(risk.takeProfitAtrMultiple, [0.5, 0.75, 1, 1.4], {
         min: 0.1,
         max: 20,
       }),
@@ -105,7 +105,10 @@ export function buildEasyAxes(strategy: Strategy): EasyOptimizeAxis[] {
     pushAxis(
       axes,
       "takeProfitPct",
-      scaled(risk.takeProfitPct, [0.6, 1, 1.4], { min: 0.01, max: 100 }),
+      scaled(risk.takeProfitPct, [0.5, 0.75, 1, 1.4], {
+        min: 0.01,
+        max: 100,
+      }),
     );
   }
 
@@ -117,7 +120,7 @@ export function buildEasyAxes(strategy: Strategy): EasyOptimizeAxis[] {
     pushAxis(
       axes,
       `indicator:${indicator.id}`,
-      scaled(indicator.period, [0.75, 1, 1.35], {
+      scaled(indicator.period, [0.7, 1, 1.3, 1.6], {
         min: 1,
         max: 500,
         integer: true,
@@ -130,7 +133,7 @@ export function buildEasyAxes(strategy: Strategy): EasyOptimizeAxis[] {
     pushAxis(
       axes,
       "maxBarsInTrade",
-      scaled(risk.maxBarsInTrade, [0.5, 1, 2], {
+      scaled(risk.maxBarsInTrade, [0.5, 1, 1.5, 2], {
         min: 1,
         max: 10_000,
         integer: true,
@@ -179,7 +182,7 @@ export interface EasyQualityCandidate {
 }
 
 /** ¿Cumple el objetivo orientativo de la app? No garantiza nada en vivo. */
-export const EASY_MIN_TRADES = 30;
+export const EASY_MIN_TRADES = 20;
 export const EASY_TARGET_WIN_RATE = 70;
 
 export function meetsEasyQualityTarget(

@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     axes?: unknown;
     objective?: unknown;
     timeframes?: unknown;
+    validate?: unknown;
   };
 
   const validation = validateStrategy(payload.strategy);
@@ -124,6 +125,7 @@ export async function POST(request: Request) {
       const result = await heavyQueue.run(() =>
         optimizeStrategy(variant, loaded.candles, axesValidation.axes, {
           objective,
+          validationSplit: payload.validate === true ? 0.3 : 0,
         }),
       );
       runs.push({ timeframe, strategy: variant, loaded, result });
@@ -162,6 +164,7 @@ export async function POST(request: Request) {
     discarded: runs.reduce((total, run) => total + run.result.discarded, 0),
     results,
     baseline: primary.result.baseline,
+    validation: primary.result.validation,
     timeframes: runs.map((run) => run.timeframe),
     barsUsed: primary.loaded.candles.length,
     dataSource: primary.loaded.source,
