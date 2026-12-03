@@ -175,6 +175,7 @@ async function Detail({
               <InstallInMt5Button
                 strategyId={strategy.id}
                 versionId={latestVersion.id}
+                timeframe={requestedTimeframe}
               />
               <a
                 href={`/api/strategies/${strategy.id}/export?version=${latestVersion.id}&format=mq5`}

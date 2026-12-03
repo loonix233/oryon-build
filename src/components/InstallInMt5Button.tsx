@@ -12,9 +12,11 @@ import { useT } from "@/components/I18nProvider";
 export function InstallInMt5Button({
   strategyId,
   versionId,
+  timeframe,
 }: {
   strategyId: string;
   versionId?: string;
+  timeframe?: string;
 }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,10 @@ export function InstallInMt5Button({
       const response = await fetch(`/api/strategies/${strategyId}/mt5`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(versionId ? { versionId } : {}),
+        body: JSON.stringify({
+          ...(versionId ? { versionId } : {}),
+          ...(timeframe ? { timeframe } : {}),
+        }),
       });
       const payload = (await response.json().catch(() => null)) as
         | { ok?: boolean; message?: string; error?: string }

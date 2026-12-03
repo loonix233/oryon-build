@@ -2,7 +2,7 @@ import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { prisma } from "@/lib/db";
 import { installStrategyInMt5 } from "@/lib/desktop/mt5-install";
 import { limitUserAction } from "@/lib/rate-limit";
-import { validateStrategy } from "@/lib/strategy/schema";
+import { timeframeSchema, validateStrategy } from "@/lib/strategy/schema";
 
 /**
  * Copia la estrategia al MetaTrader 5 de este PC y la compila.
@@ -34,9 +34,10 @@ export async function POST(
 
   const { id } = await params;
   const body = (await request.json().catch(() => null)) as
-    | { versionId?: unknown }
+    | { versionId?: unknown; timeframe?: unknown }
     | null;
   const versionId = typeof body?.versionId === "string" ? body.versionId : "";
+  const requestedTimeframe = timeframeSchema.safeParse(body?.timeframe);
 
   const version = await prisma.strategyVersion.findFirst({
     where: {
@@ -71,7 +72,12 @@ export async function POST(
     );
   }
 
-  const result = await installStrategyInMt5(validation.strategy, version.version);
+  const result = await installStrategyInMt5(
+    requestedTimeframe.success
+      ? { ...validation.strategy, timeframe: requestedTimeframe.data }
+      : validation.strategy,
+    version.version,
+  );
 
   return Response.json(
     {
