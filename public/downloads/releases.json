@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-03T12:54:06.830Z",
+  "updatedAt": "2026-12-03T13:10:17.013Z",
   "releases": [
+    {
+      "version": "0.1.80",
+      "releasedAt": "2026-12-03T13:10:17.013Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.80.exe",
+      "sizeBytes": 194571133,
+      "sha512": "Pvn62AjmBfETUc2xaTI9PXPzSgWiH4eJl4YJnuOotXucZz1Mn1KfeoDecqAkTEzdVdkosIewBBDh/WQEsdvvDA==",
+      "notes": [
+        "Amplia el margen de espera de la IA en escritorio y, si el modelo principal agota el tiempo, reintenta automaticamente con el modelo lite. La ruta de generacion de estrategias admite hasta 60 s en la web."
+      ]
+    },
     {
       "version": "0.1.79",
       "releasedAt": "2026-12-03T12:54:06.830Z",
@@ -9,16 +19,6 @@
       "sha512": "/uYgBljg2r2uclwQvJi259FBlwBc2iNSZjZ1EWq92NJR8kF+YQb28X+w0q81k0Swz+oeWHuoVMa90rwonvWuxw==",
       "notes": [
         "El modo Facil valida cada estrategia en el 30 % de velas mas recientes que no se usaron para optimizar. Anade una variante especifica de oro (EMA 200 + RSI) y busca tambien 1h/4h aunque elijas scalping. Muestra el win rate reciente y avisa si el resultado no es rentable o no llega al objetivo."
-      ]
-    },
-    {
-      "version": "0.1.78",
-      "releasedAt": "2026-12-02T22:22:34.206Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.78.exe",
-      "sizeBytes": 194506150,
-      "sha512": "Yhi1q8yAuxTa52AMhz/2dqF3eStO1D+N+3LS4FgFd7dWwFECmfL+PlV4Dh8OlhFWuWNzi3sLtV676nDlFAxtaw==",
-      "notes": [
-        "El modo Facil busca la mejor temporalidad para cada tipo de bot en una sola peticion y avisa cuando ninguna variante llega al 70 % de acierto con 30 operaciones o no es rentable. Corrige el limite de optimizacion que bloqueaba varias pruebas seguidas."
       ]
     }
   ]
