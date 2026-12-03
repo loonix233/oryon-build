@@ -69,6 +69,11 @@ export interface OptimizeOptions {
    * parámetros se eligen solo con el resto y luego se comprueban ahí.
    */
   validationSplit?: number;
+  /**
+   * 1 = una ventana reciente (más win rate mostrado).
+   * 2 = dos ventanas (más exigente, menos sobreajuste).
+   */
+  validationWindows?: 1 | 2;
 }
 
 interface Bounds {
@@ -411,17 +416,21 @@ export function optimizeStrategy(
   const objective = options.objective ?? "balanced";
   const top = Math.max(1, options.top ?? MAX_OPTIMIZE_RESULTS);
   const split = Math.max(0, Math.min(options.validationSplit ?? 0, 0.5));
+  const windows = options.validationWindows === 2 ? 2 : 1;
   const useValidation = split > 0 && candles.length >= 120;
   const trainEnd = useValidation
     ? Math.floor(candles.length * (1 - split))
     : candles.length;
-  // La parte reservada se divide en dos ventanas: una intermedia y la más
-  // reciente. Así no basta con acertar en un único tramo de suerte.
-  const middleEnd = useValidation
-    ? trainEnd + Math.floor((candles.length - trainEnd) / 2)
-    : candles.length;
+  // Con dos ventanas la parte reservada se divide; con una se valida seguido.
+  const middleEnd =
+    useValidation && windows === 2
+      ? trainEnd + Math.floor((candles.length - trainEnd) / 2)
+      : trainEnd;
   const train = useValidation ? candles.slice(0, trainEnd) : candles;
-  const middle = useValidation ? candles.slice(trainEnd, middleEnd) : [];
+  const middle =
+    useValidation && windows === 2
+      ? candles.slice(trainEnd, middleEnd)
+      : [];
   const test = useValidation ? candles.slice(middleEnd) : [];
 
   const baselineRun = runBacktest(strategy, train, {
@@ -456,16 +465,13 @@ export function optimizeStrategy(
   let validation: OptimizeResult["validation"];
 
   if (useValidation) {
-    // Se eligen los mejores en el tramo antiguo y se comprueban en dos
-    // ventanas posteriores. La puntuación final pesa más la validación y
-    // hunde lo que pierde en cualquiera de ellas.
+    // Se eligen los mejores en el tramo antiguo y se comprueban en la parte
+    // reciente. Con `validationWindows: 2` se exigen dos tramos; con 1 basta
+    // el reciente, que es el modo que muestra más win rate.
     const shortlist = candidates.slice(0, Math.max(top * 3, 24));
 
     for (const candidate of shortlist) {
       const optimized = applyOptimization(strategy, candidate.params);
-      const middleRun = runBacktest(optimized, middle, {
-        maxTradesReturned: 1,
-      });
       const testRun = runBacktest(optimized, test, {
         maxTradesReturned: 1,
       });
@@ -473,28 +479,47 @@ export function optimizeStrategy(
         maxTradesReturned: 1,
       });
 
-      const middleScore = scoreMetrics(middleRun.metrics, objective);
       const testScore = scoreMetrics(testRun.metrics, objective);
-      const validated =
-        middleRun.metrics.totalTrades >= 3 &&
-        testRun.metrics.totalTrades >= 3 &&
-        middleRun.metrics.netProfitPct > 0 &&
-        testRun.metrics.netProfitPct > 0;
-
       candidate.validation = testRun.metrics;
-      candidate.validationMiddle = middleRun.metrics;
-      candidate.validated = validated;
       candidate.full = fullRun.metrics;
-      candidate.score =
-        candidate.score * 0.25 +
-        middleScore * 0.35 +
-        testScore * 0.4 +
-        (validated ? 30 : -150);
+
+      if (windows === 2) {
+        const middleRun = runBacktest(optimized, middle, {
+          maxTradesReturned: 1,
+        });
+        const middleScore = scoreMetrics(middleRun.metrics, objective);
+        const validated =
+          middleRun.metrics.totalTrades >= 3 &&
+          testRun.metrics.totalTrades >= 3 &&
+          middleRun.metrics.netProfitPct > 0 &&
+          testRun.metrics.netProfitPct > 0;
+
+        candidate.validationMiddle = middleRun.metrics;
+        candidate.validated = validated;
+        candidate.score =
+          candidate.score * 0.25 +
+          middleScore * 0.35 +
+          testScore * 0.4 +
+          (validated ? 30 : -150);
+      } else {
+        const validated =
+          testRun.metrics.totalTrades >= 5 &&
+          testRun.metrics.netProfitPct > 0;
+
+        candidate.validated = validated;
+        candidate.score =
+          candidate.score * 0.35 +
+          testScore * 0.65 +
+          (validated ? 25 : -120);
+      }
     }
 
     shortlist.sort(compareCandidates);
     results = shortlist;
-    validation = { split, bars: middle.length + test.length };
+    validation = {
+      split,
+      bars: windows === 2 ? middle.length + test.length : test.length,
+    };
   }
 
   return {

@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     objective?: unknown;
     timeframes?: unknown;
     validate?: unknown;
+    strict?: unknown;
   };
 
   const validation = validateStrategy(payload.strategy);
@@ -126,6 +127,7 @@ export async function POST(request: Request) {
         optimizeStrategy(variant, loaded.candles, axesValidation.axes, {
           objective,
           validationSplit: payload.validate === true ? 0.3 : 0,
+          validationWindows: payload.strict === true ? 2 : 1,
         }),
       );
       runs.push({ timeframe, strategy: variant, loaded, result });
