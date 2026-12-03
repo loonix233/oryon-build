@@ -83,6 +83,8 @@ const FLOAT_ANALYTICS = [
   "CopySignalSnapshot.monthlyPct",
   "Deployment.maxDailyLossPct",
   "Deployment.riskPct",
+  // Volumen configurado por el usuario: es una cantidad, no un importe.
+  "Deployment.fixedLots",
   "MirrorLink.maxDailyLossPct",
   "MirrorLink.riskPct",
   "RemoteBot.maxDailyLossPct",

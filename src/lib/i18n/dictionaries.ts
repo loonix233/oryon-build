@@ -5,6 +5,7 @@ import { AUTH_PASSWORD_MESSAGES } from "@/lib/i18n/messages/auth-password";
 import { CONTACT_MESSAGES } from "@/lib/i18n/messages/contact";
 import { COOKIE_MESSAGES } from "@/lib/i18n/messages/cookies";
 import { DASHBOARD_MESSAGES } from "@/lib/i18n/messages/dashboard";
+import { DEPLOYMENT_SIZING_MESSAGES } from "@/lib/i18n/messages/deployment-sizing";
 import { DESKTOP_UPDATE_MESSAGES } from "@/lib/i18n/messages/desktop-updates";
 import { PLAN_GATE_MESSAGES } from "@/lib/i18n/messages/plans";
 import { STRATEGY_MT5_MESSAGES } from "@/lib/i18n/messages/strategy-mt5";
@@ -47,6 +48,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.en,
     ...ALERT_MESSAGES.en,
     ...DASHBOARD_MESSAGES.en,
+    ...DEPLOYMENT_SIZING_MESSAGES.en,
     ...COOKIE_MESSAGES.en,
     ...PRIORITY_MESSAGES.en,
     ...PRODUCT_MESSAGES.en,
@@ -76,6 +78,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.pt,
     ...ALERT_MESSAGES.pt,
     ...DASHBOARD_MESSAGES.pt,
+    ...DEPLOYMENT_SIZING_MESSAGES.pt,
     ...COOKIE_MESSAGES.pt,
     ...PRIORITY_MESSAGES.pt,
     ...PRODUCT_MESSAGES.pt,
@@ -105,6 +108,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.fr,
     ...ALERT_MESSAGES.fr,
     ...DASHBOARD_MESSAGES.fr,
+    ...DEPLOYMENT_SIZING_MESSAGES.fr,
     ...COOKIE_MESSAGES.fr,
     ...PRIORITY_MESSAGES.fr,
     ...PRODUCT_MESSAGES.fr,
@@ -134,6 +138,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.de,
     ...ALERT_MESSAGES.de,
     ...DASHBOARD_MESSAGES.de,
+    ...DEPLOYMENT_SIZING_MESSAGES.de,
     ...COOKIE_MESSAGES.de,
     ...PRIORITY_MESSAGES.de,
     ...PRODUCT_MESSAGES.de,
@@ -163,6 +168,7 @@ export const DICTIONARIES: Record<Exclude<Locale, "es">, Dictionary> = {
     ...AI_SETTINGS_MESSAGES.it,
     ...ALERT_MESSAGES.it,
     ...DASHBOARD_MESSAGES.it,
+    ...DEPLOYMENT_SIZING_MESSAGES.it,
     ...COOKIE_MESSAGES.it,
     ...PRIORITY_MESSAGES.it,
     ...PRODUCT_MESSAGES.it,

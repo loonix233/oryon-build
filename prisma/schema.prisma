@@ -344,6 +344,12 @@ model Deployment {
   timeframe       String
   magic           Int
   riskPct         Float             @default(1)
+  /// equityPct | fixedAmount | fixedLots
+  sizingMode      String            @default("equityPct")
+  /// Importe fijo en la divisa de la cuenta cuando sizingMode = fixedAmount.
+  fixedAmount     Decimal           @default(0) @db.Decimal(18, 2)
+  /// Lotes fijos cuando sizingMode = fixedLots.
+  fixedLots       Float             @default(0)
   maxDailyLossPct Float             @default(3)
   allowReal       Boolean           @default(false)
   /// Filtro horario propio del despliegue; si es null, usa el de la estrategia.

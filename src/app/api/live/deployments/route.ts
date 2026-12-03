@@ -3,6 +3,7 @@ import { checkQuota, quotaResponse } from "@/lib/billing/quota";
 import { bridgeHealth, bridgeSymbol } from "@/lib/live/bridge";
 import { removeDeployments } from "@/lib/live/cleanup";
 import { ensureRuntime } from "@/lib/live/runtime";
+import { normalizeSizingMode } from "@/lib/live/sizing";
 import {
   createLiveDeployment,
   listLiveDeployments,
@@ -45,6 +46,9 @@ export async function POST(request: Request) {
     mode?: unknown;
     symbol?: unknown;
     riskPct?: unknown;
+    sizingMode?: unknown;
+    fixedAmount?: unknown;
+    fixedLots?: unknown;
     maxDailyLossPct?: unknown;
     allowReal?: unknown;
   };
@@ -151,6 +155,17 @@ export async function POST(request: Request) {
       typeof payload.riskPct === "number" && Number.isFinite(payload.riskPct)
         ? payload.riskPct
         : 1,
+    sizingMode: normalizeSizingMode(payload.sizingMode),
+    fixedAmount:
+      typeof payload.fixedAmount === "number" &&
+      Number.isFinite(payload.fixedAmount)
+        ? payload.fixedAmount
+        : undefined,
+    fixedLots:
+      typeof payload.fixedLots === "number" &&
+      Number.isFinite(payload.fixedLots)
+        ? payload.fixedLots
+        : undefined,
     maxDailyLossPct:
       typeof payload.maxDailyLossPct === "number" &&
       Number.isFinite(payload.maxDailyLossPct)

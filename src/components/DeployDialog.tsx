@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { symbolMatchesStrategy, normalizeSymbol } from "@/lib/live/symbols";
+import type { DeploymentSizingMode } from "@/lib/live/sizing";
 import {
   MARKET_GROUPS,
   instrumentsFor,
@@ -76,6 +77,10 @@ export function DeployDialog({
   const [riskPct, setRiskPct] = useState(
     String(Math.max(0.01, Math.min(100, defaultRiskPct || 1))),
   );
+  const [sizingMode, setSizingMode] =
+    useState<DeploymentSizingMode>("equityPct");
+  const [fixedAmount, setFixedAmount] = useState("100");
+  const [fixedLots, setFixedLots] = useState("0.01");
   const [maxDailyLossPct, setMaxDailyLossPct] = useState("3");
   const [allowReal, setAllowReal] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -159,8 +164,16 @@ export function DeployDialog({
   const mode: Mode = effectiveDestination === "dry" ? "dry" : "live";
   const symbolMismatch =
     symbol.trim().length > 0 && !symbolMatchesStrategy(defaultSymbol, symbol);
+  const sizingValue =
+    sizingMode === "equityPct"
+      ? Number(riskPct.replace(",", "."))
+      : sizingMode === "fixedAmount"
+        ? Number(fixedAmount.replace(",", "."))
+        : Number(fixedLots.replace(",", "."));
+  const validSizing = Number.isFinite(sizingValue) && sizingValue > 0;
   const canSubmit =
     !submitting &&
+    validSizing &&
     !symbolMismatch &&
     symbol.trim().length > 0 &&
     (effectiveDestination === "dry" ||
@@ -202,6 +215,9 @@ export function DeployDialog({
           mode,
           symbol: symbol.trim(),
           riskPct: Number(riskPct.replace(",", ".")),
+          sizingMode,
+          fixedAmount: Number(fixedAmount.replace(",", ".")),
+          fixedLots: Number(fixedLots.replace(",", ".")),
           maxDailyLossPct: Number(maxDailyLossPct.replace(",", ".")),
           allowReal: effectiveDestination === "real" && allowReal,
         }),
@@ -537,37 +553,87 @@ export function DeployDialog({
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                {t("tamaño por operación (% del equity)")}
-                <FieldHelp
-                  text={HELP.deploy.risk}
-                  label={t("Qué es el tamaño por operación")}
-                />
-              </span>
-              <input
-                value={riskPct}
-                onChange={(event) => setRiskPct(event.target.value)}
-                inputMode="decimal"
-                className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+          <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface-2/30 px-4 py-3">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Tamaño por operación")}
+              <FieldHelp
+                text={HELP.deploy.risk}
+                label={t("Qué es el tamaño por operación")}
               />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                {t("límite de pérdida diaria (%)")}
-                <FieldHelp
-                  text={HELP.deploy.dailyLoss}
-                  label={t("Qué es el límite de pérdida diaria")}
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["equityPct", "% equity"],
+                  ["fixedAmount", t("Importe")],
+                  ["fixedLots", t("Lotes")],
+                ] as Array<[DeploymentSizingMode, string]>
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setSizingMode(mode)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] transition ${
+                    sizingMode === mode
+                      ? "border-accent/50 bg-accent/10 text-accent"
+                      : "border-line bg-paper text-muted hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[10px] text-muted">
+                  {sizingMode === "equityPct"
+                    ? "% equity"
+                    : sizingMode === "fixedAmount"
+                      ? t("Importe")
+                      : t("Lotes")}
+                </span>
+                {sizingMode === "equityPct" ? (
+                  <input
+                    value={riskPct}
+                    onChange={(event) => setRiskPct(event.target.value)}
+                    inputMode="decimal"
+                    className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                ) : sizingMode === "fixedAmount" ? (
+                  <input
+                    value={fixedAmount}
+                    onChange={(event) => setFixedAmount(event.target.value)}
+                    inputMode="decimal"
+                    className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                ) : (
+                  <input
+                    value={fixedLots}
+                    onChange={(event) => setFixedLots(event.target.value)}
+                    inputMode="decimal"
+                    className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                )}
+                <span className="text-[10px] leading-relaxed text-muted/70">
+                  {t("El lote se ajusta al mínimo y al paso del bróker.")}
+                </span>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+                  {t("límite de pérdida diaria (%)")}
+                  <FieldHelp
+                    text={HELP.deploy.dailyLoss}
+                    label={t("Qué es el límite de pérdida diaria")}
+                  />
+                </span>
+                <input
+                  value={maxDailyLossPct}
+                  onChange={(event) => setMaxDailyLossPct(event.target.value)}
+                  inputMode="decimal"
+                  className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
                 />
-              </span>
-              <input
-                value={maxDailyLossPct}
-                onChange={(event) => setMaxDailyLossPct(event.target.value)}
-                inputMode="decimal"
-                className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
-              />
-            </label>
+              </label>
+            </div>
           </div>
 
           {effectiveDestination !== "dry" && (

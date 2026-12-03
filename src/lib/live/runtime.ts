@@ -111,19 +111,40 @@ function round(value: number, digits: number): number {
   return Math.round(value * factor) / factor;
 }
 
+interface DeploymentSizing {
+  mode: string;
+  riskPct: number;
+  fixedAmount: number;
+  fixedLots: number;
+}
+
 function lotsFor(
   equity: number,
-  riskPct: number,
   price: number,
   symbol: BridgeSymbol,
+  sizing: DeploymentSizing,
 ): number {
-  if (!Number.isFinite(equity) || equity <= 0) return 0;
-  if (!Number.isFinite(riskPct) || riskPct <= 0) return 0;
   if (!Number.isFinite(price) || price <= 0) return 0;
   if (!Number.isFinite(symbol.contract_size) || symbol.contract_size <= 0)
     return 0;
-  const notional = (equity * riskPct) / 100;
-  const raw = notional / (price * symbol.contract_size);
+
+  let raw = 0;
+
+  if (sizing.mode === "fixedLots") {
+    if (!Number.isFinite(sizing.fixedLots) || sizing.fixedLots <= 0) return 0;
+    raw = sizing.fixedLots;
+  } else if (sizing.mode === "fixedAmount") {
+    if (!Number.isFinite(sizing.fixedAmount) || sizing.fixedAmount <= 0) {
+      return 0;
+    }
+    raw = sizing.fixedAmount / (price * symbol.contract_size);
+  } else {
+    if (!Number.isFinite(equity) || equity <= 0) return 0;
+    if (!Number.isFinite(sizing.riskPct) || sizing.riskPct <= 0) return 0;
+    const notional = (equity * sizing.riskPct) / 100;
+    raw = notional / (price * symbol.contract_size);
+  }
+
   const step =
     Number.isFinite(symbol.volume_step) && symbol.volume_step > 0
       ? symbol.volume_step
@@ -499,7 +520,7 @@ async function openPosition(
   deploymentId: string,
   magic: number,
   strategy: Strategy,
-  riskPct: number,
+  sizing: DeploymentSizing,
   account: BridgeAccount,
   symbol: BridgeSymbol,
   tick: BridgeTick,
@@ -510,12 +531,18 @@ async function openPosition(
   dryRun: boolean,
 ): Promise<boolean> {
   const price = side === "long" ? tick.ask : tick.bid;
-  const volume = lotsFor(account.equity, riskPct, price, symbol);
+  const volume = lotsFor(account.equity, price, symbol, sizing);
+  const sizingDetail =
+    sizing.mode === "fixedLots"
+      ? `${sizing.fixedLots} lotes`
+      : sizing.mode === "fixedAmount"
+        ? `importe fijo de ${sizing.fixedAmount}`
+        : `${sizing.riskPct}% sobre ${account.equity} de equity`;
 
   if (volume <= 0) {
     await setLastError(
       deploymentId,
-      `El tamaño calculado queda por debajo del lote mínimo (${symbol.volume_min}); riesgo ${riskPct}% sobre ${account.equity} de equity.`,
+      `El tamaño calculado queda por debajo del lote mínimo (${symbol.volume_min}); ${sizingDetail}.`,
     );
     return false;
   }
@@ -591,7 +618,7 @@ async function openPosition(
       );
       await setLastError(
         deploymentId,
-        `Orden rechazada (${result.retcode}): ${result.comment} (tamaño calculado ${volume} lote, riesgo ${riskPct}%).`,
+        `Orden rechazada (${result.retcode}): ${result.comment} (tamaño calculado ${volume} lote, ${sizingDetail}).`,
         "order_rejected",
       );
       return false;
@@ -1256,7 +1283,12 @@ async function tickDeployment(deploymentId: string): Promise<void> {
             deploymentId,
             deployment.magic,
             strategy,
-            deployment.riskPct,
+            {
+              mode: deployment.sizingMode,
+              riskPct: deployment.riskPct,
+              fixedAmount: toNumber(deployment.fixedAmount),
+              fixedLots: deployment.fixedLots,
+            },
             account,
             symbol,
             tick,
@@ -1288,7 +1320,12 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       deploymentId,
       deployment.magic,
       strategy,
-      deployment.riskPct,
+      {
+        mode: deployment.sizingMode,
+        riskPct: deployment.riskPct,
+        fixedAmount: toNumber(deployment.fixedAmount),
+        fixedLots: deployment.fixedLots,
+      },
       account,
       symbol,
       tick,

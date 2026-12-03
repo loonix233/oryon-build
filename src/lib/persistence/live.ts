@@ -3,6 +3,11 @@ import { stopTimer, waitForIdle } from "@/lib/live/runtime";
 import { toNumber, toNumberOrNull } from "@/lib/money";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
 import { clampDailyLossPct, clampRiskPct } from "@/lib/risk/limits";
+import {
+  clampSizingValue,
+  normalizeSizingMode,
+  type DeploymentSizingMode,
+} from "@/lib/live/sizing";
 import type { Strategy } from "@/lib/strategy/schema";
 
 export type DeploymentStatus = "stopped" | "running" | "error";
@@ -26,6 +31,21 @@ export async function ensureLiveSchema(): Promise<void> {
         'ALTER TABLE "Deployment" ADD COLUMN "botName" TEXT NOT NULL DEFAULT \'\'',
       );
     }
+    if (!columns.some((column) => column.name === "sizingMode")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "sizingMode" TEXT NOT NULL DEFAULT \'equityPct\'',
+      );
+    }
+    if (!columns.some((column) => column.name === "fixedAmount")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "fixedAmount" REAL NOT NULL DEFAULT 0',
+      );
+    }
+    if (!columns.some((column) => column.name === "fixedLots")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "fixedLots" REAL NOT NULL DEFAULT 0',
+      );
+    }
   } catch {
     // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
   }
@@ -41,6 +61,9 @@ export interface LiveDeploymentSummary {
   botName: string;
   magic: number;
   riskPct: number;
+  sizingMode: DeploymentSizingMode;
+  fixedAmount: number;
+  fixedLots: number;
   maxDailyLossPct: number;
   allowReal: boolean;
   timeFilter: {
@@ -116,6 +139,9 @@ function toSummary(
     botName: string;
     magic: number;
     riskPct: number;
+    sizingMode: string;
+    fixedAmount: { toNumber(): number } | number;
+    fixedLots: number;
     maxDailyLossPct: number;
     allowReal: boolean;
     timeFilter: unknown;
@@ -145,6 +171,9 @@ function toSummary(
     botName: row.botName,
     magic: row.magic,
     riskPct: row.riskPct,
+    sizingMode: normalizeSizingMode(row.sizingMode),
+    fixedAmount: toNumber(row.fixedAmount),
+    fixedLots: row.fixedLots,
     maxDailyLossPct: row.maxDailyLossPct,
     allowReal: row.allowReal,
     timeFilter:
@@ -307,6 +336,9 @@ export async function createLiveDeployment(
     mode: DeploymentMode;
     symbol: string;
     riskPct: number;
+    sizingMode?: DeploymentSizingMode;
+    fixedAmount?: number;
+    fixedLots?: number;
     maxDailyLossPct: number;
     allowReal: boolean;
     /** Vacío o ausente = despliegue suelto; con texto = grupo del piloto. */
@@ -339,6 +371,9 @@ export async function createLiveDeployment(
   const riskPct = clampRiskPct(input.riskPct);
   const maxDailyLossPct = clampDailyLossPct(input.maxDailyLossPct);
   const mode: DeploymentMode = input.mode === "live" ? "live" : "dry";
+  const sizingMode = normalizeSizingMode(input.sizingMode);
+  const fixedAmount = clampSizingValue("fixedAmount", input.fixedAmount ?? 100);
+  const fixedLots = clampSizingValue("fixedLots", input.fixedLots ?? 0.01);
 
   const created = await prisma.deployment.create({
     data: {
@@ -351,6 +386,9 @@ export async function createLiveDeployment(
       timeframe: strategy.timeframe,
       magic: await nextMagic(),
       riskPct,
+      sizingMode,
+      fixedAmount,
+      fixedLots,
       maxDailyLossPct,
       allowReal: mode === "live" && input.allowReal === true,
     },
