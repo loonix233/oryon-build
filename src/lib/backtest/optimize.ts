@@ -40,6 +40,8 @@ export interface OptimizeCandidate {
   score: number;
   /** Métricas en la parte reciente que no se usó para elegir los parámetros. */
   validation?: BacktestMetrics;
+  /** Ventana intermedia, también fuera de la optimización. */
+  validationMiddle?: BacktestMetrics;
   /** true si también gana dinero en esa parte reciente. */
   validated?: boolean;
   /** Métricas sobre toda la muestra, que es lo que ve el usuario. */
@@ -410,11 +412,17 @@ export function optimizeStrategy(
   const top = Math.max(1, options.top ?? MAX_OPTIMIZE_RESULTS);
   const split = Math.max(0, Math.min(options.validationSplit ?? 0, 0.5));
   const useValidation = split > 0 && candles.length >= 120;
-  const splitIndex = useValidation
+  const trainEnd = useValidation
     ? Math.floor(candles.length * (1 - split))
     : candles.length;
-  const train = useValidation ? candles.slice(0, splitIndex) : candles;
-  const test = useValidation ? candles.slice(splitIndex) : [];
+  // La parte reservada se divide en dos ventanas: una intermedia y la más
+  // reciente. Así no basta con acertar en un único tramo de suerte.
+  const middleEnd = useValidation
+    ? trainEnd + Math.floor((candles.length - trainEnd) / 2)
+    : candles.length;
+  const train = useValidation ? candles.slice(0, trainEnd) : candles;
+  const middle = useValidation ? candles.slice(trainEnd, middleEnd) : [];
+  const test = useValidation ? candles.slice(middleEnd) : [];
 
   const baselineRun = runBacktest(strategy, train, {
     maxTradesReturned: 1,
@@ -448,38 +456,45 @@ export function optimizeStrategy(
   let validation: OptimizeResult["validation"];
 
   if (useValidation) {
-    // Se eligen los mejores en el tramo antiguo y se comprueban en el reciente.
-    // La puntuación final pesa más la validación y hunde lo que pierde ahí.
+    // Se eligen los mejores en el tramo antiguo y se comprueban en dos
+    // ventanas posteriores. La puntuación final pesa más la validación y
+    // hunde lo que pierde en cualquiera de ellas.
     const shortlist = candidates.slice(0, Math.max(top * 3, 24));
 
     for (const candidate of shortlist) {
-      const run = runBacktest(
-        applyOptimization(strategy, candidate.params),
-        test,
-        { maxTradesReturned: 1 },
-      );
-      const validationScore = scoreMetrics(run.metrics, objective);
+      const optimized = applyOptimization(strategy, candidate.params);
+      const middleRun = runBacktest(optimized, middle, {
+        maxTradesReturned: 1,
+      });
+      const testRun = runBacktest(optimized, test, {
+        maxTradesReturned: 1,
+      });
+      const fullRun = runBacktest(optimized, candles, {
+        maxTradesReturned: 1,
+      });
+
+      const middleScore = scoreMetrics(middleRun.metrics, objective);
+      const testScore = scoreMetrics(testRun.metrics, objective);
       const validated =
-        run.metrics.totalTrades >= 5 && run.metrics.netProfitPct > 0;
+        middleRun.metrics.totalTrades >= 3 &&
+        testRun.metrics.totalTrades >= 3 &&
+        middleRun.metrics.netProfitPct > 0 &&
+        testRun.metrics.netProfitPct > 0;
 
-      const fullRun = runBacktest(
-        applyOptimization(strategy, candidate.params),
-        candles,
-        { maxTradesReturned: 1 },
-      );
-
-      candidate.validation = run.metrics;
+      candidate.validation = testRun.metrics;
+      candidate.validationMiddle = middleRun.metrics;
       candidate.validated = validated;
       candidate.full = fullRun.metrics;
       candidate.score =
-        candidate.score * 0.35 +
-        validationScore * 0.65 +
-        (validated ? 25 : -120);
+        candidate.score * 0.25 +
+        middleScore * 0.35 +
+        testScore * 0.4 +
+        (validated ? 30 : -150);
     }
 
     shortlist.sort(compareCandidates);
     results = shortlist;
-    validation = { split, bars: test.length };
+    validation = { split, bars: middle.length + test.length };
   }
 
   return {
