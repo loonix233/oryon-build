@@ -25,8 +25,10 @@ export async function generateMetadata() {
 
 export default function StrategyPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ timeframe?: string }>;
 }) {
   return (
     <>
@@ -34,20 +36,37 @@ export default function StrategyPage({
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
         <Suspense fallback={<DetailSkeleton />}>
-          <Detail params={params} />
+          <Detail params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function Detail({ params }: { params: Promise<{ id: string }> }) {
+async function Detail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ timeframe?: string }>;
+}) {
   const t = await getT();
   const user = await requireUser();
   const { id } = await params;
+  const { timeframe } = await searchParams;
   const strategy = await getStrategyDetail(user.id, id);
 
   if (!strategy) notFound();
+
+  const requestedTimeframe =
+    timeframe === "1m" ||
+    timeframe === "5m" ||
+    timeframe === "15m" ||
+    timeframe === "1h" ||
+    timeframe === "4h" ||
+    timeframe === "1d"
+      ? timeframe
+      : strategy.timeframe;
 
   const latestVersion = strategy.versions.at(-1) ?? null;
   const totalRuns = strategy.versions.reduce(
@@ -317,7 +336,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   strategyId={strategy.id}
                   versionId={version.id}
                   defaultSymbol={strategy.symbol}
-                  defaultTimeframe={strategy.timeframe}
+                  defaultTimeframe={requestedTimeframe}
                   tester={version.tester}
                 />
               </div>

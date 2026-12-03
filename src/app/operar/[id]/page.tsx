@@ -95,6 +95,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             {t("Abrir en el laboratorio")}
           </Link>
           <Link
+            href={`/strategies/${deployment.strategyId}?timeframe=${deployment.timeframe}`}
+            className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
+          >
+            {t("Strategy Tester · MT5")}
+          </Link>
+          <Link
             href={`/ejecucion?deployment=${deployment.id}`}
             className="rounded-full border border-line bg-surface px-4 py-2 text-[12px] text-ink transition hover:border-accent/40 hover:text-accent"
           >
