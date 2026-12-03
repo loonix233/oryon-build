@@ -49,6 +49,21 @@ export const TESTER_TIMEFRAMES: Strategy["timeframe"][] = [
   "1d",
 ];
 
+/**
+ * Periodo tal y como lo espera el .ini del Strategy Tester de MT5.
+ *
+ * MT5 usa M1, M5, M15, M30, H1, H4, D1… No vale con poner "5M" o "1H":
+ * si el valor no es exacto, el terminal ignora el periodo y prueba con otro.
+ */
+export const TESTER_PERIOD: Record<Strategy["timeframe"], string> = {
+  "1m": "M1",
+  "5m": "M5",
+  "15m": "M15",
+  "1h": "H1",
+  "4h": "H4",
+  "1d": "D1",
+};
+
 export interface TesterParams {
   /** Símbolo del bróker, por ejemplo EURUSD o XAUUSD. */
   symbol: string;

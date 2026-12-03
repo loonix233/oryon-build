@@ -17,6 +17,7 @@ import {
   normalizeTesterParams,
   parseTesterReport,
   TESTER_MODELS,
+  TESTER_PERIOD,
   type TesterReport,
 } from "@/lib/strategy/tester";
 
@@ -346,7 +347,7 @@ export async function runTesterJob(
     "[Tester]",
     `Expert=Oryon\\${reportBase}`,
     `Symbol=${params.symbol}`,
-    `Period=${params.timeframe.toUpperCase()}`,
+    `Period=${TESTER_PERIOD[params.timeframe]}`,
     `Model=${TESTER_MODELS[params.model]}`,
     "Optimization=0",
     `FromDate=${iniDate(params.fromDate)}`,

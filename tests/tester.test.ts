@@ -7,6 +7,7 @@ import {
   normalizeTesterParams,
   parseReportNumber,
   parseTesterReport,
+  TESTER_PERIOD,
 } from "@/lib/strategy/tester";
 
 const REPORT = `<!DOCTYPE html><html><body>
@@ -147,5 +148,14 @@ describe("parámetros de la prueba", () => {
     }).code;
     expect(code).toContain("PERIOD_M5");
     expect(code).not.toContain("PERIOD_H1");
+  });
+
+  it("escribe el periodo del .ini con el código exacto de MT5", () => {
+    expect(TESTER_PERIOD["1m"]).toBe("M1");
+    expect(TESTER_PERIOD["5m"]).toBe("M5");
+    expect(TESTER_PERIOD["15m"]).toBe("M15");
+    expect(TESTER_PERIOD["1h"]).toBe("H1");
+    expect(TESTER_PERIOD["4h"]).toBe("H4");
+    expect(TESTER_PERIOD["1d"]).toBe("D1");
   });
 });
