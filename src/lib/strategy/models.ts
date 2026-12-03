@@ -27,6 +27,10 @@ export interface TradingModelInfo {
   risk: "bajo" | "medio" | "alto" | "extremo";
   support: ModelSupport;
   note: string;
+  /** Operaciones simultáneas sugeridas para este perfil. */
+  maxOpenPositions: number;
+  /** Cierre sugerido en múltiplos del riesgo inicial. 0 = objetivo de la estrategia. */
+  closeAtR: number;
 }
 
 export const DEFAULT_MODEL: TradingModel = "trendFollowing";
@@ -44,6 +48,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "Usa 1m o 5m, stop por ATR corto y un límite de velas en la operación. Revisa los costes antes de confiar en el resultado.",
+    maxOpenPositions: 3,
+    closeAtR: 1.2,
   },
   {
     id: "dayTrading",
@@ -57,6 +63,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "La plantilla limita la entrada a Londres/Nueva York y cierra por tiempo. Ajusta las horas a tu bróker y a la sesión que quieras operar.",
+    maxOpenPositions: 2,
+    closeAtR: 1.5,
   },
   {
     id: "swing",
@@ -70,6 +78,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "Usa 4h o 1d, deja respirar el stop y revisa el swap diario en los costes.",
+    maxOpenPositions: 1,
+    closeAtR: 2,
   },
   {
     id: "position",
@@ -83,6 +93,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "La plantilla usa tendencia de largo plazo y stops amplios. Los fundamentales no se simulan; revísalos fuera del laboratorio.",
+    maxOpenPositions: 1,
+    closeAtR: 0,
   },
   {
     id: "grid",
@@ -96,6 +108,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "approx",
     note:
       "Aproximación con reversión a la media, no una cuadrícula real. No simula varias órdenes abiertas ni el riesgo de acumular posiciones.",
+    maxOpenPositions: 5,
+    closeAtR: 0.8,
   },
   {
     id: "arbitrage",
@@ -109,6 +123,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "label",
     note:
       "Solo etiqueta: el laboratorio no simula arbitraje entre mercados ni latencias de ejecución.",
+    maxOpenPositions: 1,
+    closeAtR: 0,
   },
   {
     id: "trendFollowing",
@@ -122,6 +138,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "Usa cruces de medias y trailing. Es el modelo que mejor encaja con el motor actual.",
+    maxOpenPositions: 1,
+    closeAtR: 0,
   },
   {
     id: "martingale",
@@ -135,6 +153,8 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "label",
     note:
       "Solo etiqueta: el backtest no duplica posiciones tras perder. No uses el resultado para validar una martingala real.",
+    maxOpenPositions: 1,
+    closeAtR: 0,
   },
 ];
 

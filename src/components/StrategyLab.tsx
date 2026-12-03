@@ -2941,8 +2941,9 @@ export function StrategyLab({
           defaultRiskPct={deployTarget.strategy.risk.riskPerTradePct ?? 1}
           strategyName={deployTarget.name}
           defaultMaxOpenPositions={
-            deployTarget.strategy.model === "scalping" ? 3 : 1
+            modelInfo(deployTarget.strategy.model).maxOpenPositions
           }
+          defaultCloseAtR={modelInfo(deployTarget.strategy.model).closeAtR}
           defaultOpen
           onClose={() => setDeployTarget(null)}
         />

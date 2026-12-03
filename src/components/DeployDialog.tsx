@@ -50,6 +50,8 @@ interface DeployDialogProps {
   defaultOpen?: boolean;
   /** Operaciones simultáneas sugeridas (scalping usa varias). */
   defaultMaxOpenPositions?: number;
+  /** Cierre sugerido en R (0 = usar el objetivo de la estrategia). */
+  defaultCloseAtR?: number;
   /** Se llama al cerrar; el padre puede desmontar el diálogo. */
   onClose?: () => void;
 }
@@ -65,6 +67,7 @@ export function DeployDialog({
   strategyName,
   defaultOpen = false,
   defaultMaxOpenPositions = 1,
+  defaultCloseAtR = 0,
   onClose,
 }: DeployDialogProps) {
   const t = useT();
@@ -87,7 +90,9 @@ export function DeployDialog({
   const [maxOpenPositions, setMaxOpenPositions] = useState(
     String(Math.max(1, Math.min(20, defaultMaxOpenPositions))),
   );
-  const [closeAtR, setCloseAtR] = useState("0");
+  const [closeAtR, setCloseAtR] = useState(
+    String(Math.max(0, Math.min(10, defaultCloseAtR))),
+  );
   const [maxDailyLossPct, setMaxDailyLossPct] = useState("3");
   const [allowReal, setAllowReal] = useState(false);
   const [accepted, setAccepted] = useState(false);
