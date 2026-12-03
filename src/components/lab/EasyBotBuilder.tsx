@@ -10,6 +10,7 @@ import {
   type ModelSupport,
 } from "@/lib/strategy/models";
 import type { Strategy, TradingModel } from "@/lib/strategy/schema";
+import type { EasyFrequency } from "@/lib/strategy/easy-frequency";
 import { indicatorLabel } from "@/lib/strategy/indicator-meta";
 import { groupLabel } from "@/lib/strategy/describe";
 
@@ -23,6 +24,7 @@ export interface EasyBotInput {
   model: TradingModel;
   risk: EasyRiskProfile;
   goal: EasyGoal;
+  frequency: EasyFrequency;
 }
 
 export const EASY_RISK_PROFILES: Record<
@@ -58,6 +60,7 @@ interface EasyBotBuilderProps {
   onOptimize: (
     strategy: Strategy,
     goal: EasyGoal,
+    frequency: EasyFrequency,
   ) => Promise<{ strategy: Strategy; notice: string } | null>;
   onRun: (strategy: Strategy) => void;
   onDeploy: (strategy: Strategy) => Promise<void>;
@@ -90,6 +93,7 @@ export function EasyBotBuilder({
   );
   const [risk, setRisk] = useState<EasyRiskProfile>("balanced");
   const [goal, setGoal] = useState<EasyGoal>("winRate");
+  const [frequency, setFrequency] = useState<EasyFrequency>("max");
   const [supportOpen, setSupportOpen] = useState(false);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState<"generate" | "optimize" | null>(null);
@@ -150,6 +154,7 @@ export function EasyBotBuilder({
         model,
         risk,
         goal,
+        frequency,
       });
       if (!result) return;
 
@@ -159,7 +164,7 @@ export function EasyBotBuilder({
 
       if (optimize) {
         setBusy("optimize");
-        const optimized = await onOptimize(finalStrategy, goal);
+        const optimized = await onOptimize(finalStrategy, goal, frequency);
         if (optimized) {
           finalStrategy = optimized.strategy;
           setGenerated(finalStrategy);
@@ -284,6 +289,30 @@ export function EasyBotBuilder({
                 : goal === "winRate"
                   ? t("Elige la combinación con más aciertos y beneficio positivo.")
                   : t("Equilibra aciertos, beneficio y drawdown.")}
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-[11px] text-muted">
+            {t("Frecuencia de entrada")}
+            <select
+              value={frequency}
+              onChange={(event) =>
+                setFrequency(event.target.value as EasyFrequency)
+              }
+              className="field"
+              disabled={!!busy || loading}
+            >
+              <option value="max">{t("Alta (más operaciones)")}</option>
+              <option value="balanced">{t("Equilibrada (más selectiva)")}</option>
+            </select>
+            <span className="text-[10.5px] leading-relaxed text-muted/70">
+              {frequency === "max"
+                ? t(
+                    "RSI de 24 velas cruzando 47/53 con filtro de EMA 200. En oro 5m dio unas 2,6 operaciones al día y 61 % de acierto en la muestra. Más operaciones siempre implica menos acierto; el backtest de tu activo manda.",
+                  )
+                : t(
+                    "Mantiene las reglas originales del bot: menos entradas y más selectivas.",
+                  )}
             </span>
           </label>
 

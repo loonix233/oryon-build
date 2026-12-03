@@ -58,6 +58,10 @@ import {
 } from "@/components/lab/EasyBotBuilder";
 import { applyOptimization } from "@/lib/backtest/optimize";
 import {
+  applyEasyFrequency,
+  type EasyFrequency,
+} from "@/lib/strategy/easy-frequency";
+import {
   EASY_WIN_RATE_MIN_TRADES,
   buildEasyAxes,
   isProfitableCandidate,
@@ -724,19 +728,22 @@ export function StrategyLab({
         return null;
       }
 
-      const next: Strategy = {
-        ...data.strategy,
-        model: input.model,
-        market: input.market,
-        symbol: input.symbol,
-        timeframe: input.timeframe,
-        risk: {
-          ...data.strategy.risk,
-          sizingMode: "riskPct",
-          riskPerTradePct: profile.riskPct,
-          maxLeverage: profile.maxLeverage,
+      const next: Strategy = applyEasyFrequency(
+        {
+          ...data.strategy,
+          model: input.model,
+          market: input.market,
+          symbol: input.symbol,
+          timeframe: input.timeframe,
+          risk: {
+            ...data.strategy.risk,
+            sizingMode: "riskPct",
+            riskPerTradePct: profile.riskPct,
+            maxLeverage: profile.maxLeverage,
+          },
         },
-      };
+        input.frequency,
+      );
 
       setStrategy(next);
       invalidateRun();
@@ -947,6 +954,7 @@ export function StrategyLab({
   const optimizeEasyBot = async (
     base: Strategy,
     goal: EasyGoal,
+    frequency: EasyFrequency,
   ): Promise<{ strategy: Strategy; notice: string } | null> => {
     const extra = goldReversionStrategy(base) ?? easyFallbackStrategy(base);
     const sources: Strategy[] = extra ? [base, extra] : [base];
@@ -1019,8 +1027,9 @@ export function StrategyLab({
       notice = notice ? `${notice} ${recent}` : recent;
     }
 
-    setStrategy(best.strategy);
-    return { strategy: best.strategy, notice };
+    const finalStrategy = applyEasyFrequency(best.strategy, frequency);
+    setStrategy(finalStrategy);
+    return { strategy: finalStrategy, notice };
   };
 
   /**
