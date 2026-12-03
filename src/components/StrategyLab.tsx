@@ -54,6 +54,7 @@ import {
   EasyBotBuilder,
   EASY_RISK_PROFILES,
   type EasyBotInput,
+  type EasyGoal,
 } from "@/components/lab/EasyBotBuilder";
 import { applyOptimization } from "@/lib/backtest/optimize";
 import {
@@ -762,7 +763,8 @@ export function StrategyLab({
 
   const optimizeCandidate = async (
     base: Strategy,
-    timeframes?: Strategy["timeframe"][],
+    timeframes: Strategy["timeframe"][] | undefined,
+    goal: EasyGoal,
   ): Promise<EasyCandidate | null> => {
     const axes = buildEasyAxes(base);
     if (axes.length === 0) return null;
@@ -776,7 +778,12 @@ export function StrategyLab({
           bars: EASY_BARS,
           dataSource,
           axes,
-          objective: "quality",
+          objective:
+            goal === "profit"
+              ? "netProfit"
+              : goal === "winRate"
+                ? "winRate"
+                : "quality",
           timeframes: timeframes ?? easyTimeframeCandidates(base),
           validate: true,
         }),
@@ -938,6 +945,7 @@ export function StrategyLab({
 
   const optimizeEasyBot = async (
     base: Strategy,
+    goal: EasyGoal,
   ): Promise<{ strategy: Strategy; notice: string } | null> => {
     const extra = goldReversionStrategy(base) ?? easyFallbackStrategy(base);
     const sources: Strategy[] = extra ? [base, extra] : [base];
@@ -951,13 +959,22 @@ export function StrategyLab({
 
     const candidates: EasyCandidate[] = [];
     for (const source of sources) {
-      const found = await optimizeCandidate(source, timeframes);
+      const found = await optimizeCandidate(source, timeframes, goal);
       if (found) candidates.push(found);
     }
 
     let best: EasyCandidate | null = null;
     for (const candidate of candidates) {
-      best = pickBetterCandidate(best, candidate);
+      if (goal === "profit") {
+        if (!best) best = candidate;
+        else if (best.validated !== candidate.validated) {
+          best = best.validated ? best : candidate;
+        } else if (candidate.metrics.netProfitPct > best.metrics.netProfitPct) {
+          best = candidate;
+        }
+      } else {
+        best = pickBetterCandidate(best, candidate);
+      }
     }
 
     if (!best) {
@@ -969,6 +986,12 @@ export function StrategyLab({
       notice = t(
         "Ninguna variante fue rentable en estos datos. Prueba otro activo o temporalidad.",
       );
+    } else if (goal === "profit") {
+      notice = best.validated
+        ? t("Modo beneficio: elegida la mayor rentabilidad validada.")
+        : t(
+            "Modo beneficio: mejor retorno histórico, pero no validó en datos recientes.",
+          );
     } else if (!meetsEasyQualityTarget(best)) {
       notice = t(
         "Ninguna variante llegó al 70 % de acierto con al menos 20 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",

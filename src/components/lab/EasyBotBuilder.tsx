@@ -14,6 +14,7 @@ import { indicatorLabel } from "@/lib/strategy/indicator-meta";
 import { groupLabel } from "@/lib/strategy/describe";
 
 export type EasyRiskProfile = "conservative" | "balanced" | "aggressive";
+export type EasyGoal = "balanced" | "profit" | "winRate";
 
 export interface EasyBotInput {
   market: Strategy["market"];
@@ -21,6 +22,7 @@ export interface EasyBotInput {
   timeframe: Strategy["timeframe"];
   model: TradingModel;
   risk: EasyRiskProfile;
+  goal: EasyGoal;
 }
 
 export const EASY_RISK_PROFILES: Record<
@@ -55,6 +57,7 @@ interface EasyBotBuilderProps {
   ) => Promise<{ strategy: Strategy; notes: string } | null>;
   onOptimize: (
     strategy: Strategy,
+    goal: EasyGoal,
   ) => Promise<{ strategy: Strategy; notice: string } | null>;
   onRun: (strategy: Strategy) => void;
   onDeploy: (strategy: Strategy) => Promise<void>;
@@ -86,6 +89,7 @@ export function EasyBotBuilder({
     modelInfo("trendFollowing").timeframe,
   );
   const [risk, setRisk] = useState<EasyRiskProfile>("balanced");
+  const [goal, setGoal] = useState<EasyGoal>("balanced");
   const [supportOpen, setSupportOpen] = useState(false);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState<"generate" | "optimize" | null>(null);
@@ -145,6 +149,7 @@ export function EasyBotBuilder({
         timeframe,
         model,
         risk,
+        goal,
       });
       if (!result) return;
 
@@ -154,7 +159,7 @@ export function EasyBotBuilder({
 
       if (optimize) {
         setBusy("optimize");
-        const optimized = await onOptimize(finalStrategy);
+        const optimized = await onOptimize(finalStrategy, goal);
         if (optimized) {
           finalStrategy = optimized.strategy;
           setGenerated(finalStrategy);
@@ -258,6 +263,27 @@ export function EasyBotBuilder({
             </select>
             <span className="text-[10.5px] leading-relaxed text-muted/70">
               {t(profile.note)}
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1.5 text-[11px] text-muted">
+            {t("Objetivo")}
+            <select
+              value={goal}
+              onChange={(event) => setGoal(event.target.value as EasyGoal)}
+              className="field"
+              disabled={!!busy || loading}
+            >
+              <option value="balanced">{t("Equilibrado")}</option>
+              <option value="profit">{t("Más beneficio")}</option>
+              <option value="winRate">{t("Más aciertos")}</option>
+            </select>
+            <span className="text-[10.5px] leading-relaxed text-muted/70">
+              {goal === "profit"
+                ? t("Elige la combinación con mayor retorno validado.")
+                : goal === "winRate"
+                  ? t("Elige la combinación con más aciertos y beneficio positivo.")
+                  : t("Equilibra aciertos, beneficio y drawdown.")}
             </span>
           </label>
 
