@@ -10,6 +10,7 @@ import {
   stopDeployment,
 } from "@/lib/live/runtime";
 import { prisma } from "@/lib/db";
+import { showMt5TradeMonitor } from "@/lib/desktop/mt5-monitor";
 import { timeFilterSchema, timeframeSchema } from "@/lib/strategy/schema";
 import {
   clampCloseAtR,
@@ -175,6 +176,9 @@ export async function PATCH(
       });
     } else if (payload.action === "start") {
       await startDeployment(id);
+      // Al arrancar un bot real o demo, deja MT5 delante para ver las
+      // posiciones en la Caja de herramientas. En simulación no hay órdenes.
+      if (owned.mode === "live") showMt5TradeMonitor();
     } else if (payload.action === "stop") {
       await stopDeployment(id, {
         closePosition: payload.closePosition === true,
