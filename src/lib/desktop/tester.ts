@@ -326,7 +326,10 @@ export async function runTesterJob(
   await releaseLock(lockPath);
   await rm(reportPath, { force: true }).catch(() => undefined);
 
-  const exported = exportToMql5(strategy);
+  const exported = exportToMql5({
+    ...strategy,
+    timeframe: params.timeframe,
+  });
   await writeFile(sourcePath, exported.code, "utf8");
 
   const compiled = await compileEa(sourcePath, compileLog);

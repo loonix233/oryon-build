@@ -6,6 +6,7 @@ import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
 import {
   TESTER_MODELS,
   TESTER_MODEL_LABEL,
+  TESTER_TIMEFRAMES,
   type TesterModel,
 } from "@/lib/strategy/tester";
 import { useT } from "@/components/I18nProvider";
@@ -116,6 +117,22 @@ export function TesterPanel({
   const [toDate, setToDate] = useState(
     textParam(params, "toDate", today()),
   );
+  const [timeframe, setTimeframe] = useState(
+    TESTER_TIMEFRAMES.includes(defaultTimeframe as never)
+      ? defaultTimeframe
+      : "1h",
+  );
+
+  const changeTimeframe = (next: string) => {
+    setTimeframe(next);
+    if (next !== "1m" && next !== "5m") return;
+    const from = new Date(`${fromDate}T00:00:00Z`).getTime();
+    const to = new Date(`${toDate}T00:00:00Z`).getTime();
+    const months = (to - from) / (30 * 24 * 60 * 60 * 1000);
+    if (Number.isFinite(months) && months > 3) {
+      setFromDate(monthsAgo(2));
+    }
+  };
   const [model, setModel] = useState<TesterModel>(
     Object.keys(TESTER_MODELS).includes(String(params.model))
       ? (params.model as TesterModel)
@@ -137,7 +154,7 @@ export function TesterPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           versionId,
-          params: { symbol, fromDate, toDate, model },
+          params: { symbol, fromDate, toDate, model, timeframe },
         }),
       });
       const payload = (await response.json().catch(() => null)) as {
@@ -308,6 +325,22 @@ export function TesterPanel({
           </label>
           <label className="block">
             <span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.12em] text-muted/70">
+              {t("Temporalidad")}
+            </span>
+            <select
+              className="field"
+              value={timeframe}
+              onChange={(event) => changeTimeframe(event.target.value)}
+            >
+              {TESTER_TIMEFRAMES.map((item) => (
+                <option key={item} value={item}>
+                  {item.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block font-mono text-[9px] uppercase tracking-[0.12em] text-muted/70">
               {t("Modelo")}
             </span>
             <select
@@ -324,7 +357,10 @@ export function TesterPanel({
           </label>
 
           <p className="col-span-2 text-[10px] leading-[1.5] text-muted/70 sm:col-span-3">
-            {t("El periodo lo marca la estrategia (")}{defaultTimeframe}{t("). Si el bróker no ofrece el símbolo, la prueba fallará y lo dirá aquí.")}
+            {t("El EA se genera con esta temporalidad. Si el bróker no ofrece el símbolo, la prueba fallará y lo dirá aquí.")}
+          </p>
+          <p className="col-span-2 text-[10px] leading-[1.5] text-muted/70 sm:col-span-4">
+            {t("MT5 puede mostrar «No responde» mientras ejecuta la prueba; es normal. No cierres el terminal hasta que termine.")}
           </p>
           <button
             type="submit"

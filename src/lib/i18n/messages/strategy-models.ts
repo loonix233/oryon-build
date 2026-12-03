@@ -584,6 +584,22 @@ const ROWS: readonly Row[] = [
     "Keine Variante erreichte 70 % Trefferquote mit mindestens 12 Trades. Gezeigt wird die beste gefundene; probiere ein anderes Asset oder eine andere Zeitebene.",
     "Nessuna variante ha raggiunto il 70% di successo con almeno 12 operazioni. Mostro la migliore trovata; prova un altro asset o un'altra temporalità.",
   ],
+  [
+    "El EA se genera con esta temporalidad. Si el bróker no ofrece el símbolo, la prueba fallará y lo dirá aquí.",
+    "The EA is generated with this timeframe. If the broker does not offer the symbol, the test will fail and say so here.",
+    "O EA é gerado com esta temporalidade. Se o bróker não oferecer o símbolo, o teste falhará e dirá aqui.",
+    "L'EA est généré avec cette temporalité. Si le courtier ne propose pas le symbole, le test échouera et l'indiquera ici.",
+    "Der EA wird mit dieser Zeitebene erzeugt. Wenn der Broker das Symbol nicht anbietet, schlägt der Test fehl und meldet es hier.",
+    "L'EA viene generato con questa temporalità. Se il broker non offre il simbolo, il test fallirà e lo dirà qui.",
+  ],
+  [
+    "MT5 puede mostrar «No responde» mientras ejecuta la prueba; es normal. No cierres el terminal hasta que termine.",
+    "MT5 may show “Not responding” while the test runs; this is normal. Do not close the terminal until it finishes.",
+    "O MT5 pode mostrar «Não responde» enquanto executa o teste; é normal. Não feches o terminal até terminar.",
+    "MT5 peut afficher « Ne répond pas » pendant le test ; c'est normal. Ne fermez pas le terminal avant la fin.",
+    "MT5 zeigt während des Tests möglicherweise „Keine Rückmeldung“ an; das ist normal. Schließe das Terminal nicht, bis er fertig ist.",
+    "MT5 può mostrare «Non risponde» durante il test; è normale. Non chiudere il terminale finché non termina.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {
