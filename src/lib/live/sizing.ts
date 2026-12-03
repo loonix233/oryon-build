@@ -40,7 +40,7 @@ export function clampSizingValue(
 
 export function clampMaxOpenPositions(value: number): number {
   if (!Number.isFinite(value)) return 1;
-  return Math.min(20, Math.max(1, Math.trunc(value)));
+  return Math.min(50, Math.max(1, Math.trunc(value)));
 }
 
 export function clampCloseAtR(value: number): number {

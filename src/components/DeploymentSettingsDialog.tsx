@@ -342,12 +342,28 @@ export function DeploymentSettingsDialog({
                 <span className="text-[10px] text-muted">
                   {t("Máximo de operaciones abiertas")}
                 </span>
-                <input
-                  value={maxOpenPositions}
-                  onChange={(event) => setMaxOpenPositions(event.target.value)}
-                  inputMode="numeric"
-                  className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
-                />
+                <div className="flex flex-wrap items-center gap-1">
+                  <input
+                    value={maxOpenPositions}
+                    onChange={(event) => setMaxOpenPositions(event.target.value)}
+                    inputMode="numeric"
+                    className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                  {["1", "3", "5", "10", "20", "50"].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setMaxOpenPositions(value)}
+                      className={`rounded-full border px-2 py-1 font-mono text-[9px] transition ${
+                        maxOpenPositions === value
+                          ? "border-accent/50 bg-accent/10 text-accent"
+                          : "border-line bg-paper text-muted hover:text-ink"
+                      }`}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">

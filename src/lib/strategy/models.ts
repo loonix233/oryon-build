@@ -48,7 +48,7 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "Usa 1m o 5m, stop por ATR corto y un límite de velas en la operación. Revisa los costes antes de confiar en el resultado.",
-    maxOpenPositions: 3,
+    maxOpenPositions: 5,
     closeAtR: 1.2,
   },
   {
@@ -63,7 +63,7 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "La plantilla limita la entrada a Londres/Nueva York y cierra por tiempo. Ajusta las horas a tu bróker y a la sesión que quieras operar.",
-    maxOpenPositions: 2,
+    maxOpenPositions: 3,
     closeAtR: 1.5,
   },
   {
@@ -108,7 +108,7 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "approx",
     note:
       "Aproximación con reversión a la media, no una cuadrícula real. No simula varias órdenes abiertas ni el riesgo de acumular posiciones.",
-    maxOpenPositions: 5,
+    maxOpenPositions: 10,
     closeAtR: 0.8,
   },
   {
@@ -138,7 +138,7 @@ export const TRADING_MODELS: TradingModelInfo[] = [
     support: "full",
     note:
       "Usa cruces de medias y trailing. Es el modelo que mejor encaja con el motor actual.",
-    maxOpenPositions: 1,
+    maxOpenPositions: 2,
     closeAtR: 0,
   },
   {

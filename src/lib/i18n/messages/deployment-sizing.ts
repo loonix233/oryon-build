@@ -82,6 +82,14 @@ const ROWS: readonly Row[] = [
     "Betrieb",
     "Operatività",
   ],
+  [
+    "Escribe el número exacto que quieras.",
+    "Type the exact number you want.",
+    "Escreve o número exato que quiseres.",
+    "Écrivez le nombre exact que vous voulez.",
+    "Gib die genaue Zahl ein, die du möchtest.",
+    "Scrivi il numero esatto che vuoi.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {
