@@ -10,6 +10,7 @@ import {
   type ImportProblem,
 } from "@/components/ImportStrategyErrorDialog";
 import { ExplainResult } from "@/components/ExplainResult";
+import { DeployDialog } from "@/components/DeployDialog";
 import { RigorPanel } from "@/components/RigorPanel";
 import { ConditionEditor } from "@/components/ConditionEditor";
 import { FieldHelp } from "@/components/FieldHelp";
@@ -176,6 +177,12 @@ export function StrategyLab({
   const retry = useRetryCountdown();
   const [aiOpen, setAiOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [deployTarget, setDeployTarget] = useState<{
+    versionId: string;
+    version: number;
+    name: string;
+    strategy: Strategy;
+  } | null>(null);
 
   const [saved, setSaved] = useState<SavedState | null>(initialSaved);
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(() =>
@@ -984,6 +991,51 @@ export function StrategyLab({
     return { strategy: best.strategy, notice };
   };
 
+  /**
+   * Guarda el bot creado en modo Fácil y abre el despliegue en MT5. El
+   * despliegue real/demo lo confirma el usuario en el diálogo.
+   */
+  const deployEasyBot = async (bot: Strategy) => {
+    setError(null);
+    try {
+      const response = await fetch("/api/strategies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          strategyId: null,
+          definition: bot,
+          name: bot.name,
+          message: t("Creado en modo Fácil"),
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | {
+            ok?: boolean;
+            versionId?: string;
+            version?: number;
+            name?: string;
+            error?: string;
+          }
+        | null;
+
+      if (!response.ok || !data?.ok || !data.versionId) {
+        setError(
+          data?.error ?? t("No se pudo guardar el bot para operar."),
+        );
+        return;
+      }
+
+      setDeployTarget({
+        versionId: data.versionId,
+        version: data.version ?? 1,
+        name: data.name ?? bot.name,
+        strategy: { ...bot, name: data.name ?? bot.name },
+      });
+    } catch {
+      setError(t("No se pudo guardar el bot para operar."));
+    }
+  };
+
   const openSave = () => {
     setSaveName(strategy.name);
     setSaveError(null);
@@ -1123,6 +1175,7 @@ export function StrategyLab({
             onGenerate={generateEasyBot}
             onOptimize={optimizeEasyBot}
             onRun={(next) => void runStrategy(next, EASY_BARS)}
+            onDeploy={deployEasyBot}
             onSwitchExpert={() => setLabMode("expert")}
           />
         ) : (
@@ -2874,6 +2927,23 @@ export function StrategyLab({
         strategy={strategy}
         onClose={() => setExportOpen(false)}
       />
+
+      {deployTarget ? (
+        <DeployDialog
+          versions={[
+            {
+              id: deployTarget.versionId,
+              version: deployTarget.version,
+            },
+          ]}
+          defaultVersionId={deployTarget.versionId}
+          defaultSymbol={deployTarget.strategy.symbol}
+          defaultRiskPct={deployTarget.strategy.risk.riskPerTradePct ?? 1}
+          strategyName={deployTarget.name}
+          defaultOpen
+          onClose={() => setDeployTarget(null)}
+        />
+      ) : null}
       </div>
     </div>
   );

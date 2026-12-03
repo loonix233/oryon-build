@@ -57,6 +57,7 @@ interface EasyBotBuilderProps {
     strategy: Strategy,
   ) => Promise<{ strategy: Strategy; notice: string } | null>;
   onRun: (strategy: Strategy) => void;
+  onDeploy: (strategy: Strategy) => Promise<void>;
   onSwitchExpert: () => void;
 }
 
@@ -74,6 +75,7 @@ export function EasyBotBuilder({
   onGenerate,
   onOptimize,
   onRun,
+  onDeploy,
   onSwitchExpert,
 }: EasyBotBuilderProps) {
   const t = useT();
@@ -91,6 +93,7 @@ export function EasyBotBuilder({
   const [notes, setNotes] = useState("");
   const [generated, setGenerated] = useState<Strategy | null>(null);
   const [notice, setNotice] = useState("");
+  const [deploying, setDeploying] = useState(false);
 
   const info = modelInfo(model);
   const profile = EASY_RISK_PROFILES[risk];
@@ -108,6 +111,23 @@ export function EasyBotBuilder({
     setModel(next);
     setTimeframe(modelInfo(next).timeframe);
     setSupportOpen(false);
+  };
+
+  const deploy = async () => {
+    if (!generated || deploying) return;
+    setDeploying(true);
+    setError("");
+    try {
+      await onDeploy(generated);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : t("No se pudo guardar el bot para operar."),
+      );
+    } finally {
+      setDeploying(false);
+    }
   };
 
   const generate = async () => {
@@ -369,6 +389,16 @@ export function EasyBotBuilder({
                   t("sin definir")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void deploy()}
+                  disabled={!!busy || loading || deploying}
+                  className="rounded-full bg-accent px-3 py-1.5 text-[10.5px] font-medium text-paper transition hover:bg-accent/90 disabled:opacity-40"
+                >
+                  {deploying
+                    ? t("Guardando bot…")
+                    : t("Ejecutar en mi cuenta")}
+                </button>
                 <button
                   type="button"
                   onClick={() => onRun(generated)}

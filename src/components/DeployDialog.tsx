@@ -45,6 +45,10 @@ interface DeployDialogProps {
   defaultSymbol: string;
   defaultRiskPct: number;
   strategyName: string;
+  /** Abre el diálogo nada más montarlo (flujo del modo Fácil). */
+  defaultOpen?: boolean;
+  /** Se llama al cerrar; el padre puede desmontar el diálogo. */
+  onClose?: () => void;
 }
 
 type Mode = "dry" | "live";
@@ -56,10 +60,12 @@ export function DeployDialog({
   defaultSymbol,
   defaultRiskPct,
   strategyName,
+  defaultOpen = false,
+  onClose,
 }: DeployDialogProps) {
   const t = useT();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [versionId, setVersionId] = useState(defaultVersionId);
   const [destination, setDestination] = useState<Destination>("dry");
   const [marketGroup, setMarketGroup] = useState(() =>
@@ -116,6 +122,15 @@ export function DeployDialog({
 
   useEffect(() => {
     if (!open) return;
+    // En segundo plano para no encadenar setState dentro del efecto.
+    const timer = setTimeout(() => {
+      void loadStatus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [open, loadStatus]);
+
+  useEffect(() => {
+    if (!open) return;
     if (searchTimer.current) clearTimeout(searchTimer.current);
     searchTimer.current = setTimeout(() => {
       void searchSymbols(query);
@@ -153,6 +168,11 @@ export function DeployDialog({
         accepted &&
         (effectiveDestination !== "real" || allowReal)));
 
+  const close = () => {
+    setOpen(false);
+    onClose?.();
+  };
+
 
   if (!open) {
     return (
@@ -160,8 +180,6 @@ export function DeployDialog({
         type="button"
         onClick={() => {
           setOpen(true);
-          void loadStatus();
-          void searchSymbols(defaultSymbol);
         }}
         data-testid="deploy-open"
         className="rounded-full border border-accent/40 bg-accent/5 px-5 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/10"
@@ -203,7 +221,7 @@ export function DeployDialog({
         setError(message || t("No se pudo crear el despliegue."));
         return;
       }
-      setOpen(false);
+      close();
       router.push(`/operar/${payload.id}`);
     } catch {
       setError(t("No se pudo crear el despliegue."));
@@ -222,9 +240,9 @@ export function DeployDialog({
       aria-labelledby="deploy-title"
       tabIndex={-1}
       onKeyDown={(event) => {
-        if (event.key === "Escape") setOpen(false);
+        if (event.key === "Escape") close();
       }}
-      onClick={() => setOpen(false)}
+      onClick={() => close()}
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/30 p-4 pt-[5vh] backdrop-blur-sm sm:p-6 sm:pt-[7vh]"
     >
       <div
@@ -248,7 +266,7 @@ export function DeployDialog({
           </div>
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={() => close()}
             aria-label={t("Cerrar")}
             className="shrink-0 rounded-full border border-line px-2.5 py-1 font-mono text-[12px] text-muted transition hover:border-accent/40 hover:text-accent"
           >
@@ -629,7 +647,7 @@ export function DeployDialog({
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => close()}
                 className="rounded-full border border-line px-4 py-2 text-[12px] text-muted transition hover:text-ink"
               >
                 {t("Cancelar")}

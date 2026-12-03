@@ -488,6 +488,38 @@ const ROWS: readonly Row[] = [
     "Auf aktuellen ungesehenen Daten: {win}% Trefferquote.",
     "Su dati recenti non usati: {win}% di successo.",
   ],
+  [
+    "Ejecutar en mi cuenta",
+    "Run in my account",
+    "Executar na minha conta",
+    "Exécuter sur mon compte",
+    "In meinem Konto ausführen",
+    "Esegui sul mio conto",
+  ],
+  [
+    "Guardando bot…",
+    "Saving bot…",
+    "A guardar o bot…",
+    "Enregistrement du bot…",
+    "Bot wird gespeichert…",
+    "Salvataggio del bot…",
+  ],
+  [
+    "No se pudo guardar el bot para operar.",
+    "The bot could not be saved for trading.",
+    "Não foi possível guardar o bot para operar.",
+    "Impossible d'enregistrer le bot pour trader.",
+    "Der Bot konnte nicht für den Handel gespeichert werden.",
+    "Impossibile salvare il bot per operare.",
+  ],
+  [
+    "Creado en modo Fácil",
+    "Created in Easy mode",
+    "Criado no modo Fácil",
+    "Créé en mode Facile",
+    "Im Einfachmodus erstellt",
+    "Creato in modalità Facile",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {
