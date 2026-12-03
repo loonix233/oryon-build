@@ -58,6 +58,7 @@ import {
 } from "@/components/lab/EasyBotBuilder";
 import { applyOptimization } from "@/lib/backtest/optimize";
 import {
+  EASY_WIN_RATE_MIN_TRADES,
   buildEasyAxes,
   isProfitableCandidate,
   meetsEasyQualityTarget,
@@ -973,7 +974,11 @@ export function StrategyLab({
           best = candidate;
         }
       } else {
-        best = pickBetterCandidate(best, candidate);
+        best = pickBetterCandidate(
+          best,
+          candidate,
+          goal === "winRate" ? EASY_WIN_RATE_MIN_TRADES : undefined,
+        );
       }
     }
 
@@ -992,9 +997,16 @@ export function StrategyLab({
         : t(
             "Modo beneficio: mejor retorno histórico, pero no validó en datos recientes.",
           );
-    } else if (!meetsEasyQualityTarget(best)) {
+    } else if (
+      !meetsEasyQualityTarget(
+        best,
+        goal === "winRate" ? EASY_WIN_RATE_MIN_TRADES : undefined,
+      )
+    ) {
       notice = t(
-        "Ninguna variante llegó al 70 % de acierto con al menos 20 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
+        goal === "winRate"
+          ? "Ninguna variante llegó al 70 % de acierto con al menos 12 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad."
+          : "Ninguna variante llegó al 70 % de acierto con al menos 20 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
       );
     } else if (best.validated) {
       notice = t(

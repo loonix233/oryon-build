@@ -319,9 +319,15 @@ export function scoreMetrics(
 
 /** Muestra mínima para que un win rate alto no sea fruto de unas pocas operaciones. */
 const MIN_SCORED_TRADES = 20;
+/** En el objetivo de aciertos se permite una muestra algo menor. */
+const MIN_WIN_RATE_TRADES = 12;
 
 function samplePenalty(metrics: BacktestMetrics): number {
   return Math.max(0, MIN_SCORED_TRADES - metrics.totalTrades) * 15;
+}
+
+function winRateSamplePenalty(metrics: BacktestMetrics): number {
+  return Math.max(0, MIN_WIN_RATE_TRADES - metrics.totalTrades) * 8;
 }
 
 /**
@@ -339,7 +345,7 @@ function winRateScore(metrics: BacktestMetrics): number {
     pf * 4 +
     profit * 0.3 -
     Math.max(0, metrics.maxDrawdownPct) * 1.5 -
-    samplePenalty(metrics) -
+    winRateSamplePenalty(metrics) -
     lossPenalty
   );
 }

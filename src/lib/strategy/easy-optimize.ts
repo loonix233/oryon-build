@@ -183,15 +183,17 @@ export interface EasyQualityCandidate {
 
 /** ¿Cumple el objetivo orientativo de la app? No garantiza nada en vivo. */
 export const EASY_MIN_TRADES = 20;
+export const EASY_WIN_RATE_MIN_TRADES = 12;
 export const EASY_TARGET_WIN_RATE = 70;
 
 export function meetsEasyQualityTarget(
   candidate: EasyQualityCandidate | null | undefined,
+  minTrades = EASY_MIN_TRADES,
 ): boolean {
   if (!candidate) return false;
   const { totalTrades, winRatePct, netProfitPct } = candidate.metrics;
   return (
-    totalTrades >= EASY_MIN_TRADES &&
+    totalTrades >= minTrades &&
     winRatePct >= EASY_TARGET_WIN_RATE &&
     netProfitPct > 0
   );
@@ -211,12 +213,13 @@ export function isProfitableCandidate(
 export function pickBetterCandidate<T extends EasyQualityCandidate>(
   current: T | null,
   alternative: T | null,
+  minTrades = EASY_MIN_TRADES,
 ): T | null {
   if (!current) return alternative;
   if (!alternative) return current;
 
-  const currentMeets = meetsEasyQualityTarget(current);
-  const alternativeMeets = meetsEasyQualityTarget(alternative);
+  const currentMeets = meetsEasyQualityTarget(current, minTrades);
+  const alternativeMeets = meetsEasyQualityTarget(alternative, minTrades);
   if (currentMeets !== alternativeMeets) {
     return currentMeets ? current : alternative;
   }

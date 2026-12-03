@@ -576,6 +576,14 @@ const ROWS: readonly Row[] = [
     "Gewinnmodus: beste historische Rendite, aber nicht mit aktuellen Daten validiert.",
     "Modalità profitto: miglior rendimento storico, ma non validato sui dati recenti.",
   ],
+  [
+    "Ninguna variante llegó al 70 % de acierto con al menos 12 operaciones. Te muestro la mejor encontrada; prueba otro activo o temporalidad.",
+    "No variant reached 70% accuracy with at least 12 trades. Showing the best one found; try another asset or timeframe.",
+    "Nenhuma variante chegou a 70 % de acerto com pelo menos 12 operações. Mostro a melhor encontrada; experimenta outro ativo ou temporalidade.",
+    "Aucune variante n'atteint 70 % de réussite avec au moins 12 opérations. Voici la meilleure trouvée ; essayez un autre actif ou une autre temporalité.",
+    "Keine Variante erreichte 70 % Trefferquote mit mindestens 12 Trades. Gezeigt wird die beste gefundene; probiere ein anderes Asset oder eine andere Zeitebene.",
+    "Nessuna variante ha raggiunto il 70% di successo con almeno 12 operazioni. Mostro la migliore trovata; prova un altro asset o un'altra temporalità.",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {

@@ -89,7 +89,7 @@ export function EasyBotBuilder({
     modelInfo("trendFollowing").timeframe,
   );
   const [risk, setRisk] = useState<EasyRiskProfile>("balanced");
-  const [goal, setGoal] = useState<EasyGoal>("balanced");
+  const [goal, setGoal] = useState<EasyGoal>("winRate");
   const [supportOpen, setSupportOpen] = useState(false);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState<"generate" | "optimize" | null>(null);
