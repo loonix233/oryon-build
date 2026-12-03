@@ -16,6 +16,9 @@ import { validateStrategy } from "@/lib/strategy/schema";
 
 const MAX_PROMPT_CHARS = 2_000;
 
+// La generación puede tardar; en Vercel el máximo de Hobby es 60 s.
+export const maxDuration = 60;
+
 const SYSTEM_PROMPT = `Eres el generador de estrategias de Oryon. Conviertes una petición en español en una definición JSON válida. No eres un asesor financiero: no prometas rentabilidad.
 
 Devuelve SOLO un objeto JSON, sin markdown ni texto alrededor, con esta forma exacta:

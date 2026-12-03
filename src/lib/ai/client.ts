@@ -1,4 +1,5 @@
 import { envAiConfig, type AiConfig } from "@/lib/ai/config";
+import { isDesktopRuntime } from "@/lib/runtime/desktop";
 import {
   allowPrivateNetwork,
   assertSafeRemoteUrl,
@@ -29,6 +30,20 @@ const TIMEOUT_MS = (() => {
   const value = Number(process.env.ORYON_AI_TIMEOUT_MS);
   return Number.isFinite(value) && value >= 10_000 ? value : 60_000;
 })();
+
+/**
+ * Margen para generar una estrategia. En escritorio no hay límite de función
+ * serverless y conviene esperar a los modelos que piensan; en la web se deja
+ * por debajo del límite de la plataforma.
+ */
+const JSON_TIMEOUT_MS = (() => {
+  const value = Number(process.env.ORYON_AI_JSON_TIMEOUT_MS);
+  if (Number.isFinite(value) && value >= 10_000) return value;
+  return isDesktopRuntime() ? 90_000 : 50_000;
+})();
+
+/** Reintento con el modelo lite cuando el principal se queda sin tiempo. */
+const LITE_TIMEOUT_MS = 45_000;
 
 export type AiJsonResult =
   | { ok: true; data: unknown; model: string }
@@ -450,6 +465,7 @@ async function requestAiJsonOnce(
   user: string,
   temperature = 0.2,
   config?: AiConfig,
+  timeoutMs = JSON_TIMEOUT_MS,
 ): Promise<AiJsonResult> {
   const resolved = config ?? envAiConfig();
 
@@ -468,7 +484,7 @@ async function requestAiJsonOnce(
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, TIMEOUT_MS);
+  }, timeoutMs);
 
   try {
     const result = await postAiRequest(
@@ -585,8 +601,15 @@ async function requestOneWithModelSuggestion(
   user: string,
   temperature: number,
   config: AiConfig,
+  timeoutMs = JSON_TIMEOUT_MS,
 ): Promise<AiJsonResult> {
-  const first = await requestAiJsonOnce(system, user, temperature, config);
+  const first = await requestAiJsonOnce(
+    system,
+    user,
+    temperature,
+    config,
+    timeoutMs,
+  );
   if (
     !first.ok &&
     first.code === "model_not_found" &&
@@ -596,7 +619,7 @@ async function requestOneWithModelSuggestion(
     return requestAiJsonOnce(system, user, temperature, {
       ...config,
       model: first.suggestedModel,
-    });
+    }, timeoutMs);
   }
   return first;
 }
@@ -642,6 +665,30 @@ export async function requestAiJson(
         user,
         temperature,
         { ...candidate, model: liteModel },
+      );
+      if (lite.ok) return lite;
+      result = lite;
+    }
+
+    // Si el modelo principal se queda sin tiempo, el lite suele responder
+    // antes. Solo en escritorio: en la web el límite de la función no permite
+    // encadenar dos esperas largas.
+    if (
+      !result.ok &&
+      result.code === "timeout" &&
+      isDesktopRuntime() &&
+      liteModel &&
+      liteModel !== candidate.model
+    ) {
+      console.info(
+        `[ai] ${candidate.model} agotó el tiempo; reintentando con ${liteModel}`,
+      );
+      const lite = await requestOneWithModelSuggestion(
+        system,
+        user,
+        temperature,
+        { ...candidate, model: liteModel },
+        LITE_TIMEOUT_MS,
       );
       if (lite.ok) return lite;
       result = lite;
