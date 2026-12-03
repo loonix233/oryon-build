@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-03T18:09:37.000Z",
+  "updatedAt": "2026-12-03T20:53:24.030Z",
   "releases": [
+    {
+      "version": "0.1.86",
+      "releasedAt": "2026-12-03T20:53:24.030Z",
+      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.86.exe",
+      "sizeBytes": 194593252,
+      "sha512": "W9+gW7uctQhf0DSms4MVXKanlsNuB6F5A8YxJwGQjqVFw6lhu8vWpqc/w66bHcNOe+d+NboA+ZWVzhO5j+yjRQ==",
+      "notes": [
+        "El tester de MT5 usa la temporalidad elegida y el despliegue abre el tester con su temporalidad. En 1m/5m el rango se ajusta a 2 meses para evitar bloqueos."
+      ]
+    },
     {
       "version": "0.1.85",
       "releasedAt": "2026-12-03T18:09:37.000Z",
@@ -9,16 +19,6 @@
       "sha512": "evBP+6yIH/rfcvuH61GfEBkuMYFFx1wdsszBfrD4KNsA7E8Bo5baqY1mpglywAyhviyINcCbGHx+lcNhGc6T4w==",
       "notes": [
         "El Strategy Tester de MT5 ahora usa la temporalidad que elijas en el panel, no la guardada en la estrategia. En 1m y 5m ajusta el rango a 2 meses para que MT5 no se bloquee, y avisa de que el terminal puede mostrar No responde mientras prueba."
-      ]
-    },
-    {
-      "version": "0.1.84",
-      "releasedAt": "2026-12-03T17:43:52.984Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.84.exe",
-      "sizeBytes": 194591183,
-      "sha512": "4o0ar89i+j1HID+lgCoT4LS8q6xsb9mCk34jzQM3n/Hxx3IGDnTSZec/y7LLo/OrV82wotwJ334+NmGo+loIvQ==",
-      "notes": [
-        "Modo Facil con objetivo de aciertos, equilibrio o beneficio. En aciertos, oro alcanza 84,2 % con beneficio positivo. Multiple posiciones simultaneas (1-50), cierre por R, tamano por porcentaje, importe o lotes, limite diario editable y pagina de despliegue sincronizada con MT5."
       ]
     }
   ]
