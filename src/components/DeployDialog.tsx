@@ -48,6 +48,8 @@ interface DeployDialogProps {
   strategyName: string;
   /** Abre el diálogo nada más montarlo (flujo del modo Fácil). */
   defaultOpen?: boolean;
+  /** Operaciones simultáneas sugeridas (scalping usa varias). */
+  defaultMaxOpenPositions?: number;
   /** Se llama al cerrar; el padre puede desmontar el diálogo. */
   onClose?: () => void;
 }
@@ -62,6 +64,7 @@ export function DeployDialog({
   defaultRiskPct,
   strategyName,
   defaultOpen = false,
+  defaultMaxOpenPositions = 1,
   onClose,
 }: DeployDialogProps) {
   const t = useT();
@@ -81,6 +84,10 @@ export function DeployDialog({
     useState<DeploymentSizingMode>("equityPct");
   const [fixedAmount, setFixedAmount] = useState("100");
   const [fixedLots, setFixedLots] = useState("0.01");
+  const [maxOpenPositions, setMaxOpenPositions] = useState(
+    String(Math.max(1, Math.min(20, defaultMaxOpenPositions))),
+  );
+  const [closeAtR, setCloseAtR] = useState("0");
   const [maxDailyLossPct, setMaxDailyLossPct] = useState("3");
   const [allowReal, setAllowReal] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -218,6 +225,8 @@ export function DeployDialog({
           sizingMode,
           fixedAmount: Number(fixedAmount.replace(",", ".")),
           fixedLots: Number(fixedLots.replace(",", ".")),
+          maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
+          closeAtR: Number(closeAtR.replace(",", ".")),
           maxDailyLossPct: Number(maxDailyLossPct.replace(",", ".")),
           allowReal: effectiveDestination === "real" && allowReal,
         }),
@@ -634,6 +643,52 @@ export function DeployDialog({
                 />
               </label>
             </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+                {t("Máximo de operaciones abiertas")}
+              </span>
+              <input
+                value={maxOpenPositions}
+                onChange={(event) => setMaxOpenPositions(event.target.value)}
+                inputMode="numeric"
+                className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+                {t("Cerrar al alcanzar")}
+              </span>
+              <div className="flex items-center gap-2">
+                <input
+                  value={closeAtR}
+                  onChange={(event) => setCloseAtR(event.target.value)}
+                  inputMode="decimal"
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                />
+                <div className="flex gap-1">
+                  {["1", "1.5", "2", "3"].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setCloseAtR(value)}
+                      className={`rounded-full border px-2 py-1 font-mono text-[9px] transition ${
+                        closeAtR === value
+                          ? "border-accent/50 bg-accent/10 text-accent"
+                          : "border-line bg-paper text-muted hover:text-ink"
+                      }`}
+                    >
+                      {value}R
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <span className="text-[10px] leading-relaxed text-muted/70">
+                {t("veces el riesgo (R). 0 = usar la estrategia.")}
+              </span>
+            </label>
           </div>
 
           {effectiveDestination !== "dry" && (

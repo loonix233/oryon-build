@@ -36,6 +36,8 @@ export interface DeploymentSettingsInitial {
   status: string;
   strategySymbol: string;
   timeFilter: Strategy["timeFilter"] | null;
+  maxOpenPositions: number;
+  closeAtR: number;
 }
 
 /**
@@ -57,6 +59,10 @@ export function DeploymentSettingsDialog({
   const [symbol, setSymbol] = useState(initial.symbol);
   const [query, setQuery] = useState(initial.symbol);
   const [timeframe, setTimeframe] = useState(initial.timeframe);
+  const [maxOpenPositions, setMaxOpenPositions] = useState(
+    String(initial.maxOpenPositions ?? 1),
+  );
+  const [closeAtR, setCloseAtR] = useState(String(initial.closeAtR ?? 0));
   const [marketGroup, setMarketGroup] = useState(() =>
     marketGroupFor(initial.symbol),
   );
@@ -145,6 +151,8 @@ export function DeploymentSettingsDialog({
             action: "update",
             symbol: symbol.trim().toUpperCase(),
             timeframe,
+            maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
+            closeAtR: Number(closeAtR.replace(",", ".")),
             timeFilter: {
               enabled: filterEnabled,
               days,
@@ -323,6 +331,39 @@ export function DeploymentSettingsDialog({
                 </button>
               ))}
             </div>
+          </section>
+
+          <section>
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Operativa")}
+            </p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("Máximo de operaciones abiertas")}
+                </span>
+                <input
+                  value={maxOpenPositions}
+                  onChange={(event) => setMaxOpenPositions(event.target.value)}
+                  inputMode="numeric"
+                  className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("Cerrar al alcanzar")} (R)
+                </span>
+                <input
+                  value={closeAtR}
+                  onChange={(event) => setCloseAtR(event.target.value)}
+                  inputMode="decimal"
+                  className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                />
+              </label>
+            </div>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
+              {t("veces el riesgo (R). 0 = usar la estrategia.")}
+            </p>
           </section>
 
           <section className="rounded-xl border border-line bg-surface-2/30 p-4">

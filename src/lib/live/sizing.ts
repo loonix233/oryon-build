@@ -38,6 +38,16 @@ export function clampSizingValue(
   return Math.min(1_000, Math.max(0.01, Math.round(value * 100) / 100));
 }
 
+export function clampMaxOpenPositions(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(20, Math.max(1, Math.trunc(value)));
+}
+
+export function clampCloseAtR(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(10, Math.max(0, Math.round(value * 100) / 100));
+}
+
 export function sizingLabel(
   mode: DeploymentSizingMode,
   value: number,

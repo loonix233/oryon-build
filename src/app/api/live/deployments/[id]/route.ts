@@ -11,6 +11,10 @@ import {
 } from "@/lib/live/runtime";
 import { prisma } from "@/lib/db";
 import { timeFilterSchema, timeframeSchema } from "@/lib/strategy/schema";
+import {
+  clampCloseAtR,
+  clampMaxOpenPositions,
+} from "@/lib/live/sizing";
 
 export async function GET(
   _request: Request,
@@ -53,6 +57,8 @@ export async function PATCH(
     symbol?: unknown;
     timeframe?: unknown;
     timeFilter?: unknown;
+    maxOpenPositions?: unknown;
+    closeAtR?: unknown;
   };
 
   const owned = await getLiveDeployment(user.id, id);
@@ -107,6 +113,15 @@ export async function PATCH(
         lastError: "",
         lastDecision: "Configuración actualizada; esperando vela",
       };
+
+      if (payload.maxOpenPositions !== undefined) {
+        data.maxOpenPositions = clampMaxOpenPositions(
+          Number(payload.maxOpenPositions),
+        );
+      }
+      if (payload.closeAtR !== undefined) {
+        data.closeAtR = clampCloseAtR(Number(payload.closeAtR));
+      }
 
       if (payload.timeFilter !== undefined) {
         if (payload.timeFilter === null) {

@@ -85,6 +85,8 @@ const FLOAT_ANALYTICS = [
   "Deployment.riskPct",
   // Volumen configurado por el usuario: es una cantidad, no un importe.
   "Deployment.fixedLots",
+  // Múltiplo de riesgo para cerrar: es una configuración, no dinero.
+  "Deployment.closeAtR",
   "MirrorLink.maxDailyLossPct",
   "MirrorLink.riskPct",
   "RemoteBot.maxDailyLossPct",

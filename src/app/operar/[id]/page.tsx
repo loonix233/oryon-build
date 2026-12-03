@@ -41,6 +41,12 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   if (!deployment) notFound();
 
   const initial = JSON.parse(JSON.stringify(deployment)) as DeploymentView;
+  const sizingText =
+    deployment.sizingMode === "fixedLots"
+      ? `${deployment.fixedLots} ${t("lotes")}`
+      : deployment.sizingMode === "fixedAmount"
+        ? `${deployment.fixedAmount} ${t("Importe")}`
+        : `${deployment.riskPct}%`;
 
   return (
     <>
@@ -66,7 +72,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </h1>
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
-            {deployment.riskPct}{t("% · límite diario")}{" "}
+            {sizingText} · {deployment.maxOpenPositions} pos.
+            {deployment.closeAtR > 0 ? ` · ${deployment.closeAtR}R` : ""}{" "}
+            {t("· límite diario")}{" "}
             {deployment.maxDailyLossPct > 0
               ? `${deployment.maxDailyLossPct}%`
               : t("sin límite")}

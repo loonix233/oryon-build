@@ -347,9 +347,13 @@ model Deployment {
   /// equityPct | fixedAmount | fixedLots
   sizingMode      String            @default("equityPct")
   /// Importe fijo en la divisa de la cuenta cuando sizingMode = fixedAmount.
-  fixedAmount     Decimal           @default(0) @db.Decimal(18, 2)
+  fixedAmount     Decimal           @default(0)
   /// Lotes fijos cuando sizingMode = fixedLots.
   fixedLots       Float             @default(0)
+  /// Cuántas posiciones puede mantener abiertas a la vez (1-20).
+  maxOpenPositions Int              @default(1)
+  /// Cerrar al alcanzar X veces el riesgo inicial. 0 = usar la estrategia.
+  closeAtR        Float             @default(0)
   maxDailyLossPct Float             @default(3)
   allowReal       Boolean           @default(false)
   /// Filtro horario propio del despliegue; si es null, usa el de la estrategia.

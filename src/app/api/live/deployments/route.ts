@@ -49,6 +49,8 @@ export async function POST(request: Request) {
     sizingMode?: unknown;
     fixedAmount?: unknown;
     fixedLots?: unknown;
+    maxOpenPositions?: unknown;
+    closeAtR?: unknown;
     maxDailyLossPct?: unknown;
     allowReal?: unknown;
   };
@@ -165,6 +167,15 @@ export async function POST(request: Request) {
       typeof payload.fixedLots === "number" &&
       Number.isFinite(payload.fixedLots)
         ? payload.fixedLots
+        : undefined,
+    maxOpenPositions:
+      typeof payload.maxOpenPositions === "number" &&
+      Number.isFinite(payload.maxOpenPositions)
+        ? payload.maxOpenPositions
+        : undefined,
+    closeAtR:
+      typeof payload.closeAtR === "number" && Number.isFinite(payload.closeAtR)
+        ? payload.closeAtR
         : undefined,
     maxDailyLossPct:
       typeof payload.maxDailyLossPct === "number" &&

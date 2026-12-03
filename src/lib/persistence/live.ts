@@ -4,6 +4,8 @@ import { toNumber, toNumberOrNull } from "@/lib/money";
 import { symbolMatchesStrategy } from "@/lib/live/symbols";
 import { clampDailyLossPct, clampRiskPct } from "@/lib/risk/limits";
 import {
+  clampCloseAtR,
+  clampMaxOpenPositions,
   clampSizingValue,
   normalizeSizingMode,
   type DeploymentSizingMode,
@@ -46,6 +48,16 @@ export async function ensureLiveSchema(): Promise<void> {
         'ALTER TABLE "Deployment" ADD COLUMN "fixedLots" REAL NOT NULL DEFAULT 0',
       );
     }
+    if (!columns.some((column) => column.name === "maxOpenPositions")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "maxOpenPositions" INTEGER NOT NULL DEFAULT 1',
+      );
+    }
+    if (!columns.some((column) => column.name === "closeAtR")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "closeAtR" REAL NOT NULL DEFAULT 0',
+      );
+    }
   } catch {
     // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
   }
@@ -64,6 +76,8 @@ export interface LiveDeploymentSummary {
   sizingMode: DeploymentSizingMode;
   fixedAmount: number;
   fixedLots: number;
+  maxOpenPositions: number;
+  closeAtR: number;
   maxDailyLossPct: number;
   allowReal: boolean;
   timeFilter: {
@@ -142,6 +156,8 @@ function toSummary(
     sizingMode: string;
     fixedAmount: { toNumber(): number } | number;
     fixedLots: number;
+    maxOpenPositions: number;
+    closeAtR: number;
     maxDailyLossPct: number;
     allowReal: boolean;
     timeFilter: unknown;
@@ -174,6 +190,8 @@ function toSummary(
     sizingMode: normalizeSizingMode(row.sizingMode),
     fixedAmount: toNumber(row.fixedAmount),
     fixedLots: row.fixedLots,
+    maxOpenPositions: row.maxOpenPositions,
+    closeAtR: row.closeAtR,
     maxDailyLossPct: row.maxDailyLossPct,
     allowReal: row.allowReal,
     timeFilter:
@@ -339,6 +357,8 @@ export async function createLiveDeployment(
     sizingMode?: DeploymentSizingMode;
     fixedAmount?: number;
     fixedLots?: number;
+    maxOpenPositions?: number;
+    closeAtR?: number;
     maxDailyLossPct: number;
     allowReal: boolean;
     /** Vacío o ausente = despliegue suelto; con texto = grupo del piloto. */
@@ -374,6 +394,8 @@ export async function createLiveDeployment(
   const sizingMode = normalizeSizingMode(input.sizingMode);
   const fixedAmount = clampSizingValue("fixedAmount", input.fixedAmount ?? 100);
   const fixedLots = clampSizingValue("fixedLots", input.fixedLots ?? 0.01);
+  const maxOpenPositions = clampMaxOpenPositions(input.maxOpenPositions ?? 1);
+  const closeAtR = clampCloseAtR(input.closeAtR ?? 0);
 
   const created = await prisma.deployment.create({
     data: {
@@ -389,6 +411,8 @@ export async function createLiveDeployment(
       sizingMode,
       fixedAmount,
       fixedLots,
+      maxOpenPositions,
+      closeAtR,
       maxDailyLossPct,
       allowReal: mode === "live" && input.allowReal === true,
     },
