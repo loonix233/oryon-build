@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import {
+  clampCloseAtR,
+  clampMaxOpenPositions,
+  clampSizingValue,
+  lotsForSizing,
+  normalizeSizingMode,
+} from "@/lib/live/sizing";
+
+const symbol = {
+  contract_size: 100,
+  volume_step: 0.01,
+  volume_min: 0.01,
+  volume_max: 100,
+};
+
+describe("lotsForSizing", () => {
+  it("calcula por porcentaje del equity", () => {
+    const lots = lotsForSizing(
+      10_000,
+      100,
+      symbol,
+      { mode: "equityPct", riskPct: 1, fixedAmount: 0, fixedLots: 0 },
+    );
+    // 1 % de 10.000 = 100 de nocional; 100 / (100 * 100) = 0,01 lotes
+    expect(lots).toBe(0.01);
+  });
+
+  it("calcula por importe fijo", () => {
+    const lots = lotsForSizing(
+      10_000,
+      100,
+      symbol,
+      { mode: "fixedAmount", riskPct: 0, fixedAmount: 200, fixedLots: 0 },
+    );
+    expect(lots).toBe(0.02);
+  });
+
+  it("usa los lotes fijos sin depender del equity", () => {
+    const lots = lotsForSizing(
+      0,
+      100,
+      symbol,
+      { mode: "fixedLots", riskPct: 0, fixedAmount: 0, fixedLots: 0.5 },
+    );
+    expect(lots).toBe(0.5);
+  });
+
+  it("redondea al paso y respeta mínimo y máximo", () => {
+    expect(
+      lotsForSizing(10_000, 100, symbol, {
+        mode: "fixedLots",
+        riskPct: 0,
+        fixedAmount: 0,
+        fixedLots: 0.019,
+      }),
+    ).toBe(0.01);
+
+    expect(
+      lotsForSizing(10_000, 100, symbol, {
+        mode: "fixedLots",
+        riskPct: 0,
+        fixedAmount: 0,
+        fixedLots: 0.001,
+      }),
+    ).toBe(0);
+
+    expect(
+      lotsForSizing(10_000, 100, symbol, {
+        mode: "fixedLots",
+        riskPct: 0,
+        fixedAmount: 0,
+        fixedLots: 500,
+      }),
+    ).toBe(100);
+  });
+});
+
+describe("límites de configuración", () => {
+  it("normaliza el modo de tamaño", () => {
+    expect(normalizeSizingMode("fixedLots")).toBe("fixedLots");
+    expect(normalizeSizingMode("otro")).toBe("equityPct");
+  });
+
+  it("limita posiciones simultáneas entre 1 y 50", () => {
+    expect(clampMaxOpenPositions(0)).toBe(1);
+    expect(clampMaxOpenPositions(999)).toBe(50);
+    expect(clampMaxOpenPositions(7.9)).toBe(7);
+  });
+
+  it("limita el cierre en R entre 0 y 10", () => {
+    expect(clampCloseAtR(-1)).toBe(0);
+    expect(clampCloseAtR(1.567)).toBe(1.57);
+    expect(clampCloseAtR(99)).toBe(10);
+  });
+
+  it("limita los valores de tamaño", () => {
+    expect(clampSizingValue("equityPct", 0)).toBe(1);
+    expect(clampSizingValue("equityPct", 99)).toBe(20);
+    expect(clampSizingValue("fixedAmount", 0)).toBe(100);
+    expect(clampSizingValue("fixedLots", 0)).toBe(0.01);
+  });
+});

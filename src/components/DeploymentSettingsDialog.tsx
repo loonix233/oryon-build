@@ -9,6 +9,7 @@ import {
   marketGroupFor,
 } from "@/lib/live/instruments";
 import { normalizeSymbol, symbolMatchesStrategy } from "@/lib/live/symbols";
+import type { DeploymentSizingMode } from "@/lib/live/sizing";
 import type { Strategy } from "@/lib/strategy/schema";
 
 const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
@@ -38,6 +39,11 @@ export interface DeploymentSettingsInitial {
   timeFilter: Strategy["timeFilter"] | null;
   maxOpenPositions: number;
   closeAtR: number;
+  riskPct: number;
+  sizingMode: DeploymentSizingMode;
+  fixedAmount: number;
+  fixedLots: number;
+  maxDailyLossPct: number;
 }
 
 /**
@@ -63,6 +69,17 @@ export function DeploymentSettingsDialog({
     String(initial.maxOpenPositions ?? 1),
   );
   const [closeAtR, setCloseAtR] = useState(String(initial.closeAtR ?? 0));
+  const [riskPct, setRiskPct] = useState(String(initial.riskPct ?? 1));
+  const [sizingMode, setSizingMode] = useState<DeploymentSizingMode>(
+    initial.sizingMode ?? "equityPct",
+  );
+  const [fixedAmount, setFixedAmount] = useState(
+    String(initial.fixedAmount ?? 100),
+  );
+  const [fixedLots, setFixedLots] = useState(String(initial.fixedLots ?? 0.01));
+  const [maxDailyLossPct, setMaxDailyLossPct] = useState(
+    String(initial.maxDailyLossPct ?? 3),
+  );
   const [marketGroup, setMarketGroup] = useState(() =>
     marketGroupFor(initial.symbol),
   );
@@ -153,6 +170,11 @@ export function DeploymentSettingsDialog({
             timeframe,
             maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
             closeAtR: Number(closeAtR.replace(",", ".")),
+            riskPct: Number(riskPct.replace(",", ".")),
+            sizingMode,
+            fixedAmount: Number(fixedAmount.replace(",", ".")),
+            fixedLots: Number(fixedLots.replace(",", ".")),
+            maxDailyLossPct: Number(maxDailyLossPct.replace(",", ".")),
             timeFilter: {
               enabled: filterEnabled,
               days,
@@ -331,6 +353,77 @@ export function DeploymentSettingsDialog({
                 </button>
               ))}
             </div>
+          </section>
+
+          <section>
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Tamaño y riesgo")}
+            </p>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("Tamaño por operación")}
+                </span>
+                <div className="grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      ["equityPct", "% equity"],
+                      ["fixedAmount", t("Importe")],
+                      ["fixedLots", t("Lotes")],
+                    ] as Array<[DeploymentSizingMode, string]>
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setSizingMode(mode)}
+                      className={`rounded-lg border px-2 py-1.5 text-[10px] transition ${
+                        sizingMode === mode
+                          ? "border-accent/50 bg-accent/10 text-accent"
+                          : "border-line bg-paper text-muted hover:text-ink"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {sizingMode === "equityPct" ? (
+                  <input
+                    value={riskPct}
+                    onChange={(event) => setRiskPct(event.target.value)}
+                    inputMode="decimal"
+                    className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                ) : sizingMode === "fixedAmount" ? (
+                  <input
+                    value={fixedAmount}
+                    onChange={(event) => setFixedAmount(event.target.value)}
+                    inputMode="decimal"
+                    className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                ) : (
+                  <input
+                    value={fixedLots}
+                    onChange={(event) => setFixedLots(event.target.value)}
+                    inputMode="decimal"
+                    className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                  />
+                )}
+              </div>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("límite de pérdida diaria (%)")}
+                </span>
+                <input
+                  value={maxDailyLossPct}
+                  onChange={(event) => setMaxDailyLossPct(event.target.value)}
+                  inputMode="decimal"
+                  className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                />
+              </label>
+            </div>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
+              {t("El lote se ajusta al mínimo y al paso del bróker.")}
+            </p>
           </section>
 
           <section>

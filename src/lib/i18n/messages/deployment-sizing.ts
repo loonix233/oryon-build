@@ -90,6 +90,14 @@ const ROWS: readonly Row[] = [
     "Gib die genaue Zahl ein, die du möchtest.",
     "Scrivi il numero esatto che vuoi.",
   ],
+  [
+    "Tamaño y riesgo",
+    "Size and risk",
+    "Tamanho e risco",
+    "Taille et risque",
+    "Größe und Risiko",
+    "Dimensione e rischio",
+  ],
 ];
 
 function build(): Record<Locale, Record<string, string>> {

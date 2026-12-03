@@ -24,6 +24,10 @@ import {
 import { marketClosedLabel, marketClosedNow } from "@/lib/live/session";
 import { toNumber } from "@/lib/money";
 import {
+  lotsForSizing,
+  type DeploymentSizing,
+} from "@/lib/live/sizing";
+import {
   recordDeploymentExecution,
   spreadFromTick,
 } from "@/lib/execution/quality";
@@ -109,57 +113,6 @@ function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): n
 function round(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
-}
-
-interface DeploymentSizing {
-  mode: string;
-  riskPct: number;
-  fixedAmount: number;
-  fixedLots: number;
-}
-
-function lotsFor(
-  equity: number,
-  price: number,
-  symbol: BridgeSymbol,
-  sizing: DeploymentSizing,
-): number {
-  if (!Number.isFinite(price) || price <= 0) return 0;
-  if (!Number.isFinite(symbol.contract_size) || symbol.contract_size <= 0)
-    return 0;
-
-  let raw = 0;
-
-  if (sizing.mode === "fixedLots") {
-    if (!Number.isFinite(sizing.fixedLots) || sizing.fixedLots <= 0) return 0;
-    raw = sizing.fixedLots;
-  } else if (sizing.mode === "fixedAmount") {
-    if (!Number.isFinite(sizing.fixedAmount) || sizing.fixedAmount <= 0) {
-      return 0;
-    }
-    raw = sizing.fixedAmount / (price * symbol.contract_size);
-  } else {
-    if (!Number.isFinite(equity) || equity <= 0) return 0;
-    if (!Number.isFinite(sizing.riskPct) || sizing.riskPct <= 0) return 0;
-    const notional = (equity * sizing.riskPct) / 100;
-    raw = notional / (price * symbol.contract_size);
-  }
-
-  const step =
-    Number.isFinite(symbol.volume_step) && symbol.volume_step > 0
-      ? symbol.volume_step
-      : 0.01;
-  const minimum =
-    Number.isFinite(symbol.volume_min) && symbol.volume_min > 0
-      ? symbol.volume_min
-      : step;
-  const maximum =
-    Number.isFinite(symbol.volume_max) && symbol.volume_max > 0
-      ? symbol.volume_max
-      : raw;
-  const lots = Math.floor(raw / step + 1e-9) * step;
-  if (!Number.isFinite(lots) || lots < minimum) return 0;
-  return round(Math.min(lots, maximum), 8);
 }
 
 function stopIsTighter(
@@ -555,7 +508,7 @@ async function openPosition(
   dryRun: boolean,
 ): Promise<boolean> {
   const price = side === "long" ? tick.ask : tick.bid;
-  const volume = lotsFor(account.equity, price, symbol, sizing);
+  const volume = lotsForSizing(account.equity, price, symbol, sizing);
   const sizingDetail =
     sizing.mode === "fixedLots"
       ? `${sizing.fixedLots} lotes`

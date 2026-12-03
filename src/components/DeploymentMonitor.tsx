@@ -656,6 +656,11 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             timeFilter: effectiveTimeFilter,
             maxOpenPositions: data.maxOpenPositions,
             closeAtR: data.closeAtR,
+            riskPct: data.riskPct,
+            sizingMode: data.sizingMode,
+            fixedAmount: data.fixedAmount,
+            fixedLots: data.fixedLots,
+            maxDailyLossPct: data.maxDailyLossPct,
           }}
           onClose={() => setSettingsOpen(false)}
           onSaved={(deployment) => {

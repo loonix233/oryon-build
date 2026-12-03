@@ -14,7 +14,10 @@ import { timeFilterSchema, timeframeSchema } from "@/lib/strategy/schema";
 import {
   clampCloseAtR,
   clampMaxOpenPositions,
+  clampSizingValue,
+  normalizeSizingMode,
 } from "@/lib/live/sizing";
+import { clampDailyLossPct, clampRiskPct } from "@/lib/risk/limits";
 
 export async function GET(
   _request: Request,
@@ -59,6 +62,11 @@ export async function PATCH(
     timeFilter?: unknown;
     maxOpenPositions?: unknown;
     closeAtR?: unknown;
+    riskPct?: unknown;
+    sizingMode?: unknown;
+    fixedAmount?: unknown;
+    fixedLots?: unknown;
+    maxDailyLossPct?: unknown;
   };
 
   const owned = await getLiveDeployment(user.id, id);
@@ -121,6 +129,29 @@ export async function PATCH(
       }
       if (payload.closeAtR !== undefined) {
         data.closeAtR = clampCloseAtR(Number(payload.closeAtR));
+      }
+      if (payload.sizingMode !== undefined) {
+        data.sizingMode = normalizeSizingMode(payload.sizingMode);
+      }
+      if (payload.riskPct !== undefined) {
+        data.riskPct = clampRiskPct(Number(payload.riskPct));
+      }
+      if (payload.fixedAmount !== undefined) {
+        data.fixedAmount = clampSizingValue(
+          "fixedAmount",
+          Number(payload.fixedAmount),
+        );
+      }
+      if (payload.fixedLots !== undefined) {
+        data.fixedLots = clampSizingValue(
+          "fixedLots",
+          Number(payload.fixedLots),
+        );
+      }
+      if (payload.maxDailyLossPct !== undefined) {
+        data.maxDailyLossPct = clampDailyLossPct(
+          Number(payload.maxDailyLossPct),
+        );
       }
 
       if (payload.timeFilter !== undefined) {
