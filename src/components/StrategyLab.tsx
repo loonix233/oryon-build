@@ -950,13 +950,10 @@ export function StrategyLab({
   ): Promise<{ strategy: Strategy; notice: string } | null> => {
     const extra = goldReversionStrategy(base) ?? easyFallbackStrategy(base);
     const sources: Strategy[] = extra ? [base, extra] : [base];
-    // En oro conviene mirar también 1h/4h aunque el usuario elija scalping.
-    const timeframes = /XAU/i.test(base.symbol)
-      ? ([...new Set([base.timeframe, "15m", "1h", "4h"])].slice(
-          0,
-          3,
-        ) as Strategy["timeframe"][])
-      : undefined;
+    // La temporalidad que elige el usuario manda: no se cambia a 15m/1h por
+    // muy bien que puntúe en el histórico. Así el backtest, el EA y el
+    // despliegue trabajan con la misma vela que se ve en la app.
+    const timeframes: Strategy["timeframe"][] = [base.timeframe];
 
     const candidates: EasyCandidate[] = [];
     for (const source of sources) {
@@ -2973,6 +2970,7 @@ export function StrategyLab({
           ]}
           defaultVersionId={deployTarget.versionId}
           defaultSymbol={deployTarget.strategy.symbol}
+          defaultTimeframe={deployTarget.strategy.timeframe}
           defaultRiskPct={deployTarget.strategy.risk.riskPerTradePct ?? 1}
           strategyName={deployTarget.name}
           defaultMaxOpenPositions={

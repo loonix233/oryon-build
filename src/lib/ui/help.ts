@@ -77,6 +77,8 @@ export const HELP = {
       "Simulación calcula y registra las órdenes sin enviarlas al bróker. Cuenta demo las envía a la cuenta demo de MetaTrader 5. Cuenta real las envía a una cuenta real y exige una autorización extra.",
     symbol:
       "Nombre del símbolo tal y como lo llama tu bróker; puede llevar sufijo (por ejemplo XAUUSD.a). Debe corresponder al símbolo del backtest.",
+    timeframe:
+      "Velas que evalúa el bot: 1m, 5m, 15m, 1h, 4h o 1d. La misma temporalidad se usa en el Strategy Tester de MT5.",
     risk:
       "Porcentaje del capital de la cuenta que se arriesga en cada operación. 1 % es conservador; 5 % ya es agresivo.",
     dailyLoss:

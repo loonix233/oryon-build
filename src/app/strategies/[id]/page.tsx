@@ -115,6 +115,7 @@ async function Detail({
                 }))}
                 defaultVersionId={latestVersion.id}
                 defaultSymbol={strategy.latestStrategy.symbol}
+                defaultTimeframe={requestedTimeframe}
                 defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
                 strategyName={t(strategy.name)}
               />

@@ -40,10 +40,13 @@ interface AccountInfo {
   leverage?: number;
 }
 
+const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
+
 interface DeployDialogProps {
   versions: Array<{ id: string; version: number }>;
   defaultVersionId: string;
   defaultSymbol: string;
+  defaultTimeframe: string;
   defaultRiskPct: number;
   strategyName: string;
   /** Abre el diálogo nada más montarlo (flujo del modo Fácil). */
@@ -63,6 +66,7 @@ export function DeployDialog({
   versions,
   defaultVersionId,
   defaultSymbol,
+  defaultTimeframe,
   defaultRiskPct,
   strategyName,
   defaultOpen = false,
@@ -74,6 +78,7 @@ export function DeployDialog({
   const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
   const [versionId, setVersionId] = useState(defaultVersionId);
+  const [timeframe, setTimeframe] = useState(defaultTimeframe);
   const [destination, setDestination] = useState<Destination>("dry");
   const [marketGroup, setMarketGroup] = useState(() =>
     marketGroupFor(defaultSymbol),
@@ -226,6 +231,7 @@ export function DeployDialog({
           versionId,
           mode,
           symbol: symbol.trim(),
+          timeframe,
           riskPct: Number(riskPct.replace(",", ".")),
           sizingMode,
           fixedAmount: Number(fixedAmount.replace(",", ".")),
@@ -355,7 +361,7 @@ export function DeployDialog({
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 sm:col-span-2">
+            <label className="flex flex-col gap-1.5">
               <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
                 {t("versión")}
                 <FieldHelp
@@ -375,6 +381,32 @@ export function DeployDialog({
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+                {t("Temporalidad")}
+                <FieldHelp
+                  text={HELP.deploy.timeframe}
+                  label={t("Cada cuánto evalúa el bot")}
+                />
+              </span>
+              <select
+                value={timeframe}
+                onChange={(event) => setTimeframe(event.target.value)}
+                data-testid="deploy-timeframe"
+                className="rounded-lg border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none focus:border-accent/60"
+              >
+                {TIMEFRAMES.map((item) => (
+                  <option key={item} value={item}>
+                    {item.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[10px] leading-relaxed text-muted/70">
+                {t(
+                  "El bot evalúa las velas de esta temporalidad. También se usa en el Strategy Tester.",
+                )}
+              </span>
             </label>
           </div>
 

@@ -222,6 +222,7 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
               ]}
               defaultVersionId={strategy.latestVersion.id}
               defaultSymbol={strategy.latestStrategy.symbol}
+              defaultTimeframe={strategy.latestStrategy.timeframe}
               defaultRiskPct={strategy.latestStrategy.risk.positionSizePct}
               strategyName={t(strategy.name)}
             />

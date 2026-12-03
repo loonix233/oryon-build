@@ -353,6 +353,7 @@ export async function createLiveDeployment(
     versionId: string;
     mode: DeploymentMode;
     symbol: string;
+    timeframe?: Strategy["timeframe"];
     riskPct: number;
     sizingMode?: DeploymentSizingMode;
     fixedAmount?: number;
@@ -405,7 +406,7 @@ export async function createLiveDeployment(
       mode,
       symbol,
       botName,
-      timeframe: strategy.timeframe,
+      timeframe: input.timeframe ?? strategy.timeframe,
       magic: await nextMagic(),
       riskPct,
       sizingMode,

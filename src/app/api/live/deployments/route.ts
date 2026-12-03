@@ -4,6 +4,7 @@ import { bridgeHealth, bridgeSymbol } from "@/lib/live/bridge";
 import { removeDeployments } from "@/lib/live/cleanup";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { normalizeSizingMode } from "@/lib/live/sizing";
+import { timeframeSchema } from "@/lib/strategy/schema";
 import {
   createLiveDeployment,
   listLiveDeployments,
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
     versionId?: unknown;
     mode?: unknown;
     symbol?: unknown;
+    timeframe?: unknown;
     riskPct?: unknown;
     sizingMode?: unknown;
     fixedAmount?: unknown;
@@ -153,6 +155,9 @@ export async function POST(request: Request) {
     versionId: payload.versionId,
     mode,
     symbol,
+    timeframe: timeframeSchema.safeParse(payload.timeframe).success
+      ? (payload.timeframe as "1m" | "5m" | "15m" | "1h" | "4h" | "1d")
+      : undefined,
     riskPct:
       typeof payload.riskPct === "number" && Number.isFinite(payload.riskPct)
         ? payload.riskPct
