@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T17:28:28.204Z",
+  "updatedAt": "2026-12-04T18:02:13.503Z",
   "releases": [
+    {
+      "version": "0.1.98",
+      "releasedAt": "2026-12-04T18:02:13.503Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.98/Oryon-Setup-0.1.98.exe",
+      "sizeBytes": 194643507,
+      "sha512": "E57QaZ0Ps/GU9rNzuLlYDCxlIxS+FcCIfQSlvwpcz5mD9UxoVJwClXlZeH5CpzRcQrzJzmGhx3qZGX7ACrKV+g==",
+      "notes": [
+        "Corrige el atasco en Esperando vela nueva cuando Yahoo devuelve la marca de la vela con desfase. El bot evalua la vela cerrada cuando cambia, aunque el proveedor la marque antes o despues."
+      ]
+    },
     {
       "version": "0.1.97",
       "releasedAt": "2026-12-04T17:28:28.204Z",
@@ -9,16 +19,6 @@
       "sha512": "VhgM5BEXB7Zn3sNS2LvIS+Dq54sNeAoGHe1L46qZcc+gmls9eIr0Or13RkRkHIH99ihjzFp1lEshBH2DGpdFiw==",
       "notes": [
         "La pagina del despliegue muestra la tabla de rentabilidad del laboratorio (retorno, drawdown, win rate, profit factor, Sharpe, expectativa, exposicion, costes, buy and hold y diferencia) con boton Actualizar tabla. Se recalcula al guardar cambios."
-      ]
-    },
-    {
-      "version": "0.1.96",
-      "releasedAt": "2026-12-04T16:15:14.849Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.96/Oryon-Setup-0.1.96.exe",
-      "sizeBytes": 194642407,
-      "sha512": "TEosUH70mAewLf3MbMTs95VvZxzOV7L3B/MID48zvcokTyj89RgNq+dvwAJ+vRHZhonE7xNyaJfEvKgyJWjoYg==",
-      "notes": [
-        "Preview de rentabilidad siempre calcula (sin datos ya no), cada cambio en el panel reinicia la evaluacion desde la vela actual, selector Automatico/Compra/Venta y la temporalidad de la plantilla se respeta."
       ]
     }
   ]
