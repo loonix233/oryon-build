@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T22:44:36.163Z",
+  "updatedAt": "2026-12-04T23:06:20.479Z",
   "releases": [
+    {
+      "version": "0.2.4",
+      "releasedAt": "2026-12-04T23:06:20.479Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.4/Oryon-Setup-0.2.4.exe",
+      "sizeBytes": 194657111,
+      "sha512": "6PdSj4CKhTLaTCf/NHy2kIT5I6ZkzkXHgbtsTNzydEHSw68iwpnKvV4jttyWonkvtAwPzgKVK4qH8Zx0HwxOAQ==",
+      "notes": [
+        "Pruebas completas de estrategias, despliegues, pilotos y monitores. Los pilotos ya no adoptan ni borran despliegues sueltos al eliminarse."
+      ]
+    },
     {
       "version": "0.2.3",
       "releasedAt": "2026-12-04T22:44:36.163Z",
@@ -9,16 +19,6 @@
       "sha512": "GhCw8wdEtKMSqJuHccOyzKr0yOwDip6iEqr16gKTuAIjJBmz4ji0ApdnXOhYrDyd9CA4frY3qdlaHAwQeH6W2Q==",
       "notes": [
         "Renombrar en todos los tipos de bot: estrategias, despliegues, pilotos y monitores. Dialogo propio compatible con Electron."
-      ]
-    },
-    {
-      "version": "0.2.2",
-      "releasedAt": "2026-12-04T22:17:05.789Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.2/Oryon-Setup-0.2.2.exe",
-      "sizeBytes": 194651815,
-      "sha512": "xXW5fI5WfkE9L4q8Gr9L2TYrU5mjfLTPHmgE48NBKEaAqxin4aWl8PTH3iwqSOB29T2GMdd1OzRaExkjLxwWRQ==",
-      "notes": [
-        "Quitada la seccion de posiciones abiertas del monitor. Dialogo propio para renombrar estrategias y bots (compatible con Electron)."
       ]
     }
   ]
