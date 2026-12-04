@@ -8,6 +8,7 @@ import {
   ensureRuntime,
   startDeployment,
   stopDeployment,
+  syncOpenTargets,
 } from "@/lib/live/runtime";
 import { prisma } from "@/lib/db";
 import { showMt5TradeMonitor } from "@/lib/desktop/mt5-monitor";
@@ -80,17 +81,6 @@ export async function PATCH(
 
   try {
     if (payload.action === "update") {
-      if (owned.status === "running") {
-        return Response.json(
-          {
-            ok: false,
-            error:
-              "Detén el despliegue antes de cambiar el activo, la temporalidad o el filtro horario.",
-          },
-          { status: 409 },
-        );
-      }
-
       const symbol =
         typeof payload.symbol === "string"
           ? payload.symbol.trim().toUpperCase()
@@ -114,14 +104,30 @@ export async function PATCH(
         );
       }
 
+      const symbolChanged = symbol !== owned.symbol;
+      const timeframeChanged = parsedTimeframe.data !== owned.timeframe;
+      if (owned.status === "running" && (symbolChanged || timeframeChanged)) {
+        return Response.json(
+          {
+            ok: false,
+            error:
+              "Detén el despliegue antes de cambiar el activo o la temporalidad. El resto de ajustes se aplican en caliente.",
+          },
+          { status: 409 },
+        );
+      }
+
       const data: Prisma.DeploymentUpdateInput = {
         symbol,
         timeframe: parsedTimeframe.data,
-        // Al cambiar de activo o temporalidad, la próxima vela se evalúa de cero.
-        lastBarTime: null,
         lastError: "",
-        lastDecision: "Configuración actualizada; esperando vela",
+        lastDecision:
+          symbolChanged || timeframeChanged
+            ? "Configuración actualizada; esperando vela"
+            : "Configuración actualizada",
       };
+      // Solo se reinicia la vela si cambia el activo o la temporalidad.
+      if (symbolChanged || timeframeChanged) data.lastBarTime = null;
 
       if (payload.maxOpenPositions !== undefined) {
         data.maxOpenPositions = clampMaxOpenPositions(
@@ -174,6 +180,9 @@ export async function PATCH(
         where: { id, userId: user.id },
         data,
       });
+      if (payload.closeAtR !== undefined) {
+        void syncOpenTargets(id);
+      }
     } else if (payload.action === "start") {
       await startDeployment(id);
       // Al arrancar un bot real o demo, deja MT5 delante para ver las

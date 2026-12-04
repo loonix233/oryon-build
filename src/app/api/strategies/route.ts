@@ -1,5 +1,6 @@
 import { getApiUser, unauthorizedResponse } from "@/lib/auth/api";
 import { checkQuota, quotaResponse } from "@/lib/billing/quota";
+import { prisma } from "@/lib/db";
 import { deleteAllStrategies, saveStrategy } from "@/lib/persistence/mutations";
 import { validateStrategy } from "@/lib/strategy/schema";
 import { enqueueTesterJob } from "@/lib/tester/store";
@@ -42,6 +43,22 @@ export async function POST(request: Request) {
   if (result.ok) {
     const validation = validateStrategy(payload.definition);
     if (validation.ok) {
+      // Los despliegues de esta estrategia siguen la versión recién guardada
+      // (reglas y temporalidad), para que el cambio se aplique en MT5 sin
+      // tener que volver a desplegar a mano.
+      await prisma.deployment.updateMany({
+        where: {
+          userId: user.id,
+          version: { strategyId: result.strategyId },
+        },
+        data: {
+          versionId: result.versionId,
+          timeframe: validation.strategy.timeframe,
+          lastBarTime: null,
+          lastDecision: "Estrategia actualizada; esperando vela",
+        },
+      });
+
       const enqueued = await enqueueTesterJob({
         userId: user.id,
         versionId: result.versionId,

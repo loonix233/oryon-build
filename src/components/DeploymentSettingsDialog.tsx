@@ -433,7 +433,7 @@ export function DeploymentSettingsDialog({
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">
-                  {t("Máximo de operaciones abiertas")}
+                  {t("Operaciones por señal")}
                 </span>
                 <div className="flex flex-wrap items-center gap-1">
                   <input
@@ -471,7 +471,14 @@ export function DeploymentSettingsDialog({
               </label>
             </div>
             <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
-              {t("veces el riesgo (R). 0 = usar la estrategia.")}
+              {t(
+                "Cada señal abrirá hasta ese número de operaciones. El tamaño se reparte entre ellas; con lotes fijos se usa ese lote en cada una.",
+              )}
+            </p>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
+              {t(
+                "veces el riesgo (R). Se aplica al TP de MT5 y a las posiciones abiertas.",
+              )}
             </p>
           </section>
 

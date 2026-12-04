@@ -48,6 +48,30 @@ export function clampCloseAtR(value: number): number {
   return Math.min(10, Math.max(0, Math.round(value * 100) / 100));
 }
 
+/**
+ * Reparte el volumen total de una señal entre varias operaciones. Con lotes
+ * fijos se usa el lote indicado en cada ticket; con porcentaje o importe se
+ * divide para no multiplicar el riesgo, respetando el mínimo del bróker.
+ */
+export function perOrderVolume(
+  totalVolume: number,
+  count: number,
+  mode: string,
+  symbol: SizingSymbol,
+): number {
+  if (count <= 1 || mode === "fixedLots") return totalVolume;
+  const step =
+    Number.isFinite(symbol.volume_step) && symbol.volume_step > 0
+      ? symbol.volume_step
+      : 0.01;
+  const minimum =
+    Number.isFinite(symbol.volume_min) && symbol.volume_min > 0
+      ? symbol.volume_min
+      : step;
+  const lots = Math.floor(totalVolume / count / step + 1e-9) * step;
+  return round(Math.max(minimum, lots), 8);
+}
+
 export function sizingLabel(
   mode: DeploymentSizingMode,
   value: number,
@@ -83,13 +107,18 @@ function round(value: number, digits: number): number {
 
 /**
  * Convierte el modo de tamaño en lotes reales del bróker.
- * Se usa igual en el motor y en las pruebas.
+ *
+ * `stopDistance` es la distancia hasta el stop en unidades de precio. Cuando
+ * se indica, los modos de porcentaje e importe se interpretan como **riesgo**:
+ * el dinero que se pierde si salta el stop, no el nocional. Sin ella se usa el
+ * nocional (compatibilidad con llamadas antiguas).
  */
 export function lotsForSizing(
   equity: number,
   price: number,
   symbol: SizingSymbol,
   sizing: DeploymentSizing,
+  stopDistance?: number,
 ): number {
   if (!Number.isFinite(price) || price <= 0) return 0;
   if (!Number.isFinite(symbol.contract_size) || symbol.contract_size <= 0)
@@ -104,12 +133,18 @@ export function lotsForSizing(
     if (!Number.isFinite(sizing.fixedAmount) || sizing.fixedAmount <= 0) {
       return 0;
     }
-    raw = sizing.fixedAmount / (price * symbol.contract_size);
+    raw =
+      Number.isFinite(stopDistance) && (stopDistance ?? 0) > 0
+        ? sizing.fixedAmount / ((stopDistance as number) * symbol.contract_size)
+        : sizing.fixedAmount / (price * symbol.contract_size);
   } else {
     if (!Number.isFinite(equity) || equity <= 0) return 0;
     if (!Number.isFinite(sizing.riskPct) || sizing.riskPct <= 0) return 0;
-    const notional = (equity * sizing.riskPct) / 100;
-    raw = notional / (price * symbol.contract_size);
+    const money = (equity * sizing.riskPct) / 100;
+    raw =
+      Number.isFinite(stopDistance) && (stopDistance ?? 0) > 0
+        ? money / ((stopDistance as number) * symbol.contract_size)
+        : money / (price * symbol.contract_size);
   }
 
   const step =

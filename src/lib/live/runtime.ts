@@ -25,6 +25,7 @@ import { marketClosedLabel, marketClosedNow } from "@/lib/live/session";
 import { toNumber } from "@/lib/money";
 import {
   lotsForSizing,
+  perOrderVolume,
   type DeploymentSizing,
 } from "@/lib/live/sizing";
 import {
@@ -506,9 +507,28 @@ async function openPosition(
   signalIndex: number,
   closeAtR: number,
   dryRun: boolean,
+  count = 1,
 ): Promise<boolean> {
   const price = side === "long" ? tick.ask : tick.bid;
-  const volume = lotsForSizing(account.equity, price, symbol, sizing);
+  const plan = buildExitPlan({
+    risk: strategy.risk,
+    side,
+    entry: price,
+    candles,
+    index: signalIndex,
+    digits: symbol.digits,
+  });
+  const sl = plan.stopPrice;
+  let tp = plan.targetPrice;
+  const stopDistance = sl !== null && sl > 0 ? Math.abs(price - sl) : undefined;
+  const totalVolume = lotsForSizing(
+    account.equity,
+    price,
+    symbol,
+    sizing,
+    stopDistance,
+  );
+  const volume = perOrderVolume(totalVolume, count, sizing.mode, symbol);
   const sizingDetail =
     sizing.mode === "fixedLots"
       ? `${sizing.fixedLots} lotes`
@@ -523,17 +543,6 @@ async function openPosition(
     );
     return false;
   }
-
-  const plan = buildExitPlan({
-    risk: strategy.risk,
-    side,
-    entry: price,
-    candles,
-    index: signalIndex,
-    digits: symbol.digits,
-  });
-  const sl = plan.stopPrice;
-  let tp = plan.targetPrice;
 
   // Cierre por múltiplo de riesgo (R): 1,5R = objetivo a 1,5 veces la
   // distancia del stop. Si el usuario lo deja en 0, manda la estrategia.
@@ -654,6 +663,93 @@ async function openPosition(
     record(false, 0, 0, message, volume, "");
     await setLastError(deploymentId, message, "order_rejected");
     return false;
+  }
+}
+
+async function openPositions(
+  count: number,
+  deploymentId: string,
+  magic: number,
+  strategy: Strategy,
+  sizing: DeploymentSizing,
+  account: BridgeAccount,
+  symbol: BridgeSymbol,
+  tick: BridgeTick,
+  side: "long" | "short",
+  signalBar: Candle,
+  candles: Candle[],
+  signalIndex: number,
+  closeAtR: number,
+  dryRun: boolean,
+): Promise<number> {
+  let opened = 0;
+  for (let index = 0; index < count; index += 1) {
+    const ok = await openPosition(
+      deploymentId,
+      magic,
+      strategy,
+      sizing,
+      account,
+      symbol,
+      tick,
+      side,
+      signalBar,
+      candles,
+      signalIndex,
+      closeAtR,
+      dryRun,
+      count,
+    );
+    if (!ok) break;
+    opened += 1;
+  }
+  return opened;
+}
+
+/**
+ * Recalcula el objetivo de las posiciones abiertas cuando se cambia el cierre
+ * por R en la app. Así el TP que se ve en MT5 coincide con el nuevo ajuste.
+ */
+export async function syncOpenTargets(deploymentId: string): Promise<void> {
+  const deployment = await prisma.deployment.findUnique({
+    where: { id: deploymentId },
+    select: {
+      magic: true,
+      symbol: true,
+      closeAtR: true,
+      mode: true,
+      status: true,
+    },
+  });
+  if (!deployment || deployment.mode !== "live" || deployment.closeAtR <= 0) {
+    return;
+  }
+
+  try {
+    const { positions } = await bridgePositions({
+      magic: deployment.magic,
+      symbol: deployment.symbol,
+    });
+    for (const position of positions) {
+      if (!(position.sl > 0) || !(position.price_open > 0)) continue;
+      const sign = position.type === 0 ? 1 : -1;
+      const risk = Math.abs(position.price_open - position.sl);
+      if (risk <= 0) continue;
+      const tp = position.price_open + sign * deployment.closeAtR * risk;
+      const result = await bridgeModify({ ticket: position.ticket, tp });
+      if (result.ok) {
+        await prisma.liveOrder.updateMany({
+          where: {
+            deploymentId,
+            ticket: String(position.ticket),
+            status: "open",
+          },
+          data: { tp },
+        });
+      }
+    }
+  } catch {
+    // Si el puente no responde, el cambio se aplicará a las nuevas órdenes.
   }
 }
 
@@ -1294,7 +1390,8 @@ async function tickDeployment(deploymentId: string): Promise<void> {
           new Date(signalBar.time),
         );
       }
-      await openPosition(
+      const opened = await openPositions(
+        Math.max(1, deployment.maxOpenPositions),
         deploymentId,
         deployment.magic,
         strategy,
@@ -1314,7 +1411,12 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         deployment.closeAtR,
         deployment.mode === "dry",
       );
-      await setDecision(deploymentId, "Reversión ejecutada");
+      await setDecision(
+        deploymentId,
+        opened === 1
+          ? "Reversión ejecutada"
+          : `Reversión ejecutada (${opened} órdenes)`,
+      );
       return;
     }
 
@@ -1340,7 +1442,9 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     }
 
     const side: "long" | "short" = entryLong ? "long" : "short";
-    await openPosition(
+    const count = Math.max(1, maxPositions - positions.length);
+    const opened = await openPositions(
+      count,
       deploymentId,
       deployment.magic,
       strategy,
@@ -1360,7 +1464,14 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       deployment.closeAtR,
       deployment.mode === "dry",
     );
-    await setDecision(deploymentId, "Orden enviada");
+    await setDecision(
+      deploymentId,
+      opened <= 0
+        ? "No se pudo abrir la orden"
+        : opened === 1
+          ? "Orden enviada"
+          : `${opened} órdenes enviadas`,
+    );
 
   } catch (error) {
     const message =

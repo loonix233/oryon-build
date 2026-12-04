@@ -5,6 +5,7 @@ import {
   clampSizingValue,
   lotsForSizing,
   normalizeSizingMode,
+  perOrderVolume,
 } from "@/lib/live/sizing";
 
 const symbol = {
@@ -44,6 +45,32 @@ describe("lotsForSizing", () => {
       { mode: "fixedLots", riskPct: 0, fixedAmount: 0, fixedLots: 0.5 },
     );
     expect(lots).toBe(0.5);
+  });
+
+  it("con distancia de stop, el porcentaje es riesgo real", () => {
+    // Oro a 3.700: 1 % de 10.000 = 100 de riesgo; stop 37 × contrato 100 = 3.700 por lote → 0,02.
+    expect(
+      lotsForSizing(10_000, 3_700, symbol, {
+        mode: "equityPct",
+        riskPct: 1,
+        fixedAmount: 0,
+        fixedLots: 0,
+      }, 37),
+    ).toBe(0.02);
+    expect(
+      lotsForSizing(10_000, 3_700, symbol, {
+        mode: "fixedAmount",
+        riskPct: 0,
+        fixedAmount: 100,
+        fixedLots: 0,
+      }, 37),
+    ).toBe(0.02);
+  });
+
+  it("reparte el volumen entre varias operaciones", () => {
+    expect(perOrderVolume(0.05, 2, "equityPct", symbol)).toBe(0.02);
+    expect(perOrderVolume(0.02, 10, "equityPct", symbol)).toBe(0.01);
+    expect(perOrderVolume(0.01, 10, "fixedLots", symbol)).toBe(0.01);
   });
 
   it("redondea al paso y respeta mínimo y máximo", () => {

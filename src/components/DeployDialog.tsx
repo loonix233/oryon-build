@@ -685,7 +685,7 @@ export function DeployDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">
               <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                {t("Máximo de operaciones abiertas")}
+                {t("Operaciones por señal")}
               </span>
               <div className="flex items-center gap-2">
                 <input
@@ -712,7 +712,10 @@ export function DeployDialog({
                 </div>
               </div>
               <span className="text-[10px] leading-relaxed text-muted/70">
-                1–50. {t("Escribe el número exacto que quieras.")}
+                1–50.{" "}
+                {t(
+                  "Cada señal abrirá hasta ese número de operaciones. El tamaño se reparte entre ellas; con lotes fijos se usa ese lote en cada una.",
+                )}
               </span>
             </label>
             <label className="flex flex-col gap-1.5">
