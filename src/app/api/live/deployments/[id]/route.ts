@@ -106,12 +106,12 @@ export async function PATCH(
 
       const symbolChanged = symbol !== owned.symbol;
       const timeframeChanged = parsedTimeframe.data !== owned.timeframe;
-      if (owned.status === "running" && (symbolChanged || timeframeChanged)) {
+      if (owned.status === "running" && symbolChanged) {
         return Response.json(
           {
             ok: false,
             error:
-              "Detén el despliegue antes de cambiar el activo o la temporalidad. El resto de ajustes se aplican en caliente.",
+              "Detén el despliegue antes de cambiar el activo. La temporalidad y el resto de ajustes se aplican en caliente.",
           },
           { status: 409 },
         );

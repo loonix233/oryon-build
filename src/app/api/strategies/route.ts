@@ -44,8 +44,8 @@ export async function POST(request: Request) {
     const validation = validateStrategy(payload.definition);
     if (validation.ok) {
       // Los despliegues de esta estrategia siguen la versión recién guardada
-      // (reglas y temporalidad), para que el cambio se aplique en MT5 sin
-      // tener que volver a desplegar a mano.
+      // (reglas), pero conservan la temporalidad que el usuario eligió en el
+      // despliegue. La temporalidad de la estrategia no la sobrescribe.
       await prisma.deployment.updateMany({
         where: {
           userId: user.id,
@@ -53,9 +53,7 @@ export async function POST(request: Request) {
         },
         data: {
           versionId: result.versionId,
-          timeframe: validation.strategy.timeframe,
-          lastBarTime: null,
-          lastDecision: "Estrategia actualizada; esperando vela",
+          lastDecision: "Estrategia actualizada",
         },
       });
 
