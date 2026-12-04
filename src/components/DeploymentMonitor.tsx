@@ -18,6 +18,7 @@ export interface DeploymentView {
   timeframe: string;
   magic: number;
   riskPct: number;
+  direction: "auto" | "long" | "short";
   sizingMode: "equityPct" | "fixedAmount" | "fixedLots";
   fixedAmount: number;
   fixedLots: number;
@@ -701,8 +702,10 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             id: data.id,
             symbol: data.symbol,
             timeframe: data.timeframe,
+            direction: data.direction,
             status: data.status,
             strategySymbol: definition?.symbol ?? data.symbol,
+            definition,
             timeFilter: effectiveTimeFilter,
             maxOpenPositions: data.maxOpenPositions,
             closeAtR: data.closeAtR,

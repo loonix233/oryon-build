@@ -36,6 +36,8 @@ export interface DeploymentSettingsInitial {
   timeframe: string;
   status: string;
   strategySymbol: string;
+  direction: "auto" | "long" | "short";
+  definition?: Strategy;
   timeFilter: Strategy["timeFilter"] | null;
   maxOpenPositions: number;
   closeAtR: number;
@@ -65,6 +67,9 @@ export function DeploymentSettingsDialog({
   const [symbol, setSymbol] = useState(initial.symbol);
   const [query, setQuery] = useState(initial.symbol);
   const [timeframe, setTimeframe] = useState(initial.timeframe);
+  const [direction, setDirection] = useState<"auto" | "long" | "short">(
+    initial.direction ?? "auto",
+  );
   const [maxOpenPositions, setMaxOpenPositions] = useState(
     String(initial.maxOpenPositions ?? 1),
   );
@@ -102,6 +107,15 @@ export function DeploymentSettingsDialog({
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState<{
+    winRatePct: number;
+    netProfitPct: number;
+    maxDrawdownPct: number;
+    totalTrades: number;
+    profitFactor: number | null;
+  } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
 
   const instruments = useMemo(
     () => instrumentsFor(marketGroup),
@@ -134,6 +148,61 @@ export function DeploymentSettingsDialog({
     }, 280);
     return () => window.clearTimeout(timer);
   }, [query]);
+
+  useEffect(() => {
+    if (!initial.definition) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPreviewLoading(true);
+      setPreviewError("");
+      try {
+        const response = await fetch(
+          `/api/live/deployments/${initial.id}/preview`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              symbol: symbol.trim().toUpperCase(),
+              timeframe,
+              direction,
+              closeAtR: Number(closeAtR.replace(",", ".")),
+            }),
+          },
+        );
+        const payload = (await response.json().catch(() => null)) as {
+          ok?: boolean;
+          metrics?: {
+            winRatePct: number;
+            netProfitPct: number;
+            maxDrawdownPct: number;
+            totalTrades: number;
+            profitFactor: number | null;
+          };
+          error?: string;
+        } | null;
+        if (!response.ok || !payload?.ok || !payload.metrics) {
+          setPreview(null);
+          setPreviewError(
+            payload?.error ?? t("No se pudo calcular la rentabilidad."),
+          );
+          return;
+        }
+        setPreview(payload.metrics);
+      } catch {
+        if (!controller.signal.aborted) {
+          setPreview(null);
+          setPreviewError(t("No se pudo calcular la rentabilidad."));
+        }
+      } finally {
+        if (!controller.signal.aborted) setPreviewLoading(false);
+      }
+    }, 700);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [initial.id, initial.definition, symbol, timeframe, direction, closeAtR, t]);
 
   const toggleDay = (day: number) => {
     setDays((current) =>
@@ -168,6 +237,7 @@ export function DeploymentSettingsDialog({
             action: "update",
             symbol: symbol.trim().toUpperCase(),
             timeframe,
+            direction,
             maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
             closeAtR: Number(closeAtR.replace(",", ".")),
             riskPct: Number(riskPct.replace(",", ".")),
@@ -460,8 +530,25 @@ export function DeploymentSettingsDialog({
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">
-                  {t("Cerrar al alcanzar")} (%)
+                  {t("Operar en")}
                 </span>
+                <select
+                  value={direction}
+                  onChange={(event) =>
+                    setDirection(
+                      event.target.value as "auto" | "long" | "short",
+                    )
+                  }
+                  className="rounded-lg border border-line bg-paper px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/60"
+                >
+                  <option value="auto">{t("Automático")}</option>
+                  <option value="long">{t("Compra")}</option>
+                  <option value="short">{t("Venta")}</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("Cerrar al alcanzar")} (%)</span>
                 <input
                   value={closeAtR}
                   onChange={(event) => setCloseAtR(event.target.value)}
@@ -478,6 +565,63 @@ export function DeploymentSettingsDialog({
             <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
               {t(
                 "Porcentaje de ganancia sobre la entrada. Se aplica al TP de MT5 y a las posiciones abiertas.",
+              )}
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-line bg-surface-2/30 p-4">
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Rentabilidad histórica")}
+            </p>
+            {previewLoading ? (
+              <p className="mt-2 text-[11px] text-muted">{t("Calculando.")}</p>
+            ) : preview ? (
+              <div className="mt-2 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                <div className="rounded-lg border border-line/60 bg-paper px-2 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
+                    {t("Acierto")}
+                  </p>
+                  <p className="mt-0.5 font-display text-[16px] text-ink">
+                    {preview.winRatePct.toFixed(1)} %
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line/60 bg-paper px-2 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
+                    {t("Beneficio")}
+                  </p>
+                  <p
+                    className={`mt-0.5 font-display text-[16px] ${
+                      preview.netProfitPct >= 0 ? "text-up" : "text-down"
+                    }`}
+                  >
+                    {preview.netProfitPct.toFixed(2)} %
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line/60 bg-paper px-2 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
+                    {t("Drawdown")}
+                  </p>
+                  <p className="mt-0.5 font-display text-[16px] text-ink">
+                    {preview.maxDrawdownPct.toFixed(2)} %
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line/60 bg-paper px-2 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-muted">
+                    {t("Operaciones")}
+                  </p>
+                  <p className="mt-0.5 font-display text-[16px] text-ink">
+                    {preview.totalTrades}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-[11px] text-muted">
+                {previewError || t("Sin datos.")}
+              </p>
+            )}
+            <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+              {t(
+                "Histórico sobre los últimos datos disponibles; no garantiza resultados futuros.",
               )}
             </p>
           </section>

@@ -58,6 +58,11 @@ export async function ensureLiveSchema(): Promise<void> {
         'ALTER TABLE "Deployment" ADD COLUMN "closeAtR" REAL NOT NULL DEFAULT 0',
       );
     }
+    if (!columns.some((column) => column.name === "direction")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "direction" TEXT NOT NULL DEFAULT \'auto\'',
+      );
+    }
   } catch {
     // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
   }
@@ -73,6 +78,8 @@ export interface LiveDeploymentSummary {
   botName: string;
   magic: number;
   riskPct: number;
+  /** auto = largos y cortos; long = solo compra; short = solo venta. */
+  direction: "auto" | "long" | "short";
   sizingMode: DeploymentSizingMode;
   fixedAmount: number;
   fixedLots: number;
@@ -153,6 +160,7 @@ function toSummary(
     botName: string;
     magic: number;
     riskPct: number;
+    direction: string;
     sizingMode: string;
     fixedAmount: { toNumber(): number } | number;
     fixedLots: number;
@@ -187,6 +195,10 @@ function toSummary(
     botName: row.botName,
     magic: row.magic,
     riskPct: row.riskPct,
+    direction:
+      row.direction === "long" || row.direction === "short"
+        ? row.direction
+        : "auto",
     sizingMode: normalizeSizingMode(row.sizingMode),
     fixedAmount: toNumber(row.fixedAmount),
     fixedLots: row.fixedLots,

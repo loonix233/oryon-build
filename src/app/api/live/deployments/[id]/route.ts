@@ -61,6 +61,7 @@ export async function PATCH(
     closePosition?: unknown;
     symbol?: unknown;
     timeframe?: unknown;
+    direction?: unknown;
     timeFilter?: unknown;
     maxOpenPositions?: unknown;
     closeAtR?: unknown;
@@ -133,6 +134,19 @@ export async function PATCH(
         data.maxOpenPositions = clampMaxOpenPositions(
           Number(payload.maxOpenPositions),
         );
+      }
+      if (payload.direction !== undefined) {
+        if (
+          payload.direction !== "auto" &&
+          payload.direction !== "long" &&
+          payload.direction !== "short"
+        ) {
+          return Response.json(
+            { ok: false, error: "La dirección no es válida." },
+            { status: 422 },
+          );
+        }
+        data.direction = payload.direction;
       }
       if (payload.closeAtR !== undefined) {
         data.closeAtR = clampCloseAtR(Number(payload.closeAtR));

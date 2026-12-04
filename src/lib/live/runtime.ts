@@ -1065,6 +1065,10 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       timeframe: isTimeframe(deployment.timeframe)
         ? deployment.timeframe
         : definition.timeframe,
+      direction:
+        deployment.direction === "long" || deployment.direction === "short"
+          ? deployment.direction
+          : definition.direction,
       ...(deployment.timeFilter
         ? (() => {
             const parsed = timeFilterSchema.safeParse(deployment.timeFilter);
