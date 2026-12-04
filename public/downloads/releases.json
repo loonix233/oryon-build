@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T20:56:17.158Z",
+  "updatedAt": "2026-12-04T21:42:31.638Z",
   "releases": [
+    {
+      "version": "0.2.0",
+      "releasedAt": "2026-12-04T21:42:31.638Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.0/Oryon-Setup-0.2.0.exe",
+      "sizeBytes": 194649195,
+      "sha512": "craQsyKoH514gneuOS0K/93wmhX1SsgMBz6IvIm+MKA/RcelwS/rEc9wJAwqreiBofBYKGxXbHnFeX5rMLlGVw==",
+      "notes": [
+        "TP por multiplicador del dinero arriesgado (1 euro arriesgado x 1,2 = cierra a 1,2 euros) y cierre en perdida tras N velas (configurable, 0 desactiva). Incluye modo de entrada cada vela y tabla de rentabilidad."
+      ]
+    },
     {
       "version": "0.1.99",
       "releasedAt": "2026-12-04T20:56:17.158Z",
@@ -9,16 +19,6 @@
       "sha512": "HbZH3NSkYLhqwffixguN7JvKlaJ0MmvdO9F99Z1Qav/p8eO2nH64uZuub3en3ya4rlC0v9hetFZ1/wm2GFqUcw==",
       "notes": [
         "Anade el modo de entrada Cada vela: en cada vela cerrada abre hasta el maximo de operaciones configurado, en la direccion elegida o por tendencia. Si ya estan todas abiertas, repone cuando se cierren."
-      ]
-    },
-    {
-      "version": "0.1.98",
-      "releasedAt": "2026-12-04T18:02:13.503Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.98/Oryon-Setup-0.1.98.exe",
-      "sizeBytes": 194643507,
-      "sha512": "E57QaZ0Ps/GU9rNzuLlYDCxlIxS+FcCIfQSlvwpcz5mD9UxoVJwClXlZeH5CpzRcQrzJzmGhx3qZGX7ACrKV+g==",
-      "notes": [
-        "Corrige el atasco en Esperando vela nueva cuando Yahoo devuelve la marca de la vela con desfase. El bot evalua la vela cerrada cuando cambia, aunque el proveedor la marque antes o despues."
       ]
     }
   ]
