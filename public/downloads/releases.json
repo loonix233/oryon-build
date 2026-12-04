@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T22:17:05.789Z",
+  "updatedAt": "2026-12-04T22:44:36.163Z",
   "releases": [
+    {
+      "version": "0.2.3",
+      "releasedAt": "2026-12-04T22:44:36.163Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.3/Oryon-Setup-0.2.3.exe",
+      "sizeBytes": 194657210,
+      "sha512": "GhCw8wdEtKMSqJuHccOyzKr0yOwDip6iEqr16gKTuAIjJBmz4ji0ApdnXOhYrDyd9CA4frY3qdlaHAwQeH6W2Q==",
+      "notes": [
+        "Renombrar en todos los tipos de bot: estrategias, despliegues, pilotos y monitores. Dialogo propio compatible con Electron."
+      ]
+    },
     {
       "version": "0.2.2",
       "releasedAt": "2026-12-04T22:17:05.789Z",
@@ -9,16 +19,6 @@
       "sha512": "xXW5fI5WfkE9L4q8Gr9L2TYrU5mjfLTPHmgE48NBKEaAqxin4aWl8PTH3iwqSOB29T2GMdd1OzRaExkjLxwWRQ==",
       "notes": [
         "Quitada la seccion de posiciones abiertas del monitor. Dialogo propio para renombrar estrategias y bots (compatible con Electron)."
-      ]
-    },
-    {
-      "version": "0.2.1",
-      "releasedAt": "2026-12-04T22:02:56.492Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.1/Oryon-Setup-0.2.1.exe",
-      "sizeBytes": 194651411,
-      "sha512": "WeN7XTO0InGJZuQmn3IeUt3GClO9b7iEBn9Z8oEELjcJwDLRf4/yxS9wdI0homHucsMjcOo07lMk9dJUNLjraw==",
-      "notes": [
-        "Boton Renombrar en la ficha de la estrategia y en la cabecera del despliegue. El nombre se guarda en la estrategia y en la ultima version del EA."
       ]
     }
   ]
