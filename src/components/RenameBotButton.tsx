@@ -4,19 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/components/I18nProvider";
 
+export type RenameKind = "strategy" | "deployment" | "pilot" | "monitor";
+
 /**
- * Cambia el nombre de la estrategia desde la ficha o el despliegue.
- * Usa un diálogo propio porque `window.prompt` no existe en Electron.
- * El nombre se guarda en la estrategia y en la última versión (para el EA y
- * las exportaciones).
+ * Cambia el nombre de cualquier tipo de bot: estrategia, despliegue, piloto o
+ * monitor. Usa un diálogo propio porque `window.prompt` no existe en Electron.
  */
-export function RenameStrategyButton({
-  strategyId,
+export function RenameBotButton({
+  kind,
+  target,
   currentName,
+  compact = false,
   className = "",
 }: {
-  strategyId: string;
+  kind: RenameKind;
+  /** Id de la estrategia, despliegue o monitor; en pilotos, el nombre actual. */
+  target: string;
   currentName: string;
+  compact?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -57,13 +62,15 @@ export function RenameStrategyButton({
       return;
     }
 
+    const request = renameRequest(kind, target, next);
+
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch(`/api/strategies/${strategyId}`, {
-        method: "PATCH",
+      const response = await fetch(request.url, {
+        method: request.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: next }),
+        body: JSON.stringify(request.body),
       });
       const payload = (await response.json().catch(() => null)) as
         | { ok?: boolean; error?: string }
@@ -86,12 +93,16 @@ export function RenameStrategyButton({
       <button
         type="button"
         onClick={openDialog}
+        title={t("Renombrar")}
+        aria-label={`${t("Renombrar")} ${currentName}`}
         className={
           className ||
-          "rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] text-muted transition hover:border-accent/40 hover:text-accent"
+          (compact
+            ? "relative z-10 rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[10px] text-muted transition hover:border-accent/40 hover:text-accent"
+            : "rounded-full border border-line bg-surface px-3 py-1.5 text-[11px] text-muted transition hover:border-accent/40 hover:text-accent")
         }
       >
-        ✎ {t("Renombrar")}
+        ✎{compact ? "" : ` ${t("Renombrar")}`}
       </button>
 
       {open && (
@@ -153,4 +164,37 @@ export function RenameStrategyButton({
       )}
     </>
   );
+}
+
+function renameRequest(
+  kind: RenameKind,
+  target: string,
+  name: string,
+): { url: string; method: string; body: Record<string, string> } {
+  if (kind === "deployment") {
+    return {
+      url: `/api/live/deployments/${target}`,
+      method: "PATCH",
+      body: { action: "rename", botName: name },
+    };
+  }
+  if (kind === "pilot") {
+    return {
+      url: `/api/live/bot?botName=${encodeURIComponent(target)}`,
+      method: "PATCH",
+      body: { botName: name },
+    };
+  }
+  if (kind === "monitor") {
+    return {
+      url: `/api/monitors/${target}`,
+      method: "PATCH",
+      body: { name },
+    };
+  }
+  return {
+    url: `/api/strategies/${target}`,
+    method: "PATCH",
+    body: { name },
+  };
 }

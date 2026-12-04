@@ -59,6 +59,7 @@ export async function PATCH(
   const payload = body as {
     action?: unknown;
     closePosition?: unknown;
+    botName?: unknown;
     symbol?: unknown;
     timeframe?: unknown;
     direction?: unknown;
@@ -83,7 +84,24 @@ export async function PATCH(
   }
 
   try {
-    if (payload.action === "update") {
+    if (payload.action === "rename") {
+      const botName =
+        typeof payload.botName === "string"
+          ? payload.botName.trim().replace(/\s+/g, " ").slice(0, 80)
+          : "";
+      if (!botName) {
+        return Response.json(
+          { ok: false, error: "El nombre no puede estar vacío." },
+          { status: 422 },
+        );
+      }
+      // Solo cambia la etiqueta del bot: no reinicia la evaluación ni toca la
+      // temporalidad.
+      await prisma.deployment.updateMany({
+        where: { id, userId: user.id },
+        data: { botName },
+      });
+    } else if (payload.action === "update") {
       const symbol =
         typeof payload.symbol === "string"
           ? payload.symbol.trim().toUpperCase()

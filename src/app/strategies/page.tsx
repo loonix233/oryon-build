@@ -7,6 +7,7 @@ import { ImportPresetsButton } from "@/components/ImportPresetsButton";
 import { ImportStrategyButton } from "@/components/ImportStrategyButton";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatNumber, formatPct } from "@/lib/format";
 import {
@@ -212,6 +213,12 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
             : `actualizada ${formatDate(strategy.updatedAt)}`}
         </span>
         <div className="flex shrink-0 items-center gap-3">
+          <RenameBotButton
+            kind="strategy"
+            target={strategy.id}
+            currentName={strategy.name}
+            compact
+          />
           {strategy.latestVersion && strategy.latestStrategy ? (
             <DeployDialog
               versions={[

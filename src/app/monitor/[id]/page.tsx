@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonitorActions } from "@/components/MonitorActions";
 import { Nav } from "@/components/Nav";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
@@ -68,8 +69,14 @@ export default async function MonitorDetail({
               {t(monitor.strategy.name)} · v{monitor.version.version} ·{" "}
               {monitor.frequency === "weekly" ? t("semanal") : t("diaria")}
             </p>
-            <h1 className="mt-2 font-display text-[36px] leading-none tracking-tight text-ink">
+            <h1 className="mt-2 flex flex-wrap items-center gap-2 font-display text-[36px] leading-none tracking-tight text-ink">
               {t(monitor.name || monitor.strategy.name)}
+              <RenameBotButton
+                kind="monitor"
+                target={monitor.id}
+                currentName={monitor.name || monitor.strategy.name}
+                compact
+              />
             </h1>
             <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
               {t(

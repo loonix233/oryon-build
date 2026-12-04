@@ -8,6 +8,7 @@ import { Mt5SetupCard } from "@/components/Mt5SetupCard";
 import { Mt5AccountButton } from "@/components/Mt5AccountButton";
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -184,9 +185,14 @@ async function Operate() {
                         href={`/operar/${deployment.id}`}
                         className="transition hover:text-accent"
                       >
-                        {t(deployment.strategyName)}
+                        {t(deployment.botName || deployment.strategyName)}
                       </Link>
                     </p>
+                    {deployment.botName ? (
+                      <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted/70">
+                        {t("Estrategia")} · {t(deployment.strategyName)}
+                      </p>
+                    ) : null}
                     <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                       {t("v")}{deployment.version} · {deployment.symbol} ·{" "}
                       {deployment.timeframe}
@@ -206,11 +212,6 @@ async function Operate() {
                         {deployment.lastDecision}
                       </p>
                     ) : null}
-                    {deployment.botName && (
-                      <p className="mt-1.5 inline-flex rounded-full border border-accent/30 bg-accent/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
-                        {deployment.botName}
-                      </p>
-                    )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
                     <span
@@ -235,6 +236,12 @@ async function Operate() {
                           : t("demo")
                         : t("simulación")}
                     </span>
+                    <RenameBotButton
+                      kind="deployment"
+                      target={deployment.id}
+                      currentName={deployment.botName || deployment.strategyName}
+                      compact
+                    />
                   </div>
                 </div>
 

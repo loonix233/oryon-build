@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeploymentMonitor, type DeploymentView } from "@/components/DeploymentMonitor";
 import { Nav } from "@/components/Nav";
-import { RenameStrategyButton } from "@/components/RenameStrategyButton";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { requireUser } from "@/lib/auth/session";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { getLiveDeployment } from "@/lib/persistence/live";
@@ -70,13 +70,19 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h1 className="font-display text-[34px] leading-none tracking-tight text-ink">
-              {t(deployment.strategyName)}
+              {t(deployment.botName || deployment.strategyName)}
             </h1>
-            <RenameStrategyButton
-              strategyId={deployment.strategyId}
-              currentName={deployment.strategyName}
+            <RenameBotButton
+              kind="deployment"
+              target={deployment.id}
+              currentName={deployment.botName || deployment.strategyName}
             />
           </div>
+          {deployment.botName ? (
+            <p className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-muted/70">
+              {t("Estrategia")} · {t(deployment.strategyName)}
+            </p>
+          ) : null}
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
             {sizingText} · {deployment.maxOpenPositions} pos.

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlgoTradingButton } from "@/components/AlgoTradingButton";
 import { FieldHelp } from "@/components/FieldHelp";
 import { PageHelp } from "@/components/PageHelp";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { HELP } from "@/lib/ui/help";
 import { useT } from "@/components/I18nProvider";
@@ -353,6 +354,12 @@ export function BotPanel({
                         >
                           {statusLabel}
                         </span>
+                        <RenameBotButton
+                          kind="pilot"
+                          target={bot.name}
+                          currentName={bot.name}
+                          compact
+                        />
                       </div>
                       <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                         {bot.running}/{bot.total} {t("en marcha ·")}{" "}

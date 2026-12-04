@@ -6,7 +6,7 @@ import { DeployDialog } from "@/components/DeployDialog";
 import { InstallInMt5Button } from "@/components/InstallInMt5Button";
 import { Nav } from "@/components/Nav";
 import { PublicLibraryPanel } from "@/components/PublicLibraryPanel";
-import { RenameStrategyButton } from "@/components/RenameStrategyButton";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { StrategyTransferActions } from "@/components/StrategyTransferActions";
 import { TesterPanel } from "@/components/TesterPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -95,8 +95,9 @@ async function Detail({
               <h1 className="font-display text-[36px] leading-none tracking-tight text-ink">
                 {t(strategy.name)}
               </h1>
-              <RenameStrategyButton
-                strategyId={strategy.id}
+              <RenameBotButton
+                kind="strategy"
+                target={strategy.id}
                 currentName={strategy.name}
               />
             </div>

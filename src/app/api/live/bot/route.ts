@@ -104,6 +104,64 @@ export async function POST(request: Request) {
 }
 
 /**
+ * Renombra un piloto completo (`?botName=...`). Solo cambia la etiqueta de
+ * sus despliegues; no toca la estrategia ni reinicia la evaluación.
+ */
+export async function PATCH(request: Request) {
+  const user = await getApiUser();
+  if (!user) return unauthorizedResponse();
+
+  const { searchParams } = new URL(request.url);
+  const current = (searchParams.get("botName") ?? "").trim();
+  if (!current) {
+    return Response.json(
+      { ok: false, error: "Falta el piloto que quieres renombrar." },
+      { status: 400 },
+    );
+  }
+
+  const body = (await request.json().catch(() => null)) as
+    | { botName?: unknown }
+    | null;
+  const botName =
+    typeof body?.botName === "string"
+      ? body.botName.trim().replace(/\s+/g, " ").slice(0, 80)
+      : "";
+  if (!botName) {
+    return Response.json(
+      { ok: false, error: "El nombre no puede estar vacío." },
+      { status: 422 },
+    );
+  }
+
+  if (botName !== current) {
+    const clash = await prisma.deployment.findFirst({
+      where: { userId: user.id, botName },
+      select: { id: true },
+    });
+    if (clash) {
+      return Response.json(
+        { ok: false, error: "Ya existe un piloto con ese nombre." },
+        { status: 409 },
+      );
+    }
+  }
+
+  const updated = await prisma.deployment.updateMany({
+    where: { userId: user.id, botName: current },
+    data: { botName },
+  });
+  if (updated.count === 0) {
+    return Response.json(
+      { ok: false, error: "El piloto no existe." },
+      { status: 404 },
+    );
+  }
+
+  return Response.json({ ok: true, updated: updated.count, botName });
+}
+
+/**
  * Borra un piloto completo (`?botName=...`) o todos los pilotos creados.
  * Los despliegues sueltos de «Operar» no se tocan.
  */

@@ -6,6 +6,7 @@ import { MonitorForm, type MonitorStrategyOption } from "@/components/MonitorFor
 import { Nav } from "@/components/Nav";
 import { PageHelp } from "@/components/PageHelp";
 import { planGate } from "@/components/PlanGate";
+import { RenameBotButton } from "@/components/RenameBotButton";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
@@ -220,6 +221,12 @@ async function MonitorContent({
                           {t("pausado")}
                         </span>
                       )}
+                      <RenameBotButton
+                        kind="monitor"
+                        target={monitor.id}
+                        currentName={monitor.name || monitor.strategy.name}
+                        compact
+                      />
                     </div>
                     <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                       {t(monitor.strategy.name)} · v{monitor.version.version} ·{" "}
