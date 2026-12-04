@@ -747,6 +747,162 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
   }
 }
 
+/**
+ * Abre operaciones a mercado de forma manual desde la app, con el tamaño,
+ * SL/TP y cierre por porcentaje del despliegue. No espera a una señal.
+ */
+export async function openDeploymentNow(
+  userId: string,
+  deploymentId: string,
+  side: "long" | "short",
+  requested = 0,
+): Promise<{ ok: boolean; opened: number; error?: string }> {
+  const deployment = await prisma.deployment.findFirst({
+    where: { id: deploymentId, userId },
+    include: { version: true },
+  });
+  if (!deployment) {
+    return { ok: false, opened: 0, error: "El despliegue no existe." };
+  }
+  if (deployment.status !== "running") {
+    return {
+      ok: false,
+      opened: 0,
+      error: "Inicia el despliegue antes de abrir operaciones.",
+    };
+  }
+
+  const definition = deployment.version.definition as unknown as Strategy;
+  const strategy: Strategy = {
+    ...definition,
+    symbol: dataSymbolFor(deployment.symbol),
+    market: marketForBrokerSymbol(deployment.symbol),
+    timeframe: isTimeframe(deployment.timeframe)
+      ? deployment.timeframe
+      : definition.timeframe,
+  };
+
+  try {
+    const health = await bridgeHealth();
+    if (!health.terminal.connected) {
+      return { ok: false, opened: 0, error: "MT5 no está conectado." };
+    }
+    if (deployment.mode === "live" && !health.terminal.trade_allowed) {
+      return {
+        ok: false,
+        opened: 0,
+        error:
+          "El trading algorítmico está desactivado en MT5. Pulsa «Trading algorítmico».",
+      };
+    }
+    const account = health.account;
+    if (
+      deployment.mode === "live" &&
+      account.trade_mode !== 0 &&
+      !deployment.allowReal
+    ) {
+      return {
+        ok: false,
+        opened: 0,
+        error:
+          "La cuenta conectada es real. Activa «permitir cuenta real» en el despliegue.",
+      };
+    }
+
+    const { symbol, tick } = await bridgeSymbol(deployment.symbol);
+    if (!tick || tick.bid <= 0 || tick.ask <= 0) {
+      return { ok: false, opened: 0, error: "Sin precios para el símbolo." };
+    }
+
+    const loaded = await loadCandles(
+      {
+        symbol: strategy.symbol,
+        market: strategy.market,
+        timeframe: strategy.timeframe,
+        bars: 400,
+      },
+      "real",
+      { bypassCache: timeframeMs(strategy.timeframe) <= 5 * 60_000 },
+    );
+    if (loaded.source !== "real") {
+      return {
+        ok: false,
+        opened: 0,
+        error: "No hay datos reales para calcular el stop y el objetivo.",
+      };
+    }
+    const candles = loaded.candles;
+    const signalIndex = lastClosedIndex(candles, strategy.timeframe);
+    if (signalIndex < 2) {
+      return {
+        ok: false,
+        opened: 0,
+        error: "No hay suficientes velas cerradas.",
+      };
+    }
+    const signalBar = candles[signalIndex];
+
+    const current =
+      deployment.mode === "live"
+        ? (await bridgePositions({
+            magic: deployment.magic,
+            symbol: deployment.symbol,
+          })).positions.length
+        : (await activeDryPositions(deploymentId)).length;
+    const maxPositions = Math.max(1, deployment.maxOpenPositions);
+    const slots = maxPositions - current;
+    if (slots <= 0) {
+      return {
+        ok: false,
+        opened: 0,
+        error: `Ya hay ${current}/${maxPositions} posiciones abiertas.`,
+      };
+    }
+    const count = Math.min(slots, requested > 0 ? requested : slots);
+
+    const opened = await openPositions(
+      count,
+      deploymentId,
+      deployment.magic,
+      strategy,
+      {
+        mode: deployment.sizingMode,
+        riskPct: deployment.riskPct,
+        fixedAmount: toNumber(deployment.fixedAmount),
+        fixedLots: deployment.fixedLots,
+      },
+      account,
+      symbol,
+      tick,
+      side,
+      signalBar,
+      candles,
+      signalIndex,
+      deployment.closeAtR,
+      deployment.mode === "dry",
+    );
+
+    if (opened > 0) {
+      await setDecision(
+        deploymentId,
+        `Apertura manual: ${opened} ${side === "long" ? "largos" : "cortos"}`,
+      );
+    }
+    return {
+      ok: opened > 0,
+      opened,
+      error: opened > 0 ? undefined : "No se pudo abrir la operación.",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      opened: 0,
+      error:
+        error instanceof Error ? error.message : "No se pudo abrir la operación.",
+    };
+  }
+}
+
 async function realizeDailyLoss(deploymentId: string): Promise<number> {
   const start = new Date();
   start.setUTCHours(0, 0, 0, 0);

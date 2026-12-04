@@ -237,6 +237,42 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
     void refresh();
   };
 
+  const openNow = async (side: "long" | "short") => {
+    const count = Math.max(1, data.maxOpenPositions);
+    const label = side === "long" ? "compra" : "venta";
+    if (
+      !window.confirm(
+        `¿Abrir ${count} operaciones de ${label} en ${data.symbol} con la configuración actual?`,
+      )
+    ) {
+      return;
+    }
+    setBusy(`open-${side}`);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/live/deployments/${data.id}/open`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ side, count }),
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as
+        | { ok?: boolean; opened?: number; error?: string }
+        | null;
+      if (!response.ok || !payload?.ok) {
+        setError(payload?.error ?? t("No se pudo abrir la operación."));
+        return;
+      }
+      await refresh();
+    } catch {
+      setError(t("No se pudo abrir la operación."));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const remove = async () => {
     if (!window.confirm("¿Borrar este despliegue y su historial local?")) return;
     setBusy("delete");
@@ -345,16 +381,30 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         >
           {busy === "tick" ? t("Evaluando…") : t("Ciclo manual")}
         </button>
+        {data.status === "running" && (
+          <>
+            <button
+              type="button"
+              onClick={() => void openNow("long")}
+              disabled={busy !== null}
+              className="rounded-full border border-up/40 bg-up/10 px-4 py-2 text-[12px] font-medium text-up transition hover:bg-up/15 disabled:opacity-40"
+            >
+              {busy === "open-long" ? t("Abriendo…") : t("Abrir compra")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void openNow("short")}
+              disabled={busy !== null}
+              className="rounded-full border border-down/40 bg-down/10 px-4 py-2 text-[12px] font-medium text-down transition hover:bg-down/15 disabled:opacity-40"
+            >
+              {busy === "open-short" ? t("Abriendo…") : t("Abrir venta")}
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          disabled={data.status === "running"}
-          title={
-            data.status === "running"
-              ? t("Detén el despliegue para editar")
-              : t("Editar configuración")
-          }
-          className="inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-accent/10 px-4 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-2 disabled:text-muted/60"
+          className="inline-flex items-center gap-1.5 rounded-full border border-accent/45 bg-accent/10 px-4 py-2 text-[12px] font-medium text-accent transition hover:bg-accent/15"
         >
           <span aria-hidden="true">✎</span>
           {t("Editar configuración")}
