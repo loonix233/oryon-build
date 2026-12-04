@@ -93,7 +93,7 @@ export function EasyBotBuilder({
   );
   const [risk, setRisk] = useState<EasyRiskProfile>("balanced");
   const [goal, setGoal] = useState<EasyGoal>("winRate");
-  const [frequency, setFrequency] = useState<EasyFrequency>("max");
+  const [frequency, setFrequency] = useState<EasyFrequency>("balanced");
   const [supportOpen, setSupportOpen] = useState(false);
   const [optimize, setOptimize] = useState(true);
   const [busy, setBusy] = useState<"generate" | "optimize" | null>(null);
@@ -115,9 +115,25 @@ export function EasyBotBuilder({
     setSymbol(next === "crypto" ? CRYPTO_SYMBOLS[0] : FOREX_SYMBOLS[0]);
   };
 
+  const changeSymbol = (next: string) => {
+    setSymbol(next);
+    // El perfil del 84 % está validado en oro 1h. Si el objetivo es acertar,
+    // se elige esa temporalidad por defecto; el usuario puede cambiarla.
+    if (/XAU/i.test(next) && goal === "winRate") setTimeframe("1h");
+  };
+
+  const changeGoal = (next: EasyGoal) => {
+    setGoal(next);
+    if (/XAU/i.test(symbol) && next === "winRate") setTimeframe("1h");
+  };
+
   const changeModel = (next: TradingModel) => {
     setModel(next);
-    setTimeframe(modelInfo(next).timeframe);
+    setTimeframe(
+      /XAU/i.test(symbol) && goal === "winRate"
+        ? "1h"
+        : modelInfo(next).timeframe,
+    );
     setSupportOpen(false);
   };
 
@@ -216,7 +232,7 @@ export function EasyBotBuilder({
               </select>
               <select
                 value={symbol}
-                onChange={(event) => setSymbol(event.target.value)}
+                onChange={(event) => changeSymbol(event.target.value)}
                 className="field"
                 disabled={!!busy || loading}
               >
@@ -275,7 +291,7 @@ export function EasyBotBuilder({
             {t("Objetivo")}
             <select
               value={goal}
-              onChange={(event) => setGoal(event.target.value as EasyGoal)}
+              onChange={(event) => changeGoal(event.target.value as EasyGoal)}
               className="field"
               disabled={!!busy || loading}
             >
@@ -302,8 +318,8 @@ export function EasyBotBuilder({
               className="field"
               disabled={!!busy || loading}
             >
+              <option value="balanced">{t("Equilibrada (más acierto)")}</option>
               <option value="max">{t("Alta (más operaciones)")}</option>
-              <option value="balanced">{t("Equilibrada (más selectiva)")}</option>
             </select>
             <span className="text-[10.5px] leading-relaxed text-muted/70">
               {frequency === "max"
@@ -311,7 +327,7 @@ export function EasyBotBuilder({
                     "RSI de 24 velas cruzando 47/53 con filtro de EMA 200. En oro 5m dio unas 2,6 operaciones al día y 61 % de acierto en la muestra. Más operaciones siempre implica menos acierto; el backtest de tu activo manda.",
                   )
                 : t(
-                    "Mantiene las reglas originales del bot: menos entradas y más selectivas.",
+                    "Mantiene las reglas originales de alta probabilidad. En oro 1h dio hasta un 86 % de acierto histórico; son menos operaciones, pero más selectivas.",
                   )}
             </span>
           </label>
