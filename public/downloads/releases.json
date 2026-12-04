@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-03T21:31:26.340Z",
+  "updatedAt": "2026-12-04T12:30:30.942Z",
   "releases": [
+    {
+      "version": "0.1.90",
+      "releasedAt": "2026-12-04T12:30:30.942Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.90/Oryon-Setup-0.1.90.exe",
+      "sizeBytes": 194596569,
+      "sha512": "PT27P6SK3n2KJIRB3vzT7S4Tap7owq88RGda3m1ORL/h/2WzPabPKiMAvJbAY3sT0AtoNJMBHFdjMNmhJ2bueQ==",
+      "notes": [
+        "Al iniciar un bot en demo o real, Oryon trae MetaTrader 5 al frente y encaja la ventana en pantalla para vigilar la pestaña Trade. Tambien corrige el layout de MT5 que dejaba la Caja de herramientas fuera de pantalla."
+      ]
+    },
     {
       "version": "0.1.89",
       "releasedAt": "2026-12-03T21:31:26.340Z",
@@ -9,16 +19,6 @@
       "sha512": "Q8+Z54C/PlaBTaFZmiKpKqCcUiOwRb8oKZ3bu3jhMwf2L3TxiV/WYwNOjX90S4dJ0euxQCS+6g9xoWo4Sq0ffQ==",
       "notes": [
         "Modo Facil: selector de frecuencia de entrada. 'Alta' usa RSI 24 (47/53) con EMA 200 y TP/SL 1 %, validado en oro 5m con 2,6 operaciones al dia y 61 % de acierto en la muestra. El tester usa la temporalidad elegida y el .ini de MT5 escribe M5/H1 correctamente."
-      ]
-    },
-    {
-      "version": "0.1.87",
-      "releasedAt": "2026-12-03T21:02:49.132Z",
-      "installerUrl": "https://yzhzlznrtbsbvvgo.public.blob.vercel-storage.com/downloads/Oryon-Setup-0.1.87.exe",
-      "sizeBytes": 194592766,
-      "sha512": "EnadJ6RZNO+HIhuHLXATzRMuiLFqtSytxQIb6KeuAZwWdxNLwEga1WCZxE4rwc/30K/9yqxNGcjWbyxyDApNpg==",
-      "notes": [
-        "La temporalidad elegida se propaga al tester y al instalar en MT5: 1m, 5m, 15m, 1h, 4h o 1d. El EA se genera con esa temporalidad y el tester ajusta el rango en 1m/5m."
       ]
     }
   ]
