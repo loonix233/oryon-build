@@ -393,7 +393,6 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
     }
   };
 
-  const openOrders = data.orders.filter((order) => order.status === "open");
   const connectionError = MT5_CONNECTION_ERROR.test(error || data.lastError);
   const definition = (
     data as unknown as { version?: { definition?: Strategy } }
@@ -605,60 +604,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-surface p-5">
-          <h2 className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
-            {t("Posiciones abiertas")}
-          </h2>
-          {openOrders.length > 0 ? (
-            <div className="mt-3 flex flex-col gap-3">
-              {openOrders.map((open) => (
-                <dl
-                  key={open.id}
-                  className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg border border-line/60 bg-paper/40 p-3 font-mono text-[11px]"
-                >
-                  <div>
-                    <dt className="text-muted/60">{t("lado")}</dt>
-                    <dd className={open.side === "long" ? "text-up" : "text-down"}>
-                      {open.side === "long" ? "largo" : "corto"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted/60">{t("volumen")}</dt>
-                    <dd className="text-ink">{open.volume}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted/60">{t("entrada")}</dt>
-                    <dd className="text-ink">{open.entryPrice}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted/60">{t("ticket")}</dt>
-                    <dd className="truncate text-ink/80">{open.ticket}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted/60">{t("stop")}</dt>
-                    <dd className="text-ink/80">{open.sl ?? "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted/60">{t("objetivo")}</dt>
-                    <dd className="text-ink/80">{open.tp ?? "—"}</dd>
-                  </div>
-                  <div className="col-span-2">
-                    <dt className="text-muted/60">{t("abierta")}</dt>
-                    <dd className="text-ink/80">
-                      {formatDateTime(new Date(open.openedAt))}
-                    </dd>
-                  </div>
-                </dl>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-[12px] text-muted/70">
-              {t("Sin posición abierta.")}
-            </p>
-          )}
-        </section>
-
+      <div className="grid gap-4">
         <section className="rounded-xl border border-line bg-surface p-5">
           <h2 className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
             {t("equity reciente")}
