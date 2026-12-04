@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T13:20:22.113Z",
+  "updatedAt": "2026-12-04T14:30:44.453Z",
   "releases": [
+    {
+      "version": "0.1.92",
+      "releasedAt": "2026-12-04T14:30:44.453Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.92/Oryon-Setup-0.1.92.exe",
+      "sizeBytes": 194599261,
+      "sha512": "p3BZWsVS9Z1BktOJz+P81PO+SEMVw4Eto1jPQOcjyCJsjNoCFehmeCAXCRKKwt2PAXe8RElEDxNBlnnU10QIug==",
+      "notes": [
+        "La temporalidad del despliegue manda: 1m, 5m, 1h... y la estrategia ya no la sobrescribe. Tamano por riesgo real, N operaciones por senal y TP 1,2R en MT5."
+      ]
+    },
     {
       "version": "0.1.91",
       "releasedAt": "2026-12-04T13:20:22.113Z",
@@ -9,16 +19,6 @@
       "sha512": "SBO35OteZeTBmr7kPsLucz7EDzJQGCEqrJrpCll5FgqvMNS0nDD6Kz5wLTEKc7/f7/ucdW7ubmF83GcLIuRohQ==",
       "notes": [
         "Restaurado el perfil del 84 %: oro 1h (RSI 14 40/60, EMA 200, TP 0.5 %, SL 1 %). En modo Facil, Equilibrada es la opcion por defecto y oro + Mas aciertos elige 1h. El perfil de alta frecuencia sigue disponible como opcion manual."
-      ]
-    },
-    {
-      "version": "0.1.90",
-      "releasedAt": "2026-12-04T12:30:30.942Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.90/Oryon-Setup-0.1.90.exe",
-      "sizeBytes": 194596569,
-      "sha512": "PT27P6SK3n2KJIRB3vzT7S4Tap7owq88RGda3m1ORL/h/2WzPabPKiMAvJbAY3sT0AtoNJMBHFdjMNmhJ2bueQ==",
-      "notes": [
-        "Al iniciar un bot en demo o real, Oryon trae MetaTrader 5 al frente y encaja la ventana en pantalla para vigilar la pestaña Trade. Tambien corrige el layout de MT5 que dejaba la Caja de herramientas fuera de pantalla."
       ]
     }
   ]
