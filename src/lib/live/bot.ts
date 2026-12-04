@@ -203,15 +203,31 @@ export async function startBot(input: StartBotInput): Promise<StartBotResult> {
   const reused: string[] = [];
   const errors: BotInvalidMarket[] = [];
 
+  // Un piloto nunca adopta un despliegue suelto: al borrar el piloto se
+  // llevaría por delante un bot que el usuario creó aparte. Si ese despliegue
+  // suelto está en marcha, se pide detenerlo para no operar dos veces.
+  const standaloneRunning = existing.filter(
+    (row) => row.botName === "" && row.status === "running",
+  );
+  if (standaloneRunning.length > 0) {
+    return {
+      ok: false,
+      status: 409,
+      error:
+        "Hay un despliegue suelto en marcha con esta estrategia y mercado. Deténlo antes de crear el piloto para no duplicar órdenes.",
+      invalid: standaloneRunning.map((row) => ({
+        symbol: row.symbol,
+        reason: "despliegue suelto en marcha",
+      })),
+    };
+  }
+
   for (const symbol of valid) {
     /**
-     * Reutiliza el despliegue de este piloto si ya existe y, si no, adopta el
-     * despliegue suelto de la misma estrategia y mercado. Así activar el
-     * piloto no abre una segunda posición en el mismo mercado.
+     * Reutiliza solo los despliegues que ya pertenecen a este piloto. Los
+     * despliegues sueltos se dejan intactos y el piloto crea los suyos.
      */
-    const previous =
-      existing.find((row) => row.symbol === symbol && row.botName === botName) ??
-      existing.find((row) => row.symbol === symbol && row.botName === "");
+    const previous = pickPilotDeployment(existing, symbol, botName);
 
     let deploymentId = previous?.id;
 
@@ -275,6 +291,19 @@ export async function startBot(input: StartBotInput): Promise<StartBotResult> {
 /** Nombre estable del piloto para una estrategia. */
 export function botNameFor(strategyName: string): string {
   return `Piloto · ${strategyName}`.slice(0, 80);
+}
+
+/**
+ * Elige el despliegue que puede reutilizar un piloto.
+ *
+ * Solo valen los que ya pertenecen al mismo piloto (`botName`). Nunca se
+ * adopta un despliegue suelto (`botName === ""`): al borrar el piloto se
+ * llevaría por delante un bot creado aparte por el usuario.
+ */
+export function pickPilotDeployment<
+  T extends { symbol: string; botName: string },
+>(rows: readonly T[], symbol: string, botName: string): T | undefined {
+  return rows.find((row) => row.symbol === symbol && row.botName === botName);
 }
 
 /**
