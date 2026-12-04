@@ -76,7 +76,7 @@ export function DeploymentSettingsDialog({
     initial.entryMode ?? "signal",
   );
   const [lossTimeStopBars, setLossTimeStopBars] = useState(
-    String(initial.lossTimeStopBars ?? 1),
+    String(initial.lossTimeStopBars ?? 0),
   );
   const [maxOpenPositions, setMaxOpenPositions] = useState(
     String(initial.maxOpenPositions ?? 1),

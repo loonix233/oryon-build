@@ -6,6 +6,7 @@ import { DeployDialog } from "@/components/DeployDialog";
 import { InstallInMt5Button } from "@/components/InstallInMt5Button";
 import { Nav } from "@/components/Nav";
 import { PublicLibraryPanel } from "@/components/PublicLibraryPanel";
+import { RenameStrategyButton } from "@/components/RenameStrategyButton";
 import { StrategyTransferActions } from "@/components/StrategyTransferActions";
 import { TesterPanel } from "@/components/TesterPanel";
 import { requireUser } from "@/lib/auth/session";
@@ -90,9 +91,15 @@ async function Detail({
             <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
               {strategy.market} · {strategy.symbol} · {strategy.timeframe}
             </p>
-            <h1 className="mt-2 font-display text-[36px] leading-none tracking-tight text-ink">
-              {t(strategy.name)}
-            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[36px] leading-none tracking-tight text-ink">
+                {t(strategy.name)}
+              </h1>
+              <RenameStrategyButton
+                strategyId={strategy.id}
+                currentName={strategy.name}
+              />
+            </div>
             <p className="mt-3 max-w-2xl text-[13px] leading-[1.8] text-muted">
               {t(strategy.description)}
             </p>

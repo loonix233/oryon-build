@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DeploymentMonitor, type DeploymentView } from "@/components/DeploymentMonitor";
 import { Nav } from "@/components/Nav";
+import { RenameStrategyButton } from "@/components/RenameStrategyButton";
 import { requireUser } from "@/lib/auth/session";
 import { ensureRuntime } from "@/lib/live/runtime";
 import { getLiveDeployment } from "@/lib/persistence/live";
@@ -67,9 +68,15 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               : t("simulación")}{" "}
             · {deployment.symbol} · {deployment.timeframe}
           </p>
-          <h1 className="mt-2 font-display text-[34px] leading-none tracking-tight text-ink">
-            {t(deployment.strategyName)}
-          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[34px] leading-none tracking-tight text-ink">
+              {t(deployment.strategyName)}
+            </h1>
+            <RenameStrategyButton
+              strategyId={deployment.strategyId}
+              currentName={deployment.strategyName}
+            />
+          </div>
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
             {sizingText} · {deployment.maxOpenPositions} pos.

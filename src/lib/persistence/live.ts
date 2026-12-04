@@ -70,7 +70,7 @@ export async function ensureLiveSchema(): Promise<void> {
     }
     if (!columns.some((column) => column.name === "lossTimeStopBars")) {
       await prisma.$executeRawUnsafe(
-        'ALTER TABLE "Deployment" ADD COLUMN "lossTimeStopBars" INTEGER NOT NULL DEFAULT 1',
+        'ALTER TABLE "Deployment" ADD COLUMN "lossTimeStopBars" INTEGER NOT NULL DEFAULT 0',
       );
     }
   } catch {
@@ -448,7 +448,7 @@ export async function createLiveDeployment(
         typeof input.lossTimeStopBars === "number" &&
         Number.isFinite(input.lossTimeStopBars)
           ? Math.max(0, Math.min(50, Math.trunc(input.lossTimeStopBars)))
-          : 1,
+          : 0,
       magic: await nextMagic(),
       riskPct,
       sizingMode,

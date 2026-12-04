@@ -166,7 +166,7 @@ export async function POST(request: Request) {
       typeof payload.lossTimeStopBars === "number" &&
       Number.isFinite(payload.lossTimeStopBars)
         ? Math.max(0, Math.min(50, Math.trunc(payload.lossTimeStopBars)))
-        : 1,
+        : 0,
     riskPct:
       typeof payload.riskPct === "number" && Number.isFinite(payload.riskPct)
         ? payload.riskPct

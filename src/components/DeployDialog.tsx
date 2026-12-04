@@ -101,7 +101,7 @@ export function DeployDialog({
   const [entryMode, setEntryMode] = useState<"signal" | "everyCandle">(
     "signal",
   );
-  const [lossTimeStopBars, setLossTimeStopBars] = useState("1");
+  const [lossTimeStopBars, setLossTimeStopBars] = useState("0");
   const [maxDailyLossPct, setMaxDailyLossPct] = useState("3");
   const [allowReal, setAllowReal] = useState(false);
   const [accepted, setAccepted] = useState(false);

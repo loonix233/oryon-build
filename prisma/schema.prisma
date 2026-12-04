@@ -346,7 +346,7 @@ model Deployment {
   /// signal = espera señal; everyCandle = abre hasta el máximo en cada vela.
   entryMode       String            @default("signal")
   /// Velas tras las que se cierra si sigue en pérdidas (0 = desactivado).
-  lossTimeStopBars Int              @default(1)
+  lossTimeStopBars Int              @default(0)
   timeframe       String
   magic           Int
   riskPct         Float             @default(1)
