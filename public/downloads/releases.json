@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T21:42:31.638Z",
+  "updatedAt": "2026-12-04T22:02:56.492Z",
   "releases": [
+    {
+      "version": "0.2.1",
+      "releasedAt": "2026-12-04T22:02:56.492Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.1/Oryon-Setup-0.2.1.exe",
+      "sizeBytes": 194651411,
+      "sha512": "WeN7XTO0InGJZuQmn3IeUt3GClO9b7iEBn9Z8oEELjcJwDLRf4/yxS9wdI0homHucsMjcOo07lMk9dJUNLjraw==",
+      "notes": [
+        "Boton Renombrar en la ficha de la estrategia y en la cabecera del despliegue. El nombre se guarda en la estrategia y en la ultima version del EA."
+      ]
+    },
     {
       "version": "0.2.0",
       "releasedAt": "2026-12-04T21:42:31.638Z",
@@ -9,16 +19,6 @@
       "sha512": "craQsyKoH514gneuOS0K/93wmhX1SsgMBz6IvIm+MKA/RcelwS/rEc9wJAwqreiBofBYKGxXbHnFeX5rMLlGVw==",
       "notes": [
         "TP por multiplicador del dinero arriesgado (1 euro arriesgado x 1,2 = cierra a 1,2 euros) y cierre en perdida tras N velas (configurable, 0 desactiva). Incluye modo de entrada cada vela y tabla de rentabilidad."
-      ]
-    },
-    {
-      "version": "0.1.99",
-      "releasedAt": "2026-12-04T20:56:17.158Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.99/Oryon-Setup-0.1.99.exe",
-      "sizeBytes": 194645929,
-      "sha512": "HbZH3NSkYLhqwffixguN7JvKlaJ0MmvdO9F99Z1Qav/p8eO2nH64uZuub3en3ya4rlC0v9hetFZ1/wm2GFqUcw==",
-      "notes": [
-        "Anade el modo de entrada Cada vela: en cada vela cerrada abre hasta el maximo de operaciones configurado, en la direccion elegida o por tendencia. Si ya estan todas abiertas, repone cuando se cierren."
       ]
     }
   ]
