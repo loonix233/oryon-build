@@ -28,6 +28,7 @@ import {
   perOrderVolume,
   type DeploymentSizing,
 } from "@/lib/live/sizing";
+import { profitTargetPrice } from "@/lib/live/targets";
 import {
   recordDeploymentExecution,
   spreadFromTick,
@@ -109,11 +110,6 @@ function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): n
   const last = candles[candles.length - 1];
   const forming = last.time + timeframeMs(timeframe) > Date.now() + 5_000;
   return forming ? candles.length - 2 : candles.length - 1;
-}
-
-function round(value: number, digits: number): number {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
 }
 
 function stopIsTighter(
@@ -544,16 +540,10 @@ async function openPosition(
     return false;
   }
 
-  // Cierre por múltiplo de riesgo (R): 1,5R = objetivo a 1,5 veces la
-  // distancia del stop. Si el usuario lo deja en 0, manda la estrategia.
-  if (closeAtR > 0 && sl !== null && sl > 0) {
-    const riskDistance = Math.abs(price - sl);
-    if (riskDistance > 0) {
-      tp = round(
-        price + (side === "long" ? 1 : -1) * closeAtR * riskDistance,
-        symbol.digits,
-      );
-    }
+  // Cierre por porcentaje de ganancia sobre la entrada: 1,2 = cerrar cuando
+  // la posición gane un 1,2 % de precio, sin depender de la distancia del stop.
+  if (closeAtR > 0) {
+    tp = profitTargetPrice(price, side, closeAtR, symbol.digits);
   }
 
   if (plan.notes.length > 0) {
@@ -726,16 +716,20 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
   }
 
   try {
+    const { symbol: info } = await bridgeSymbol(deployment.symbol);
     const { positions } = await bridgePositions({
       magic: deployment.magic,
       symbol: deployment.symbol,
     });
     for (const position of positions) {
-      if (!(position.sl > 0) || !(position.price_open > 0)) continue;
+      if (!(position.price_open > 0)) continue;
       const sign = position.type === 0 ? 1 : -1;
-      const risk = Math.abs(position.price_open - position.sl);
-      if (risk <= 0) continue;
-      const tp = position.price_open + sign * deployment.closeAtR * risk;
+      const tp = profitTargetPrice(
+        position.price_open,
+        sign > 0 ? "long" : "short",
+        deployment.closeAtR,
+        info.digits,
+      );
       const result = await bridgeModify({ ticket: position.ticket, tp });
       if (result.ok) {
         await prisma.liveOrder.updateMany({

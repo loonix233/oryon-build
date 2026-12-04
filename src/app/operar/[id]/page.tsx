@@ -73,7 +73,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
             {sizingText} · {deployment.maxOpenPositions} pos.
-            {deployment.closeAtR > 0 ? ` · ${deployment.closeAtR}R` : ""}{" "}
+            {deployment.closeAtR > 0 ? ` · ${deployment.closeAtR}%` : ""}{" "}
             {t("· límite diario")}{" "}
             {deployment.maxDailyLossPct > 0
               ? `${deployment.maxDailyLossPct}%`

@@ -460,7 +460,7 @@ export function DeploymentSettingsDialog({
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">
-                  {t("Cerrar al alcanzar")} (R)
+                  {t("Cerrar al alcanzar")} (%)
                 </span>
                 <input
                   value={closeAtR}
@@ -477,7 +477,7 @@ export function DeploymentSettingsDialog({
             </p>
             <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
               {t(
-                "veces el riesgo (R). Se aplica al TP de MT5 y a las posiciones abiertas.",
+                "Porcentaje de ganancia sobre la entrada. Se aplica al TP de MT5 y a las posiciones abiertas.",
               )}
             </p>
           </section>

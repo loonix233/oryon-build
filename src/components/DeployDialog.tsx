@@ -720,7 +720,7 @@ export function DeployDialog({
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                {t("Cerrar al alcanzar")}
+                {t("Cerrar al alcanzar")} (%)
               </span>
               <div className="flex items-center gap-2">
                 <input
@@ -741,13 +741,15 @@ export function DeployDialog({
                           : "border-line bg-paper text-muted hover:text-ink"
                       }`}
                     >
-                      {value}R
+                      {value} %
                     </button>
                   ))}
                 </div>
               </div>
               <span className="text-[10px] leading-relaxed text-muted/70">
-                {t("veces el riesgo (R). 0 = usar la estrategia.")}
+                {t(
+                  "Porcentaje de ganancia sobre la entrada. 0 = usar el objetivo de la estrategia.",
+                )}
               </span>
             </label>
           </div>

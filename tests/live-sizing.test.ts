@@ -7,6 +7,7 @@ import {
   normalizeSizingMode,
   perOrderVolume,
 } from "@/lib/live/sizing";
+import { profitTargetPrice } from "@/lib/live/targets";
 
 const symbol = {
   contract_size: 100,
@@ -100,6 +101,14 @@ describe("lotsForSizing", () => {
         fixedLots: 500,
       }),
     ).toBe(100);
+  });
+});
+
+describe("objetivo por porcentaje de ganancia", () => {
+  it("calcula largo y corto sobre la entrada", () => {
+    expect(profitTargetPrice(100, "long", 1.2, 2)).toBe(101.2);
+    expect(profitTargetPrice(100, "short", 1.2, 2)).toBe(98.8);
+    expect(profitTargetPrice(3723.9, "long", 1.2, 2)).toBe(3768.59);
   });
 });
 
