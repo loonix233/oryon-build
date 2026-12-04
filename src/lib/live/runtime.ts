@@ -1168,7 +1168,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
     const signalBar = candles[signalIndex];
     const isNewBar =
       !deployment.lastBarTime ||
-      signalBar.time > deployment.lastBarTime.getTime();
+      signalBar.time !== deployment.lastBarTime.getTime();
 
     const livePositions =
       deployment.mode === "live"
