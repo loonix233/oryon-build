@@ -116,6 +116,9 @@ export function DeploymentSettingsDialog({
   } | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState("");
+  const definitionKey = initial.definition
+    ? JSON.stringify(initial.definition)
+    : "";
 
   const instruments = useMemo(
     () => instrumentsFor(marketGroup),
@@ -150,7 +153,6 @@ export function DeploymentSettingsDialog({
   }, [query]);
 
   useEffect(() => {
-    if (!initial.definition) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setPreviewLoading(true);
@@ -202,7 +204,7 @@ export function DeploymentSettingsDialog({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [initial.id, initial.definition, symbol, timeframe, direction, closeAtR, t]);
+  }, [initial.id, definitionKey, symbol, timeframe, direction, closeAtR, t]);
 
   const toggleDay = (day: number) => {
     setDays((current) =>

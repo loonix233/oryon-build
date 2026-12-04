@@ -106,7 +106,6 @@ export async function PATCH(
       }
 
       const symbolChanged = symbol !== owned.symbol;
-      const timeframeChanged = parsedTimeframe.data !== owned.timeframe;
       if (owned.status === "running" && symbolChanged) {
         return Response.json(
           {
@@ -122,13 +121,10 @@ export async function PATCH(
         symbol,
         timeframe: parsedTimeframe.data,
         lastError: "",
-        lastDecision:
-          symbolChanged || timeframeChanged
-            ? "Configuración actualizada; esperando vela"
-            : "Configuración actualizada",
+        lastDecision: "Configuración actualizada; esperando vela",
+        // Cualquier cambio reinicia la evaluación desde la vela actual.
+        lastBarTime: null,
       };
-      // Solo se reinicia la vela si cambia el activo o la temporalidad.
-      if (symbolChanged || timeframeChanged) data.lastBarTime = null;
 
       if (payload.maxOpenPositions !== undefined) {
         data.maxOpenPositions = clampMaxOpenPositions(

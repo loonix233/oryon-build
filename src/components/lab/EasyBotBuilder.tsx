@@ -349,6 +349,11 @@ export function EasyBotBuilder({
                 </option>
               ))}
             </select>
+            <span className="text-[10px] leading-relaxed text-muted/70">
+              {t(
+                "Se usa en el backtest, el EA y el despliegue; el modelo no la cambia.",
+              )}
+            </span>
           </label>
 
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted">
