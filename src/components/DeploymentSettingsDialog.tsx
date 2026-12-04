@@ -38,6 +38,7 @@ export interface DeploymentSettingsInitial {
   strategySymbol: string;
   direction: "auto" | "long" | "short";
   entryMode: "signal" | "everyCandle";
+  lossTimeStopBars: number;
   definition?: Strategy;
   timeFilter: Strategy["timeFilter"] | null;
   maxOpenPositions: number;
@@ -73,6 +74,9 @@ export function DeploymentSettingsDialog({
   );
   const [entryMode, setEntryMode] = useState<"signal" | "everyCandle">(
     initial.entryMode ?? "signal",
+  );
+  const [lossTimeStopBars, setLossTimeStopBars] = useState(
+    String(initial.lossTimeStopBars ?? 1),
   );
   const [maxOpenPositions, setMaxOpenPositions] = useState(
     String(initial.maxOpenPositions ?? 1),
@@ -245,6 +249,7 @@ export function DeploymentSettingsDialog({
             timeframe,
             direction,
             entryMode,
+            lossTimeStopBars: Number(lossTimeStopBars.replace(",", ".")),
             maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
             closeAtR: Number(closeAtR.replace(",", ".")),
             riskPct: Number(riskPct.replace(",", ".")),
@@ -583,7 +588,7 @@ export function DeploymentSettingsDialog({
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">
-                  {t("Cerrar al alcanzar")} (%)</span>
+                  {t("Cerrar al alcanzar")} (x)</span>
                 <input
                   value={closeAtR}
                   onChange={(event) => setCloseAtR(event.target.value)}
@@ -599,9 +604,25 @@ export function DeploymentSettingsDialog({
             </p>
             <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
               {t(
-                "Porcentaje de ganancia sobre la entrada. Se aplica al TP de MT5 y a las posiciones abiertas.",
+                "Multiplica el dinero en riesgo: si arriesgas 1 € y pones 1,2, cierra al ganar 1,2 €. Se aplica al TP de MT5 y a las posiciones abiertas.",
               )}
             </p>
+            <label className="flex flex-col gap-1">
+              <span className="text-[10px] text-muted">
+                {t("Cerrar en pérdida tras (velas)")}
+              </span>
+              <input
+                value={lossTimeStopBars}
+                onChange={(event) => setLossTimeStopBars(event.target.value)}
+                inputMode="numeric"
+                className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+              />
+              <span className="text-[9.5px] leading-relaxed text-muted/70">
+                {t(
+                  "Si tras N velas la posición sigue en pérdidas, se cierra. 0 = desactivado.",
+                )}
+              </span>
+            </label>
           </section>
 
           <section className="rounded-xl border border-line bg-surface-2/30 p-4">

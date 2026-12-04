@@ -1,8 +1,32 @@
 /**
- * Precio de cierre por porcentaje de ganancia sobre la entrada.
+ * Precio de cierre por multiplicador del dinero arriesgado.
  *
- * No depende del stop: 1,2 significa que la posición cierra cuando el precio
- * se mueve un 1,2 % a favor, aunque el stop esté al 1 %, al 2 % o sea ATR.
+ * Si el stop está a 1 € de riesgo y el multiplicador es 1,2, el objetivo se
+ * coloca a 1,2 € de ganancia. Es el antiguo R, pero expresado en dinero.
+ */
+export function riskTargetPrice(
+  entry: number,
+  stop: number,
+  side: "long" | "short",
+  multiplier: number,
+  digits = 5,
+): number {
+  if (!Number.isFinite(entry) || entry <= 0) return 0;
+  if (!Number.isFinite(stop) || stop <= 0) return 0;
+  if (!Number.isFinite(multiplier) || multiplier <= 0) return 0;
+  const risk = Math.abs(entry - stop);
+  if (risk <= 0) return 0;
+  const raw =
+    side === "long"
+      ? entry + risk * multiplier
+      : entry - risk * multiplier;
+  const scale = 10 ** Math.max(0, Math.min(8, digits));
+  return Math.round(raw * scale) / scale;
+}
+
+/**
+ * Precio de cierre por porcentaje de ganancia sobre la entrada.
+ * Se conserva para la vista previa cuando el stop es porcentual.
  */
 export function profitTargetPrice(
   entry: number,

@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     symbol?: unknown;
     timeframe?: unknown;
     entryMode?: unknown;
+    lossTimeStopBars?: unknown;
     riskPct?: unknown;
     sizingMode?: unknown;
     fixedAmount?: unknown;
@@ -161,6 +162,11 @@ export async function POST(request: Request) {
       : undefined,
     entryMode:
       payload.entryMode === "everyCandle" ? "everyCandle" : "signal",
+    lossTimeStopBars:
+      typeof payload.lossTimeStopBars === "number" &&
+      Number.isFinite(payload.lossTimeStopBars)
+        ? Math.max(0, Math.min(50, Math.trunc(payload.lossTimeStopBars)))
+        : 1,
     riskPct:
       typeof payload.riskPct === "number" && Number.isFinite(payload.riskPct)
         ? payload.riskPct

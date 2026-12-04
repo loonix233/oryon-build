@@ -1,0 +1,1 @@
+ALTER TABLE "Deployment" ADD COLUMN "lossTimeStopBars" INTEGER NOT NULL DEFAULT 1;

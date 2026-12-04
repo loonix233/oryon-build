@@ -68,6 +68,11 @@ export async function ensureLiveSchema(): Promise<void> {
         'ALTER TABLE "Deployment" ADD COLUMN "entryMode" TEXT NOT NULL DEFAULT \'signal\'',
       );
     }
+    if (!columns.some((column) => column.name === "lossTimeStopBars")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "lossTimeStopBars" INTEGER NOT NULL DEFAULT 1',
+      );
+    }
   } catch {
     // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
   }
@@ -87,6 +92,8 @@ export interface LiveDeploymentSummary {
   direction: "auto" | "long" | "short";
   /** signal = espera señal; everyCandle = abre hasta el máximo en cada vela. */
   entryMode: "signal" | "everyCandle";
+  /** Velas tras las que se cierra si sigue en pérdidas (0 = desactivado). */
+  lossTimeStopBars: number;
   sizingMode: DeploymentSizingMode;
   fixedAmount: number;
   fixedLots: number;
@@ -169,6 +176,7 @@ function toSummary(
     riskPct: number;
     direction: string;
     entryMode: string;
+    lossTimeStopBars: number;
     sizingMode: string;
     fixedAmount: { toNumber(): number } | number;
     fixedLots: number;
@@ -208,6 +216,9 @@ function toSummary(
         ? row.direction
         : "auto",
     entryMode: row.entryMode === "everyCandle" ? "everyCandle" : "signal",
+    lossTimeStopBars: Number.isFinite(row.lossTimeStopBars)
+      ? Math.max(0, Math.trunc(row.lossTimeStopBars))
+      : 1,
     sizingMode: normalizeSizingMode(row.sizingMode),
     fixedAmount: toNumber(row.fixedAmount),
     fixedLots: row.fixedLots,
@@ -377,6 +388,7 @@ export async function createLiveDeployment(
     timeframe?: Strategy["timeframe"];
     direction?: "auto" | "long" | "short";
     entryMode?: "signal" | "everyCandle";
+    lossTimeStopBars?: number;
     riskPct: number;
     sizingMode?: DeploymentSizingMode;
     fixedAmount?: number;
@@ -432,6 +444,11 @@ export async function createLiveDeployment(
       timeframe: input.timeframe ?? strategy.timeframe,
       direction: input.direction ?? "auto",
       entryMode: input.entryMode === "everyCandle" ? "everyCandle" : "signal",
+      lossTimeStopBars:
+        typeof input.lossTimeStopBars === "number" &&
+        Number.isFinite(input.lossTimeStopBars)
+          ? Math.max(0, Math.min(50, Math.trunc(input.lossTimeStopBars)))
+          : 1,
       magic: await nextMagic(),
       riskPct,
       sizingMode,

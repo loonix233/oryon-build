@@ -63,6 +63,7 @@ export async function PATCH(
     timeframe?: unknown;
     direction?: unknown;
     entryMode?: unknown;
+    lossTimeStopBars?: unknown;
     timeFilter?: unknown;
     maxOpenPositions?: unknown;
     closeAtR?: unknown;
@@ -156,6 +157,16 @@ export async function PATCH(
           );
         }
         data.entryMode = payload.entryMode;
+      }
+      if (payload.lossTimeStopBars !== undefined) {
+        const bars = Number(payload.lossTimeStopBars);
+        if (!Number.isFinite(bars) || bars < 0 || bars > 50) {
+          return Response.json(
+            { ok: false, error: "Las velas de cierre en pérdida no son válidas." },
+            { status: 422 },
+          );
+        }
+        data.lossTimeStopBars = Math.trunc(bars);
       }
       if (payload.closeAtR !== undefined) {
         data.closeAtR = clampCloseAtR(Number(payload.closeAtR));

@@ -85,10 +85,13 @@ export async function POST(
     risk: {
       ...validation.strategy.risk,
       maxLeverage: 1,
-      ...(closeAtR > 0
+      ...(closeAtR > 0 &&
+      validation.strategy.risk.stopLossMode === "percent" &&
+      validation.strategy.risk.stopLossPct
         ? {
             takeProfitMode: "percent" as const,
-            takeProfitPct: closeAtR,
+            takeProfitPct:
+              closeAtR * validation.strategy.risk.stopLossPct,
           }
         : {}),
     },

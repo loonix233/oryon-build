@@ -20,6 +20,7 @@ export interface DeploymentView {
   riskPct: number;
   direction: "auto" | "long" | "short";
   entryMode: "signal" | "everyCandle";
+  lossTimeStopBars: number;
   sizingMode: "equityPct" | "fixedAmount" | "fixedLots";
   fixedAmount: number;
   fixedLots: number;
@@ -920,6 +921,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             timeframe: data.timeframe,
             direction: data.direction,
             entryMode: data.entryMode,
+            lossTimeStopBars: data.lossTimeStopBars,
             status: data.status,
             strategySymbol: definition?.symbol ?? data.symbol,
             definition,

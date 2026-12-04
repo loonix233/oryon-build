@@ -28,7 +28,7 @@ import {
   perOrderVolume,
   type DeploymentSizing,
 } from "@/lib/live/sizing";
-import { profitTargetPrice } from "@/lib/live/targets";
+import { riskTargetPrice } from "@/lib/live/targets";
 import {
   recordDeploymentExecution,
   spreadFromTick,
@@ -566,10 +566,10 @@ async function openPosition(
     return false;
   }
 
-  // Cierre por porcentaje de ganancia sobre la entrada: 1,2 = cerrar cuando
-  // la posición gane un 1,2 % de precio, sin depender de la distancia del stop.
-  if (closeAtR > 0) {
-    tp = profitTargetPrice(price, side, closeAtR, symbol.digits);
+  // Cierre por multiplicador del dinero arriesgado: si el stop arriesga 1 €,
+  // 1,2 cierra al ganar 1,2 €. Se calcula desde la distancia real al stop.
+  if (closeAtR > 0 && sl !== null && sl > 0) {
+    tp = riskTargetPrice(price, sl, side, closeAtR, symbol.digits);
   }
 
   if (plan.notes.length > 0) {
@@ -748,10 +748,11 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
       symbol: deployment.symbol,
     });
     for (const position of positions) {
-      if (!(position.price_open > 0)) continue;
+      if (!(position.price_open > 0) || !(position.sl > 0)) continue;
       const sign = position.type === 0 ? 1 : -1;
-      const tp = profitTargetPrice(
+      const tp = riskTargetPrice(
         position.price_open,
+        position.sl,
         sign > 0 ? "long" : "short",
         deployment.closeAtR,
         info.digits,
@@ -1496,6 +1497,10 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         if (entryIndex >= 0) heldBars = signalIndex - entryIndex;
       }
       const timeExit = maxBars !== null && heldBars >= maxBars;
+      const lossTimeExit =
+        deployment.lossTimeStopBars > 0 &&
+        heldBars >= deployment.lossTimeStopBars &&
+        position.profit < 0;
 
       let stopExit: number | null = null;
       if (position.source === "dry" && position.sl !== null && position.tp !== null) {
@@ -1540,8 +1545,14 @@ async function tickDeployment(deploymentId: string): Promise<void> {
             );
           }
         }
-      } else if (signalExit || timeExit || reverse) {
-        const reason = reverse ? "reversión" : timeExit ? "tiempo" : "señal";
+      } else if (signalExit || timeExit || lossTimeExit || reverse) {
+        const reason = reverse
+          ? "reversión"
+          : lossTimeExit
+            ? "tiempo en pérdida"
+            : timeExit
+              ? "tiempo"
+              : "señal";
         const closed = await closePosition(
           deploymentId,
           position,

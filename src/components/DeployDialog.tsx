@@ -101,6 +101,7 @@ export function DeployDialog({
   const [entryMode, setEntryMode] = useState<"signal" | "everyCandle">(
     "signal",
   );
+  const [lossTimeStopBars, setLossTimeStopBars] = useState("1");
   const [maxDailyLossPct, setMaxDailyLossPct] = useState("3");
   const [allowReal, setAllowReal] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -242,6 +243,7 @@ export function DeployDialog({
           maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
           closeAtR: Number(closeAtR.replace(",", ".")),
           entryMode,
+          lossTimeStopBars: Number(lossTimeStopBars.replace(",", ".")),
           maxDailyLossPct: Number(maxDailyLossPct.replace(",", ".")),
           allowReal: effectiveDestination === "real" && allowReal,
         }),
@@ -724,7 +726,7 @@ export function DeployDialog({
             </label>
             <label className="flex flex-col gap-1.5">
               <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-                {t("Cerrar al alcanzar")} (%)
+                {t("Cerrar al alcanzar")} (x)
               </span>
               <div className="flex items-center gap-2">
                 <input
@@ -745,14 +747,14 @@ export function DeployDialog({
                           : "border-line bg-paper text-muted hover:text-ink"
                       }`}
                     >
-                      {value} %
+                      {value} x
                     </button>
                   ))}
                 </div>
               </div>
               <span className="text-[10px] leading-relaxed text-muted/70">
                 {t(
-                  "Porcentaje de ganancia sobre la entrada. 0 = usar el objetivo de la estrategia.",
+                  "Multiplica el dinero en riesgo: si arriesgas 1 € y pones 1,2, cierra al ganar 1,2 €. Se aplica al TP de MT5 y a las posiciones abiertas.",
                 )}
               </span>
             </label>
@@ -778,6 +780,23 @@ export function DeployDialog({
                     "En cada vela cerrada abre hasta el máximo de operaciones, sin esperar señal.",
                   )
                 : t("Espera la señal de la estrategia.")}
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Cerrar en pérdida tras (velas)")}
+            </span>
+            <input
+              value={lossTimeStopBars}
+              onChange={(event) => setLossTimeStopBars(event.target.value)}
+              inputMode="numeric"
+              className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+            />
+            <span className="text-[10px] leading-relaxed text-muted/70">
+              {t(
+                "Si tras N velas la posición sigue en pérdidas, se cierra. 0 = desactivado.",
+              )}
             </span>
           </label>
 
