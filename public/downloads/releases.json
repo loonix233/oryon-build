@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T14:30:44.453Z",
+  "updatedAt": "2026-12-04T15:16:01.559Z",
   "releases": [
+    {
+      "version": "0.1.93",
+      "releasedAt": "2026-12-04T15:16:01.559Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.93/Oryon-Setup-0.1.93.exe",
+      "sizeBytes": 194599615,
+      "sha512": "2Vs3LRCPxOoLJ5aOYXA/by2qdzBysJ1SmeKoJtVArb4BxvnoEJiwObn/zybfs3GPuAj4JLRdvkbnUttPWLqCyQ==",
+      "notes": [
+        "Cerrar al alcanzar ahora es porcentaje de ganancia sobre la entrada: 1,2 = cierra cuando la posicion gana un 1,2 % de precio. Se aplica al TP de MT5 y a las posiciones abiertas. Tamano por riesgo y N operaciones por senal."
+      ]
+    },
     {
       "version": "0.1.92",
       "releasedAt": "2026-12-04T14:30:44.453Z",
@@ -9,16 +19,6 @@
       "sha512": "p3BZWsVS9Z1BktOJz+P81PO+SEMVw4Eto1jPQOcjyCJsjNoCFehmeCAXCRKKwt2PAXe8RElEDxNBlnnU10QIug==",
       "notes": [
         "La temporalidad del despliegue manda: 1m, 5m, 1h... y la estrategia ya no la sobrescribe. Tamano por riesgo real, N operaciones por senal y TP 1,2R en MT5."
-      ]
-    },
-    {
-      "version": "0.1.91",
-      "releasedAt": "2026-12-04T13:20:22.113Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.91/Oryon-Setup-0.1.91.exe",
-      "sizeBytes": 194596876,
-      "sha512": "SBO35OteZeTBmr7kPsLucz7EDzJQGCEqrJrpCll5FgqvMNS0nDD6Kz5wLTEKc7/f7/ucdW7ubmF83GcLIuRohQ==",
-      "notes": [
-        "Restaurado el perfil del 84 %: oro 1h (RSI 14 40/60, EMA 200, TP 0.5 %, SL 1 %). En modo Facil, Equilibrada es la opcion por defecto y oro + Mas aciertos elige 1h. El perfil de alta frecuencia sigue disponible como opcion manual."
       ]
     }
   ]
