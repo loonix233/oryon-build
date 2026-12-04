@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T15:33:06.906Z",
+  "updatedAt": "2026-12-04T15:54:20.048Z",
   "releases": [
+    {
+      "version": "0.1.95",
+      "releasedAt": "2026-12-04T15:54:20.048Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.95/Oryon-Setup-0.1.95.exe",
+      "sizeBytes": 194641907,
+      "sha512": "/UqdwMsUvlfOyDmU2aN7vQyWyDQS5mU6pa36JJuId9Y9z31VOoR6wm05LgKIzXlWI74wVJe1JpEFGTaX58qxMA==",
+      "notes": [
+        "Selector Automatico / Compra / Venta en el despliegue. Panel con rentabilidad historica (acierto, beneficio, drawdown y operaciones) al cambiar activo, temporalidad, direccion o cierre en %. El bot aplica la temporalidad y configuracion del panel."
+      ]
+    },
     {
       "version": "0.1.94",
       "releasedAt": "2026-12-04T15:33:06.906Z",
@@ -10,16 +20,6 @@
       "notes": [
         "Boton Abrir compra/venta en el despliegue: abre hasta N operaciones con el tamano, SL y TP configurados. La configuracion se puede editar con el bot corriendo (temporalidad, operaciones, porcentaje, tamano)",
         "la temporalidad del despliegue manda."
-      ]
-    },
-    {
-      "version": "0.1.93",
-      "releasedAt": "2026-12-04T15:16:01.559Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.93/Oryon-Setup-0.1.93.exe",
-      "sizeBytes": 194599615,
-      "sha512": "2Vs3LRCPxOoLJ5aOYXA/by2qdzBysJ1SmeKoJtVArb4BxvnoEJiwObn/zybfs3GPuAj4JLRdvkbnUttPWLqCyQ==",
-      "notes": [
-        "Cerrar al alcanzar ahora es porcentaje de ganancia sobre la entrada: 1,2 = cierra cuando la posicion gana un 1,2 % de precio. Se aplica al TP de MT5 y a las posiciones abiertas. Tamano por riesgo y N operaciones por senal."
       ]
     }
   ]
