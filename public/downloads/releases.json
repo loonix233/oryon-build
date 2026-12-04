@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T12:30:30.942Z",
+  "updatedAt": "2026-12-04T13:20:22.113Z",
   "releases": [
+    {
+      "version": "0.1.91",
+      "releasedAt": "2026-12-04T13:20:22.113Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.91/Oryon-Setup-0.1.91.exe",
+      "sizeBytes": 194596876,
+      "sha512": "SBO35OteZeTBmr7kPsLucz7EDzJQGCEqrJrpCll5FgqvMNS0nDD6Kz5wLTEKc7/f7/ucdW7ubmF83GcLIuRohQ==",
+      "notes": [
+        "Restaurado el perfil del 84 %: oro 1h (RSI 14 40/60, EMA 200, TP 0.5 %, SL 1 %). En modo Facil, Equilibrada es la opcion por defecto y oro + Mas aciertos elige 1h. El perfil de alta frecuencia sigue disponible como opcion manual."
+      ]
+    },
     {
       "version": "0.1.90",
       "releasedAt": "2026-12-04T12:30:30.942Z",
@@ -9,16 +19,6 @@
       "sha512": "PT27P6SK3n2KJIRB3vzT7S4Tap7owq88RGda3m1ORL/h/2WzPabPKiMAvJbAY3sT0AtoNJMBHFdjMNmhJ2bueQ==",
       "notes": [
         "Al iniciar un bot en demo o real, Oryon trae MetaTrader 5 al frente y encaja la ventana en pantalla para vigilar la pestaña Trade. Tambien corrige el layout de MT5 que dejaba la Caja de herramientas fuera de pantalla."
-      ]
-    },
-    {
-      "version": "0.1.89",
-      "releasedAt": "2026-12-03T21:31:26.340Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.1.89/Oryon-Setup-0.1.89.exe",
-      "sizeBytes": 194595478,
-      "sha512": "Q8+Z54C/PlaBTaFZmiKpKqCcUiOwRb8oKZ3bu3jhMwf2L3TxiV/WYwNOjX90S4dJ0euxQCS+6g9xoWo4Sq0ffQ==",
-      "notes": [
-        "Modo Facil: selector de frecuencia de entrada. 'Alta' usa RSI 24 (47/53) con EMA 200 y TP/SL 1 %, validado en oro 5m con 2,6 operaciones al dia y 61 % de acierto en la muestra. El tester usa la temporalidad elegida y el .ini de MT5 escribe M5/H1 correctamente."
       ]
     }
   ]
