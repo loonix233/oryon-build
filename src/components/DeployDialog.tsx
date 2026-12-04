@@ -98,6 +98,9 @@ export function DeployDialog({
   const [closeAtR, setCloseAtR] = useState(
     String(Math.max(0, Math.min(10, defaultCloseAtR))),
   );
+  const [entryMode, setEntryMode] = useState<"signal" | "everyCandle">(
+    "signal",
+  );
   const [maxDailyLossPct, setMaxDailyLossPct] = useState("3");
   const [allowReal, setAllowReal] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -238,6 +241,7 @@ export function DeployDialog({
           fixedLots: Number(fixedLots.replace(",", ".")),
           maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
           closeAtR: Number(closeAtR.replace(",", ".")),
+          entryMode,
           maxDailyLossPct: Number(maxDailyLossPct.replace(",", ".")),
           allowReal: effectiveDestination === "real" && allowReal,
         }),
@@ -753,6 +757,29 @@ export function DeployDialog({
               </span>
             </label>
           </div>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Entrada")}
+            </span>
+            <select
+              value={entryMode}
+              onChange={(event) =>
+                setEntryMode(event.target.value as "signal" | "everyCandle")
+              }
+              className="rounded-lg border border-line bg-paper px-3 py-2 text-[13px] text-ink outline-none focus:border-accent/60"
+            >
+              <option value="signal">{t("Señal de la estrategia")}</option>
+              <option value="everyCandle">{t("Cada vela (máximo)")}</option>
+            </select>
+            <span className="text-[10px] leading-relaxed text-muted/70">
+              {entryMode === "everyCandle"
+                ? t(
+                    "En cada vela cerrada abre hasta el máximo de operaciones, sin esperar señal.",
+                  )
+                : t("Espera la señal de la estrategia.")}
+            </span>
+          </label>
 
           {effectiveDestination !== "dry" && (
             <div

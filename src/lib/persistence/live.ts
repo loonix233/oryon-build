@@ -63,6 +63,11 @@ export async function ensureLiveSchema(): Promise<void> {
         'ALTER TABLE "Deployment" ADD COLUMN "direction" TEXT NOT NULL DEFAULT \'auto\'',
       );
     }
+    if (!columns.some((column) => column.name === "entryMode")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "entryMode" TEXT NOT NULL DEFAULT \'signal\'',
+      );
+    }
   } catch {
     // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
   }
@@ -80,6 +85,8 @@ export interface LiveDeploymentSummary {
   riskPct: number;
   /** auto = largos y cortos; long = solo compra; short = solo venta. */
   direction: "auto" | "long" | "short";
+  /** signal = espera señal; everyCandle = abre hasta el máximo en cada vela. */
+  entryMode: "signal" | "everyCandle";
   sizingMode: DeploymentSizingMode;
   fixedAmount: number;
   fixedLots: number;
@@ -161,6 +168,7 @@ function toSummary(
     magic: number;
     riskPct: number;
     direction: string;
+    entryMode: string;
     sizingMode: string;
     fixedAmount: { toNumber(): number } | number;
     fixedLots: number;
@@ -199,6 +207,7 @@ function toSummary(
       row.direction === "long" || row.direction === "short"
         ? row.direction
         : "auto",
+    entryMode: row.entryMode === "everyCandle" ? "everyCandle" : "signal",
     sizingMode: normalizeSizingMode(row.sizingMode),
     fixedAmount: toNumber(row.fixedAmount),
     fixedLots: row.fixedLots,
@@ -366,6 +375,8 @@ export async function createLiveDeployment(
     mode: DeploymentMode;
     symbol: string;
     timeframe?: Strategy["timeframe"];
+    direction?: "auto" | "long" | "short";
+    entryMode?: "signal" | "everyCandle";
     riskPct: number;
     sizingMode?: DeploymentSizingMode;
     fixedAmount?: number;
@@ -419,6 +430,8 @@ export async function createLiveDeployment(
       symbol,
       botName,
       timeframe: input.timeframe ?? strategy.timeframe,
+      direction: input.direction ?? "auto",
+      entryMode: input.entryMode === "everyCandle" ? "everyCandle" : "signal",
       magic: await nextMagic(),
       riskPct,
       sizingMode,

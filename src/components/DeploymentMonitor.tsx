@@ -19,6 +19,7 @@ export interface DeploymentView {
   magic: number;
   riskPct: number;
   direction: "auto" | "long" | "short";
+  entryMode: "signal" | "everyCandle";
   sizingMode: "equityPct" | "fixedAmount" | "fixedLots";
   fixedAmount: number;
   fixedLots: number;
@@ -783,6 +784,13 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             "Histórico sobre los últimos datos disponibles; no garantiza resultados futuros.",
           )}
         </p>
+        {data.entryMode === "everyCandle" ? (
+          <p className="mt-1 text-[10px] leading-relaxed text-accent/80">
+            {t(
+              "La tabla muestra la estrategia base; el modo «Cada vela» no se simula aquí.",
+            )}
+          </p>
+        ) : null}
       </section>
 
       <section>
@@ -911,6 +919,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             symbol: data.symbol,
             timeframe: data.timeframe,
             direction: data.direction,
+            entryMode: data.entryMode,
             status: data.status,
             strategySymbol: definition?.symbol ?? data.symbol,
             definition,

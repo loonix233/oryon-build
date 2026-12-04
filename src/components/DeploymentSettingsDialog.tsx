@@ -37,6 +37,7 @@ export interface DeploymentSettingsInitial {
   status: string;
   strategySymbol: string;
   direction: "auto" | "long" | "short";
+  entryMode: "signal" | "everyCandle";
   definition?: Strategy;
   timeFilter: Strategy["timeFilter"] | null;
   maxOpenPositions: number;
@@ -69,6 +70,9 @@ export function DeploymentSettingsDialog({
   const [timeframe, setTimeframe] = useState(initial.timeframe);
   const [direction, setDirection] = useState<"auto" | "long" | "short">(
     initial.direction ?? "auto",
+  );
+  const [entryMode, setEntryMode] = useState<"signal" | "everyCandle">(
+    initial.entryMode ?? "signal",
   );
   const [maxOpenPositions, setMaxOpenPositions] = useState(
     String(initial.maxOpenPositions ?? 1),
@@ -240,6 +244,7 @@ export function DeploymentSettingsDialog({
             symbol: symbol.trim().toUpperCase(),
             timeframe,
             direction,
+            entryMode,
             maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
             closeAtR: Number(closeAtR.replace(",", ".")),
             riskPct: Number(riskPct.replace(",", ".")),
@@ -547,6 +552,34 @@ export function DeploymentSettingsDialog({
                   <option value="long">{t("Compra")}</option>
                   <option value="short">{t("Venta")}</option>
                 </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("Entrada")}
+                </span>
+                <select
+                  value={entryMode}
+                  onChange={(event) =>
+                    setEntryMode(
+                      event.target.value as "signal" | "everyCandle",
+                    )
+                  }
+                  className="rounded-lg border border-line bg-paper px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/60"
+                >
+                  <option value="signal">
+                    {t("Señal de la estrategia")}
+                  </option>
+                  <option value="everyCandle">
+                    {t("Cada vela (máximo)")}
+                  </option>
+                </select>
+                <span className="text-[9.5px] leading-relaxed text-muted/70">
+                  {entryMode === "everyCandle"
+                    ? t(
+                        "En cada vela cerrada abre hasta el máximo de operaciones, sin esperar señal.",
+                      )
+                    : t("Espera la señal de la estrategia.")}
+                </span>
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] text-muted">

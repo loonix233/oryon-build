@@ -112,6 +112,32 @@ function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): n
   return forming ? candles.length - 2 : candles.length - 1;
 }
 
+/** Lado por tendencia: cierre frente a la EMA más larga o una media de 200. */
+function trendSide(
+  candles: Candle[],
+  indicators: Record<string, Array<number | null>>,
+  strategy: Strategy,
+  index: number,
+): "long" | "short" {
+  const close = candles[index].close;
+  const emas = strategy.indicators.filter((item) => item.kind === "ema");
+  const longest = [...emas].sort((a, b) => b.period - a.period)[0];
+  if (longest) {
+    const value = indicators[longest.id]?.[index];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return close >= value ? "long" : "short";
+    }
+  }
+  const start = Math.max(0, index - 199);
+  let sum = 0;
+  let count = 0;
+  for (let i = start; i <= index; i += 1) {
+    sum += candles[i].close;
+    count += 1;
+  }
+  return close >= (count > 0 ? sum / count : close) ? "long" : "short";
+}
+
 function stopIsTighter(
   current: number | null,
   candidate: number,
@@ -1570,6 +1596,77 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         opened === 1
           ? "Reversión ejecutada"
           : `Reversión ejecutada (${opened} órdenes)`,
+      );
+      return;
+    }
+
+    if (deployment.entryMode === "everyCandle") {
+      const maxPositions = Math.max(1, deployment.maxOpenPositions);
+      const current =
+        deployment.mode === "live"
+          ? (
+              await bridgePositions({
+                magic: deployment.magic,
+                symbol: deployment.symbol,
+              })
+            ).positions.length
+          : (await activeDryPositions(deploymentId)).length;
+      const slots = maxPositions - current;
+      if (slots <= 0) {
+        await setDecision(
+          deploymentId,
+          `Máximo de posiciones abiertas (${current}/${maxPositions})`,
+        );
+        return;
+      }
+      if (!canTradeTime) {
+        await setDecision(deploymentId, "Fuera del filtro horario");
+        return;
+      }
+      const side: "long" | "short" =
+        deployment.direction === "long"
+          ? "long"
+          : deployment.direction === "short"
+            ? "short"
+            : longEntry
+              ? "long"
+              : shortEntry
+                ? "short"
+                : trendSide(
+                    candles,
+                    indicators as unknown as Record<
+                      string,
+                      Array<number | null>
+                    >,
+                    strategy,
+                    signalIndex,
+                  );
+      const opened = await openPositions(
+        slots,
+        deploymentId,
+        deployment.magic,
+        strategy,
+        {
+          mode: deployment.sizingMode,
+          riskPct: deployment.riskPct,
+          fixedAmount: toNumber(deployment.fixedAmount),
+          fixedLots: deployment.fixedLots,
+        },
+        account,
+        symbol,
+        tick,
+        side,
+        signalBar,
+        candles,
+        signalIndex,
+        deployment.closeAtR,
+        deployment.mode === "dry",
+      );
+      await setDecision(
+        deploymentId,
+        opened === 1
+          ? "Entrada por vela: 1 orden"
+          : `Entrada por vela: ${opened} órdenes`,
       );
       return;
     }

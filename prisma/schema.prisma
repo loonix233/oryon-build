@@ -343,6 +343,8 @@ model Deployment {
   botName         String            @default("")
   /// auto = largos y cortos; long = solo compra; short = solo venta.
   direction       String            @default("auto")
+  /// signal = espera señal; everyCandle = abre hasta el máximo en cada vela.
+  entryMode       String            @default("signal")
   timeframe       String
   magic           Int
   riskPct         Float             @default(1)

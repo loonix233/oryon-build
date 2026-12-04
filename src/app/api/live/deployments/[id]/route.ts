@@ -62,6 +62,7 @@ export async function PATCH(
     symbol?: unknown;
     timeframe?: unknown;
     direction?: unknown;
+    entryMode?: unknown;
     timeFilter?: unknown;
     maxOpenPositions?: unknown;
     closeAtR?: unknown;
@@ -143,6 +144,18 @@ export async function PATCH(
           );
         }
         data.direction = payload.direction;
+      }
+      if (payload.entryMode !== undefined) {
+        if (
+          payload.entryMode !== "signal" &&
+          payload.entryMode !== "everyCandle"
+        ) {
+          return Response.json(
+            { ok: false, error: "El modo de entrada no es válido." },
+            { status: 422 },
+          );
+        }
+        data.entryMode = payload.entryMode;
       }
       if (payload.closeAtR !== undefined) {
         data.closeAtR = clampCloseAtR(Number(payload.closeAtR));

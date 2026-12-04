@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     mode?: unknown;
     symbol?: unknown;
     timeframe?: unknown;
+    entryMode?: unknown;
     riskPct?: unknown;
     sizingMode?: unknown;
     fixedAmount?: unknown;
@@ -158,6 +159,8 @@ export async function POST(request: Request) {
     timeframe: timeframeSchema.safeParse(payload.timeframe).success
       ? (payload.timeframe as "1m" | "5m" | "15m" | "1h" | "4h" | "1d")
       : undefined,
+    entryMode:
+      payload.entryMode === "everyCandle" ? "everyCandle" : "signal",
     riskPct:
       typeof payload.riskPct === "number" && Number.isFinite(payload.riskPct)
         ? payload.riskPct
