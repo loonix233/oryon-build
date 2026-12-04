@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
 import { useT } from "@/components/I18nProvider";
 import { Mt5HelpDialog } from "@/components/Mt5HelpDialog";
 import { DeploymentTimingCard } from "@/components/DeploymentTimingCard";
@@ -164,6 +164,27 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   const [auto, setAuto] = useState(true);
   const [mt5Help, setMt5Help] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [stats, setStats] = useState<{
+    netProfitPct: number;
+    maxDrawdownPct: number;
+    winRatePct: number;
+    wins: number;
+    totalTrades: number;
+    profitFactor: number | null;
+    sharpe: number | null;
+    expectancyPct: number;
+    exposurePct: number;
+    totalCosts: number;
+    benchmark?: { returnPct: number } | null;
+  } | null>(null);
+  const [statsMeta, setStatsMeta] = useState<{
+    provider: string;
+    bars: number;
+    at: Date;
+  } | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState("");
+  const [statsNonce, setStatsNonce] = useState(0);
   const inFlight = useRef(false);
   const retry = useRef<{ action: string; body: Record<string, unknown> } | null>(
     null,
@@ -192,6 +213,81 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
     const timer = setInterval(() => void refresh(), POLL_MS);
     return () => clearInterval(timer);
   }, [auto, refresh]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void (async () => {
+      setStatsLoading(true);
+      setStatsError("");
+      try {
+        const response = await fetch(
+          `/api/live/deployments/${data.id}/preview`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              symbol: data.symbol,
+              timeframe: data.timeframe,
+              direction: data.direction,
+              closeAtR: data.closeAtR,
+            }),
+          },
+        );
+        const payload = (await response.json().catch(() => null)) as {
+          ok?: boolean;
+          metrics?: {
+            netProfitPct: number;
+            maxDrawdownPct: number;
+            winRatePct: number;
+            wins: number;
+            totalTrades: number;
+            profitFactor: number | null;
+            sharpe: number | null;
+            expectancyPct: number;
+            exposurePct: number;
+            totalCosts: number;
+            benchmark?: { returnPct: number } | null;
+          };
+          barsUsed?: number;
+          provider?: string;
+          error?: string;
+        } | null;
+        if (!response.ok || !payload?.ok || !payload.metrics) {
+          throw new Error(
+            payload?.error ?? t("No se pudo calcular la rentabilidad."),
+          );
+        }
+        if (controller.signal.aborted) return;
+        setStats(payload.metrics);
+        setStatsMeta({
+          provider: payload.provider ?? "",
+          bars: payload.barsUsed ?? 0,
+          at: new Date(),
+        });
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        setStats(null);
+        setStatsError(
+          cause instanceof Error
+            ? cause.message
+            : t("No se pudo calcular la rentabilidad."),
+        );
+      } finally {
+        if (!controller.signal.aborted) setStatsLoading(false);
+      }
+    })();
+    return () => controller.abort();
+  }, [
+    data.id,
+    data.versionId,
+    data.symbol,
+    data.timeframe,
+    data.direction,
+    data.closeAtR,
+    statsNonce,
+    t,
+  ]);
 
   const act = async (action: string, body: Record<string, unknown>) => {
     setBusy(action);
@@ -427,7 +523,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         timeframe={data.timeframe}
         timeFilter={effectiveTimeFilter}
         status={data.status}
-        editable={data.status !== "running"}
+        editable={true}
         onConfigure={() => setSettingsOpen(true)}
       />
 
@@ -577,6 +673,118 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </section>
       </div>
 
+      <section className="rounded-xl border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
+              {t("Rentabilidad histórica")}
+            </p>
+            <p className="mt-1 font-mono text-[10px] text-muted/70">
+              {data.symbol} · {data.timeframe} ·{" "}
+              {data.direction === "long"
+                ? t("Compra")
+                : data.direction === "short"
+                  ? t("Venta")
+                  : t("Automático")}
+              {statsMeta
+                ? ` · ${statsMeta.provider} · ${statsMeta.bars} ${t("velas")}`
+                : ""}
+              {statsMeta ? ` · ${formatDateTime(statsMeta.at)}` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatsNonce((value) => value + 1)}
+            disabled={statsLoading}
+            className="rounded-full border border-accent/40 bg-accent/5 px-4 py-2 text-[11px] font-medium text-accent transition hover:bg-accent/10 disabled:opacity-40"
+          >
+            {statsLoading ? t("Calculando.") : t("Actualizar tabla")}
+          </button>
+        </div>
+
+        {stats ? (
+          <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line/70 sm:grid-cols-4">
+            <Metric
+              label={t("Retorno neto")}
+              value={formatPct(stats.netProfitPct)}
+              tone={stats.netProfitPct >= 0 ? "up" : "down"}
+            />
+            <Metric
+              label={t("Drawdown máx.")}
+              value={`${formatNumber(stats.maxDrawdownPct)}%`}
+              tone="down"
+            />
+            <Metric
+              label={t("Win rate")}
+              value={`${formatNumber(stats.winRatePct, 1)}%`}
+              hint={`${stats.wins}/${stats.totalTrades}`}
+            />
+            <Metric
+              label={t("Profit factor")}
+              value={
+                stats.profitFactor === null
+                  ? "—"
+                  : formatNumber(stats.profitFactor)
+              }
+            />
+            <Metric
+              label={t("Sharpe")}
+              value={
+                stats.sharpe === null ? "—" : formatNumber(stats.sharpe)
+              }
+            />
+            <Metric
+              label={t("Expectativa")}
+              value={formatPct(stats.expectancyPct)}
+              tone={stats.expectancyPct >= 0 ? "up" : "down"}
+            />
+            <Metric
+              label={t("Exposición")}
+              value={`${formatNumber(stats.exposurePct, 1)}%`}
+            />
+            <Metric
+              label={t("Costes")}
+              value={formatNumber(stats.totalCosts)}
+              hint={t("unidades")}
+            />
+            <Metric
+              label={t("Buy & hold")}
+              value={
+                stats.benchmark ? formatPct(stats.benchmark.returnPct) : "—"
+              }
+              tone={
+                stats.benchmark && stats.benchmark.returnPct >= 0
+                  ? "up"
+                  : "down"
+              }
+            />
+            <Metric
+              label={t("Diferencia")}
+              value={
+                stats.benchmark
+                  ? formatPct(stats.netProfitPct - stats.benchmark.returnPct)
+                  : "—"
+              }
+              tone={
+                !stats.benchmark ||
+                stats.netProfitPct - stats.benchmark.returnPct >= 0
+                  ? "up"
+                  : "down"
+              }
+            />
+          </div>
+        ) : (
+          <p className="mt-3 text-[11px] text-muted/70">
+            {statsError || t("Sin datos.")}
+          </p>
+        )}
+        <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+          {t(
+            "Histórico sobre los últimos datos disponibles; no garantiza resultados futuros.",
+          )}
+        </p>
+      </section>
+
       <section>
         <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
           {t("órdenes")}
@@ -720,6 +928,34 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             if (deployment) setData(deployment as DeploymentView);
           }}
         />
+      ) : null}
+    </div>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "up" | "down";
+}) {
+  const toneClass =
+    tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-ink";
+  return (
+    <div className="bg-surface px-4 py-3">
+      <p className="text-[9px] uppercase tracking-[0.14em] text-muted/80">
+        {label}
+      </p>
+      <p className={`mt-1.5 font-mono text-[17px] leading-none ${toneClass}`}>
+        {value}
+      </p>
+      {hint ? (
+        <p className="mt-1 font-mono text-[9px] text-muted/60">{hint}</p>
       ) : null}
     </div>
   );
