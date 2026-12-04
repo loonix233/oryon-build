@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-04T22:02:56.492Z",
+  "updatedAt": "2026-12-04T22:17:05.789Z",
   "releases": [
+    {
+      "version": "0.2.2",
+      "releasedAt": "2026-12-04T22:17:05.789Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.2/Oryon-Setup-0.2.2.exe",
+      "sizeBytes": 194651815,
+      "sha512": "xXW5fI5WfkE9L4q8Gr9L2TYrU5mjfLTPHmgE48NBKEaAqxin4aWl8PTH3iwqSOB29T2GMdd1OzRaExkjLxwWRQ==",
+      "notes": [
+        "Quitada la seccion de posiciones abiertas del monitor. Dialogo propio para renombrar estrategias y bots (compatible con Electron)."
+      ]
+    },
     {
       "version": "0.2.1",
       "releasedAt": "2026-12-04T22:02:56.492Z",
@@ -9,16 +19,6 @@
       "sha512": "WeN7XTO0InGJZuQmn3IeUt3GClO9b7iEBn9Z8oEELjcJwDLRf4/yxS9wdI0homHucsMjcOo07lMk9dJUNLjraw==",
       "notes": [
         "Boton Renombrar en la ficha de la estrategia y en la cabecera del despliegue. El nombre se guarda en la estrategia y en la ultima version del EA."
-      ]
-    },
-    {
-      "version": "0.2.0",
-      "releasedAt": "2026-12-04T21:42:31.638Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.0/Oryon-Setup-0.2.0.exe",
-      "sizeBytes": 194649195,
-      "sha512": "craQsyKoH514gneuOS0K/93wmhX1SsgMBz6IvIm+MKA/RcelwS/rEc9wJAwqreiBofBYKGxXbHnFeX5rMLlGVw==",
-      "notes": [
-        "TP por multiplicador del dinero arriesgado (1 euro arriesgado x 1,2 = cierra a 1,2 euros) y cierre en perdida tras N velas (configurable, 0 desactiva). Incluye modo de entrada cada vela y tabla de rentabilidad."
       ]
     }
   ]
