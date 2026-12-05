@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-05T21:42:25.079Z",
+  "updatedAt": "2026-12-05T22:19:27.745Z",
   "releases": [
+    {
+      "version": "0.2.9",
+      "releasedAt": "2026-12-05T22:19:27.745Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.9/Oryon-Setup-0.2.9.exe",
+      "sizeBytes": 194662433,
+      "sha512": "dMD+ZCDWoEah6FiMWeqYDEDvRl4GcjYMfE4KCbAk6eaz2wi1u5eeZU88WZ41N28Me9MEezgz0GwrYmw7vIZrqQ==",
+      "notes": [
+        "TP por operacion al 1,2 de su propio riesgo, con el stop fijo (trailing desactivado en la estrategia de scalping). Tabla de posiciones con columna R para ver el multiplicador de cada orden."
+      ]
+    },
     {
       "version": "0.2.8",
       "releasedAt": "2026-12-05T21:42:25.079Z",
@@ -9,16 +19,6 @@
       "sha512": "Z1WHQQqj9+j25owmI5MzRbl+YKNN2DP6gdcFBTnHNDQ7J8h95DApq9tnnoTnUFxyXC05YffZWEDkPyWoH6CjDA==",
       "notes": [
         "TP exacto sobre el precio real de entrada: si el stop arriesga X, el objetivo queda a 1,2X. Corregido el modify del puente para que no borre el SL al actualizar el TP."
-      ]
-    },
-    {
-      "version": "0.2.7",
-      "releasedAt": "2026-12-05T21:26:12.052Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.7/Oryon-Setup-0.2.7.exe",
-      "sizeBytes": 194661471,
-      "sha512": "sFdTFQI2j0TBT9nnozWw9IoUoUncc07KpqJYoLL/y0LKXTut7D+I1cO/YEZhxI8d5n+kLdFxn5IXsoBjXtg7yg==",
-      "notes": [
-        "La simulacion ya abre y cierra posiciones sin depender de MT5. Botones Abrir compra/venta funcionan y muestran las posiciones abiertas en una tabla. En modo cada vela abre la tanda maxima configurada en cada vela (probado: 10/10 en 5m)."
       ]
     }
   ]
