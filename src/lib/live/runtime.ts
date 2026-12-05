@@ -384,6 +384,51 @@ async function activeDryPositions(
   }));
 }
 
+/**
+ * Cuenta y símbolo de reserva para la simulación. Así el modo «simulación»
+ * abre y cierra posiciones aunque MetaTrader esté cerrado o desconectado: los
+ * precios y las velas vienen del proveedor de datos, no del terminal.
+ */
+function simulatedAccount(): BridgeAccount {
+  return {
+    login: 0,
+    server: "simulación",
+    name: "Simulación",
+    currency: "EUR",
+    balance: 10_000,
+    equity: 10_000,
+    margin: 0,
+    margin_free: 10_000,
+    leverage: 100,
+    trade_mode: 0,
+    trade_allowed: true,
+    trade_expert: true,
+  };
+}
+
+function simulatedSymbol(name: string): BridgeSymbol {
+  const crypto = marketForBrokerSymbol(name) === "crypto";
+  const gold = /^XAU/i.test(name);
+  return {
+    name,
+    description: name,
+    path: "",
+    trade_mode: 4,
+    volume_min: 0.01,
+    volume_step: 0.01,
+    volume_max: 100,
+    contract_size: crypto ? 1 : gold ? 100 : 100_000,
+    digits: crypto ? 2 : gold ? 2 : 5,
+    spread: 0,
+    point: crypto ? 0.01 : gold ? 0.01 : 0.00001,
+    trade_stops_level: 0,
+  };
+}
+
+function tickFromPrice(price: number): BridgeTick {
+  return { bid: price, ask: price, last: price, time: Date.now() };
+}
+
 async function closeDry(
   orderId: string,
   exitPrice: number,
@@ -610,6 +655,37 @@ async function openPosition(
   };
 
   try {
+    // Simulación: no pasa por el puente. La orden se abre y se guarda aquí,
+    // aunque MetaTrader esté cerrado. Los precios vienen del proveedor.
+    if (dryRun) {
+      const ticket = `dry-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}`;
+      record(true, price, 0, "simulada", volume, ticket);
+      await prisma.liveOrder.create({
+        data: {
+          deploymentId,
+          ticket,
+          side,
+          volume,
+          entryPrice: price,
+          sl,
+          tp,
+          status: "open",
+          retcode: 0,
+          reason: "simulada",
+          openedBarTime: new Date(signalBar.time),
+        },
+      });
+      await logEvent(
+        deploymentId,
+        "trade",
+        `Entrada simulada ${side === "long" ? "largo" : "corto"} ${volume} a ${price}.`,
+        { side, volume, price, sl, tp },
+      );
+      return true;
+    }
+
     const result = await bridgeOrder({
       symbol: symbol.name,
       side: side === "long" ? "buy" : "sell",
@@ -810,35 +886,56 @@ export async function openDeploymentNow(
   };
 
   try {
-    const health = await bridgeHealth();
-    if (!health.terminal.connected) {
-      return { ok: false, opened: 0, error: "MT5 no está conectado." };
-    }
-    if (deployment.mode === "live" && !health.terminal.trade_allowed) {
-      return {
-        ok: false,
-        opened: 0,
-        error:
-          "El trading algorítmico está desactivado en MT5. Pulsa «Trading algorítmico».",
-      };
-    }
-    const account = health.account;
-    if (
-      deployment.mode === "live" &&
-      account.trade_mode !== 0 &&
-      !deployment.allowReal
-    ) {
-      return {
-        ok: false,
-        opened: 0,
-        error:
-          "La cuenta conectada es real. Activa «permitir cuenta real» en el despliegue.",
-      };
-    }
+    let account: BridgeAccount;
+    let symbol: BridgeSymbol;
+    let tick: BridgeTick | null = null;
 
-    const { symbol, tick } = await bridgeSymbol(deployment.symbol);
-    if (!tick || tick.bid <= 0 || tick.ask <= 0) {
-      return { ok: false, opened: 0, error: "Sin precios para el símbolo." };
+    if (deployment.mode === "live") {
+      const health = await bridgeHealth();
+      if (!health.terminal.connected) {
+        return { ok: false, opened: 0, error: "MT5 no está conectado." };
+      }
+      if (!health.terminal.trade_allowed) {
+        return {
+          ok: false,
+          opened: 0,
+          error:
+            "El trading algorítmico está desactivado en MT5. Pulsa «Trading algorítmico».",
+        };
+      }
+      account = health.account;
+      if (account.trade_mode !== 0 && !deployment.allowReal) {
+        return {
+          ok: false,
+          opened: 0,
+          error:
+            "La cuenta conectada es real. Activa «permitir cuenta real» en el despliegue.",
+        };
+      }
+
+      const info = await bridgeSymbol(deployment.symbol);
+      symbol = info.symbol;
+      tick = info.tick;
+      if (!tick || tick.bid <= 0 || tick.ask <= 0) {
+        return { ok: false, opened: 0, error: "Sin precios para el símbolo." };
+      }
+    } else {
+      // La simulación funciona sin MT5: abre posiciones simuladas con los
+      // precios del proveedor de datos.
+      try {
+        const health = await bridgeHealth();
+        account =
+          health.account.balance > 0 ? health.account : simulatedAccount();
+      } catch {
+        account = simulatedAccount();
+      }
+      try {
+        const info = await bridgeSymbol(deployment.symbol);
+        symbol = info.symbol;
+        tick = info.tick;
+      } catch {
+        symbol = simulatedSymbol(deployment.symbol);
+      }
     }
 
     const loaded = await loadCandles(
@@ -869,6 +966,13 @@ export async function openDeploymentNow(
     }
     const signalBar = candles[signalIndex];
 
+    if (deployment.mode === "dry" && (!tick || tick.bid <= 0 || tick.ask <= 0)) {
+      tick = tickFromPrice(signalBar.close);
+    }
+    if (!tick) {
+      return { ok: false, opened: 0, error: "Sin precios para el símbolo." };
+    }
+
     const current =
       deployment.mode === "live"
         ? (await bridgePositions({
@@ -882,7 +986,9 @@ export async function openDeploymentNow(
       return {
         ok: false,
         opened: 0,
-        error: `Ya hay ${current}/${maxPositions} posiciones abiertas.`,
+        error: `Ya hay ${current}/${maxPositions} posiciones abiertas${
+          deployment.mode === "dry" ? " (simuladas)" : ""
+        }. Cierra alguna o sube el máximo.`,
       };
     }
     const count = Math.min(slots, requested > 0 ? requested : slots);
@@ -1104,44 +1210,64 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         : {}),
     };
 
-    const health = await bridgeHealth();
-    if (!health.terminal.connected) {
-      throw new Error("MT5 no está conectado.");
-    }
-    if (
-      deployment.mode === "live" &&
-      !health.terminal.trade_allowed
-    ) {
-      throw new Error(
-        "El trading algorítmico está desactivado en MT5. Pulsa el botón «Trading algorítmico» de la barra de herramientas.",
-      );
-    }
+    let account: BridgeAccount;
+    let symbol: BridgeSymbol;
+    let tick: BridgeTick | null = null;
 
-    const account = health.account;
-    if (
-      deployment.mode === "live" &&
-      account.trade_mode !== 0 &&
-      !deployment.allowReal
-    ) {
-      await stopWithError(
-        deploymentId,
-        "La cuenta conectada no es demo. Activa «permitir cuenta real» en el despliegue para operar en ella.",
-      );
-      return;
-    }
-
-    const { symbol, tick } = await bridgeSymbol(deployment.symbol);
-    if (!tick || tick.bid <= 0 || tick.ask <= 0) {
-      if (marketClosedNow(strategy.market)) {
-        await prisma.deployment
-          .update({ where: { id: deploymentId }, data: { lastTickAt: new Date() } })
-          .catch(() => undefined);
-        await noteMarketClosed(deploymentId, deployment.symbol);
+    if (deployment.mode === "live") {
+      const health = await bridgeHealth();
+      if (!health.terminal.connected) {
+        throw new Error("MT5 no está conectado.");
+      }
+      if (!health.terminal.trade_allowed) {
+        throw new Error(
+          "El trading algorítmico está desactivado en MT5. Pulsa el botón «Trading algorítmico» de la barra de herramientas.",
+        );
+      }
+      account = health.account;
+      if (account.trade_mode !== 0 && !deployment.allowReal) {
+        await stopWithError(
+          deploymentId,
+          "La cuenta conectada no es demo. Activa «permitir cuenta real» en el despliegue para operar en ella.",
+        );
         return;
       }
-      throw new Error(
-        `Sin precios para ${deployment.symbol}. El mercado puede estar cerrado.`,
-      );
+
+      const info = await bridgeSymbol(deployment.symbol);
+      symbol = info.symbol;
+      tick = info.tick;
+      if (!tick || tick.bid <= 0 || tick.ask <= 0) {
+        if (marketClosedNow(strategy.market)) {
+          await prisma.deployment
+            .update({
+              where: { id: deploymentId },
+              data: { lastTickAt: new Date() },
+            })
+            .catch(() => undefined);
+          await noteMarketClosed(deploymentId, deployment.symbol);
+          return;
+        }
+        throw new Error(
+          `Sin precios para ${deployment.symbol}. El mercado puede estar cerrado.`,
+        );
+      }
+    } else {
+      // La simulación no depende del terminal: si el puente responde se usan
+      // sus especificaciones; si no, se simula con las velas del proveedor.
+      try {
+        const health = await bridgeHealth();
+        account =
+          health.account.balance > 0 ? health.account : simulatedAccount();
+      } catch {
+        account = simulatedAccount();
+      }
+      try {
+        const info = await bridgeSymbol(deployment.symbol);
+        symbol = info.symbol;
+        tick = info.tick;
+      } catch {
+        symbol = simulatedSymbol(deployment.symbol);
+      }
     }
 
     const loaded = await loadCandles(
@@ -1180,6 +1306,13 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       throw new Error(
         `Los datos de ${strategy.symbol} están desactualizados: el mercado parece cerrado o el proveedor no responde.`,
       );
+    }
+
+    if (deployment.mode === "dry" && (!tick || tick.bid <= 0 || tick.ask <= 0)) {
+      tick = tickFromPrice(lastCandle.close);
+    }
+    if (!tick) {
+      throw new Error("Sin precios para calcular las posiciones.");
     }
 
     const signalIndex = lastClosedIndex(candles, strategy.timeframe);

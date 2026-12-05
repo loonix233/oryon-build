@@ -394,6 +394,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   };
 
   const connectionError = MT5_CONNECTION_ERROR.test(error || data.lastError);
+  const openOrders = data.orders.filter((order) => order.status === "open");
   const definition = (
     data as unknown as { version?: { definition?: Strategy } }
   ).version?.definition;
@@ -555,6 +556,61 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             </button>
           )}
         </div>
+      )}
+
+      {openOrders.length > 0 && (
+        <section className="rounded-xl border border-line bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
+              {t("Posiciones abiertas")}
+              {data.mode === "dry" ? ` · ${t("Simulación")}` : ""}
+            </h2>
+            <span className="rounded-full border border-accent/30 bg-accent/[0.06] px-2.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
+              {openOrders.length}/{data.maxOpenPositions}
+            </span>
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left font-mono text-[10px]">
+              <thead className="border-b border-line/70 text-muted/70">
+                <tr>
+                  <th className="px-2 py-1.5 font-normal">{t("lado")}</th>
+                  <th className="px-2 py-1.5 font-normal">{t("vol")}</th>
+                  <th className="px-2 py-1.5 font-normal">{t("entrada")}</th>
+                  <th className="px-2 py-1.5 font-normal">{t("stop")}</th>
+                  <th className="px-2 py-1.5 font-normal">{t("objetivo")}</th>
+                  <th className="px-2 py-1.5 font-normal">{t("abierta")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {openOrders.map((order) => (
+                  <tr key={order.id} className="border-b border-line/40 last:border-b-0">
+                    <td
+                      className={`px-2 py-1.5 ${
+                        order.side === "long" ? "text-up" : "text-down"
+                      }`}
+                    >
+                      {order.side === "long" ? t("Largo") : t("Corto")}
+                    </td>
+                    <td className="px-2 py-1.5 text-ink/80">{order.volume}</td>
+                    <td className="px-2 py-1.5 text-ink/80">{order.entryPrice}</td>
+                    <td className="px-2 py-1.5 text-ink/80">{order.sl ?? "—"}</td>
+                    <td className="px-2 py-1.5 text-ink/80">{order.tp ?? "—"}</td>
+                    <td className="px-2 py-1.5 text-muted">
+                      {formatDateTime(new Date(order.openedAt))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data.mode === "dry" ? (
+            <p className="mt-2 text-[10px] leading-relaxed text-muted/70">
+              {t(
+                "Estas posiciones son simuladas dentro de Oryon; no son órdenes reales de MT5. Para operar en el bróker, usa un despliegue en cuenta demo.",
+              )}
+            </p>
+          ) : null}
+        </section>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
