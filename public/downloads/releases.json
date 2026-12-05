@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-05T21:26:12.052Z",
+  "updatedAt": "2026-12-05T21:42:25.079Z",
   "releases": [
+    {
+      "version": "0.2.8",
+      "releasedAt": "2026-12-05T21:42:25.079Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.8/Oryon-Setup-0.2.8.exe",
+      "sizeBytes": 194662305,
+      "sha512": "Z1WHQQqj9+j25owmI5MzRbl+YKNN2DP6gdcFBTnHNDQ7J8h95DApq9tnnoTnUFxyXC05YffZWEDkPyWoH6CjDA==",
+      "notes": [
+        "TP exacto sobre el precio real de entrada: si el stop arriesga X, el objetivo queda a 1,2X. Corregido el modify del puente para que no borre el SL al actualizar el TP."
+      ]
+    },
     {
       "version": "0.2.7",
       "releasedAt": "2026-12-05T21:26:12.052Z",
@@ -9,16 +19,6 @@
       "sha512": "sFdTFQI2j0TBT9nnozWw9IoUoUncc07KpqJYoLL/y0LKXTut7D+I1cO/YEZhxI8d5n+kLdFxn5IXsoBjXtg7yg==",
       "notes": [
         "La simulacion ya abre y cierra posiciones sin depender de MT5. Botones Abrir compra/venta funcionan y muestran las posiciones abiertas en una tabla. En modo cada vela abre la tanda maxima configurada en cada vela (probado: 10/10 en 5m)."
-      ]
-    },
-    {
-      "version": "0.2.6",
-      "releasedAt": "2026-12-05T15:47:00.275Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.6/Oryon-Setup-0.2.6.exe",
-      "sizeBytes": 194659138,
-      "sha512": "V/dzu9zH/vz55do/ZyEGaNQNQF/3y5r0AMeBgJUhklxkAiu6g7nAwTdOF62331XqpCDbq8EM7PK65C9yk5ESng==",
-      "notes": [
-        "Los selectores de simbolos cripto muestran BTCUSD, ETHUSD, SOLUSD... sin la T final, tanto en el laboratorio como en el bot con IA y el onboarding. Los datos se piden internamente con el simbolo correcto."
       ]
     }
   ]
