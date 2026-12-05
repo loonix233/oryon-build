@@ -25,6 +25,31 @@ export function riskTargetPrice(
 }
 
 /**
+ * Precio de cierre por beneficio en dinero.
+ *
+ * Si el importe base es 100 € y el multiplicador 1,2, el objetivo es ganar
+ * 20 € (100 → 120). Con 1,5, ganar 50 € (100 → 150). Se calcula por operación,
+ * usando su volumen real.
+ */
+export function moneyTargetPrice(
+  entry: number,
+  side: "long" | "short",
+  profit: number,
+  volume: number,
+  contractSize: number,
+  digits = 2,
+): number {
+  if (!Number.isFinite(entry) || entry <= 0) return 0;
+  if (!Number.isFinite(profit) || profit <= 0) return 0;
+  if (!Number.isFinite(volume) || volume <= 0) return 0;
+  if (!Number.isFinite(contractSize) || contractSize <= 0) return 0;
+  const distance = profit / (volume * contractSize);
+  const raw = side === "long" ? entry + distance : entry - distance;
+  const scale = 10 ** Math.max(0, Math.min(8, digits));
+  return Math.round(raw * scale) / scale;
+}
+
+/**
  * Precio de cierre por porcentaje de ganancia sobre la entrada.
  * Se conserva para la vista previa cuando el stop es porcentual.
  */

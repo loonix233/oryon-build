@@ -28,7 +28,7 @@ import {
   perOrderVolume,
   type DeploymentSizing,
 } from "@/lib/live/sizing";
-import { riskTargetPrice } from "@/lib/live/targets";
+import { moneyTargetPrice, riskTargetPrice } from "@/lib/live/targets";
 import {
   recordDeploymentExecution,
   spreadFromTick,
@@ -611,9 +611,23 @@ async function openPosition(
     return false;
   }
 
-  // Cierre por multiplicador del dinero arriesgado: si el stop arriesga 1 €,
-  // 1,2 cierra al ganar 1,2 €. Se calcula desde la distancia real al stop.
-  if (closeAtR > 0 && sl !== null && sl > 0) {
+  // TP en dinero por operación: con importe 100 y x1,2 se cierra al ganar
+  // 20 € (100 → 120); con x1,5 al ganar 50 € (100 → 150). Se usa el volumen
+  // real de esta orden, no el total de la tanda.
+  const moneyProfitTarget =
+    sizing.mode === "fixedAmount" && sizing.fixedAmount > 0 && closeAtR > 1
+      ? sizing.fixedAmount * (closeAtR - 1)
+      : 0;
+  if (moneyProfitTarget > 0) {
+    tp = moneyTargetPrice(
+      price,
+      side,
+      moneyProfitTarget,
+      volume,
+      symbol.contract_size,
+      symbol.digits,
+    );
+  } else if (closeAtR > 0 && sl !== null && sl > 0) {
     tp = riskTargetPrice(price, sl, side, closeAtR, symbol.digits);
   }
 
@@ -724,19 +738,29 @@ async function openPosition(
     );
 
     // El TP se calculó con el precio solicitado. Si el bróker llenó a otro
-    // precio, se recalcula sobre el llenado real para que el multiplicador
-    // del riesgo (1 € arriesgado × 1,2 = 1,2 €) sea exacto.
-    if (!dryRun && closeAtR > 0 && sl !== null && sl > 0) {
+    // precio, se recalcula sobre el llenado real para que el beneficio en
+    // dinero de esa operación sea el configurado.
+    if (
+      !dryRun &&
+      (moneyProfitTarget > 0 || (closeAtR > 0 && sl !== null && sl > 0))
+    ) {
       const filled = result.price || price;
+      const filledVolume = result.volume || volume;
       const ticket = Number(result.ticket);
       if (filled > 0 && Number.isFinite(ticket) && ticket > 0) {
-        const adjusted = riskTargetPrice(
-          filled,
-          sl,
-          side,
-          closeAtR,
-          symbol.digits,
-        );
+        const adjusted =
+          moneyProfitTarget > 0
+            ? moneyTargetPrice(
+                filled,
+                side,
+                moneyProfitTarget,
+                filledVolume,
+                symbol.contract_size,
+                symbol.digits,
+              )
+            : sl !== null && sl > 0
+              ? riskTargetPrice(filled, sl, side, closeAtR, symbol.digits)
+              : 0;
         if (adjusted > 0 && adjusted !== tp) {
           const modified = await bridgeModify({ ticket, tp: adjusted });
           if (modified.ok) {
@@ -840,6 +864,7 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
       closeAtR: true,
       mode: true,
       status: true,
+      fixedAmount: true,
     },
   });
   if (!deployment || deployment.mode !== "live" || deployment.closeAtR <= 0) {
@@ -855,13 +880,29 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
     for (const position of positions) {
       if (!(position.price_open > 0) || !(position.sl > 0)) continue;
       const sign = position.type === 0 ? 1 : -1;
-      const tp = riskTargetPrice(
-        position.price_open,
-        position.sl,
-        sign > 0 ? "long" : "short",
-        deployment.closeAtR,
-        info.digits,
-      );
+      const side = sign > 0 ? "long" : "short";
+      const fixed = toNumber(deployment.fixedAmount);
+      const moneyProfitTarget =
+        fixed > 0 && deployment.closeAtR > 1
+          ? fixed * (deployment.closeAtR - 1)
+          : 0;
+      const tp =
+        moneyProfitTarget > 0
+          ? moneyTargetPrice(
+              position.price_open,
+              side,
+              moneyProfitTarget,
+              position.volume,
+              info.contract_size,
+              info.digits,
+            )
+          : riskTargetPrice(
+              position.price_open,
+              position.sl,
+              side,
+              deployment.closeAtR,
+              info.digits,
+            );
       const result = await bridgeModify({ ticket: position.ticket, tp });
       if (result.ok) {
         await prisma.liveOrder.updateMany({

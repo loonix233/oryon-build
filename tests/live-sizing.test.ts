@@ -7,7 +7,7 @@ import {
   normalizeSizingMode,
   perOrderVolume,
 } from "@/lib/live/sizing";
-import { profitTargetPrice, riskTargetPrice } from "@/lib/live/targets";
+import { moneyTargetPrice, profitTargetPrice, riskTargetPrice } from "@/lib/live/targets";
 
 const symbol = {
   contract_size: 100,
@@ -117,6 +117,18 @@ describe("objetivo por multiplicador del riesgo", () => {
     expect(riskTargetPrice(43653.62, 43186.26, "long", 1.2, 2)).toBe(44214.45);
     expect(riskTargetPrice(100, 95, "long", 1.2, 2)).toBe(106);
     expect(riskTargetPrice(100, 105, "short", 1.2, 2)).toBe(94);
+  });
+});
+
+describe("objetivo por beneficio en dinero de cada operación", () => {
+  it("con 100 € y x1,2 gana 20 €; con x1,5 gana 50 €", () => {
+    expect(moneyTargetPrice(43609.87, "long", 20, 0.02, 1, 2)).toBe(44609.87);
+    expect(moneyTargetPrice(43609.87, "long", 50, 0.02, 1, 2)).toBe(46109.87);
+  });
+
+  it("calcula el mismo beneficio en corto", () => {
+    expect(moneyTargetPrice(1000, "short", 10, 0.1, 1, 2)).toBe(900);
+    expect(moneyTargetPrice(1000, "short", 50, 0.1, 1, 2)).toBe(500);
   });
 });
 

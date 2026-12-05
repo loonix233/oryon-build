@@ -604,7 +604,7 @@ export function DeploymentSettingsDialog({
             </p>
             <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
               {t(
-                "Multiplica el dinero en riesgo: si arriesgas 1 € y pones 1,2, cierra al ganar 1,2 €. Se aplica al TP de MT5 y a las posiciones abiertas.",
+                "Con importe 100 y x1,2 cierra al ganar 20 € (100 → 120). Con x1,5 al ganar 50 € (100 → 150). Se aplica a cada operación por separado.",
               )}
             </p>
             <label className="flex flex-col gap-1">
