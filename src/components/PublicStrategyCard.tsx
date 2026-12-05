@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CloneStrategyButton } from "@/components/CloneStrategyButton";
 import { formatDate, formatNumber, formatPct } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import type { PublicStrategySummary } from "@/lib/library/strategies";
 
 export function PublicStrategyCard({
@@ -18,7 +19,7 @@ export function PublicStrategyCard({
       <div className="flex items-start justify-between gap-3 p-5 pb-3">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-muted">
-            {strategy.market} · {strategy.symbol} · {strategy.timeframe}
+            {strategy.market} · {displaySymbol(strategy.symbol)} · {strategy.timeframe}
           </p>
           <Link
             href={`/biblioteca/${strategy.id}`}

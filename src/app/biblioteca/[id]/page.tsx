@@ -6,6 +6,7 @@ import { CloneStrategyButton } from "@/components/CloneStrategyButton";
 import { EquityChart } from "@/components/EquityChart";
 import { Nav } from "@/components/Nav";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import { getT } from "@/lib/i18n/server";
 import { getPublicStrategy } from "@/lib/library/strategies";
 import { LEGAL } from "@/lib/legal/config";
@@ -62,7 +63,7 @@ export default async function PublicStrategyPage({
             <div className="flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] text-muted">
               <span>{strategy.market}</span>
               <span>·</span>
-              <span>{strategy.symbol}</span>
+              <span>{displaySymbol(strategy.symbol)}</span>
               <span>·</span>
               <span>{strategy.timeframe}</span>
               <span>·</span>

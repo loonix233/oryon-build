@@ -5,6 +5,7 @@ import { CopyToLabButton } from "@/components/CopyToLabButton";
 import { Nav } from "@/components/Nav";
 import type { BacktestMetrics } from "@/lib/backtest/types";
 import { formatDateTime, formatNumber, formatPct } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import { getT } from "@/lib/i18n/server";
 import { validateStrategy } from "@/lib/strategy/schema";
 import { groupLabel } from "@/lib/strategy/describe";
@@ -55,7 +56,7 @@ export default async function SharedStrategyPage({
               {t(strategy.description)}
             </p>
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted/70">
-              {strategy.market} · {strategy.symbol} · {strategy.timeframe} · v
+              {strategy.market} · {displaySymbol(strategy.symbol)} · {strategy.timeframe} · v
               {shared.version.version} ·{" "}
               {formatDateTime(shared.version.createdAt)}
             </p>
@@ -177,7 +178,7 @@ export default async function SharedStrategyPage({
             </h2>
             {run && (
               <span className="font-mono text-[10px] text-muted/60">
-                {run.symbol} · {run.timeframe} ·{" "}
+                {displaySymbol(run.symbol)} · {run.timeframe} ·{" "}
                 {run.bars.toLocaleString("es-ES")} {t("velas")} ·{" "}
                 {formatDateTime(run.startedAt)}
               </span>

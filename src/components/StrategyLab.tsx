@@ -49,7 +49,7 @@ import {
   modelInfo,
   modelTemplate,
 } from "@/lib/strategy/models";
-import { CRYPTO_SYMBOLS, FOREX_SYMBOLS } from "@/lib/market/symbols";
+import { CRYPTO_SYMBOLS, FOREX_SYMBOLS, displaySymbol } from "@/lib/market/symbols";
 import {
   EasyBotBuilder,
   EASY_RISK_PROFILES,
@@ -689,7 +689,7 @@ export function StrategyLab({
       market: input.market,
       symbol: input.symbol,
       timeframe: input.timeframe,
-      name: `${info.label} · ${input.symbol}`.slice(0, 80),
+      name: `${info.label} · ${displaySymbol(input.symbol)}`.slice(0, 80),
       risk: {
         ...template.risk,
         sizingMode: "riskPct" as const,
@@ -2659,7 +2659,7 @@ export function StrategyLab({
                 </span>
               )}
               <span className="font-mono text-[10px] text-muted">
-                {result.symbol} · {result.timeframe} ·{" "}
+                {displaySymbol(result.symbol)} · {result.timeframe} ·{" "}
                 {result.barsUsed.toLocaleString("es-ES")} {t("velas")}
               </span>
             </div>
@@ -3077,7 +3077,7 @@ function SymbolPicker({
           ) : null}
           {options.map((symbol) => (
             <option key={symbol} value={symbol}>
-              {symbol}
+              {displaySymbol(symbol)}
             </option>
           ))}
           <option value="__custom">{t("Otro símbolo…")}</option>

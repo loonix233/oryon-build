@@ -27,3 +27,11 @@ export const FOREX_SYMBOLS = [
   "NAS100",
   "GER40",
 ] as const;
+
+/**
+ * Nombre visible de un símbolo. Los datos de cripto se piden como `BTCUSDT`,
+ * pero en la interfaz se muestran como `BTCUSD` (sin la T final).
+ */
+export function displaySymbol(symbol: string): string {
+  return symbol.replace(/USDT$/i, "USD");
+}

@@ -10,6 +10,7 @@ import { PageHelp } from "@/components/PageHelp";
 import { RenameBotButton } from "@/components/RenameBotButton";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate, formatNumber, formatPct } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import {
   getStrategySummaries,
   type StrategySummary,
@@ -153,7 +154,7 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
       <div className="flex items-start justify-between gap-4 p-6">
         <div className="min-w-0">
           <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
-            {strategy.market} · {strategy.symbol} · {strategy.timeframe}
+            {strategy.market} · {displaySymbol(strategy.symbol)} · {strategy.timeframe}
           </p>
           <h2 className="mt-2 font-display text-[25px] leading-tight text-ink">
             {t(strategy.name)}
@@ -207,7 +208,7 @@ async function StrategyCard({ strategy }: { strategy: StrategySummary }) {
       <div className="relative z-10 mt-auto flex items-center justify-between gap-3 border-t border-line/70 px-6 py-3.5">
         <span className="font-mono text-[10px] tracking-wide text-muted">
           {run
-            ? `${run.symbol} · ${run.timeframe} · ${
+            ? `${displaySymbol(run.symbol)} · ${run.timeframe} · ${
                 run.dataSource === "real" ? run.provider : t("sintéticos")
               }`
             : `actualizada ${formatDate(strategy.updatedAt)}`}

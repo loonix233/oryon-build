@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { symbolMatchesStrategy, normalizeSymbol } from "@/lib/live/symbols";
+import { displaySymbol } from "@/lib/market/symbols";
 import type { DeploymentSizingMode } from "@/lib/live/sizing";
 import {
   MARKET_GROUPS,
@@ -594,7 +595,7 @@ export function DeployDialog({
             )}
             {symbolMismatch && (
               <p className="rounded-lg border border-down/30 bg-down/5 px-3 py-2 text-[10px] leading-relaxed text-down">
-                {t("Esta estrategia se evalúa sobre")} {defaultSymbol}; {symbol} {t("no es una variante de ese símbolo, así que las señales no corresponderían con la orden.")}
+                {t("Esta estrategia se evalúa sobre")} {displaySymbol(defaultSymbol)}; {symbol} {t("no es una variante de ese símbolo, así que las señales no corresponderían con la orden.")}
               </p>
             )}
             {selected && (

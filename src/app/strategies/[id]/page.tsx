@@ -16,6 +16,7 @@ import {
   formatNumber,
   formatPct,
 } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import { getStrategyDetail } from "@/lib/persistence/queries";
 import { getT } from "@/lib/i18n/server";
 
@@ -89,7 +90,7 @@ async function Detail({
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted">
-              {strategy.market} · {strategy.symbol} · {strategy.timeframe}
+              {strategy.market} · {displaySymbol(strategy.symbol)} · {strategy.timeframe}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <h1 className="font-display text-[36px] leading-none tracking-tight text-ink">
@@ -323,7 +324,7 @@ async function Detail({
                       {run.totalTrades === 1 ? t("operación") : t("operaciones")}
                     </span>
                     <span className="text-muted">
-                      {run.symbol} · {run.timeframe}
+                      {displaySymbol(run.symbol)} · {run.timeframe}
                     </span>
                     <span className="text-muted">
                       {run.dataSource === "real" ? run.provider : t("sintéticos")}

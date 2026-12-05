@@ -8,6 +8,7 @@ import { FieldHelp } from "@/components/FieldHelp";
 import { PageHelp } from "@/components/PageHelp";
 import { RenameBotButton } from "@/components/RenameBotButton";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import { HELP } from "@/lib/ui/help";
 import { useT } from "@/components/I18nProvider";
 
@@ -469,7 +470,7 @@ export function BotPanel({
               >
                 {strategies.map((item) => (
                   <option key={item.versionId} value={item.versionId}>
-                    {item.name} · {item.symbol} · {item.timeframe}
+                    {item.name} · {displaySymbol(item.symbol)} · {item.timeframe}
                   </option>
                 ))}
               </select>

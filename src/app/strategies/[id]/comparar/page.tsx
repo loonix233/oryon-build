@@ -10,6 +10,7 @@ import { Nav } from "@/components/Nav";
 import { requireUser } from "@/lib/auth/session";
 import { COMPARE_COLORS, MAX_COMPARISON_RUNS } from "@/lib/compare";
 import { formatDateTime, formatNumber } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import {
   getRunsForComparison,
   getStrategyDetail,
@@ -97,7 +98,7 @@ async function Compare({
   const pickerRuns: PickerRun[] = runs.map((run) => ({
     id: run.id,
     version: run.version,
-    label: `v${run.version} · ${run.symbol} ${run.timeframe} · ${TIME.format(
+    label: `v${run.version} · ${displaySymbol(run.symbol)} ${run.timeframe} · ${TIME.format(
       run.startedAt,
     )}`,
     detail: `${run.dataSource === "real" ? run.provider : "datos sintéticos"} · ${run.bars.toLocaleString(
@@ -128,7 +129,7 @@ async function Compare({
             {t("Comparar ejecuciones")}
           </h1>
           <p className="mt-2 text-[13px] leading-[1.7] text-muted">
-            {t(strategy.name)} · {strategy.market} · {strategy.symbol} ·{" "}
+            {t(strategy.name)} · {strategy.market} · {displaySymbol(strategy.symbol)} ·{" "}
             {strategy.timeframe}
           </p>
         </div>
@@ -312,7 +313,7 @@ async function MetricsTable({ runs }: { runs: ComparisonRun[] }) {
                     {TIME.format(run.startedAt)}
                   </span>
                   <span className="mt-0.5 block font-mono text-[10px] text-muted/70">
-                    {run.symbol} · {run.timeframe}
+                    {displaySymbol(run.symbol)} · {run.timeframe}
                   </span>
                 </th>
               ))}

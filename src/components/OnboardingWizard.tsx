@@ -8,6 +8,7 @@ import { ExplainResult } from "@/components/ExplainResult";
 import { useT } from "@/components/I18nProvider";
 import type { BacktestResult } from "@/lib/backtest/types";
 import { formatNumber, formatPct } from "@/lib/format";
+import { displaySymbol } from "@/lib/market/symbols";
 import {
   breakoutStrategy,
   cloneStrategy,
@@ -130,7 +131,7 @@ export function OnboardingWizard({ authenticated }: { authenticated: boolean }) 
     next.market = market;
     next.symbol = symbol;
     next.timeframe = timeframe;
-    next.name = `${next.name} · ${symbol} ${timeframe}`;
+    next.name = `${next.name} · ${displaySymbol(symbol)} ${timeframe}`;
     next.risk = {
       ...next.risk,
       positionSizePct: risk.positionSizePct,
@@ -355,7 +356,7 @@ export function OnboardingWizard({ authenticated }: { authenticated: boolean }) 
               >
                 {SYMBOLS[market].map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {displaySymbol(item)}
                   </option>
                 ))}
               </select>
@@ -435,7 +436,7 @@ export function OnboardingWizard({ authenticated }: { authenticated: boolean }) 
                   {t("Tu estrategia, lista para probar")}
                 </h2>
                 <p className="mt-1 text-[12px] leading-relaxed text-muted">
-                  {strategy.market} · {strategy.symbol} · {strategy.timeframe} ·{" "}
+                  {strategy.market} · {displaySymbol(strategy.symbol)} · {strategy.timeframe} ·{" "}
                   {RISK_PROFILES[riskProfile].positionSizePct}% · SL{" "}
                   {RISK_PROFILES[riskProfile].stopLossPct}% · TP{" "}
                   {RISK_PROFILES[riskProfile].takeProfitPct}%
