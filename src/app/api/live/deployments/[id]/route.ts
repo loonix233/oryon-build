@@ -60,6 +60,7 @@ export async function PATCH(
     action?: unknown;
     closePosition?: unknown;
     botName?: unknown;
+    description?: unknown;
     symbol?: unknown;
     timeframe?: unknown;
     direction?: unknown;
@@ -212,6 +213,12 @@ export async function PATCH(
           Number(payload.maxDailyLossPct),
         );
       }
+      if (payload.description !== undefined) {
+        data.description =
+          typeof payload.description === "string"
+            ? payload.description.trim().slice(0, 500)
+            : "";
+      }
 
       if (payload.timeFilter !== undefined) {
         if (payload.timeFilter === null) {
@@ -235,6 +242,21 @@ export async function PATCH(
       if (payload.closeAtR !== undefined) {
         void syncOpenTargets(id);
       }
+    } else if (payload.action === "reset-stats") {
+      await prisma.$transaction([
+        prisma.liveOrder.deleteMany({
+          where: { deploymentId: id, status: { not: "open" } },
+        }),
+        prisma.liveSnapshot.deleteMany({ where: { deploymentId: id } }),
+        prisma.deploymentEvent.deleteMany({ where: { deploymentId: id } }),
+        prisma.deployment.updateMany({
+          where: { id, userId: user.id },
+          data: {
+            lastDecision: "Estadísticas reiniciadas; esperando vela",
+            lastError: "",
+          },
+        }),
+      ]);
     } else if (payload.action === "start") {
       await startDeployment(id);
       // Al arrancar un bot real o demo, deja MT5 delante para ver las

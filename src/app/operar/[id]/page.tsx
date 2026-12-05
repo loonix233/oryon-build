@@ -83,6 +83,11 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               {t("Estrategia")} · {t(deployment.strategyName)}
             </p>
           ) : null}
+          {deployment.description ? (
+            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted">
+              {deployment.description}
+            </p>
+          ) : null}
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
             {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
             {sizingText} · {deployment.maxOpenPositions} pos.

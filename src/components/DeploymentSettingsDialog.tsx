@@ -36,6 +36,7 @@ export interface DeploymentSettingsInitial {
   timeframe: string;
   status: string;
   strategySymbol: string;
+  description: string;
   direction: "auto" | "long" | "short";
   entryMode: "signal" | "everyCandle";
   lossTimeStopBars: number;
@@ -67,6 +68,7 @@ export function DeploymentSettingsDialog({
 }) {
   const t = useT();
   const [symbol, setSymbol] = useState(initial.symbol);
+  const [description, setDescription] = useState(initial.description ?? "");
   const [query, setQuery] = useState(initial.symbol);
   const [timeframe, setTimeframe] = useState(initial.timeframe);
   const [direction, setDirection] = useState<"auto" | "long" | "short">(
@@ -230,6 +232,44 @@ export function DeploymentSettingsDialog({
     );
   };
 
+  const resetStats = async () => {
+    if (
+      !window.confirm(
+        t(
+          "¿Reiniciar el historial de este despliegue? Se borrarán las operaciones cerradas, la curva de equity y los avisos. No se tocan la configuración ni las posiciones abiertas.",
+        ),
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/live/deployments/${encodeURIComponent(initial.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "reset-stats" }),
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        deployment?: unknown;
+      } | null;
+      if (!response.ok || !payload?.ok) {
+        setError(payload?.error ?? t("No se pudo reiniciar el historial."));
+        return;
+      }
+      onSaved(payload.deployment);
+    } catch {
+      setError(t("No se pudo reiniciar el historial."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const save = async () => {
     if (!symbol.trim()) {
       setError(t("Elige un símbolo del bróker."));
@@ -246,6 +286,7 @@ export function DeploymentSettingsDialog({
           body: JSON.stringify({
             action: "update",
             symbol: symbol.trim().toUpperCase(),
+            description,
             timeframe,
             direction,
             entryMode,
@@ -627,6 +668,20 @@ export function DeploymentSettingsDialog({
 
           <section className="rounded-xl border border-line bg-surface-2/30 p-4">
             <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Descripción del despliegue")}
+            </p>
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder={t("Explica en una frase qué hace este bot.")}
+              className="mt-2 w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 text-[12px] text-ink outline-none focus:border-accent/60"
+            />
+          </section>
+
+          <section className="rounded-xl border border-line bg-surface-2/30 p-4">
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
               {t("Rentabilidad histórica")}
             </p>
             {previewLoading ? (
@@ -680,6 +735,25 @@ export function DeploymentSettingsDialog({
                 "Histórico sobre los últimos datos disponibles; no garantiza resultados futuros.",
               )}
             </p>
+          </section>
+
+          <section className="rounded-xl border border-line bg-surface-2/30 p-4">
+            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
+              {t("Estadísticas del despliegue")}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              {t(
+                "Borra el historial de operaciones cerradas, la curva de equity y los avisos. No cambia la configuración ni las posiciones abiertas.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => void resetStats()}
+              disabled={saving}
+              className="mt-3 rounded-full border border-down/40 bg-down/5 px-4 py-2 text-[11px] text-down transition hover:bg-down/10 disabled:opacity-40"
+            >
+              {t("Reiniciar historial")}
+            </button>
           </section>
 
           <section className="rounded-xl border border-line bg-surface-2/30 p-4">

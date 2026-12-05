@@ -16,6 +16,7 @@ export interface DeploymentView {
   mode: "dry" | "live";
   symbol: string;
   timeframe: string;
+  description: string;
   magic: number;
   riskPct: number;
   direction: "auto" | "long" | "short";
@@ -926,6 +927,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             lossTimeStopBars: data.lossTimeStopBars,
             status: data.status,
             strategySymbol: definition?.symbol ?? data.symbol,
+            description: data.description,
             definition,
             timeFilter: effectiveTimeFilter,
             maxOpenPositions: data.maxOpenPositions,

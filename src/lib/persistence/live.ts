@@ -73,6 +73,11 @@ export async function ensureLiveSchema(): Promise<void> {
         'ALTER TABLE "Deployment" ADD COLUMN "lossTimeStopBars" INTEGER NOT NULL DEFAULT 0',
       );
     }
+    if (!columns.some((column) => column.name === "description")) {
+      await prisma.$executeRawUnsafe(
+        'ALTER TABLE "Deployment" ADD COLUMN "description" TEXT NOT NULL DEFAULT \'\'',
+      );
+    }
   } catch {
     // En Postgres (Vercel) el esquema ya llega actualizado por `prisma db push`.
   }
@@ -86,6 +91,7 @@ export interface LiveDeploymentSummary {
   symbol: string;
   timeframe: string;
   botName: string;
+  description: string;
   magic: number;
   riskPct: number;
   /** auto = largos y cortos; long = solo compra; short = solo venta. */
@@ -172,6 +178,7 @@ function toSummary(
     symbol: string;
     timeframe: string;
     botName: string;
+    description: string;
     magic: number;
     riskPct: number;
     direction: string;
@@ -209,6 +216,7 @@ function toSummary(
     symbol: row.symbol,
     timeframe: row.timeframe,
     botName: row.botName,
+    description: row.description ?? "",
     magic: row.magic,
     riskPct: row.riskPct,
     direction:
