@@ -96,6 +96,15 @@ function money(value: number | null | undefined, digits = 2): string {
   return formatNumber(value, digits);
 }
 
+/** Multiplicador del riesgo de cada operación: (TP − entrada) / (entrada − SL). */
+function riskMultiple(order: DeploymentView["orders"][number]): string {
+  if (order.sl === null || order.tp === null) return "—";
+  const risk = Math.abs(order.entryPrice - order.sl);
+  const reward = Math.abs(order.tp - order.entryPrice);
+  if (!(risk > 0) || !Number.isFinite(reward)) return "—";
+  return `${formatNumber(reward / risk, 2)}x`;
+}
+
 function statusLabel(status: DeploymentView["status"]): string {
   if (status === "running") return "en marcha";
   if (status === "error") return "detenido por error";
@@ -578,6 +587,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
                   <th className="px-2 py-1.5 font-normal">{t("entrada")}</th>
                   <th className="px-2 py-1.5 font-normal">{t("stop")}</th>
                   <th className="px-2 py-1.5 font-normal">{t("objetivo")}</th>
+                  <th className="px-2 py-1.5 font-normal">R</th>
                   <th className="px-2 py-1.5 font-normal">{t("abierta")}</th>
                 </tr>
               </thead>
@@ -595,6 +605,9 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
                     <td className="px-2 py-1.5 text-ink/80">{order.entryPrice}</td>
                     <td className="px-2 py-1.5 text-ink/80">{order.sl ?? "—"}</td>
                     <td className="px-2 py-1.5 text-ink/80">{order.tp ?? "—"}</td>
+                    <td className="px-2 py-1.5 text-accent/90">
+                      {riskMultiple(order)}
+                    </td>
                     <td className="px-2 py-1.5 text-muted">
                       {formatDateTime(new Date(order.openedAt))}
                     </td>
