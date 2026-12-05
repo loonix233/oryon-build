@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/components/I18nProvider";
-import { CRYPTO_SYMBOLS, FOREX_SYMBOLS } from "@/lib/market/symbols";
+import { CRYPTO_SYMBOLS, FOREX_SYMBOLS, displaySymbol } from "@/lib/market/symbols";
 import {
   TRADING_MODELS,
   modelInfo,
@@ -238,7 +238,7 @@ export function EasyBotBuilder({
               >
                 {symbols.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {displaySymbol(item)}
                   </option>
                 ))}
               </select>
@@ -440,7 +440,7 @@ export function EasyBotBuilder({
                 {t(generated.name)}
               </p>
               <p className="mt-1 font-mono text-[10px] text-muted">
-                {generated.symbol} · {generated.timeframe} ·{" "}
+                {displaySymbol(generated.symbol)} · {generated.timeframe} ·{" "}
                 {t(info.label)}
               </p>
               {notes ? (
