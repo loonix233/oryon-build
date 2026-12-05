@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-05T23:01:09.722Z",
+  "updatedAt": "2026-12-05T23:26:32.407Z",
   "releases": [
+    {
+      "version": "0.3.2",
+      "releasedAt": "2026-12-05T23:26:32.407Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.3.2/Oryon-Setup-0.3.2.exe",
+      "sizeBytes": 194665281,
+      "sha512": "94w5xaVXFgGWXpJFWqS5q2AtkwZIVCn3e7OPnLeLLyRdv40Tj7pErhxj/RJXDD0n4Ys5U1YAjEYmoZZq4bELkw==",
+      "notes": [
+        "Nueva descripcion editable por despliegue y boton para reiniciar el historial/estadisticas del despliegue (operaciones cerradas, curva de equity y avisos)."
+      ]
+    },
     {
       "version": "0.3.1",
       "releasedAt": "2026-12-05T23:01:09.722Z",
@@ -10,16 +20,6 @@
       "notes": [
         "TP por beneficio en dinero de cada operacion: con importe 100 y x1,2 cierra al ganar 20 euros (100 a 120)",
         "con x1,5 al ganar 50 euros (100 a 150). Cada orden calcula su propio TP con su volumen real. Publicacion 0.3.1."
-      ]
-    },
-    {
-      "version": "0.2.9",
-      "releasedAt": "2026-12-05T22:19:27.745Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.2.9/Oryon-Setup-0.2.9.exe",
-      "sizeBytes": 194662433,
-      "sha512": "dMD+ZCDWoEah6FiMWeqYDEDvRl4GcjYMfE4KCbAk6eaz2wi1u5eeZU88WZ41N28Me9MEezgz0GwrYmw7vIZrqQ==",
-      "notes": [
-        "TP por operacion al 1,2 de su propio riesgo, con el stop fijo (trailing desactivado en la estrategia de scalping). Tabla de posiciones con columna R para ver el multiplicador de cada orden."
       ]
     }
   ]
