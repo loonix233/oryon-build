@@ -7,7 +7,7 @@ import {
   normalizeSizingMode,
   perOrderVolume,
 } from "@/lib/live/sizing";
-import { profitTargetPrice } from "@/lib/live/targets";
+import { profitTargetPrice, riskTargetPrice } from "@/lib/live/targets";
 
 const symbol = {
   contract_size: 100,
@@ -109,6 +109,14 @@ describe("objetivo por porcentaje de ganancia", () => {
     expect(profitTargetPrice(100, "long", 1.2, 2)).toBe(101.2);
     expect(profitTargetPrice(100, "short", 1.2, 2)).toBe(98.8);
     expect(profitTargetPrice(3723.9, "long", 1.2, 2)).toBe(3768.59);
+  });
+});
+
+describe("objetivo por multiplicador del riesgo", () => {
+  it("coloca el TP exactamente a x veces el riesgo desde la entrada real", () => {
+    expect(riskTargetPrice(43653.62, 43186.26, "long", 1.2, 2)).toBe(44214.45);
+    expect(riskTargetPrice(100, 95, "long", 1.2, 2)).toBe(106);
+    expect(riskTargetPrice(100, 105, "short", 1.2, 2)).toBe(94);
   });
 });
 

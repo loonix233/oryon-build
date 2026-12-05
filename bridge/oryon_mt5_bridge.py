@@ -389,15 +389,30 @@ def modify_position(body: dict[str, Any]) -> dict[str, Any]:
     position = mt5.positions_get(ticket=ticket)
     if not position:
         raise ValueError(f"No hay posición con ticket {ticket}.")
-    info = mt5.symbol_info(position[0]["symbol"])
+    symbol = position[0].symbol
+    info = mt5.symbol_info(symbol)
     if info is None:
         raise ValueError("Símbolo no disponible.")
+    # Si el cuerpo no trae SL o TP, se conserva el nivel actual. Enviar 0
+    # borraría la protección de la posición.
+    sl_value = body.get("sl")
+    tp_value = body.get("tp")
+    sl = (
+        round_price(float(sl_value), info.digits)
+        if sl_value not in (None, 0, 0.0)
+        else float(position[0].sl or 0.0)
+    )
+    tp = (
+        round_price(float(tp_value), info.digits)
+        if tp_value not in (None, 0, 0.0)
+        else float(position[0].tp or 0.0)
+    )
     request = {
         "action": mt5.TRADE_ACTION_SLTP,
         "position": ticket,
-        "symbol": position[0]["symbol"],
-        "sl": round_price(body.get("sl"), info.digits) if body.get("sl") else 0.0,
-        "tp": round_price(body.get("tp"), info.digits) if body.get("tp") else 0.0,
+        "symbol": symbol,
+        "sl": sl,
+        "tp": tp,
     }
     result = mt5.order_send(request)
     return {

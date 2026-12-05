@@ -723,6 +723,35 @@ async function openPosition(
       result.ticket,
     );
 
+    // El TP se calculó con el precio solicitado. Si el bróker llenó a otro
+    // precio, se recalcula sobre el llenado real para que el multiplicador
+    // del riesgo (1 € arriesgado × 1,2 = 1,2 €) sea exacto.
+    if (!dryRun && closeAtR > 0 && sl !== null && sl > 0) {
+      const filled = result.price || price;
+      const ticket = Number(result.ticket);
+      if (filled > 0 && Number.isFinite(ticket) && ticket > 0) {
+        const adjusted = riskTargetPrice(
+          filled,
+          sl,
+          side,
+          closeAtR,
+          symbol.digits,
+        );
+        if (adjusted > 0 && adjusted !== tp) {
+          const modified = await bridgeModify({ ticket, tp: adjusted });
+          if (modified.ok) {
+            tp = adjusted;
+          } else {
+            await logEvent(
+              deploymentId,
+              "warn",
+              `No se pudo ajustar el TP al precio de entrada real: ${modified.comment}`,
+            );
+          }
+        }
+      }
+    }
+
     await prisma.liveOrder.create({
       data: {
         deploymentId,
@@ -745,7 +774,7 @@ async function openPosition(
       dryRun
         ? `Entrada simulada ${side === "long" ? "largo" : "corto"} ${volume} a ${price}.`
         : `Entrada ${side === "long" ? "largo" : "corto"} ${volume} a ${result.price}.`,
-      { side, volume, price, sl, tp, retcode: result.retcode },
+      { side, volume, price: result.price || price, sl, tp, retcode: result.retcode },
     );
 
     return true;
