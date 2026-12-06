@@ -3,7 +3,7 @@ import {
   type EvaluationContext,
 } from "@/lib/backtest/evaluate";
 import { buildHigherTimeframeMap } from "@/lib/backtest/higher-timeframe";
-import { computeIndicatorMap } from "@/lib/backtest/indicators";
+import { computeIndicator, computeIndicatorMap } from "@/lib/backtest/indicators";
 import { isTradingTime } from "@/lib/backtest/time";
 import { loadCandles } from "@/lib/market/data";
 import { TIMEFRAME_MINUTES } from "@/lib/market/types";
@@ -1918,6 +1918,41 @@ async function tickDeployment(deploymentId: string): Promise<void> {
                     strategy,
                     signalIndex,
                   );
+
+      // Filtro de calidad: evita abrir la tanda en mercados sin tendencia.
+      // En cripto se exige ADX >= 20; en forex, >= 25. Además el precio debe
+      // estar del lado correcto de la EMA de 200.
+      const qualityAdx = computeIndicator(candles, {
+        id: "quality_adx",
+        kind: "adx",
+        period: 14,
+        source: "close",
+      });
+      const qualityEma = computeIndicator(candles, {
+        id: "quality_ema",
+        kind: "ema",
+        period: 200,
+        source: "close",
+      });
+      const adxValue = qualityAdx[signalIndex];
+      const emaValue = qualityEma[signalIndex];
+      const minAdx = strategy.market === "crypto" ? 20 : 25;
+      const closePrice = candles[signalIndex].close;
+      const qualityOk =
+        adxValue !== null &&
+        adxValue >= minAdx &&
+        emaValue !== null &&
+        (side === "long" ? closePrice > emaValue : closePrice < emaValue);
+      if (!qualityOk) {
+        await setDecision(
+          deploymentId,
+          `Filtro de calidad: sin tendencia (ADX ${
+            adxValue === null ? "—" : adxValue.toFixed(1)
+          }, mínimo ${minAdx})`,
+        );
+        return;
+      }
+
       const opened = await openPositions(
         slots,
         deploymentId,
