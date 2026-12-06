@@ -84,7 +84,6 @@ export async function POST(
         : validation.strategy.direction,
     risk: {
       ...validation.strategy.risk,
-      maxLeverage: 1,
       ...(closeAtR > 0 &&
       validation.strategy.risk.stopLossMode === "percent" &&
       validation.strategy.risk.stopLossPct

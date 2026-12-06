@@ -3024,7 +3024,6 @@ export function StrategyLab({
           defaultMaxOpenPositions={
             modelInfo(deployTarget.strategy.model).maxOpenPositions
           }
-          defaultCloseAtR={modelInfo(deployTarget.strategy.model).closeAtR}
           defaultOpen
           onClose={() => setDeployTarget(null)}
         />
