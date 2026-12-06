@@ -905,7 +905,10 @@ async function openPositions(
     perOrderLots *
     (symbol.contract_size > 0 ? symbol.contract_size : 1);
   let ordersToOpen = count;
-  if (riskPerOrder > 0 && account.equity > 0) {
+  // El límite solo actúa cuando el despliegue usa stop en dinero (stopLossX).
+  // Con el stop de la estrategia (ATR, swing o porcentaje) se respeta el
+  // número de posiciones configurado, como siempre.
+  if (stopLossX > 0 && riskPerOrder > 0 && account.equity > 0) {
     const maxRisk = account.equity * 0.12;
     const safe = Math.max(1, Math.floor(maxRisk / riskPerOrder));
     if (safe < ordersToOpen) {
