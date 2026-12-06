@@ -169,7 +169,7 @@ export function StrategyLab({
     initialSaved ? "expert" : "easy",
   );
   const [indicatorQuery, setIndicatorQuery] = useState("");
-  const [bars, setBars] = useState(1_500);
+  const [bars, setBars] = useState(5_000);
   const [dataSource, setDataSource] = useState<"real" | "synthetic">("real");
   const [result, setResult] = useState<LabResult | null>(null);
   const [trials, setTrials] = useState(1);

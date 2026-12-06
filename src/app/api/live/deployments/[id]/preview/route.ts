@@ -101,7 +101,7 @@ export async function POST(
       symbol: strategy.symbol,
       market: strategy.market,
       timeframe: strategy.timeframe,
-      bars: 1_500,
+      bars: 5_000,
     },
     "real",
   );
