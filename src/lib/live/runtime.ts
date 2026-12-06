@@ -862,14 +862,48 @@ async function openPositions(
   stopLossX: number,
   dryRun: boolean,
 ): Promise<number> {
-  // Protección de cuenta: una tanda con stop en dinero no puede arriesgar
-  // más del 12 % del equity. Con una cuenta pequeña se abren menos órdenes
-  // de las configuradas; si la cuenta crece, se abren más hasta el máximo.
-  // Así una racha mala no liquida la cuenta antes de que salte el stop.
-  const riskPerOrder =
-    sizing.mode === "fixedAmount" && sizing.fixedAmount > 0 && stopLossX > 0
-      ? sizing.fixedAmount * stopLossX
+  // Protección de cuenta: una tanda no puede arriesgar más del 12 % del
+  // equity. El riesgo se mide con la distancia real al stop (ATR, swing,
+  // porcentaje o dinero), no solo con el stop en dinero. Si la cuenta es
+  // pequeña se abren menos órdenes de las configuradas; si crece, se abren
+  // más hasta el máximo. Así el stop salta antes que el stop-out de margen.
+  const priceForRisk = side === "long" ? tick.ask : tick.bid;
+  const planForRisk = buildExitPlan({
+    risk: strategy.risk,
+    side,
+    entry: priceForRisk,
+    candles,
+    index: signalIndex,
+    digits: symbol.digits,
+  });
+  const perOrderLots =
+    sizing.mode === "fixedLots" && sizing.fixedLots > 0
+      ? sizing.fixedLots
+      : symbol.volume_min > 0
+        ? symbol.volume_min
+        : 0.01;
+  let stopForRisk = planForRisk.stopPrice;
+  if (
+    sizing.mode === "fixedAmount" &&
+    sizing.fixedAmount > 0 &&
+    stopLossX > 0
+  ) {
+    const distance =
+      (sizing.fixedAmount * stopLossX) /
+      (perOrderLots * symbol.contract_size);
+    stopForRisk =
+      side === "long"
+        ? priceForRisk - distance
+        : priceForRisk + distance;
+  }
+  const stopDistanceForRisk =
+    stopForRisk !== null && stopForRisk > 0
+      ? Math.abs(priceForRisk - stopForRisk)
       : 0;
+  const riskPerOrder =
+    stopDistanceForRisk *
+    perOrderLots *
+    (symbol.contract_size > 0 ? symbol.contract_size : 1);
   let ordersToOpen = count;
   if (riskPerOrder > 0 && account.equity > 0) {
     const maxRisk = account.equity * 0.12;
