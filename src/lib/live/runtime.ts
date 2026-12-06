@@ -862,11 +862,33 @@ async function openPositions(
   stopLossX: number,
   dryRun: boolean,
 ): Promise<number> {
+  // Protección de cuenta: una tanda con stop en dinero no puede arriesgar
+  // más del 12 % del equity. Con una cuenta pequeña se abren menos órdenes
+  // de las configuradas; si la cuenta crece, se abren más hasta el máximo.
+  // Así una racha mala no liquida la cuenta antes de que salte el stop.
+  const riskPerOrder =
+    sizing.mode === "fixedAmount" && sizing.fixedAmount > 0 && stopLossX > 0
+      ? sizing.fixedAmount * stopLossX
+      : 0;
+  let ordersToOpen = count;
+  if (riskPerOrder > 0 && account.equity > 0) {
+    const maxRisk = account.equity * 0.12;
+    const safe = Math.max(1, Math.floor(maxRisk / riskPerOrder));
+    if (safe < ordersToOpen) {
+      ordersToOpen = safe;
+      await logEvent(
+        deploymentId,
+        "warn",
+        `Protección de cuenta: ${safe} de ${count} órdenes (riesgo ${(safe * riskPerOrder).toFixed(2)} de ${account.equity.toFixed(2)}).`,
+      );
+    }
+  }
+
   // Se envían todas a la vez para que el bróker las reciba en la misma
   // ráfaga. El puente las ejecuta en serie (MT5 no permite otra cosa), pero
   // desaparece la espera entre una orden y la siguiente.
   const results = await Promise.all(
-    Array.from({ length: count }, () =>
+    Array.from({ length: ordersToOpen }, () =>
       openPosition(
         deploymentId,
         magic,
@@ -882,7 +904,7 @@ async function openPositions(
         closeAtR,
         stopLossX,
         dryRun,
-        count,
+        ordersToOpen,
       ),
     ),
   );
