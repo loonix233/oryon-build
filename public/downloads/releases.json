@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-06T15:12:49.186Z",
+  "updatedAt": "2026-12-06T15:30:21.072Z",
   "releases": [
+    {
+      "version": "0.3.7",
+      "releasedAt": "2026-12-06T15:30:21.072Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.3.7/Oryon-Setup-0.3.7.exe",
+      "sizeBytes": 194666752,
+      "sha512": "T+CO88dL5TMmfIAdWErLTQVQW3z2RydqUt6DmycoSKBMgLbBnCY32UskIadAHVRyua/8W5HWpFkyCRqqAu2Qxw==",
+      "notes": [
+        "La tanda comparte el mismo TP y SL absolutos: cuando el precio toca el nivel, todas las posiciones cierran a la vez. Instalacion 0.3.7."
+      ]
+    },
     {
       "version": "0.3.6",
       "releasedAt": "2026-12-06T15:12:49.186Z",
@@ -9,16 +19,6 @@
       "sha512": "1qnX8Ox/CCjE7xjW23VXid8iuFOFJIqkMT5L9U9DBg9y3oze+gKb9KgN0I7hB+KJhhwKLlYBYmMjqNOIS2BfiQ==",
       "notes": [
         "Quitado el filtro ADX/EMA200 que bloqueaba el modo cada vela. Vuelve a abrir la tanda configurada en cada vela como por la manana."
-      ]
-    },
-    {
-      "version": "0.3.5",
-      "releasedAt": "2026-12-06T14:37:27.385Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.3.5/Oryon-Setup-0.3.5.exe",
-      "sizeBytes": 194667527,
-      "sha512": "0oF+plh/bxwXW9+jRz+nGmmpK+TcHNohnj8bQxZmlNyfJzFQekOqtPp3/zAG5pRsMWTR1ycFL73dJMKldEeZqA==",
-      "notes": [
-        "La tanda de ordenes se envia en paralelo para que las posiciones entren lo mas juntas posible. Despliegue en cada vela para que abra solo."
       ]
     }
   ]
