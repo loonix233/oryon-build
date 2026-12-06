@@ -951,13 +951,48 @@ export function StrategyLab({
     };
   };
 
+  /**
+   * Variante de tendencia con filtro ADX para cualquier activo. Se prueba
+   * junto a la estrategia base y la de reversión; el optimizador elige la que
+   * mejor combina acierto y beneficio.
+   */
+  const adxTrendStrategy = (base: Strategy): Strategy => {
+    const next = cloneStrategy(base);
+    if (!next.indicators.some((indicator) => indicator.id === "adx_14")) {
+      next.indicators.push({
+        id: "adx_14",
+        kind: "adx",
+        period: 14,
+        source: "close",
+      });
+    }
+    for (const side of ["long", "short"] as const) {
+      const group = next.entry[side];
+      if (!group) continue;
+      const already = group.conditions.some(
+        (condition) =>
+          "left" in condition &&
+          condition.left.type === "indicator" &&
+          condition.left.indicatorId === "adx_14",
+      );
+      if (already) continue;
+      group.conditions.push({
+        left: { type: "indicator", indicatorId: "adx_14" },
+        op: "gte",
+        right: { type: "constant", value: 18 },
+      });
+    }
+    return next;
+  };
+
   const optimizeEasyBot = async (
     base: Strategy,
     goal: EasyGoal,
     frequency: EasyFrequency,
   ): Promise<{ strategy: Strategy; notice: string } | null> => {
     const extra = goldReversionStrategy(base) ?? easyFallbackStrategy(base);
-    const sources: Strategy[] = extra ? [base, extra] : [base];
+    const sources: Strategy[] = [base, adxTrendStrategy(base)];
+    if (extra) sources.push(extra);
     // La temporalidad que elige el usuario manda: no se cambia a 15m/1h por
     // muy bien que puntúe en el histórico. Así el backtest, el EA y el
     // despliegue trabajan con la misma vela que se ve en la app.
