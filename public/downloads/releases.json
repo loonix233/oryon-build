@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-06T22:24:48.540Z",
+  "updatedAt": "2026-12-06T22:47:29.463Z",
   "releases": [
+    {
+      "version": "0.4.3",
+      "releasedAt": "2026-12-06T22:47:29.463Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.3/Oryon-Setup-0.4.3.exe",
+      "sizeBytes": 194668105,
+      "sha512": "cVkH7FVw6Y/XKYNKpAmesNRWuLFrLwoHAJB7Ymp5Mq2k9DEp7cR++XTeU5fKcILS74lmBsxmaCsq5VNYu7O7GQ==",
+      "notes": [
+        "El despliegue conserva la estrategia tal cual: sin cierre por R implicito ni apalancamiento distinto. Laboratorio y Despliegues dan el mismo resultado. Instalacion 0.4.3."
+      ]
+    },
     {
       "version": "0.4.2",
       "releasedAt": "2026-12-06T22:24:48.540Z",
@@ -9,16 +19,6 @@
       "sha512": "AwvZE9Lqzc+9IHGFeTCiQ1r4k1ZRjPQlgw5XDEMVrr6jEeK1xNfblCDpMVW5D8ywoKFFES5Pw0xcFq316INa4w==",
       "notes": [
         "Acierto real en despliegues calculado con operaciones cerradas de verdad. El win rate historico solo se muestra con muestra suficiente (20+ operaciones). Instalacion 0.4.2."
-      ]
-    },
-    {
-      "version": "0.3.9",
-      "releasedAt": "2026-12-06T18:23:23.389Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.3.9/Oryon-Setup-0.3.9.exe",
-      "sizeBytes": 194667135,
-      "sha512": "8iy+gCa1xfXNBRM50aBF58gFyeBEd2q2przG6yFb7e0BA5l2h0XtEYNl7Tg+5pFtMxeTBHnf56i+4PU7KsbJWQ==",
-      "notes": [
-        "Proteccion de riesgo calculada con la distancia real al stop. Con cuentas pequenas abre solo las ordenes que el saldo aguanta y el stop salta antes que el cierre por margen. Instalacion 0.3.9."
       ]
     }
   ]
