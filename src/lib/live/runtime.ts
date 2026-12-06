@@ -752,10 +752,11 @@ async function openPosition(
       result.ticket,
     );
 
-    // SL/TP se calcularon con el precio solicitado. Si el bróker llenó a otro
-    // precio, se recalculan sobre el llenado real para que el dinero de esta
-    // operación (pérdida del stop y beneficio del objetivo) sea el configurado.
+    // En una tanda de varias órdenes se mantienen el mismo SL y TP absolutos
+    // para que todas cierren a la vez. El ajuste al precio real de llenado se
+    // reserva para órdenes sueltas.
     if (
+      count === 1 &&
       !dryRun &&
       (moneyProfitTarget > 0 ||
         moneyStopTarget > 0 ||
