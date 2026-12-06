@@ -767,12 +767,12 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             />
             <Metric
               label={t("Win rate")}
-              value={
-                stats.totalTrades >= 20
-                  ? `${formatNumber(stats.winRatePct, 1)}%`
-                  : t("muestra pequeña")
+              value={`${formatNumber(stats.winRatePct, 1)}%`}
+              hint={
+                stats.totalTrades < 20
+                  ? `${stats.wins}/${stats.totalTrades} · ${t("muestra pequeña")}`
+                  : `${stats.wins}/${stats.totalTrades}`
               }
-              hint={`${stats.wins}/${stats.totalTrades}`}
             />
             <Metric
               label={t("Profit factor")}

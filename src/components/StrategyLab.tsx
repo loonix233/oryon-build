@@ -2720,12 +2720,12 @@ export function StrategyLab({
               />
               <Metric
                 label={t("Win rate")}
-                value={
-                  metrics.totalTrades >= 20
-                    ? `${formatNumber(metrics.winRatePct, 1)}%`
-                    : t("muestra pequeña")
+                value={`${formatNumber(metrics.winRatePct, 1)}%`}
+                hint={
+                  metrics.totalTrades < 20
+                    ? `${metrics.wins}/${metrics.totalTrades} · ${t("muestra pequeña")}`
+                    : `${metrics.wins}/${metrics.totalTrades}`
                 }
-                hint={`${metrics.wins}/${metrics.totalTrades}`}
               />
               <Metric
                 label={t("Profit factor")}
