@@ -137,6 +137,8 @@ export interface LiveDeploymentSummary {
   openOrders: number;
   closedPnl: number;
   closedTrades: number;
+  /** Operaciones cerradas con beneficio (para el acierto real). */
+  closedWins: number;
 }
 
 export interface LiveEventRow {
@@ -267,6 +269,7 @@ function toSummary(
     openOrders: row.orders.filter((order) => order.status === "open").length,
     closedPnl: closed.reduce((sum, order) => sum + toNumber(order.pnl), 0),
     closedTrades: closed.length,
+    closedWins: closed.filter((order) => toNumber(order.pnl) > 0).length,
   };
 }
 
@@ -357,8 +360,25 @@ export async function getLiveDeployment(
 
   if (!row) return null;
 
+  // El detalle solo trae las 60 órdenes más recientes; el acierto real se
+  // calcula sobre todas las operaciones cerradas del despliegue.
+  const [closedAgg, closedWins] = await Promise.all([
+    prisma.liveOrder.aggregate({
+      where: { deploymentId: id, status: "closed", pnl: { not: null } },
+      _sum: { pnl: true },
+      _count: { _all: true },
+    }),
+    prisma.liveOrder.count({
+      where: { deploymentId: id, status: "closed", pnl: { gt: 0 } },
+    }),
+  ]);
+  const summary = toSummary(row);
+
   return {
-    ...toSummary(row),
+    ...summary,
+    closedTrades: closedAgg._count._all,
+    closedPnl: toNumber(closedAgg._sum.pnl),
+    closedWins,
     strategy: row.version.definition as unknown as Strategy,
     events: row.events,
     orders: row.orders.map((order) => ({

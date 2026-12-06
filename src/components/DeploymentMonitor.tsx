@@ -54,6 +54,7 @@ export interface DeploymentView {
   openOrders: number;
   closedPnl: number;
   closedTrades: number;
+  closedWins: number;
   events: Array<{
     id: string;
     level: string;
@@ -644,7 +645,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         </section>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-line bg-surface p-4">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
             {t("equity")}
@@ -687,6 +688,21 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
           <p className="mt-1 font-mono text-[9px] text-muted/70">
             {data.closedTrades}{" "}
             {data.closedTrades === 1 ? t("operación") : t("operaciones")}
+          </p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted">
+            {t("Acierto real")}
+          </p>
+          <p className="mt-1.5 font-display text-[24px] leading-none text-ink">
+            {data.closedTrades > 0
+              ? `${formatNumber((data.closedWins / data.closedTrades) * 100, 1)}%`
+              : "—"}
+          </p>
+          <p className="mt-1 font-mono text-[9px] text-muted/70">
+            {data.closedTrades > 0
+              ? `${data.closedWins}/${data.closedTrades} ${t("cerradas")}`
+              : t("sin operaciones cerradas")}
           </p>
         </div>
       </div>
@@ -751,7 +767,11 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             />
             <Metric
               label={t("Win rate")}
-              value={`${formatNumber(stats.winRatePct, 1)}%`}
+              value={
+                stats.totalTrades >= 20
+                  ? `${formatNumber(stats.winRatePct, 1)}%`
+                  : t("muestra pequeña")
+              }
               hint={`${stats.wins}/${stats.totalTrades}`}
             />
             <Metric
