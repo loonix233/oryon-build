@@ -65,7 +65,7 @@ export function perOrderVolume(
   mode: string,
   symbol: SizingSymbol,
 ): number {
-  if (count <= 1 || mode === "fixedLots") return totalVolume;
+  if (mode === "fixedLots") return totalVolume;
   const step =
     Number.isFinite(symbol.volume_step) && symbol.volume_step > 0
       ? symbol.volume_step
@@ -74,7 +74,11 @@ export function perOrderVolume(
     Number.isFinite(symbol.volume_min) && symbol.volume_min > 0
       ? symbol.volume_min
       : step;
-  const lots = Math.floor(totalVolume / count / step + 1e-9) * step;
+  // Con una sola orden también se respeta el mínimo del bróker: si el cálculo
+  // queda por debajo (importe pequeño o stop muy amplio), se usa el lote
+  // mínimo en vez de devolver 0 y bloquear la entrada.
+  const divisor = count > 0 ? count : 1;
+  const lots = Math.floor(totalVolume / divisor / step + 1e-9) * step;
   return round(Math.max(minimum, lots), 8);
 }
 
