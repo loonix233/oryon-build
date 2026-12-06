@@ -861,29 +861,31 @@ async function openPositions(
   stopLossX: number,
   dryRun: boolean,
 ): Promise<number> {
-  let opened = 0;
-  for (let index = 0; index < count; index += 1) {
-    const ok = await openPosition(
-      deploymentId,
-      magic,
-      strategy,
-      sizing,
-      account,
-      symbol,
-      tick,
-      side,
-      signalBar,
-      candles,
-      signalIndex,
-      closeAtR,
-      stopLossX,
-      dryRun,
-      count,
-    );
-    if (!ok) break;
-    opened += 1;
-  }
-  return opened;
+  // Se envían todas a la vez para que el bróker las reciba en la misma
+  // ráfaga. El puente las ejecuta en serie (MT5 no permite otra cosa), pero
+  // desaparece la espera entre una orden y la siguiente.
+  const results = await Promise.all(
+    Array.from({ length: count }, () =>
+      openPosition(
+        deploymentId,
+        magic,
+        strategy,
+        sizing,
+        account,
+        symbol,
+        tick,
+        side,
+        signalBar,
+        candles,
+        signalIndex,
+        closeAtR,
+        stopLossX,
+        dryRun,
+        count,
+      ),
+    ),
+  );
+  return results.filter(Boolean).length;
 }
 
 /**
