@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-05T23:26:32.407Z",
+  "updatedAt": "2026-12-06T13:47:13.284Z",
   "releases": [
+    {
+      "version": "0.3.3",
+      "releasedAt": "2026-12-06T13:47:13.284Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.3.3/Oryon-Setup-0.3.3.exe",
+      "sizeBytes": 194666931,
+      "sha512": "3vGEiaj3Xm9HfMjgB+JXVFdSI/ii706GoqOnRm3DKKxTZF7NzrqX4NsPOJ+Vb7rSfG2rCtBr4+h6sct5UZa81g==",
+      "notes": [
+        "Stop loss configurable en dinero con x, buscador y scroll en ordenes/registro, filtro de calidad ADX+EMA200 y estrategia BTC 5m en senal con TP/SL 0,5%."
+      ]
+    },
     {
       "version": "0.3.2",
       "releasedAt": "2026-12-05T23:26:32.407Z",
@@ -9,17 +19,6 @@
       "sha512": "94w5xaVXFgGWXpJFWqS5q2AtkwZIVCn3e7OPnLeLLyRdv40Tj7pErhxj/RJXDD0n4Ys5U1YAjEYmoZZq4bELkw==",
       "notes": [
         "Nueva descripcion editable por despliegue y boton para reiniciar el historial/estadisticas del despliegue (operaciones cerradas, curva de equity y avisos)."
-      ]
-    },
-    {
-      "version": "0.3.1",
-      "releasedAt": "2026-12-05T23:01:09.722Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.3.1/Oryon-Setup-0.3.1.exe",
-      "sizeBytes": 194663157,
-      "sha512": "FGdTJi4WN54FKuZ9+kkex7z4G3F8f1cPzOgLNZbujVVg8S2UfpJ1ZwsNbJA1O4uenZPSJj5IJDBVnMHfp+zx5g==",
-      "notes": [
-        "TP por beneficio en dinero de cada operacion: con importe 100 y x1,2 cierra al ganar 20 euros (100 a 120)",
-        "con x1,5 al ganar 50 euros (100 a 150). Cada orden calcula su propio TP con su volumen real. Publicacion 0.3.1."
       ]
     }
   ]
