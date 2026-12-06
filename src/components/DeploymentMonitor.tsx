@@ -27,6 +27,7 @@ export interface DeploymentView {
   fixedLots: number;
   maxOpenPositions: number;
   closeAtR: number;
+  stopLossX: number;
   maxDailyLossPct: number;
   allowReal: boolean;
   /** Filtro horario propio; null = usa el de la estrategia. */
@@ -188,6 +189,8 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
   const [statsLoading, setStatsLoading] = useState(false);
   const [statsError, setStatsError] = useState("");
   const [statsNonce, setStatsNonce] = useState(0);
+  const [orderQuery, setOrderQuery] = useState("");
+  const [eventQuery, setEventQuery] = useState("");
   const inFlight = useRef(false);
   const retry = useRef<{ action: string; body: Record<string, unknown> } | null>(
     null,
@@ -396,6 +399,33 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
 
   const connectionError = MT5_CONNECTION_ERROR.test(error || data.lastError);
   const openOrders = data.orders.filter((order) => order.status === "open");
+  const orderNeedle = orderQuery.trim().toLowerCase();
+  const visibleOrders = orderNeedle
+    ? data.orders.filter((order) =>
+        [
+          order.ticket,
+          order.side,
+          order.status,
+          order.reason,
+          order.volume,
+          order.entryPrice,
+          order.exitPrice ?? "",
+          formatDateTime(new Date(order.openedAt)),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(orderNeedle),
+      )
+    : data.orders;
+  const eventNeedle = eventQuery.trim().toLowerCase();
+  const visibleEvents = eventNeedle
+    ? data.events.filter((event) =>
+        [event.level, event.message, formatDateTime(new Date(event.createdAt))]
+          .join(" ")
+          .toLowerCase()
+          .includes(eventNeedle),
+      )
+    : data.events;
   const definition = (
     data as unknown as { version?: { definition?: Strategy } }
   ).version?.definition;
@@ -798,17 +828,29 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       </section>
 
       <section>
-        <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          {t("órdenes")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+            {t("órdenes")}
+          </h2>
+          <input
+            value={orderQuery}
+            onChange={(event) => setOrderQuery(event.target.value)}
+            placeholder={t("Buscar orden…")}
+            className="w-44 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[10px] text-ink outline-none focus:border-accent/50"
+          />
+        </div>
         {data.orders.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-[12px] text-muted/70">
             {t("Todavía no hay órdenes registradas.")}
           </p>
+        ) : visibleOrders.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-[12px] text-muted/70">
+            {t("Ninguna orden coincide con la búsqueda.")}
+          </p>
         ) : (
-          <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
+          <div className="mt-3 max-h-72 overflow-auto rounded-xl border border-line bg-surface">
             <table className="w-full min-w-[720px] text-left font-mono text-[10px]">
-              <thead className="border-b border-line/70 text-muted/70">
+              <thead className="sticky top-0 z-10 border-b border-line/70 bg-surface text-muted/70">
                 <tr>
                   <th className="px-3 py-2 font-normal">{t("fecha")}</th>
                   <th className="px-3 py-2 font-normal">{t("lado")}</th>
@@ -821,7 +863,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
                 </tr>
               </thead>
               <tbody>
-                {data.orders.map((order) => (
+                {visibleOrders.map((order) => (
                   <tr key={order.id} className="border-b border-line/40 last:border-b-0">
                     <td className="whitespace-nowrap px-3 py-2 text-muted">
                       {formatDateTime(new Date(order.openedAt))}
@@ -862,16 +904,28 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
       </section>
 
       <section>
-        <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          {t("registro")}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+            {t("registro")}
+          </h2>
+          <input
+            value={eventQuery}
+            onChange={(event) => setEventQuery(event.target.value)}
+            placeholder={t("Buscar en el registro…")}
+            className="w-48 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[10px] text-ink outline-none focus:border-accent/50"
+          />
+        </div>
         {data.events.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-[12px] text-muted/70">
             {t("Sin eventos todavía.")}
           </p>
+        ) : visibleEvents.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed border-line px-4 py-6 text-[12px] text-muted/70">
+            {t("Ningún evento coincide con la búsqueda.")}
+          </p>
         ) : (
-          <ol className="mt-3 flex flex-col divide-y divide-line/50 rounded-xl border border-line bg-surface">
-            {data.events.map((event) => (
+          <ol className="mt-3 flex max-h-72 flex-col divide-y divide-line/50 overflow-y-auto rounded-xl border border-line bg-surface">
+            {visibleEvents.map((event) => (
               <li
                 key={event.id}
                 className="flex items-start gap-3 px-4 py-2.5 text-[11px]"
@@ -932,6 +986,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
             timeFilter: effectiveTimeFilter,
             maxOpenPositions: data.maxOpenPositions,
             closeAtR: data.closeAtR,
+            stopLossX: data.stopLossX,
             riskPct: data.riskPct,
             sizingMode: data.sizingMode,
             fixedAmount: data.fixedAmount,

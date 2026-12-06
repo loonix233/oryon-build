@@ -87,6 +87,7 @@ const FLOAT_ANALYTICS = [
   "Deployment.fixedLots",
   // Múltiplo de riesgo para cerrar: es una configuración, no dinero.
   "Deployment.closeAtR",
+  "Deployment.stopLossX",
   "MirrorLink.maxDailyLossPct",
   "MirrorLink.riskPct",
   "RemoteBot.maxDailyLossPct",

@@ -48,6 +48,12 @@ export function clampCloseAtR(value: number): number {
   return Math.min(10, Math.max(0, Math.round(value * 100) / 100));
 }
 
+/** x del stop loss en dinero (0 = usar el stop de la estrategia). */
+export function clampStopLossX(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(20, Math.max(0, Math.round(value * 100) / 100));
+}
+
 /**
  * Reparte el volumen total de una señal entre varias operaciones. Con lotes
  * fijos se usa el lote indicado en cada ticket; con porcentaje o importe se

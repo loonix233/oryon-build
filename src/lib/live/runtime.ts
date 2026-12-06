@@ -573,6 +573,7 @@ async function openPosition(
   candles: Candle[],
   signalIndex: number,
   closeAtR: number,
+  stopLossX: number,
   dryRun: boolean,
   count = 1,
 ): Promise<boolean> {
@@ -585,7 +586,7 @@ async function openPosition(
     index: signalIndex,
     digits: symbol.digits,
   });
-  const sl = plan.stopPrice;
+  let sl = plan.stopPrice;
   let tp = plan.targetPrice;
   const stopDistance = sl !== null && sl > 0 ? Math.abs(price - sl) : undefined;
   const totalVolume = lotsForSizing(
@@ -609,6 +610,20 @@ async function openPosition(
       `El tamaño calculado queda por debajo del lote mínimo (${symbol.volume_min}); ${sizingDetail}.`,
     );
     return false;
+  }
+
+  // Stop loss en dinero por operación: importe 100 y x0,5 = pierde 50 €;
+  // x1 = pierde 100 €. 0 = se usa el stop de la estrategia.
+  const moneyStopTarget =
+    sizing.mode === "fixedAmount" && sizing.fixedAmount > 0 && stopLossX > 0
+      ? sizing.fixedAmount * stopLossX
+      : 0;
+  if (moneyStopTarget > 0 && volume > 0) {
+    const distance = moneyStopTarget / (volume * symbol.contract_size);
+    const raw = side === "long" ? price - distance : price + distance;
+    const scale = 10 ** Math.max(0, Math.min(8, symbol.digits));
+    const rounded = Math.round(raw * scale) / scale;
+    if (rounded > 0) sl = rounded;
   }
 
   // TP en dinero por operación: con importe 100 y x1,2 se cierra al ganar
@@ -737,39 +752,57 @@ async function openPosition(
       result.ticket,
     );
 
-    // El TP se calculó con el precio solicitado. Si el bróker llenó a otro
-    // precio, se recalcula sobre el llenado real para que el beneficio en
-    // dinero de esa operación sea el configurado.
+    // SL/TP se calcularon con el precio solicitado. Si el bróker llenó a otro
+    // precio, se recalculan sobre el llenado real para que el dinero de esta
+    // operación (pérdida del stop y beneficio del objetivo) sea el configurado.
     if (
       !dryRun &&
-      (moneyProfitTarget > 0 || (closeAtR > 0 && sl !== null && sl > 0))
+      (moneyProfitTarget > 0 ||
+        moneyStopTarget > 0 ||
+        (closeAtR > 0 && sl !== null && sl > 0))
     ) {
       const filled = result.price || price;
       const filledVolume = result.volume || volume;
       const ticket = Number(result.ticket);
       if (filled > 0 && Number.isFinite(ticket) && ticket > 0) {
-        const adjusted =
-          moneyProfitTarget > 0
-            ? moneyTargetPrice(
-                filled,
-                side,
-                moneyProfitTarget,
-                filledVolume,
-                symbol.contract_size,
-                symbol.digits,
-              )
-            : sl !== null && sl > 0
-              ? riskTargetPrice(filled, sl, side, closeAtR, symbol.digits)
-              : 0;
-        if (adjusted > 0 && adjusted !== tp) {
-          const modified = await bridgeModify({ ticket, tp: adjusted });
+        let nextSl = sl;
+        let nextTp = tp;
+        if (moneyStopTarget > 0 && filledVolume > 0) {
+          const distance =
+            moneyStopTarget / (filledVolume * symbol.contract_size);
+          const raw = side === "long" ? filled - distance : filled + distance;
+          const scale = 10 ** Math.max(0, Math.min(8, symbol.digits));
+          nextSl = Math.round(raw * scale) / scale;
+        }
+        if (moneyProfitTarget > 0) {
+          nextTp = moneyTargetPrice(
+            filled,
+            side,
+            moneyProfitTarget,
+            filledVolume,
+            symbol.contract_size,
+            symbol.digits,
+          );
+        } else if (closeAtR > 0 && sl !== null && sl > 0) {
+          nextTp = riskTargetPrice(filled, sl, side, closeAtR, symbol.digits);
+        }
+
+        const slChanged = nextSl !== null && nextSl !== sl;
+        const tpChanged = nextTp !== null && nextTp > 0 && nextTp !== tp;
+        if (slChanged || tpChanged) {
+          const modified = await bridgeModify({
+            ticket,
+            sl: slChanged ? nextSl : sl,
+            tp: tpChanged ? nextTp : tp,
+          });
           if (modified.ok) {
-            tp = adjusted;
+            if (slChanged) sl = nextSl;
+            if (tpChanged) tp = nextTp as number;
           } else {
             await logEvent(
               deploymentId,
               "warn",
-              `No se pudo ajustar el TP al precio de entrada real: ${modified.comment}`,
+              `No se pudieron ajustar SL/TP al precio de entrada real: ${modified.comment}`,
             );
           }
         }
@@ -825,6 +858,7 @@ async function openPositions(
   candles: Candle[],
   signalIndex: number,
   closeAtR: number,
+  stopLossX: number,
   dryRun: boolean,
 ): Promise<number> {
   let opened = 0;
@@ -842,6 +876,7 @@ async function openPositions(
       candles,
       signalIndex,
       closeAtR,
+      stopLossX,
       dryRun,
       count,
     );
@@ -862,12 +897,17 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
       magic: true,
       symbol: true,
       closeAtR: true,
+      stopLossX: true,
       mode: true,
       status: true,
       fixedAmount: true,
     },
   });
-  if (!deployment || deployment.mode !== "live" || deployment.closeAtR <= 0) {
+  if (
+    !deployment ||
+    deployment.mode !== "live" ||
+    (deployment.closeAtR <= 0 && deployment.stopLossX <= 0)
+  ) {
     return;
   }
 
@@ -886,6 +926,23 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
         fixed > 0 && deployment.closeAtR > 1
           ? fixed * (deployment.closeAtR - 1)
           : 0;
+      const moneyStopTarget =
+        fixed > 0 && deployment.stopLossX > 0
+          ? fixed * deployment.stopLossX
+          : 0;
+
+      let nextSl = position.sl;
+      if (moneyStopTarget > 0 && position.volume > 0) {
+        const distance =
+          moneyStopTarget / (position.volume * info.contract_size);
+        const raw =
+          side === "long"
+            ? position.price_open - distance
+            : position.price_open + distance;
+        const scale = 10 ** Math.max(0, Math.min(8, info.digits));
+        nextSl = Math.round(raw * scale) / scale;
+      }
+
       const tp =
         moneyProfitTarget > 0
           ? moneyTargetPrice(
@@ -898,12 +955,16 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
             )
           : riskTargetPrice(
               position.price_open,
-              position.sl,
+              nextSl > 0 ? nextSl : position.sl,
               side,
               deployment.closeAtR,
               info.digits,
             );
-      const result = await bridgeModify({ ticket: position.ticket, tp });
+      const result = await bridgeModify({
+        ticket: position.ticket,
+        sl: nextSl,
+        tp,
+      });
       if (result.ok) {
         await prisma.liveOrder.updateMany({
           where: {
@@ -911,7 +972,7 @@ export async function syncOpenTargets(deploymentId: string): Promise<void> {
             ticket: String(position.ticket),
             status: "open",
           },
-          data: { tp },
+          data: { sl: nextSl, tp },
         });
       }
     }
@@ -1082,6 +1143,7 @@ export async function openDeploymentNow(
       candles,
       signalIndex,
       deployment.closeAtR,
+      deployment.stopLossX ?? 0,
       deployment.mode === "dry",
     );
 
@@ -1803,6 +1865,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         candles,
         signalIndex,
         deployment.closeAtR,
+        deployment.stopLossX ?? 0,
         deployment.mode === "dry",
       );
       await setDecision(
@@ -1874,6 +1937,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         candles,
         signalIndex,
         deployment.closeAtR,
+        deployment.stopLossX ?? 0,
         deployment.mode === "dry",
       );
       await setDecision(
@@ -1927,6 +1991,7 @@ async function tickDeployment(deploymentId: string): Promise<void> {
       candles,
       signalIndex,
       deployment.closeAtR,
+      deployment.stopLossX ?? 0,
       deployment.mode === "dry",
     );
     await setDecision(

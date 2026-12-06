@@ -92,6 +92,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             {t("versión v")}{deployment.version} {t("· magic")} {deployment.magic} {t("· riesgo")}{" "}
             {sizingText} · {deployment.maxOpenPositions} pos.
             {deployment.closeAtR > 0 ? ` · ${deployment.closeAtR}x` : ""}{" "}
+            {deployment.stopLossX > 0 ? ` · SL ${deployment.stopLossX}x` : ""}{" "}
             {t("· límite diario")}{" "}
             {deployment.maxDailyLossPct > 0
               ? `${deployment.maxDailyLossPct}%`

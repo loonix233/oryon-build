@@ -55,6 +55,7 @@ export async function POST(request: Request) {
     fixedLots?: unknown;
     maxOpenPositions?: unknown;
     closeAtR?: unknown;
+    stopLossX?: unknown;
     maxDailyLossPct?: unknown;
     allowReal?: unknown;
   };
@@ -190,6 +191,10 @@ export async function POST(request: Request) {
     closeAtR:
       typeof payload.closeAtR === "number" && Number.isFinite(payload.closeAtR)
         ? payload.closeAtR
+        : undefined,
+    stopLossX:
+      typeof payload.stopLossX === "number" && Number.isFinite(payload.stopLossX)
+        ? payload.stopLossX
         : undefined,
     maxDailyLossPct:
       typeof payload.maxDailyLossPct === "number" &&

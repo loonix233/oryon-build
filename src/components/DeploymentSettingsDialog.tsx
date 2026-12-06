@@ -44,6 +44,7 @@ export interface DeploymentSettingsInitial {
   timeFilter: Strategy["timeFilter"] | null;
   maxOpenPositions: number;
   closeAtR: number;
+  stopLossX: number;
   riskPct: number;
   sizingMode: DeploymentSizingMode;
   fixedAmount: number;
@@ -84,6 +85,7 @@ export function DeploymentSettingsDialog({
     String(initial.maxOpenPositions ?? 1),
   );
   const [closeAtR, setCloseAtR] = useState(String(initial.closeAtR ?? 0));
+  const [stopLossX, setStopLossX] = useState(String(initial.stopLossX ?? 0));
   const [riskPct, setRiskPct] = useState(String(initial.riskPct ?? 1));
   const [sizingMode, setSizingMode] = useState<DeploymentSizingMode>(
     initial.sizingMode ?? "equityPct",
@@ -293,6 +295,7 @@ export function DeploymentSettingsDialog({
             lossTimeStopBars: Number(lossTimeStopBars.replace(",", ".")),
             maxOpenPositions: Number(maxOpenPositions.replace(",", ".")),
             closeAtR: Number(closeAtR.replace(",", ".")),
+            stopLossX: Number(stopLossX.replace(",", ".")),
             riskPct: Number(riskPct.replace(",", ".")),
             sizingMode,
             fixedAmount: Number(fixedAmount.replace(",", ".")),
@@ -636,6 +639,21 @@ export function DeploymentSettingsDialog({
                   inputMode="decimal"
                   className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
                 />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-muted">
+                  {t("Stop al alcanzar")} (x)</span>
+                <input
+                  value={stopLossX}
+                  onChange={(event) => setStopLossX(event.target.value)}
+                  inputMode="decimal"
+                  className="rounded-lg border border-line bg-paper px-3 py-2 font-mono text-[12px] text-ink outline-none focus:border-accent/60"
+                />
+                <span className="text-[9.5px] leading-relaxed text-muted/70">
+                  {t(
+                    "0 = stop de la estrategia. Con importe 100 y x0,5 pierde 50 € por operación; x1 pierde 100 €.",
+                  )}
+                </span>
               </label>
             </div>
             <p className="mt-1 text-[10px] leading-relaxed text-muted/70">

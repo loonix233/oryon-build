@@ -362,6 +362,8 @@ model Deployment {
   maxOpenPositions Int              @default(1)
   /// Cerrar al alcanzar X veces el riesgo inicial. 0 = usar la estrategia.
   closeAtR        Float             @default(0)
+  /// Stop loss en dinero: importe × esta x. 0 = usar el stop de la estrategia.
+  stopLossX       Float             @default(0)
   maxDailyLossPct Float             @default(3)
   allowReal       Boolean           @default(false)
   /// Filtro horario propio del despliegue; si es null, usa el de la estrategia.

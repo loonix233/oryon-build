@@ -17,6 +17,7 @@ import {
   clampCloseAtR,
   clampMaxOpenPositions,
   clampSizingValue,
+  clampStopLossX,
   normalizeSizingMode,
 } from "@/lib/live/sizing";
 import { clampDailyLossPct, clampRiskPct } from "@/lib/risk/limits";
@@ -69,6 +70,7 @@ export async function PATCH(
     timeFilter?: unknown;
     maxOpenPositions?: unknown;
     closeAtR?: unknown;
+    stopLossX?: unknown;
     riskPct?: unknown;
     sizingMode?: unknown;
     fixedAmount?: unknown;
@@ -190,6 +192,9 @@ export async function PATCH(
       if (payload.closeAtR !== undefined) {
         data.closeAtR = clampCloseAtR(Number(payload.closeAtR));
       }
+      if (payload.stopLossX !== undefined) {
+        data.stopLossX = clampStopLossX(Number(payload.stopLossX));
+      }
       if (payload.sizingMode !== undefined) {
         data.sizingMode = normalizeSizingMode(payload.sizingMode);
       }
@@ -239,7 +244,7 @@ export async function PATCH(
         where: { id, userId: user.id },
         data,
       });
-      if (payload.closeAtR !== undefined) {
+      if (payload.closeAtR !== undefined || payload.stopLossX !== undefined) {
         void syncOpenTargets(id);
       }
     } else if (payload.action === "reset-stats") {
