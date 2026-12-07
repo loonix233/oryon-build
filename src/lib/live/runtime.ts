@@ -655,10 +655,12 @@ async function openPosition(
   }
 
   // Filtro de spread: si el coste de entrar se come más del 35 % del objetivo,
-  // no compensa abrir. Se espera una entrada con el spread más bajo.
+  // no compensa abrir. Solo actúa con el TP de la estrategia; si el usuario
+  // fija un TP en dinero (cierre por R), se respeta su elección.
   const spreadNow = spreadFromTick(tick);
   const targetDistance = tp !== null && tp > 0 ? Math.abs(tp - price) : 0;
   if (
+    closeAtR === 0 &&
     targetDistance > 0 &&
     spreadNow.spread > 0 &&
     spreadNow.spread > targetDistance * 0.35
