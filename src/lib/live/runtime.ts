@@ -112,7 +112,7 @@ function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): n
   return forming ? candles.length - 2 : candles.length - 1;
 }
 
-/** Lado por tendencia: cierre frente a la EMA más larga o una media de 200. */
+/** Lado por tendencia: cruce de las dos EMAs más rápidas de la estrategia. */
 function trendSide(
   candles: Candle[],
   indicators: Record<string, Array<number | null>>,
@@ -120,8 +120,26 @@ function trendSide(
   index: number,
 ): "long" | "short" {
   const close = candles[index].close;
-  const emas = strategy.indicators.filter((item) => item.kind === "ema");
-  const longest = [...emas].sort((a, b) => b.period - a.period)[0];
+  const emas = strategy.indicators
+    .filter((item) => item.kind === "ema")
+    .sort((a, b) => a.period - b.period);
+
+  // Con dos o más medias, manda el cruce rápido/lento: así el lado cambia
+  // cuando la tendencia gira, en vez de quedarse siempre en el mismo.
+  if (emas.length >= 2) {
+    const fast = indicators[emas[0].id]?.[index];
+    const slow = indicators[emas[1].id]?.[index];
+    if (
+      typeof fast === "number" &&
+      Number.isFinite(fast) &&
+      typeof slow === "number" &&
+      Number.isFinite(slow)
+    ) {
+      return fast >= slow ? "long" : "short";
+    }
+  }
+
+  const longest = emas[emas.length - 1];
   if (longest) {
     const value = indicators[longest.id]?.[index];
     if (typeof value === "number" && Number.isFinite(value)) {
