@@ -55,6 +55,16 @@ export function costRateAt(strategy: Strategy, time: number): number {
   return (spread + commissionPct + slippagePct) / 100;
 }
 
+/**
+ * Coste de salida: comisión y slippage. El spread ya se pagó al entrar, así
+ * que no se vuelve a cobrar al cerrar (antes se contaba dos veces y hundía
+ * los backtests de scalping).
+ */
+export function exitCostRateAt(strategy: Strategy, time: number): number {
+  const { commissionPct, slippagePct } = strategy.costs;
+  return (commissionPct + slippagePct) / 100;
+}
+
 /** Coste de ida y vuelta sin multiplicador, útil para referencias. */
 export function baseCostRate(strategy: Strategy): number {
   const { spreadPct, commissionPct, slippagePct } = strategy.costs;

@@ -10,6 +10,7 @@ import { computeBenchmarkMetrics, computeMetrics } from "@/lib/backtest/metrics"
 import { positionNotional } from "@/lib/backtest/sizing";
 import {
   costRateAt,
+  exitCostRateAt,
   isTradingTime,
   swapCost,
   swapRateForSide,
@@ -148,7 +149,7 @@ export function runBacktest(
         ? position.notional * (price / position.entryPrice - 1)
         : position.notional * (1 - price / position.entryPrice);
 
-    const exitCost = position.notional * costRateAt(strategy, candles[index].time);
+    const exitCost = position.notional * exitCostRateAt(strategy, candles[index].time);
     const funding = swapCost(
       position.notional,
       candles[position.entryIndex].time,
