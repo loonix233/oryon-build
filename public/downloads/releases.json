@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-06T22:58:30.572Z",
+  "updatedAt": "2026-12-07T08:54:13.641Z",
   "releases": [
+    {
+      "version": "0.4.5",
+      "releasedAt": "2026-12-07T08:54:13.641Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.5/Oryon-Setup-0.4.5.exe",
+      "sizeBytes": 194668039,
+      "sha512": "2TakH20bFUVuOhM7tKqPWZt/BV9QNBPXslSdyTeu2ucrIeQmuhzcletJgF03bXpBz1PXvpn3S4cEsG4puQ6mog==",
+      "notes": [
+        "El win rate siempre se muestra",
+        "la muestra pequena queda como aviso. Instalacion 0.4.5."
+      ]
+    },
     {
       "version": "0.4.4",
       "releasedAt": "2026-12-06T22:58:30.572Z",
@@ -9,16 +20,6 @@
       "sha512": "cqrs5EUfxVNv3sJ9/INTL5K2INVv4vaLYTaOERKO8rkIWFWm3nqdffrOTaP2t5jvDVYW8LMaf9Dng/LzOOHXDw==",
       "notes": [
         "Laboratorio y Despliegues usan la misma muestra de 5000 velas: los porcentajes coinciden. Instalacion 0.4.4."
-      ]
-    },
-    {
-      "version": "0.4.3",
-      "releasedAt": "2026-12-06T22:47:29.463Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.3/Oryon-Setup-0.4.3.exe",
-      "sizeBytes": 194668105,
-      "sha512": "cVkH7FVw6Y/XKYNKpAmesNRWuLFrLwoHAJB7Ymp5Mq2k9DEp7cR++XTeU5fKcILS74lmBsxmaCsq5VNYu7O7GQ==",
-      "notes": [
-        "El despliegue conserva la estrategia tal cual: sin cierre por R implicito ni apalancamiento distinto. Laboratorio y Despliegues dan el mismo resultado. Instalacion 0.4.3."
       ]
     }
   ]
