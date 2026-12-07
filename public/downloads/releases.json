@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-07T11:50:03.845Z",
+  "updatedAt": "2026-12-07T12:27:09.698Z",
   "releases": [
+    {
+      "version": "0.4.8",
+      "releasedAt": "2026-12-07T12:27:09.698Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.8/Oryon-Setup-0.4.8.exe",
+      "sizeBytes": 194669172,
+      "sha512": "hMQN2GJrM+VhQRANTQyhlukOdYEfWRAH99Vw+xA6fak4b0QDoqHW1nlZRIEPqFvZxCw//nTAuD4IdM2+WP23wQ==",
+      "notes": [
+        "Opcion B: con TP en dinero el filtro de spread no bloquea. Instalacion 0.4.8."
+      ]
+    },
     {
       "version": "0.4.7",
       "releasedAt": "2026-12-07T11:50:03.845Z",
@@ -9,17 +19,6 @@
       "sha512": "NkvvabDsALVTxgPnehcFhU4o1VgXcqe4gbpzS3krs/IZsyq27sJwnS4sVvMPc2Pm4gn1g4CBPpDnKSOHIWHsXg==",
       "notes": [
         "Filtro de spread: solo abre si el coste es menos del 35% del objetivo. Instalacion 0.4.7."
-      ]
-    },
-    {
-      "version": "0.4.5",
-      "releasedAt": "2026-12-07T08:54:13.641Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.5/Oryon-Setup-0.4.5.exe",
-      "sizeBytes": 194668039,
-      "sha512": "2TakH20bFUVuOhM7tKqPWZt/BV9QNBPXslSdyTeu2ucrIeQmuhzcletJgF03bXpBz1PXvpn3S4cEsG4puQ6mog==",
-      "notes": [
-        "El win rate siempre se muestra",
-        "la muestra pequena queda como aviso. Instalacion 0.4.5."
       ]
     }
   ]
