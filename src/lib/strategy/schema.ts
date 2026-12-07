@@ -292,12 +292,12 @@ export const sessionSpreadSchema = z.object({
 });
 
 export const costsSchema = z.object({
-  /** Spread en % aplicado al entrar y al salir. */
-  spreadPct: z.number().min(0).max(5).default(0.01),
-  /** Comisión en % del notional, por lado. */
-  commissionPct: z.number().min(0).max(5).default(0.02),
+  /** Spread en % aplicado una vez, al entrar. */
+  spreadPct: z.number().min(0).max(5).default(0.02),
+  /** Comisión en % del notional, por lado (0 en brókers solo-spread). */
+  commissionPct: z.number().min(0).max(5).default(0),
   /** Deslizamiento en % del precio, por lado. */
-  slippagePct: z.number().min(0).max(5).default(0.01),
+  slippagePct: z.number().min(0).max(5).default(0.005),
   /**
    * Multiplicadores del spread por sesión. 1 = spread base. Permite modelar
    * el ensanchamiento de Asia o el cierre de Nueva York sin inventar precios.
@@ -391,9 +391,9 @@ export const DEFAULT_RISK: Strategy["risk"] = {
 };
 
 export const DEFAULT_COSTS: Strategy["costs"] = {
-  spreadPct: 0.01,
-  commissionPct: 0.02,
-  slippagePct: 0.01,
+  spreadPct: 0.02,
+  commissionPct: 0,
+  slippagePct: 0.005,
   spreadBySession: {
     asia: 1,
     london: 1,

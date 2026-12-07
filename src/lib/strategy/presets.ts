@@ -62,7 +62,7 @@ export const emaCrossStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.01, commissionPct: 0.02, slippagePct: 0.01 },
+  costs: { spreadPct: 0.01, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const rsiMeanReversionStrategy: Strategy = {
@@ -137,7 +137,7 @@ export const rsiMeanReversionStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
+  costs: { spreadPct: 0.008, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const engulfingTrendStrategy: Strategy = {
@@ -200,7 +200,7 @@ export const engulfingTrendStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 0.8,
   },
-  costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
+  costs: { spreadPct: 0.008, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const breakoutStrategy: Strategy = {
@@ -253,7 +253,7 @@ export const breakoutStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
+  costs: { spreadPct: 0.008, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const rsiTrailingEurUsdStrategy: Strategy = {
@@ -306,7 +306,7 @@ export const rsiTrailingEurUsdStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.008, commissionPct: 0.01, slippagePct: 0.005 },
+  costs: { spreadPct: 0.008, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const engulfingGoldStrategy: Strategy = {
@@ -369,7 +369,7 @@ export const engulfingGoldStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 0.8,
   },
-  costs: { spreadPct: 0.02, commissionPct: 0.01, slippagePct: 0.01 },
+  costs: { spreadPct: 0.02, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const engulfingEthStrategy: Strategy = {
@@ -432,7 +432,7 @@ export const engulfingEthStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.01, commissionPct: 0.02, slippagePct: 0.01 },
+  costs: { spreadPct: 0.01, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const rsiCrypto15mStrategy: Strategy = {
@@ -504,7 +504,7 @@ export const rsiCrypto15mStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.01, commissionPct: 0.02, slippagePct: 0.01 },
+  costs: { spreadPct: 0.01, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const rsiLtcStrategy: Strategy = {
@@ -576,7 +576,7 @@ export const rsiLtcStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1,
   },
-  costs: { spreadPct: 0.012, commissionPct: 0.02, slippagePct: 0.012 },
+  costs: { spreadPct: 0.012, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const rsiCrypto5mStrategy: Strategy = {
@@ -648,7 +648,7 @@ export const rsiCrypto5mStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 0.8,
   },
-  costs: { spreadPct: 0.01, commissionPct: 0.02, slippagePct: 0.01 },
+  costs: { spreadPct: 0.01, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const goldTrend4hStrategy: Strategy = {
@@ -733,7 +733,7 @@ export const goldTrend4hStrategy: Strategy = {
     breakevenEnabled: true,
     breakevenTriggerPct: 1.5,
   },
-  costs: { spreadPct: 0.02, commissionPct: 0.01, slippagePct: 0.01 },
+  costs: { spreadPct: 0.02, commissionPct: 0, slippagePct: 0.005 },
 };
 
 export const strategyPresets: Strategy[] = [
