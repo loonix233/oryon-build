@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-07T08:54:13.641Z",
+  "updatedAt": "2026-12-07T11:50:03.845Z",
   "releases": [
+    {
+      "version": "0.4.7",
+      "releasedAt": "2026-12-07T11:50:03.845Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.7/Oryon-Setup-0.4.7.exe",
+      "sizeBytes": 194668845,
+      "sha512": "NkvvabDsALVTxgPnehcFhU4o1VgXcqe4gbpzS3krs/IZsyq27sJwnS4sVvMPc2Pm4gn1g4CBPpDnKSOHIWHsXg==",
+      "notes": [
+        "Filtro de spread: solo abre si el coste es menos del 35% del objetivo. Instalacion 0.4.7."
+      ]
+    },
     {
       "version": "0.4.5",
       "releasedAt": "2026-12-07T08:54:13.641Z",
@@ -10,16 +20,6 @@
       "notes": [
         "El win rate siempre se muestra",
         "la muestra pequena queda como aviso. Instalacion 0.4.5."
-      ]
-    },
-    {
-      "version": "0.4.4",
-      "releasedAt": "2026-12-06T22:58:30.572Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.4/Oryon-Setup-0.4.4.exe",
-      "sizeBytes": 194668126,
-      "sha512": "cqrs5EUfxVNv3sJ9/INTL5K2INVv4vaLYTaOERKO8rkIWFWm3nqdffrOTaP2t5jvDVYW8LMaf9Dng/LzOOHXDw==",
-      "notes": [
-        "Laboratorio y Despliegues usan la misma muestra de 5000 velas: los porcentajes coinciden. Instalacion 0.4.4."
       ]
     }
   ]
