@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-07T21:10:37.483Z",
+  "updatedAt": "2026-12-07T21:22:26.595Z",
   "releases": [
+    {
+      "version": "0.5.0",
+      "releasedAt": "2026-12-07T21:22:26.595Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.0/Oryon-Setup-0.5.0.exe",
+      "sizeBytes": 194669075,
+      "sha512": "vhGofkrvXHfhuoIaKRrmMdrv/fr3f29+cUOeFzMD1t4jndIVf2aEQgfIMxcQDCCbW+x4GbEwBqqGSBzZWjgPoA==",
+      "notes": [
+        "El spread se cobra una vez y sin comision ficticia: las graficas muestran el coste real. Instalacion 0.5.0."
+      ]
+    },
     {
       "version": "0.4.9",
       "releasedAt": "2026-12-07T21:10:37.483Z",
@@ -9,16 +19,6 @@
       "sha512": "bR4vItiNcZVdxKTMcpbeWRgm0h5JsBI/MnSnXSFy/3nG4MHX5H3ViyTCubhJ/d0TieDQNYlpSDKKf/qG7CvVNA==",
       "notes": [
         "En automatico el lado usa el cruce de las dos EMAs y alterna al girar la tendencia. Aplica a todas las estrategias. Instalacion 0.4.9."
-      ]
-    },
-    {
-      "version": "0.4.8",
-      "releasedAt": "2026-12-07T12:27:09.698Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.8/Oryon-Setup-0.4.8.exe",
-      "sizeBytes": 194669172,
-      "sha512": "hMQN2GJrM+VhQRANTQyhlukOdYEfWRAH99Vw+xA6fak4b0QDoqHW1nlZRIEPqFvZxCw//nTAuD4IdM2+WP23wQ==",
-      "notes": [
-        "Opcion B: con TP en dinero el filtro de spread no bloquea. Instalacion 0.4.8."
       ]
     }
   ]
