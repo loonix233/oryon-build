@@ -654,6 +654,26 @@ async function openPosition(
     });
   }
 
+  // Filtro de spread: si el coste de entrar se come más del 35 % del objetivo,
+  // no compensa abrir. Se espera una entrada con el spread más bajo.
+  const spreadNow = spreadFromTick(tick);
+  const targetDistance = tp !== null && tp > 0 ? Math.abs(tp - price) : 0;
+  if (
+    targetDistance > 0 &&
+    spreadNow.spread > 0 &&
+    spreadNow.spread > targetDistance * 0.35
+  ) {
+    await logEvent(
+      deploymentId,
+      "warn",
+      `Spread alto (${spreadNow.spread.toFixed(2)}): ${(
+        (spreadNow.spread / targetDistance) *
+        100
+      ).toFixed(0)} % del objetivo. Se espera una mejor entrada.`,
+    );
+    return false;
+  }
+
   const requestedAt = new Date();
   const started = Date.now();
   const spread = spreadFromTick(tick);
