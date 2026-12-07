@@ -841,7 +841,7 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
         {data.entryMode === "everyCandle" ? (
           <p className="mt-1 text-[10px] leading-relaxed text-accent/80">
             {t(
-              "La tabla muestra la estrategia base; el modo «Cada vela» no se simula aquí.",
+              "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.",
             )}
           </p>
         ) : null}

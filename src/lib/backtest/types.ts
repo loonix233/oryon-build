@@ -112,4 +112,9 @@ export interface BacktestOptions {
   trials?: number;
   /** Varianza de los Sharpe de esas pruebas. 1 es conservador. */
   trialVariance?: number;
+  /**
+   * signal = entra solo cuando se cumple la señal de la estrategia.
+   * everyCandle = entra en cada vela en la dirección de la tendencia.
+   */
+  entryMode?: "signal" | "everyCandle";
 }

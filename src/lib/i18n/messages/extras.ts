@@ -18,6 +18,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "closed",
     "sin operaciones cerradas": "no closed trades",
     "muestra pequeña": "small sample",
+    "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
+      "«Every candle» mode simulated with one position at a time, as an approximation of the deployment.",
     // Cuenta
     "Mi cuenta": "My account",
     "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Sign out of this browser. Your strategies and data stay saved in your account.",
@@ -591,6 +593,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "fechadas",
     "sin operaciones cerradas": "sem operações fechadas",
     "muestra pequeña": "amostra pequena",
+    "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
+      "Modo «Cada vela» simulado com uma posição de cada vez, como aproximação do despliegue.",
     "Mi cuenta": "A minha conta",
     "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Termina a sessão neste navegador. As tuas estratégias e dados ficam guardados na tua conta.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
@@ -1162,6 +1166,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "clôturées",
     "sin operaciones cerradas": "aucune opération clôturée",
     "muestra pequeña": "petit échantillon",
+    "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
+      "Mode « Chaque bougie » simulé avec une position à la fois, comme approximation du déploiement.",
     "Mi cuenta": "Mon compte",
     "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Déconnecte-toi de ce navigateur. Tes stratégies et tes données restent enregistrées dans ton compte.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
@@ -1734,6 +1740,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "geschlossen",
     "sin operaciones cerradas": "keine geschlossenen Trades",
     "muestra pequeña": "kleine Stichprobe",
+    "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
+      "Modus „Jede Kerze“ mit jeweils einer Position simuliert, als Annäherung an das Deployment.",
     "Mi cuenta": "Mein Konto",
     "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Melde dich in diesem Browser ab. Deine Strategien und Daten bleiben in deinem Konto gespeichert.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":
@@ -2306,6 +2314,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "chiuse",
     "sin operaciones cerradas": "nessuna operazione chiusa",
     "muestra pequeña": "campione piccolo",
+    "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
+      "Modalità «Ogni candela» simulata con una posizione alla volta, come approssimazione del deployment.",
     "Mi cuenta": "Il mio account",
     "Cierra la sesión en este navegador. Tus estrategias y tus datos se quedan guardados en tu cuenta.": "Esci da questo browser. Le tue strategie e i tuoi dati restano salvati nel tuo account.",
     "Gestiona la contraseña, exporta tus datos o borra la cuenta en local.":

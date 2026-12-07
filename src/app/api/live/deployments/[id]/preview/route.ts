@@ -28,6 +28,11 @@ export async function POST(
       timeframe: true,
       direction: true,
       closeAtR: true,
+      entryMode: true,
+      stopLossX: true,
+      sizingMode: true,
+      fixedAmount: true,
+      fixedLots: true,
       version: { select: { definition: true } },
     },
   });
@@ -115,9 +120,33 @@ export async function POST(
     );
   }
 
+  if (deployment.entryMode === "everyCandle") {
+    const price = loaded.candles[loaded.candles.length - 1]?.close ?? 0;
+    const lots = deployment.fixedLots > 0 ? deployment.fixedLots : 0.01;
+    const contract =
+      strategy.market === "crypto" ? 1 : /^XAU/i.test(symbol) ? 100 : 100_000;
+    const fixed = Number(deployment.fixedAmount);
+    if (price > 0 && lots > 0 && contract > 0) {
+      if (closeAtR > 1 && fixed > 0) {
+        const tpMoney = fixed * (closeAtR - 1);
+        strategy.risk.takeProfitMode = "percent";
+        strategy.risk.takeProfitPct =
+          (tpMoney / (lots * contract * price)) * 100;
+      }
+      if (deployment.stopLossX > 0 && fixed > 0) {
+        const slMoney = fixed * deployment.stopLossX;
+        strategy.risk.stopLossMode = "percent";
+        strategy.risk.stopLossPct =
+          (slMoney / (lots * contract * price)) * 100;
+      }
+    }
+  }
+
   const result = runBacktest(strategy, loaded.candles, {
     maxTradesReturned: 0,
     trials: 1,
+    entryMode:
+      deployment.entryMode === "everyCandle" ? "everyCandle" : "signal",
   });
 
   return Response.json({

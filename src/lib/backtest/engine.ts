@@ -298,38 +298,54 @@ export function runBacktest(
       // 4. Entrada. Solo se evalúa si no hay posición abierta.
       const canLong = strategy.direction !== "short";
       const canShort = strategy.direction !== "long";
-
       const canTradeTime = isTradingTime(strategy.timeFilter, candle.time);
 
-      const longSignal =
-        canLong &&
-        canTradeTime &&
-        strategy.entry.long !== null &&
-        evaluateGroup(
-          strategy.entry.long,
-          candles,
-          indicators,
-          i,
-          evaluationContext,
-        );
+      let side: Side | null = null;
 
-      const shortSignal =
-        canShort &&
-        canTradeTime &&
-        strategy.entry.short !== null &&
-        evaluateGroup(
-          strategy.entry.short,
-          candles,
-          indicators,
-          i,
-          evaluationContext,
-        );
+      if (options.entryMode === "everyCandle") {
+        // Modo «cada vela»: entra en la dirección de la tendencia (cierre
+        // frente a la EMA más larga de la estrategia), como el motor en vivo.
+        if (canTradeTime) {
+          const emas = strategy.indicators.filter((item) => item.kind === "ema");
+          const longest = [...emas].sort((a, b) => b.period - a.period)[0];
+          const emaValue = longest ? indicators[longest.id]?.[i] : null;
+          if (typeof emaValue === "number" && Number.isFinite(emaValue)) {
+            const trend: Side = candle.close >= emaValue ? "long" : "short";
+            if (
+              (trend === "long" && canLong) ||
+              (trend === "short" && canShort)
+            ) {
+              side = trend;
+            }
+          }
+        }
+      } else {
+        const longSignal =
+          canLong &&
+          canTradeTime &&
+          strategy.entry.long !== null &&
+          evaluateGroup(
+            strategy.entry.long,
+            candles,
+            indicators,
+            i,
+            evaluationContext,
+          );
 
-      const side: Side | null = longSignal
-        ? "long"
-        : shortSignal
-          ? "short"
-          : null;
+        const shortSignal =
+          canShort &&
+          canTradeTime &&
+          strategy.entry.short !== null &&
+          evaluateGroup(
+            strategy.entry.short,
+            candles,
+            indicators,
+            i,
+            evaluationContext,
+          );
+
+        side = longSignal ? "long" : shortSignal ? "short" : null;
+      }
 
       if (side) {
         const plan = buildExitPlan({
