@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-07T21:22:26.595Z",
+  "updatedAt": "2026-12-07T21:48:48.440Z",
   "releases": [
+    {
+      "version": "0.5.1",
+      "releasedAt": "2026-12-07T21:48:48.440Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.1/Oryon-Setup-0.5.1.exe",
+      "sizeBytes": 194668835,
+      "sha512": "RZQOFgYY2mXSNlLCWpzd6fbpPUksxn894XPaIkoRh2EjldRdz9fNvoHgJBNSB+NRe4GxP1V+7mfwZRkVJeH8CA==",
+      "notes": [
+        "Costes reales por defecto en todas las estrategias: sin comision, spread una vez. Instalacion 0.5.1."
+      ]
+    },
     {
       "version": "0.5.0",
       "releasedAt": "2026-12-07T21:22:26.595Z",
@@ -9,16 +19,6 @@
       "sha512": "vhGofkrvXHfhuoIaKRrmMdrv/fr3f29+cUOeFzMD1t4jndIVf2aEQgfIMxcQDCCbW+x4GbEwBqqGSBzZWjgPoA==",
       "notes": [
         "El spread se cobra una vez y sin comision ficticia: las graficas muestran el coste real. Instalacion 0.5.0."
-      ]
-    },
-    {
-      "version": "0.4.9",
-      "releasedAt": "2026-12-07T21:10:37.483Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.4.9/Oryon-Setup-0.4.9.exe",
-      "sizeBytes": 194669157,
-      "sha512": "bR4vItiNcZVdxKTMcpbeWRgm0h5JsBI/MnSnXSFy/3nG4MHX5H3ViyTCubhJ/d0TieDQNYlpSDKKf/qG7CvVNA==",
-      "notes": [
-        "En automatico el lado usa el cruce de las dos EMAs y alterna al girar la tendencia. Aplica a todas las estrategias. Instalacion 0.4.9."
       ]
     }
   ]
