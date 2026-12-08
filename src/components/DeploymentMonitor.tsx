@@ -839,9 +839,9 @@ export function DeploymentMonitor({ initial }: { initial: DeploymentView }) {
           )}
         </p>
         {data.entryMode === "everyCandle" ? (
-          <p className="mt-1 text-[10px] leading-relaxed text-accent/80">
+          <p className="mt-1 text-[10px] leading-relaxed text-muted/70">
             {t(
-              "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.",
+              "La tabla usa el mismo backtest que el Laboratorio (5.000 velas reales de la estrategia).",
             )}
           </p>
         ) : null}

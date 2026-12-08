@@ -18,6 +18,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "closed",
     "sin operaciones cerradas": "no closed trades",
     "muestra pequeña": "small sample",
+    "La tabla usa el mismo backtest que el Laboratorio (5.000 velas reales de la estrategia).":
+      "The table uses the same backtest as the Lab (5,000 real candles of the strategy).",
     "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
       "«Every candle» mode simulated with one position at a time, as an approximation of the deployment.",
     // Cuenta
@@ -593,6 +595,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "fechadas",
     "sin operaciones cerradas": "sem operações fechadas",
     "muestra pequeña": "amostra pequena",
+    "La tabla usa el mismo backtest que el Laboratorio (5.000 velas reales de la estrategia).":
+      "A tabela usa o mesmo backtest que o Laboratório (5.000 velas reais da estratégia).",
     "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
       "Modo «Cada vela» simulado com uma posição de cada vez, como aproximação do despliegue.",
     "Mi cuenta": "A minha conta",
@@ -1166,6 +1170,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "clôturées",
     "sin operaciones cerradas": "aucune opération clôturée",
     "muestra pequeña": "petit échantillon",
+    "La tabla usa el mismo backtest que el Laboratorio (5.000 velas reales de la estrategia).":
+      "Le tableau utilise le même backtest que le Laboratoire (5 000 bougies réelles de la stratégie).",
     "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
       "Mode « Chaque bougie » simulé avec une position à la fois, comme approximation du déploiement.",
     "Mi cuenta": "Mon compte",
@@ -1740,6 +1746,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "geschlossen",
     "sin operaciones cerradas": "keine geschlossenen Trades",
     "muestra pequeña": "kleine Stichprobe",
+    "La tabla usa el mismo backtest que el Laboratorio (5.000 velas reales de la estrategia).":
+      "Die Tabelle verwendet denselben Backtest wie das Labor (5.000 echte Kerzen der Strategie).",
     "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
       "Modus „Jede Kerze“ mit jeweils einer Position simuliert, als Annäherung an das Deployment.",
     "Mi cuenta": "Mein Konto",
@@ -2314,6 +2322,8 @@ export const EXTRA_MESSAGES: Record<TranslatedLocale, Dictionary> = {
     cerradas: "chiuse",
     "sin operaciones cerradas": "nessuna operazione chiusa",
     "muestra pequeña": "campione piccolo",
+    "La tabla usa el mismo backtest que el Laboratorio (5.000 velas reales de la estrategia).":
+      "La tabella usa lo stesso backtest del Laboratorio (5.000 candele reali della strategia).",
     "Modo «Cada vela» simulado con una posición a la vez, como una aproximación del despliegue.":
       "Modalità «Ogni candela» simulata con una posizione alla volta, come approssimazione del deployment.",
     "Mi cuenta": "Il mio account",
