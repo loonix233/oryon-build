@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-07T21:48:48.440Z",
+  "updatedAt": "2026-12-08T15:33:57.749Z",
   "releases": [
+    {
+      "version": "0.5.2",
+      "releasedAt": "2026-12-08T15:33:57.749Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.2/Oryon-Setup-0.5.2.exe",
+      "sizeBytes": 194667399,
+      "sha512": "vfgGr4rBYag3wrAiUn7MCpOiU1zpOcQjmbl0yaMb6C1FMfhqCpiuw6U0hK1m1jfA4F+mPCKQmx9ao9V3QNIUhw==",
+      "notes": [
+        "Despliegues usa el mismo backtest que el Laboratorio: los porcentajes coinciden siempre. Instalacion 0.5.2."
+      ]
+    },
     {
       "version": "0.5.1",
       "releasedAt": "2026-12-07T21:48:48.440Z",
@@ -9,16 +19,6 @@
       "sha512": "RZQOFgYY2mXSNlLCWpzd6fbpPUksxn894XPaIkoRh2EjldRdz9fNvoHgJBNSB+NRe4GxP1V+7mfwZRkVJeH8CA==",
       "notes": [
         "Costes reales por defecto en todas las estrategias: sin comision, spread una vez. Instalacion 0.5.1."
-      ]
-    },
-    {
-      "version": "0.5.0",
-      "releasedAt": "2026-12-07T21:22:26.595Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.0/Oryon-Setup-0.5.0.exe",
-      "sizeBytes": 194669075,
-      "sha512": "vhGofkrvXHfhuoIaKRrmMdrv/fr3f29+cUOeFzMD1t4jndIVf2aEQgfIMxcQDCCbW+x4GbEwBqqGSBzZWjgPoA==",
-      "notes": [
-        "El spread se cobra una vez y sin comision ficticia: las graficas muestran el coste real. Instalacion 0.5.0."
       ]
     }
   ]
