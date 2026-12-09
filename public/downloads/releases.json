@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-08T15:33:57.749Z",
+  "updatedAt": "2026-12-09T16:10:51.391Z",
   "releases": [
+    {
+      "version": "0.5.3",
+      "releasedAt": "2026-12-09T16:10:51.391Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.3/Oryon-Setup-0.5.3.exe",
+      "sizeBytes": 194666967,
+      "sha512": "ilT+p6Rn18Ma6YvLmaPu3MpSNhAzFakEb/FiU+a1Avl32hRnZwxImbD+idApseEp0tWjk3m/RbG8U5IzkBjrTg==",
+      "notes": [
+        "Cuenta nueva o PC sin emparejar usa la cuota local y no bloquea el laboratorio. Instalacion 0.5.3."
+      ]
+    },
     {
       "version": "0.5.2",
       "releasedAt": "2026-12-08T15:33:57.749Z",
@@ -9,16 +19,6 @@
       "sha512": "vfgGr4rBYag3wrAiUn7MCpOiU1zpOcQjmbl0yaMb6C1FMfhqCpiuw6U0hK1m1jfA4F+mPCKQmx9ao9V3QNIUhw==",
       "notes": [
         "Despliegues usa el mismo backtest que el Laboratorio: los porcentajes coinciden siempre. Instalacion 0.5.2."
-      ]
-    },
-    {
-      "version": "0.5.1",
-      "releasedAt": "2026-12-07T21:48:48.440Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.1/Oryon-Setup-0.5.1.exe",
-      "sizeBytes": 194668835,
-      "sha512": "RZQOFgYY2mXSNlLCWpzd6fbpPUksxn894XPaIkoRh2EjldRdz9fNvoHgJBNSB+NRe4GxP1V+7mfwZRkVJeH8CA==",
-      "notes": [
-        "Costes reales por defecto en todas las estrategias: sin comision, spread una vez. Instalacion 0.5.1."
       ]
     }
   ]
