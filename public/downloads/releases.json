@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-09T16:10:51.391Z",
+  "updatedAt": "2026-12-09T16:52:23.662Z",
   "releases": [
+    {
+      "version": "0.5.5",
+      "releasedAt": "2026-12-09T16:52:23.662Z",
+      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.5/Oryon-Setup-0.5.5.exe",
+      "sizeBytes": 194666730,
+      "sha512": "6oplCBqtpW0juDPAVmcjPERyoNJBalpVGld32oxoOY+WhVBBEhj0sp9KLzDi0LoWM8QKBrZEiN9zLHH8e4OnyQ==",
+      "notes": [
+        "En cada vela elige compra o venta segun el cuerpo de la vela cerrada y espera a la siguiente si es doji. Instalacion 0.5.5."
+      ]
+    },
     {
       "version": "0.5.3",
       "releasedAt": "2026-12-09T16:10:51.391Z",
@@ -9,16 +19,6 @@
       "sha512": "ilT+p6Rn18Ma6YvLmaPu3MpSNhAzFakEb/FiU+a1Avl32hRnZwxImbD+idApseEp0tWjk3m/RbG8U5IzkBjrTg==",
       "notes": [
         "Cuenta nueva o PC sin emparejar usa la cuota local y no bloquea el laboratorio. Instalacion 0.5.3."
-      ]
-    },
-    {
-      "version": "0.5.2",
-      "releasedAt": "2026-12-08T15:33:57.749Z",
-      "installerUrl": "https://github.com/loonix233/oryon-downloads/releases/download/v0.5.2/Oryon-Setup-0.5.2.exe",
-      "sizeBytes": 194667399,
-      "sha512": "vfgGr4rBYag3wrAiUn7MCpOiU1zpOcQjmbl0yaMb6C1FMfhqCpiuw6U0hK1m1jfA4F+mPCKQmx9ao9V3QNIUhw==",
-      "notes": [
-        "Despliegues usa el mismo backtest que el Laboratorio: los porcentajes coinciden siempre. Instalacion 0.5.2."
       ]
     }
   ]
