@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe("cuota de escritorio verificada por la web", () => {
-  it("bloquea si no hay conexión con el servidor", async () => {
+  it("sin conexión usa el plan local en vez de bloquear", async () => {
     vi.stubEnv("ORYON_DESKTOP", "1");
     vi.stubGlobal(
       "fetch",
@@ -95,12 +95,11 @@ describe("cuota de escritorio verificada por la web", () => {
     );
 
     const result = await checkQuota("local-user", "deployments", 1);
-    expect(result.allowed).toBe(false);
-    expect(result.offline).toBe(true);
-    expect(result.message).toMatch(/No se pudo verificar tu plan/);
+    expect(result.allowed).toBe(true);
+    expect(result.offline).toBeUndefined();
   });
 
-  it("bloquea el consumo si no hay conexión, aunque la base local esté vacía", async () => {
+  it("sin conexión consume con la cuota local", async () => {
     vi.stubEnv("ORYON_DESKTOP", "1");
     vi.stubGlobal(
       "fetch",
@@ -108,6 +107,8 @@ describe("cuota de escritorio verificada por la web", () => {
         throw new Error("sin red");
       }),
     );
+    findUnique.mockResolvedValue(null);
+    create.mockResolvedValue({ id: "uso-local" } as never);
 
     const result = await consumeQuota(
       "local-user",
@@ -115,10 +116,8 @@ describe("cuota de escritorio verificada por la web", () => {
       1,
       "deployment:abc",
     );
-    expect(result.allowed).toBe(false);
-    expect(result.offline).toBe(true);
-    // La SQLite local no se toca: la autoridad es la web.
-    expect(create).not.toHaveBeenCalled();
+    expect(result.allowed).toBe(true);
+    expect(create).toHaveBeenCalled();
   });
 
   it("acepta la decisión del servidor al consumir", async () => {

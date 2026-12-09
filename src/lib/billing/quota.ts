@@ -228,13 +228,14 @@ export async function checkQuota(
   key: keyof PlanLimits,
   extra = 0,
 ): Promise<QuotaCheck> {
-  // Escritorio: la decisión la toma la web con el token del PC. Si no se puede
-  // preguntar, no se concede: desconectar el cable no puede dar cuota infinita.
+  // Escritorio: si el PC está emparejado, la web decide con su token. Si no se
+  // puede preguntar (sin conexión o cuenta nueva sin emparejar), se aplica el
+  // plan local (free), no se bloquea el laboratorio: desconectar no da cuota
+  // infinita, pero tampoco deja al usuario sin poder usar su propia app.
   // Las estrategias se cuentan en local (viven en el PC); el resto, en la web.
   if (isDesktopRuntime() && key !== "strategies") {
     const remote = await remoteCheckQuota(key, extra);
     if (remote) return remote;
-    return offlineCheck(key, await getLocalUsageSummary(userId));
   }
 
   const summary = await getUsageSummary(userId);
@@ -291,27 +292,6 @@ export async function checkQuota(
     remainingMs,
     beta,
     message,
-  };
-}
-
-/** Respuesta sin conexión: nunca se concede por la cara. */
-function offlineCheck(
-  key: keyof PlanLimits,
-  summary: UsageSummary,
-): QuotaCheck {
-  return {
-    allowed: false,
-    planId: summary.planId,
-    plan: summary.plan,
-    key,
-    limit: summary.limits[key],
-    used: valueFor(key, summary.usage),
-    resetAt: null,
-    remainingMs: null,
-    beta: summary.beta,
-    offline: true,
-    message:
-      "No se pudo verificar tu plan con Oryon (sin conexión o PC sin emparejar). Conéctate a internet y empareja este PC desde la web para seguir.",
   };
 }
 
@@ -373,7 +353,7 @@ export async function consumeQuota(
   if (isDesktopRuntime() && key !== "strategies") {
     const remote = await remoteConsumeQuota(key, amount, eventKey);
     if (remote) return remote;
-    return offlineCheck(key, await getLocalUsageSummary(userId));
+    // Sin conexión o PC sin emparejar: se aplica la cuota local.
   }
 
   // Si este consumo ya se contó (mismo evento), se permite repetirlo sin
@@ -436,11 +416,14 @@ export async function recordUsage(
 ): Promise<void> {
   if (amount <= 0) return;
 
-  // En escritorio el consumo se registra en la web: la SQLite local no manda.
+  // En escritorio el consumo se registra en la web; si no hay conexión o el PC
+  // no está emparejado, se guarda en local para que la cuota no se pierda.
   if (isDesktopRuntime()) {
     const key = usageKeyForKind(kind);
-    if (key) await remoteConsumeQuota(key, amount, eventKey);
-    return;
+    if (key) {
+      const remote = await remoteConsumeQuota(key, amount, eventKey);
+      if (remote) return;
+    }
   }
 
   try {
