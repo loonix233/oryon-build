@@ -112,50 +112,6 @@ function lastClosedIndex(candles: Candle[], timeframe: Strategy["timeframe"]): n
   return forming ? candles.length - 2 : candles.length - 1;
 }
 
-/** Lado por tendencia: cruce de las dos EMAs más rápidas de la estrategia. */
-function trendSide(
-  candles: Candle[],
-  indicators: Record<string, Array<number | null>>,
-  strategy: Strategy,
-  index: number,
-): "long" | "short" {
-  const close = candles[index].close;
-  const emas = strategy.indicators
-    .filter((item) => item.kind === "ema")
-    .sort((a, b) => a.period - b.period);
-
-  // Con dos o más medias, manda el cruce rápido/lento: así el lado cambia
-  // cuando la tendencia gira, en vez de quedarse siempre en el mismo.
-  if (emas.length >= 2) {
-    const fast = indicators[emas[0].id]?.[index];
-    const slow = indicators[emas[1].id]?.[index];
-    if (
-      typeof fast === "number" &&
-      Number.isFinite(fast) &&
-      typeof slow === "number" &&
-      Number.isFinite(slow)
-    ) {
-      return fast >= slow ? "long" : "short";
-    }
-  }
-
-  const longest = emas[emas.length - 1];
-  if (longest) {
-    const value = indicators[longest.id]?.[index];
-    if (typeof value === "number" && Number.isFinite(value)) {
-      return close >= value ? "long" : "short";
-    }
-  }
-  const start = Math.max(0, index - 199);
-  let sum = 0;
-  let count = 0;
-  for (let i = start; i <= index; i += 1) {
-    sum += candles[i].close;
-    count += 1;
-  }
-  return close >= (count > 0 ? sum / count : close) ? "long" : "short";
-}
-
 function stopIsTighter(
   current: number | null,
   candidate: number,
@@ -2002,24 +1958,35 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         await setDecision(deploymentId, "Fuera del filtro horario");
         return;
       }
+
+      // Espera unos segundos tras la apertura de la vela y mira hacia dónde
+      // se mueve el precio antes de decidir el lado. Así no entra a ciegas
+      // justo en el cambio de vela.
+      const barClosedAt = signalBar.time + timeframeMs(strategy.timeframe);
+      const barAge = Date.now() - barClosedAt;
+      if (barAge < 15_000) {
+        await setDecision(
+          deploymentId,
+          "Esperando 15 s para ver la dirección de la vela",
+        );
+        return;
+      }
+      if (barAge > 120_000) {
+        await setDecision(
+          deploymentId,
+          "Vela demasiado avanzada; se espera la siguiente",
+        );
+        return;
+      }
+
+      const confirmedSide: "long" | "short" =
+        tick.bid >= signalBar.close ? "long" : "short";
       const side: "long" | "short" =
         deployment.direction === "long"
           ? "long"
           : deployment.direction === "short"
             ? "short"
-            : longEntry
-              ? "long"
-              : shortEntry
-                ? "short"
-                : trendSide(
-                    candles,
-                    indicators as unknown as Record<
-                      string,
-                      Array<number | null>
-                    >,
-                    strategy,
-                    signalIndex,
-                  );
+            : confirmedSide;
 
       const opened = await openPositions(
         slots,
