@@ -1959,34 +1959,25 @@ async function tickDeployment(deploymentId: string): Promise<void> {
         return;
       }
 
-      // Espera unos segundos tras la apertura de la vela y mira hacia dónde
-      // se mueve el precio antes de decidir el lado. Así no entra a ciegas
-      // justo en el cambio de vela.
-      const barClosedAt = signalBar.time + timeframeMs(strategy.timeframe);
-      const barAge = Date.now() - barClosedAt;
-      if (barAge < 15_000) {
+      // Lee la vela cerrada: cuerpo alcista -> compra, cuerpo bajista -> vende.
+      // Si el cuerpo es muy pequeño (doji) no hay dirección clara y espera.
+      const body = signalBar.close - signalBar.open;
+      const range = signalBar.high - signalBar.low;
+      const bodyRatio = range > 0 ? Math.abs(body) / range : 0;
+      if (body === 0 || bodyRatio < 0.1) {
         await setDecision(
           deploymentId,
-          "Esperando 15 s para ver la dirección de la vela",
+          "Vela sin dirección clara; se espera la siguiente",
         );
         return;
       }
-      if (barAge > 120_000) {
-        await setDecision(
-          deploymentId,
-          "Vela demasiado avanzada; se espera la siguiente",
-        );
-        return;
-      }
-
-      const confirmedSide: "long" | "short" =
-        tick.bid >= signalBar.close ? "long" : "short";
+      const candleSide: "long" | "short" = body > 0 ? "long" : "short";
       const side: "long" | "short" =
         deployment.direction === "long"
           ? "long"
           : deployment.direction === "short"
             ? "short"
-            : confirmedSide;
+            : candleSide;
 
       const opened = await openPositions(
         slots,
